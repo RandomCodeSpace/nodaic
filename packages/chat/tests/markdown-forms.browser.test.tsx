@@ -17,13 +17,26 @@ const lists = {
   marks: '- ✅ The build\n- ❌ The **tests**\n- ⚠️ One `page`\n- ⏭️ The phone\n- ✅ The types',
   words:
     '- **High:** a key\n- **Medium — Slow** start\n- **Low**: a word\n- P3: a color\n- **Critical:** data',
+  files: '- `src/cache.ts` (+1204 −3): the run\n- `src/a.ts` (+1 −0)\n- `docs/start.md` — new',
+  letters: '- **A. Keep it.** Nothing\n- **B. Move it.** One day\n- **C. Remove it.** More',
   facts: '- **Branch:** main\n- **Size**: 14.6 MB → 12.1 MB\n- **Longest name:** 4 min',
 };
+const runs = [
+  '**TL;DR:** It works, and the build needs 12 s.',
+  '**Owner:** the group\n\n**State:** 14 MB → 12 MB\n\n**Next release of the tool:** in May',
+  '**Before:** 48 s\n**After:** 12 s',
+  'Text',
+  '**Verified:**\n\n- One\n\n**Not tested:**\n\n- Two',
+  '**1. Read it**\nAll of it.\n\n- one\n\n```sh\nls\n```\n\n**2. Write it**\n\nMore\n\n**3. Send it**',
+  'Text',
+  '6e04270 fix the cache\n91bc3f2 add a test',
+];
 const filler = 'Each part has some words, so that this text is longer than a page. '.repeat(14);
 const names = ['The cache', 'The `node` tests', 'The release', 'What is next'];
 const long = (paragraphs: number): string =>
   `# The build\n\n${names.map((name) => `## ${name}\n\n${`${filler}\n\n`.repeat(paragraphs)}`).join('')}`;
 const all = [
+  runs.join('\n\n'),
   ...Object.values(lists),
   'It has 214 passed, 2 failed, see `a.ts` (+12 −3).',
   '> [!QUESTION]\n> Which one?',
@@ -48,6 +61,19 @@ function places(): number[] {
   }
   return found;
 }
+
+const boxes = (selector: string): DOMRect[] =>
+  [...document.querySelectorAll(selector)].map((one) => one.getBoundingClientRect());
+
+/** Where the value of each pair starts */
+const valueStarts = (): number[] =>
+  [...document.querySelectorAll('p[data-nd-form=pair]')].map((one) => {
+    const range = document.createRange();
+    const value = one.childNodes[1];
+    if (value instanceof Text) range.setStart(value, 1);
+    range.setEndAfter(one.lastChild ?? one);
+    return range.getClientRects()[0]?.left ?? 0;
+  });
 
 describe.each([760, 340])('at %i px', (width) => {
   test.each(Object.entries(lists))('%s: nothing moves at the end of the text', async (form, text) => {
@@ -103,8 +129,84 @@ test.each([
       <Markdown text={long(1)} size="large" />
     </div>,
   );
-  expect(document.querySelectorAll('[data-nd-form]')).toHaveLength(8);
+  expect(document.querySelectorAll(':is(ol, ul)[data-nd-form]')).toHaveLength(12);
+  expect(document.querySelectorAll('.nd-markdown-head').length).toBeGreaterThan(2);
+  expect(document.querySelectorAll('p[data-nd-form=point]')).toHaveLength(3);
   await expectNoFaults();
+});
+
+describe('the files of a list', () => {
+  const text = lists.files;
+
+  test.each(['ltr', 'rtl'])('have their numbers and bars in columns: %s', async (dir) => {
+    await render(
+      <div dir={dir}>
+        <Markdown text={text} size="large" />
+      </div>,
+    );
+    for (const selector of ['.nd-diff-plus', '.nd-diff-minus', '.nd-markdown-lines svg']) {
+      const [one, two] = boxes(selector);
+      expect(one?.left).toBeCloseTo(two?.left ?? 0, 0);
+      expect(one?.right).toBeCloseTo(two?.right ?? 0, 0);
+    }
+    const [row] = boxes('[data-nd-form] > li');
+    const [bar] = boxes('.nd-markdown-lines svg');
+    if (dir === 'ltr') expect(bar?.right).toBeCloseTo(row?.right ?? 0, 0);
+    else expect(bar?.left).toBeCloseTo(row?.left ?? 0, 0);
+  });
+
+  test('the bar has colors also when React does not draw it, and a copy has the words', async () => {
+    await render(<Markdown text={text} />);
+    const [path] = document.querySelectorAll('.nd-markdown-lines path');
+    expect(path?.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(path?.getBoundingClientRect().width).toBeGreaterThan(20);
+    document.getSelection()?.selectAllChildren(document.querySelector('.nd-prose') ?? document.body);
+    expect(document.getSelection()?.toString().replaceAll(/\s+/g, '')).toContain(
+      'src/cache.ts(+1204−3):therunsrc/a.ts(+1−0)docs/start.md—new',
+    );
+  });
+
+  test('a long path does not go below the numbers on a phone', async () => {
+    await page.viewport(358, 700);
+    await render(
+      <Markdown
+        size="large"
+        text={'- `packages/web/src/components/table-of-all.tsx` (+1204 −38): new\n- `a.ts` (+1 −1)'}
+      />,
+    );
+    const [code] = boxes('li > code');
+    const [plus] = boxes('.nd-diff-plus');
+    expect(code?.right).toBeLessThanOrEqual((plus?.left ?? 0) + 1);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(358);
+  });
+});
+
+test('the values of all pairs start at one place', async () => {
+  const text = `${runs[1] ?? ''}\n\nText`;
+  const { rerender } = await render(<Markdown growing text={text} size="large" />);
+  const [first, ...others] = valueStarts();
+  expect(others).toHaveLength(2);
+  for (const other of others) expect(other).toBeCloseTo(first ?? 0, 0);
+  await rerender(<Markdown text={text} size="large" />);
+  expect(valueStarts()).toEqual([first, ...others]);
+});
+
+test('while a text grows, nothing above the last block moves', async () => {
+  const text = `${runs.join('\n\n')}\n\nThe end`;
+  const { rerender } = await render(<Markdown growing text="" size="large" />);
+  let before: { element: Element; top: number }[] = [];
+  for (let end = 1; end <= text.length; end += 3) {
+    await rerender(<Markdown growing text={text.slice(0, end)} size="large" />);
+    for (const { element, top } of before.slice(0, -1)) {
+      expect(element.isConnected).toBe(true);
+      expect(element.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    }
+    before = [...(document.querySelector('.nd-prose')?.children ?? [])].map((element) => ({
+      element,
+      top: element.getBoundingClientRect().top,
+    }));
+  }
+  expect(document.querySelectorAll('p[data-nd-form=pair]')).toHaveLength(4);
 });
 
 test('a colored part of a sentence is as large as its text', async () => {
@@ -146,7 +248,7 @@ describe('the index', () => {
 });
 
 test('the guess of the height of a form is near the real one', async () => {
-  const text = [...Object.values(lists), long(1)]
+  const text = [runs.join('\n\n'), ...Object.values(lists), long(1)]
     .join('\n\nText\n\n')
     .replaceAll('# The build', '**The build**');
   for (const width of [360, 720]) {

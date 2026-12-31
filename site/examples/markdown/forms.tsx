@@ -1,11 +1,19 @@
 import { Markdown, type MarkdownRules } from '@nodaic/chat/markdown';
 import type { ReactElement } from 'react';
 
-const text = `The tests are green again: 214 passed, 0 failed. Before, it was 209 passed, 5 failed.
+const text = `**TL;DR:** The cache works, and the build needs 12 s.
+
+The tests are green again: 214 passed, 0 failed. Before, it was 209 passed, 5 failed.
 
 - **Branch:** faster-cache
 - **Time:** 48 s → 12 s
-- **Files:** \`src/cache.ts\` (+12 −3)
+- **Size:** 14.6 MB → 12.1 MB
+
+The files:
+
+- \`src/cache.ts\` (+212 −38): keeps the last run
+- \`src/index.ts\` (+4 −1)
+- \`docs/cache.md\` — new
 
 The checks:
 
@@ -14,6 +22,15 @@ The checks:
 - ❌ The page of the settings is slow
 - ⚠️ One test needs a network
 - ⏭️ The test on a phone
+
+**Not tested:**
+
+- A build on Windows
+
+Two ways to go on:
+
+- **A. Keep the old cache** for one more week.
+- **B. Remove it now.** Nobody needs it.
 
 What comes next:
 

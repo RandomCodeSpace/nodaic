@@ -16,6 +16,19 @@ export interface Still {
 
 /** What React calls an attribute, and what HTML calls it. */
 const names: Readonly<Record<string, string>> = { className: 'class', dateTime: 'datetime' };
+/** What a drawing can have. All others have another name in React, or do more than to draw. */
+const ofDrawings: ReadonlySet<string> = new Set([
+  'aria-hidden',
+  'className',
+  'children',
+  'd',
+  'data-side',
+  'focusable',
+  'height',
+  'viewBox',
+  'width',
+]);
+const drawings = 'http://www.w3.org/2000/svg';
 /** They have no value: they are there or not. */
 const switches: ReadonlySet<string> = new Set(['checked', 'disabled', 'hidden']);
 const pressName = 'data-nd-press';
@@ -72,10 +85,10 @@ function addElement(to: Node, node: ReactElement<Record<string, unknown>>, pen: 
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the type of `children` in React
   const children = props['children'] as ReactNode;
   if (type === Fragment) add(to, children, pen);
-  // A drawing has a different namespace, and React has other names for its attributes.
-  else if (type === 'svg') throw alive;
   else if (typeof type === 'string') {
-    const element = document.createElement(type);
+    const isDrawing = type === 'svg' || type === 'path';
+    if (isDrawing && !Object.keys(props).every((name) => ofDrawings.has(name))) throw alive;
+    const element = isDrawing ? document.createElementNS(drawings, type) : document.createElement(type);
     for (const name of Object.keys(props)) addAttribute(element, name, props[name], pen);
     add(element, children, pen);
     to.appendChild(element);

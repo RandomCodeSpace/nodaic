@@ -30,7 +30,7 @@ function codeHeight(lines: readonly string[], width: number): number {
 /** The height of a block without a layout, with the space after it. */
 export function guess(given: TextBlock, width: number): number {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is always a block of the own `cut`
-  const { source, kind, notes, parts } = given as MarkdownBlock;
+  const { source, kind, notes, parts, form } = given as MarkdownBlock;
   if (kind === 'notes')
     return (notes ?? []).reduce(
       (sum, { block }) => sum + linesOf(block.source, width - 24) * line + 3,
@@ -66,6 +66,9 @@ export function guess(given: TextBlock, width: number): number {
       return height + (looksLikeRows(source) ? texts.length * 13 : (texts.length - 1) * 3) + space;
     }
     default:
+      // The name stands above the text, and a line is below it.
+      if (form === 'summary') return linesOf(source, width) * line + 28 + space * 2;
+      if (form === 'pair') return lines.length * line + (width < 480 ? 28 : 4);
       // A line break in a paragraph is only a space.
       return linesOf(source, width) * line + space;
   }

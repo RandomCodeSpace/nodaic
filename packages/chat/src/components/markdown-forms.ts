@@ -8,14 +8,36 @@ import { wordsIn } from './markdown-seen.ts';
 /**
  * - `steps`: a list with numbers, and each point starts in bold. It becomes rows with a line between them.
  * - `marks`: a list in which each point starts with a sign or a word for its state, for example "✅" or "failed:".
+ * - `files`: a list in which each point starts with the path of a file. "(+12 −3)" after it gets a bar.
+ * - `letters`: up to eight points that start with "**A.**", "**B.**" and so on.
  * - `facts`: a list of "**Name:** value", as two columns.
- * - `changes`: "48 s → 12 s" as a value of such a list.
+ * - `pairs`: the same in paragraphs, or in the lines of one paragraph.
+ * - `changes`: "48 s → 12 s" as such a value, with the difference.
  * - `lines`: "(+12 −3)" with the colors of added and removed lines.
  * - `results`: "214 passed, 2 failed", with a color for what failed.
+ * - `heads`: "**Verified:**", "**Not tested:**" and so on, directly before a list.
+ * - `summary`: "**TL;DR:** …" as the first paragraph of the text.
+ * - `points`: paragraphs that start with "**1. Title**", "**2. Title**" and so on, with the blocks below them.
+ * - `log`: lines that a command printed, for example a commit in each line, stay lines.
  * - `index`: links to the titles, above a long text with four of them or more.
  * - `lead`: a first sentence in bold is a little larger, in a long text. You must switch it on.
  */
-export type MarkdownForm = 'steps' | 'marks' | 'facts' | 'changes' | 'lines' | 'results' | 'index' | 'lead';
+export type MarkdownForm =
+  | 'steps'
+  | 'marks'
+  | 'files'
+  | 'letters'
+  | 'facts'
+  | 'pairs'
+  | 'changes'
+  | 'lines'
+  | 'results'
+  | 'heads'
+  | 'summary'
+  | 'points'
+  | 'log'
+  | 'index'
+  | 'lead';
 
 /** `false` for none, or some of them on or off. */
 export type MarkdownForms = false | { readonly [Form in MarkdownForm]?: boolean };
@@ -93,18 +115,24 @@ const stateOf = (word: string | undefined): State | undefined => {
   return Object.hasOwn(words, name) ? words[name] : undefined;
 };
 
-/** The state at the start of a point, and how many letters of its first text say it. */
+/** The state at the start of a point, and how many letters of its first text say it. Without a state, it is a letter or a number. */
 export interface Lead {
-  state: State;
+  state?: State;
   isSign: boolean;
   letters: number;
+  /** What a person sees in its place */
+  shows?: string;
 }
 
 export interface ListForm {
-  kind: 'steps' | 'marks' | 'facts';
+  kind: 'steps' | 'marks' | 'files' | 'letters' | 'facts';
   /** One for each point of `marks`. The last point of a text that grows can have none yet. */
   leads?: readonly (Lead | undefined)[];
   isSign?: boolean;
+  /** Of `files`: the most lines of one file */
+  largest?: number;
+  /** From 2 to 5: how many digits the longest number of added and of removed lines has */
+  digits?: readonly [added: number, removed: number];
 }
 
 const textOf = (item: ListItem): readonly PhrasingContent[] => {
@@ -133,19 +161,116 @@ function leadOf(item: ListItem): Lead | undefined {
   return alone && isNamed ? { state: alone, isSign: false, letters: only.value.length } : undefined;
 }
 
+/** "**A.** One", "**A) One**" and "**A — One**" */
+const letterLead = /^([A-H])(?:[.):]|\s*·|\s+[—–]|$)(?=\s|$)/;
+const numberLead = /^\d{1,2}\.(?=\s)/;
+
+const boldTextOf = (nodes: readonly PhrasingContent[]): string => {
+  const [first] = nodes;
+  const only = first?.type === 'strong' ? first.children[0] : undefined;
+  return only?.type === 'text' ? only.value : '';
+};
+
+const letterOf = (item: ListItem): Lead | undefined => {
+  const [all, letter] = letterLead.exec(boldTextOf(textOf(item))) ?? [];
+  return all !== undefined && letter !== undefined ? { isSign: false, letters: all.length } : undefined;
+};
+
+/** "**1. Title**" */
+export function numberOf({ children }: Pick<Paragraph, 'children'>): Lead | undefined {
+  const [all] = numberLead.exec(boldTextOf(children)) ?? [];
+  return all === undefined
+    ? undefined
+    : { isSign: false, letters: all.length, shows: all.slice(0, -1).padStart(2, '0') };
+}
+
+/** Files without a folder. In a sentence, `a.b` is more often a function or a host. */
+const knownFile =
+  /^(?:(?:Make|Docker|Gem|Pipe|Proc)file|LICENSE|README|CHANGELOG|\.[a-z][\w-]{1,30}(?:\.\w{1,10})?|[\w@+.-]{1,100}\.(?:[cm]?[jt]sx?|json[5cl]?|ya?ml|toml|lock|mdx?|txt|html?|s?css|less|svg|png|jpe?g|gif|webp|pdf|csv|tsv|sql|sh|bash|zsh|ps1|bat|py|rb|rs|go|mod|sum|java|kts?|swift|c|cc|cpp|h|hpp|cs|php|lua|vue|svelte|xml|ini|cfg|conf|env|proto|graphql|tf|gradle|patch|diff|log))$/;
+const place = /(?::\d+(?:[-:]\d+)*|#L\d+(?:-L?\d+)?)$/;
+
+/** `src/app.ts:12`, `docs/` and `go.mod`, but not `/users/:id`, `feat/cache` or `list.add` */
+export function isFile(code: string): boolean {
+  if (code.length > 300 || /[\s<>"'`()|]|:\/\//.test(code)) return false;
+  const path = code.replace(place, '');
+  const at = path.lastIndexOf('/');
+  if (at === -1) return knownFile.test(path);
+  const name = path.slice(at + 1);
+  return (
+    at > 0 && !path.includes(':') && (name === '' || /[^.]\.\w{1,10}$/.test(name) || knownFile.test(name))
+  );
+}
+
+const countLead = /^\s*\(\+(\d{1,7})[ ,/]{1,2}[-−–](\d{1,7})\)/;
+
+export interface FileLines {
+  added: number;
+  removed: number;
+  /** How many letters of the text after the path say it */
+  letters: number;
+}
+
+/** "(+12 −3)" directly after the path */
+export function fileLines(item: ListItem): FileLines | undefined {
+  const [, next] = textOf(item);
+  const [all, added, removed] = (next?.type === 'text' && countLead.exec(next.value)) || [];
+  return all === undefined
+    ? undefined
+    : { added: Number(added), removed: Number(removed), letters: all.length };
+}
+
+function startsWithFile(item: ListItem): boolean {
+  const [first] = textOf(item);
+  return first?.type === 'inlineCode' && (isFile(first.value) || fileLines(item) !== undefined);
+}
+
 const startsBold = (item: ListItem): boolean => textOf(item)[0]?.type === 'strong';
 
 /** "**Name:** value", also with the colon after the bold word */
-function isFact(item: ListItem): boolean {
-  const [name, next, ...others] = textOf(item);
+export function isPair([name, next, ...others]: readonly PhrasingContent[], hasMore = false): boolean {
   if (name?.type !== 'strong') return false;
   const label = wordsIn(name);
   if (label.length > longestName || label.trim().length < 2 || startsWithTime.test(label)) return false;
-  const hasValue = next !== undefined || item.children.length > 1;
+  const hasValue = hasMore || (next !== undefined && (next.type !== 'text' || next.value.trim() !== ''));
   if (label.endsWith(':')) return hasValue;
   if (next?.type !== 'text' || !next.value.startsWith(':')) return false;
   return next.value.trim() !== ':' || others.length > 0;
 }
+
+const isFact = (item: ListItem): boolean => isPair(textOf(item), item.children.length > 1);
+
+/** The lines of a paragraph, which can have a new line in each of its texts. */
+export function linesIn(nodes: readonly PhrasingContent[]): readonly (readonly PhrasingContent[])[] {
+  const lines: PhrasingContent[][] = [[]];
+  for (const node of nodes) {
+    if (node.type === 'break') lines.push([]);
+    else if (node.type !== 'text') lines.at(-1)?.push(node);
+    else
+      for (const [at, value] of node.value.split('\n').entries()) {
+        if (at > 0) lines.push([]);
+        if (value !== '') lines.at(-1)?.push({ ...node, value });
+      }
+  }
+  return lines;
+}
+
+/** The start of a line that a command printed: a commit, a number or a date */
+const logLead = /^(?:(?=[a-f]*\d)[\da-f]{7,40}|\d[\d,.:-]{0,40})[ \t]+\S/;
+
+/** `git log --oneline` or `wc -l` in a paragraph */
+export function isLog({ children: [only, more] }: Pick<Paragraph, 'children'>): boolean {
+  if (only?.type !== 'text' || more || !logLead.test(only.value) || !only.value.includes('\n')) return false;
+  return only.value.split('\n').every((line) => logLead.test(line));
+}
+
+const none: ListItem = { type: 'listItem', children: [] };
+/** The last point of a text that grows: nothing yet, or the start of a path */
+const isFileStart = (item: ListItem): boolean => {
+  const [first] = textOf(item);
+  return first === undefined || first.type === 'inlineCode';
+};
+
+const digitsOf = (value: number): number => Math.min(5, Math.max(2, String(value).length));
 
 /** `isOpen`: the last point is not complete yet, so it cannot say that the list has no form. */
 export function formOf(list: List, isOpen: boolean): ListForm | undefined {
@@ -163,21 +288,37 @@ export function formOf(list: List, isOpen: boolean): ListForm | undefined {
   const [first] = leads;
   if (first && leads.every((lead, at) => (lead ? lead.isSign === first.isSign : at >= known.length)))
     return { kind: 'marks', leads, isSign: first.isSign };
+  if (known.every(startsWithFile) && (!isOpen || (last && isFileStart(last)))) {
+    const lines = items.map(fileLines);
+    const most = (read: (one: FileLines) => number): number =>
+      lines.reduce((all, one) => Math.max(all, one ? read(one) : 0), 0);
+    if (lines.every((one) => one === undefined)) return { kind: 'files' };
+    return {
+      kind: 'files',
+      largest: most(({ added, removed }) => added + removed),
+      digits: [digitsOf(most(({ added }) => added)), digitsOf(most(({ removed }) => removed))],
+    };
+  }
+  const letters = items.map(letterOf);
+  const isRun = letters.every((lead, at) =>
+    lead ? boldTextOf(textOf(items[at] ?? none)).startsWith('ABCDEFGH'[at] ?? '?') : at >= known.length,
+  );
+  if (letters[0] && isRun && items.length <= 8) return { kind: 'letters', leads: letters };
   const isTable = known.every(isFact) && (!isOpen || (last && startsBold(last)));
   return isTable ? { kind: 'facts' } : undefined;
 }
 
 /** What the first point says about the look of a list, without the parser. It is only for the guess of a height. */
 export const looksLikeRows = (source: string): boolean =>
-  /^ {0,3}(?:1[.)] +\*\*|[-+*] +(?:[✅✔✓☑❌✖✗✘❎⚠⏭]|(?:\*\*)?(?:passed|failed|critical|high|medium|low|p[0-3])\b))/iu.test(
+  /^ {0,3}(?:1[.)] +\*\*|[-+*] +(?:`[^`\s]{0,200}[./][^`\s]{0,200}`|[✅✔✓☑❌✖✗✘❎⚠⏭]|(?:\*\*)?(?:passed|failed|critical|high|medium|low|p[0-3])\b))/iu.test(
     source,
   );
 
 /** From this number of points on, a line above them says how many there are of each. */
 const countedPoints = 5;
 
-export function countsOf({ leads = [] }: ListForm): readonly (readonly [State, number])[] {
-  if (leads.length < countedPoints) return [];
+export function countsOf({ kind, leads = [] }: ListForm): readonly (readonly [State, number])[] {
+  if (kind !== 'marks' || leads.length < countedPoints) return [];
   return states
     .map((state) => [state, leads.filter((lead) => lead?.state === state).length] as const)
     .filter(([, count]) => count > 0);
@@ -193,6 +334,21 @@ export function changeIn(text: string): readonly [from: string, arrow: string, t
   const [from = '', arrow = '', to = ''] = parts;
   const [one, two] = [amount.exec(from.trim()), amount.exec(to.trim())];
   return parts.length === 3 && one && two && one[1] === two[1] ? [from, arrow, to] : undefined;
+}
+
+const numberIn = (text: string): number =>
+  Number(/[\d.,]+/.exec(text)?.[0].replaceAll(',', '') ?? NaN) * (/^[-−]/.test(text) ? -1 : 1);
+
+/** The difference of two amounts, for example "−2.5 MB". Nothing if a comma can be a part of the number or not. */
+export function differenceOf(from: string, to: string): string | undefined {
+  const texts = [from.trim(), to.trim()];
+  if (texts.some((text) => /,(?!\d{3}(?:\D|$))|\..*[.,]/.test(text))) return undefined;
+  const [before = NaN, after = NaN] = texts.map(numberIn);
+  const size = Math.abs(after - before);
+  if (!(size > 0)) return undefined;
+  const digits = Math.max(...texts.map((text) => /\.(\d+)/.exec(text)?.[1]?.length ?? 0));
+  const unit = /\s?(?:%|[a-zA-Z]+)$/.exec(to.trim())?.[0] ?? '';
+  return `${after > before ? '+' : '−'}${size.toFixed(Math.min(digits, 20))}${unit}`;
 }
 
 export const lineCounts = /\((\+\d{1,7})([ ,/]{1,2})([-−–]\d{1,7})\)/g;

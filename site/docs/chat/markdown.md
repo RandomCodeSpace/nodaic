@@ -166,18 +166,26 @@ Assistants write the same kinds of lists again and again. These get a form that 
 | --- | --- |
 | `steps` | A list with numbers, and each point starts in bold |
 | `marks` | A list in which each point starts with a sign such as ✅ or ❌, or with a word such as `failed:` or `**High:**`. From 5 points on, a line above it counts them. |
+| `files` | A list in which each point starts with the path of a file. `(+12 −3)` after it gets a bar. |
+| `letters` | 2 to 8 points that start with `**A.**`, `**B.**` and so on |
 | `facts` | A list of `**Name:** value` |
-| `changes` | `48 s → 12 s` in such a list |
+| `pairs` | The same in paragraphs, or in the lines of one paragraph |
+| `changes` | `48 s → 12 s` as such a value, with the difference |
 | `lines` | `(+12 −3)`, for added and removed lines |
 | `results` | `214 passed, 2 failed` |
+| `heads` | `**Verified:**`, `**Tested:**`, `**Not tested:**`, `**Not verified:**`, `**Still open:**` or `**Blocked:**` directly before a list |
+| `summary` | `**TL;DR:** …` as the first paragraph, also with `Summary`, `Result`, `In short` or `Bottom line` |
+| `points` | Paragraphs that start with `**1. Title**`, `**2. Title**` and so on, with the blocks below them |
+| `log` | Lines that a command printed, for example `git log --oneline`, stay lines. |
 | `index` | A long text with 4 titles or more gets links to them. |
 | `lead` | A first sentence in bold is a little larger, in a long text. |
 
 [Forms in an answer](../../examples/markdown/forms.tsx)
 
 The words of the text do not change, so a copy and a search find the same as before. The words for a state are English. A
-text in a different language looks normal. While a text grows, a list has its places, and the colors come at its end. A text
-that grew on the page gets no index, because its words would move.
+text in a different language looks normal. While a text grows, a list has its places, and the colors come at its end. A form
+of a paragraph comes when the paragraph is complete, and nothing above it moves. A text that grew on the page gets no index
+and no numbered points, because its words would move.
 
 `forms` in the rules switches them off, all or some. `lead` is off until you switch it on. In a list, give `forms` to
 `markdownWith`, because the index is a block of its own.

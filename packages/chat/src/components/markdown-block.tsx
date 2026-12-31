@@ -16,11 +16,13 @@ import {
   SkipIcon,
   type Tone,
 } from '@nodaic/ui';
-import { safeHref, sameValue, still, useStarted, type Still } from '@nodaic/ui/internal';
-import type { List, ListItem, Nodes, RootContent, Strong, Table } from 'mdast';
+import { ChangedBar, safeHref, sameValue, still, useStarted, type Still } from '@nodaic/ui/internal';
+import type { List, ListItem, Nodes, Paragraph, PhrasingContent, RootContent, Strong, Table } from 'mdast';
 import {
+  cloneElement,
   createElement,
   Fragment,
+  isValidElement,
   memo,
   useEffect,
   useState,
@@ -33,17 +35,25 @@ import type { MarkdownBlock } from './markdown-cut.ts';
 import {
   changeIn,
   countsOf,
+  differenceOf,
   failures,
+  fileLines,
   formOf,
   hasForm,
+  isLog,
+  isPair,
   isReport,
   lineCounts,
+  linesIn,
+  numberOf,
   stateTones,
+  type FileLines,
   type Lead,
   type ListForm,
   type State,
 } from './markdown-forms.ts';
 import { partStart } from './markdown-parts.ts';
+import { headTone, roomOf } from './markdown-runs.ts';
 import { wordsIn } from './markdown-seen.ts';
 import { holdTree, treeOf } from './markdown-tree.ts';
 import type { AlertKind } from './markdown-shape.ts';
@@ -341,12 +351,13 @@ const signIcons: Readonly<Partial<Record<State, string>>> = {
 };
 
 /** The first words of a point of `marks`, with the color of their state. A text that grows gets it at its end. */
-function drawLead(nodes: readonly Nodes[], { state, isSign, letters }: Lead, pen: Pen): ReactNode[] {
+function drawLead(nodes: readonly Nodes[], { state, isSign, letters, shows }: Lead, pen: Pen): ReactNode[] {
   const [first, ...others] = nodes;
-  const looks = pen.block.growing
-    ? {}
-    : { 'data-tone': stateTones[state], ...(isSign && { 'data-icon': signIcons[state] }) };
-  const name = isSign ? 'nd-markdown-sign nd' : 'nd-markdown-state nd';
+  const looks =
+    pen.block.growing || !state
+      ? { 'data-text': shows }
+      : { 'data-tone': stateTones[state], ...(isSign && { 'data-icon': signIcons[state] }) };
+  const name = isSign ? 'nd-markdown-sign nd' : state ? 'nd-markdown-state nd' : 'nd-markdown-letter nd';
   const own = first?.type === 'strong' ? first.children : nodes;
   const [text] = own;
   if (text?.type !== 'text') return drawAll(nodes, pen);
@@ -358,6 +369,15 @@ function drawLead(nodes: readonly Nodes[], { state, isSign, letters }: Lead, pen
     </span>
   );
   if (first?.type !== 'strong') return [mark, ...drawAll([{ ...text, value: rest }, ...others], pen)];
+  // A letter alone in bold is only the mark. A number and a letter before a title stay in its bold words.
+  if (!state && rest !== '')
+    return [
+      <strong key="bold">
+        {mark}
+        {drawAll([{ ...text, value: rest }, ...own.slice(1)], pen)}
+      </strong>,
+      ...drawAll(others, pen),
+    ];
   if (rest === '' && own.length === 1)
     return [
       <strong key="lead" className={name} {...looks}>
@@ -376,18 +396,139 @@ function drawLead(nodes: readonly Nodes[], { state, isSign, letters }: Lead, pen
 function drawValue(nodes: readonly Nodes[], pen: Pen): ReactNode[] {
   const [name, value, more] = nodes;
   const change =
-    value?.type === 'text' && !more && hasForm(pen.rules.forms, 'changes')
+    value?.type === 'text' && !more && !isOpen(value, pen) && hasForm(pen.rules.forms, 'changes')
       ? changeIn(value.value.replace(/^:/, ''))
       : undefined;
   if (!name || value?.type !== 'text' || !change) return drawAll(nodes, pen);
   const [from, arrow, to] = change;
   const start = value.value.length - from.length - arrow.length - to.length;
+  const difference = differenceOf(from, to);
   return [
     ...drawAll([name], pen),
     value.value.slice(0, start) + /^\s*/.exec(from)?.[0],
     <del key="from">{from.trimStart()}</del>,
     arrow,
     <strong key="to">{to}</strong>,
+    // It is no word of the text, as the count above a list.
+    difference === undefined ? null : (
+      <span key="difference" className="nd-markdown-difference nd" data-text={difference} />
+    ),
+  ];
+}
+
+const space: PhrasingContent = { type: 'text', value: ' ' };
+/** Joins lines again: a new line is a space. */
+const withSpace = (line: readonly PhrasingContent[], at: number): readonly PhrasingContent[] =>
+  at === 0 ? line : [space, ...line];
+
+/** The lines of a paragraph stay lines. */
+const drawLines = (
+  lines: readonly (readonly Nodes[])[],
+  drawOne: (nodes: readonly Nodes[]) => ReactNode[],
+): ReactNode[] =>
+  lines.map((nodes, at) => (
+    // oxlint-disable-next-line react/no-array-index-key -- a line is identified by its place
+    <Fragment key={at}>
+      {at === 0 ? null : <br />}
+      {drawOne(nodes)}
+    </Fragment>
+  ));
+
+/** The form of a paragraph that is a block of the text, or that has a form of its own. Most have none. */
+function drawForm(node: Paragraph, key: number, pen: Pen): ReactElement | undefined {
+  const { block, rules, depth } = pen;
+  const { forms } = rules;
+  const [first, ...others] = node.children;
+  if (first?.type !== 'strong')
+    return !block.growing && isLog(node) && hasForm(forms, 'log') ? (
+      <p key={key}>{drawLines(linesIn(node.children), (line) => drawAll(line, pen))}</p>
+    ) : undefined;
+  const { form, names, point } = depth === 1 ? block : {};
+  const lines = block.growing ? [] : linesIn(node.children);
+  if (lines.length > 1 && hasForm(forms, 'pairs') && lines.every((line) => isPair(line)))
+    return (
+      <p
+        key={key}
+        data-nd-form="pair"
+        data-nd-names={names ?? roomOf(lines.map(([name]) => (name ? wordsIn(name) : '')))}
+      >
+        {drawLines(lines, (line) => drawValue(line, pen))}
+      </p>
+    );
+  if (form === 'pair' && hasForm(forms, 'pairs'))
+    return (
+      <p key={key} data-nd-form="pair" data-nd-names={names}>
+        {drawValue(node.children, pen)}
+      </p>
+    );
+  if (form === 'summary' && hasForm(forms, 'summary'))
+    return (
+      <p key={key} data-nd-form="summary">
+        {drawAll(node.children, pen)}
+      </p>
+    );
+  if (form === 'head' && hasForm(forms, 'heads')) {
+    const tone = headTone(block.source) ?? 'warning';
+    return (
+      <p key={key}>
+        <strong
+          className="nd-markdown-head nd"
+          data-tone={tone}
+          data-icon={signIcons[tone === 'success' ? 'passed' : 'warning']}
+        >
+          {drawAll(first.children, pen)}
+        </strong>
+        {drawAll(others, pen)}
+      </p>
+    );
+  }
+  const number = point === 'title' && hasForm(forms, 'points') ? numberOf(node) : undefined;
+  if (number)
+    return (
+      <p key={key} data-nd-form="point" data-nd-next={number.shows === '01' ? undefined : ''}>
+        {/* The text in the lines below the title stays below it. */}
+        {drawLines(
+          lines.slice(0, 1).concat(lines.length > 1 ? [lines.slice(1).flatMap(withSpace)] : []),
+          (line) => (line === lines[0] ? drawLead(line, number, pen) : drawAll(line, pen)),
+        )}
+      </p>
+    );
+  return undefined;
+}
+
+/** A path, and at the end of its line how much changed. The brackets stay in the text for a copy. */
+function drawFile(
+  nodes: readonly Nodes[],
+  lines: FileLines | undefined,
+  largest: number,
+  pen: Pen,
+): ReactNode[] {
+  const [path, text, ...others] = nodes;
+  if (!path || text?.type !== 'text' || !lines) return drawAll(nodes, pen);
+  const { added, removed, letters } = lines;
+  const [, open, plus, between, minus] =
+    /^(\s*\()(\+\d+)([ ,/]+)(.*)\)$/.exec(text.value.slice(0, letters)) ?? [];
+  return [
+    ...drawAll([path], pen),
+    <span key="lines" className="nd-markdown-lines nd">
+      {open}
+      <span className="nd-markdown-number nd-diff-plus nd" data-nd-zero={added === 0 ? '' : undefined}>
+        {plus}
+      </span>
+      {between}
+      <span className="nd-markdown-number nd-diff-minus nd" data-nd-zero={removed === 0 ? '' : undefined}>
+        {minus}
+      </span>
+      )
+      <ChangedBar
+        added={pen.block.growing ? 0 : added}
+        removed={pen.block.growing ? 0 : removed}
+        largest={largest}
+      />
+    </span>,
+    <Fragment key="note">
+      {drawAll([{ ...text, value: text.value.slice(letters) }, ...others], pen)}
+    </Fragment>,
   ];
 }
 
@@ -400,7 +541,13 @@ function drawItem(item: ListItem, isLoose: boolean, key: number, outer: Pen, for
       : outer;
   const lead = form?.leads?.[key];
   const drawWords = (nodes: readonly Nodes[]): ReactNode[] =>
-    lead ? drawLead(nodes, lead, pen) : form?.kind === 'facts' ? drawValue(nodes, pen) : drawAll(nodes, pen);
+    form?.kind === 'files'
+      ? drawFile(nodes, fileLines(item), form.largest ?? 0, pen)
+      : lead
+        ? drawLead(nodes, lead, pen)
+        : form?.kind === 'facts'
+          ? drawValue(nodes, pen)
+          : drawAll(nodes, pen);
   const box =
     typeof item.checked === 'boolean' ? (
       <input
@@ -462,6 +609,8 @@ function drawList(node: List, key: number, pen: Pen): ReactElement {
       'data-nd-form': form && (form.isSign === false ? 'words' : form.kind),
       // The places are the same, but the lines come at the end.
       'data-nd-growing': form && pen.block.growing ? '' : undefined,
+      'data-nd-added': form?.digits?.[0],
+      'data-nd-removed': form?.digits?.[1],
     },
     node.children.map((item, at) => drawItem(item, isLoose, at, pen, form)),
   );
@@ -544,6 +693,8 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
     case 'text':
       return drawText(node.value, isOpen(node, pen), pen);
     case 'paragraph': {
+      const drawn = drawForm(node, key, pen);
+      if (drawn) return drawn;
       const own = hasForm(pen.rules.forms, 'results') && isReport(node) ? { ...pen, isReport: true } : pen;
       const [first, ...others] = node.children;
       const isLead = pen.block.isLead === true && pen.depth === 1 && hasForm(pen.rules.forms, 'lead');
@@ -740,16 +891,26 @@ export function drawBlock(block: MarkdownBlock, base: PenBase): ReactElement {
   if (block.kind === 'index' && block.source === '') return <div hidden />;
   const nodes = treeOf(block).root.children.filter(isShown);
   const [only, more] = drawAll(nodes, penOf(block, base));
+  const isBelow = block.point === 'below' && hasForm(base.rules.forms, 'points');
   // The list around it counts on one element.
-  return typeof only === 'object' && only !== null && 'type' in only && more === undefined ? (
-    only
+  if (isValidElement<Record<string, unknown>>(only) && more === undefined) {
+    if (!isBelow) return only;
+    // A component does not take an attribute, so it gets an element around it.
+    return typeof only.type === 'string' ? (
+      cloneElement(only, { 'data-nd-below': '' })
+    ) : (
+      <div data-nd-below="">{only}</div>
+    );
+  }
+  return isBelow ? (
+    <div data-nd-below="">{drawAll(nodes, penOf(block, base))}</div>
   ) : (
     <div>{drawAll(nodes, penOf(block, base))}</div>
   );
 }
 
 /** What a block can have that is no element. None of them has hooks. */
-const pure: ReadonlySet<unknown> = new Set([FileLink, Link, RuleLink]);
+const pure: ReadonlySet<unknown> = new Set([ChangedBar, FileLink, Link, RuleLink]);
 
 /** A block that is complete: React knows only its first element. */
 interface StillBlock extends Still {

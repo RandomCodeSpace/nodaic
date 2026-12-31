@@ -1,7 +1,8 @@
 import type { TextBlock, TextCut } from './text-format.ts';
 import { closeEnd } from './markdown-end.ts';
 import { definitionsIn, nameOfLabel, noteMarksIn, type Address, type Definitions } from './markdown-tree.ts';
-import { withParts, type MarkdownPart } from './markdown-parts.ts';
+import { allParts, withParts, withPoints, type MarkdownPart, type PartsWanted } from './markdown-parts.ts';
+import { isUnsure, isWaiting, runOf, type Around, type Run } from './markdown-runs.ts';
 import { isTooDense, mostBoxes, Structure, type BlockKind } from './markdown-structure.ts';
 
 /** The place of a footnote for the marks of one block. */
@@ -20,7 +21,7 @@ export interface NoteText {
   block: MarkdownBlock;
 }
 
-export interface MarkdownBlock extends TextBlock {
+export interface MarkdownBlock extends TextBlock, Readonly<Run> {
   /** Where it starts in the text. It is its key while the text grows. */
   readonly at: number;
   readonly kind: BlockKind | 'notes' | 'index';
@@ -44,6 +45,8 @@ export interface MarkdownBlock extends TextBlock {
   readonly parts?: readonly MarkdownPart[];
   /** The id of a title that the index names */
   readonly part?: string;
+  /** "**1. Title**" with more of them after it, or a block below one of them */
+  readonly point?: 'title' | 'below';
   /** The first words of a long text, in bold */
   readonly isLead?: boolean;
 }
@@ -75,8 +78,9 @@ export interface MarkdownCut extends TextCut {
   readonly blocks: readonly MarkdownBlock[];
   readonly text: string;
   readonly growing: boolean;
-  /** It has no index: the text grew on the page, or its rules want none. */
-  readonly isBare: boolean;
+  /** It grew on the page, so it has nothing that would move its words. */
+  readonly grew: boolean;
+  readonly wanted: PartsWanted;
   readonly reading: Reading;
   /** The last blocks, which can still change, without the addresses of others */
   readonly open: readonly MarkdownBlock[];
@@ -102,6 +106,11 @@ function blockOf(text: string, at: number, { kind, defines, depth }: Facts): Mar
   };
 }
 
+const aroundOf = (before: readonly MarkdownBlock[]): Around => ({
+  before: before.at(-1),
+  isFirst: before.length === 0,
+});
+
 /** Reads all complete lines, and then the last one with a copy, because it can still change. */
 function read(
   text: string,
@@ -112,8 +121,16 @@ function read(
   let { start, next } = from;
   const line = (into: Structure, end: number, to: MarkdownBlock[]): void => {
     const { kind, defines, depth } = into;
-    if (!into.read(text.slice(next, end))) return;
-    if (start !== -1) to.push(blockOf(text.slice(start, next), start, { kind, defines, depth }));
+    const own = text.slice(next, end);
+    if (!into.read(own)) return;
+    if (start !== -1) {
+      const block = blockOf(text.slice(start, next), start, { kind, defines, depth });
+      // Most blocks do not start in bold.
+      const run = block.source.startsWith('**')
+        ? runOf(block, aroundOf(to), { line: own, kind: into.kind })
+        : undefined;
+      to.push(run?.form ? { ...block, ...run } : block);
+    }
     start = next;
   };
   for (let end = text.indexOf('\n', next); end !== -1; end = text.indexOf('\n', next)) {
@@ -258,11 +275,16 @@ function notesOf(shown: Shown): MarkdownBlock | undefined {
   };
 }
 
-/** Cuts a Markdown text into blocks that draw the same alone as in the complete text. `noParts`: without an index. */
-export function cut(text: string, growing: boolean, last?: TextCut, noParts = false): MarkdownCut {
+/** Cuts a Markdown text into blocks that draw the same alone as in the complete text. `wanted`: what only a complete text can have. */
+export function cut(
+  text: string,
+  growing: boolean,
+  last?: TextCut,
+  wanted: PartsWanted = allParts,
+): MarkdownCut {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is always a cut of this function
   const old = last as MarkdownCut | undefined;
-  if (old?.text === text && old.growing === growing && (old.isBare || !noParts)) return old;
+  if (old?.text === text && old.growing === growing && isSame(old.wanted, wanted)) return old;
   const goesOn = old !== undefined && text.startsWith(old.text);
   const from = goesOn ? old.reading : { closed: [], structure: new Structure(), start: -1, next: 0 };
   const { reading, blocks, last: end, start } = read(text, from);
@@ -285,7 +307,22 @@ export function cut(text: string, growing: boolean, last?: TextCut, noParts = fa
     // After an empty line, only a list, a footnote and code with spaces before it can go on.
     const canGrow = growing && !(end.leaf === 'none' && end.boxes.length === 0 && text.endsWith('\n'));
     const ready = canGrow ? closeEnd(text.slice(start), end) : undefined;
-    open.push(ready ? { ...own, source: ready.text, end: ready.end, growing } : own);
+    const above = blocks.at(-1);
+    const around = aroundOf(blocks);
+    if (growing && above && start === reading.next && isUnsure(above, text.slice(start))) {
+      // The block above stays the last one, until this line says what both are.
+      if (isWaiting(above, { before: blocks.at(-2), isFirst: blocks.length === 1 }))
+        open[open.length - 1] = { ...above, growing };
+    } else {
+      const run = runOf(own, around);
+      // While it grows, only what it cannot lose
+      const sure = !ready || run.form === 'pair' ? run : {};
+      open.push(
+        ready
+          ? { ...own, ...sure, source: ready.text, end: ready.end, growing }
+          : { ...own, ...sure, growing: growing && isWaiting(own, around) },
+      );
+    }
   }
   for (const [at, block] of open.entries()) open[at] = keep(block);
   const closedGiven = reading.closed.slice(known).reduce(withDefinitions, goesOn ? old.given : nothing);
@@ -297,13 +334,15 @@ export function cut(text: string, growing: boolean, last?: TextCut, noParts = fa
   const all = show(shown, open);
   const notes = all.counts.size > 0 ? notesOf(all) : undefined;
   const ownNotes = notes && old?.notes && isSame(old.notes, notes) ? old.notes : notes;
-  const isBare = noParts || growing || (goesOn && old.isBare);
-  const shownBlocks = isBare ? all.blocks : withParts(all.blocks, nameOf);
+  const grew = growing || (goesOn && old.grew);
+  const pointed = grew || !wanted.points || !text.includes('**1.') ? all.blocks : withPoints(all.blocks);
+  const shownBlocks = grew ? pointed : withParts(pointed, nameOf, wanted);
   return {
     blocks: ownNotes ? [...shownBlocks, ownNotes] : shownBlocks,
     text,
     growing,
-    isBare,
+    grew,
+    wanted,
     reading,
     open,
     given: closedGiven,
@@ -313,10 +352,10 @@ export function cut(text: string, growing: boolean, last?: TextCut, noParts = fa
 }
 
 /** A cut that remembers the last one. */
-export function cutter(): (text: string, growing: boolean, noParts: boolean) => MarkdownCut {
+export function cutter(): (text: string, growing: boolean, wanted: PartsWanted) => MarkdownCut {
   let last: MarkdownCut | undefined;
-  return (text, growing, noParts) => {
-    last = cut(text, growing, last, noParts);
+  return (text, growing, wanted) => {
+    last = cut(text, growing, last, wanted);
     return last;
   };
 }

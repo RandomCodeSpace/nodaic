@@ -18,20 +18,26 @@ import type { TextFormat } from './text-format.ts';
 import { blockWith, goTo, hasPlace, isOwnLink } from './markdown-block.tsx';
 import { hasForm, type MarkdownForms } from './markdown-forms.ts';
 import { lineWith, lineWords } from './markdown-line.tsx';
+import type { PartsWanted } from './markdown-parts.ts';
 import { mostBlocks, useNear } from './markdown-near.ts';
 import { MarkdownProvider, useRules, type MarkdownRules } from './markdown-rules.tsx';
 
 /** Markdown as a `TextFormat`, also for one line. */
 export type MarkdownFormat = Required<TextFormat>;
 
-const hasNoParts = (forms: MarkdownForms | undefined): boolean =>
-  !hasForm(forms, 'index') && !hasForm(forms, 'lead');
+const partsOf = (forms: MarkdownForms | undefined): PartsWanted => ({
+  index: hasForm(forms, 'index'),
+  lead: hasForm(forms, 'lead'),
+  points: hasForm(forms, 'points'),
+});
 
 /** Markdown with rules of its own, for a part that takes a `TextFormat`. Call it outside of your components. */
 export function markdownWith(rules?: MarkdownRules): MarkdownFormat {
   const Line = lineWith(rules);
+  const wanted = partsOf(rules?.forms);
   return {
-    cut: hasNoParts(rules?.forms) ? (text, growing, last) => cut(text, growing, last, true) : cut,
+    // A provider can still want what these rules do not say.
+    cut: rules?.forms === undefined ? cut : (text, growing, last) => cut(text, growing, last, wanted),
     guess,
     words: seenWords,
     has: hasPlace,
@@ -72,11 +78,7 @@ export const Markdown: ForwardRefExoticComponent<MarkdownProps> = forwardRef(fun
   const shown = useText(text);
   const [cutNext] = useState(cutter);
   const { forms } = useRules(rules);
-  const { blocks } = cutNext(
-    shown.text,
-    typeof text === 'string' ? growing : shown.growing,
-    hasNoParts(forms),
-  );
+  const { blocks } = cutNext(shown.text, typeof text === 'string' ? growing : shown.growing, partsOf(forms));
   const near = useNear(root, blocks);
   const isLong = blocks.length > mostBlocks;
   const content = (

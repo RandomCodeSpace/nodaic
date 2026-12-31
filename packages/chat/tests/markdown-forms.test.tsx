@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
-import { cut, type MarkdownBlock } from '../src/components/markdown-cut.ts';
+import { cut, type MarkdownBlock, type MarkdownCut } from '../src/components/markdown-cut.ts';
 import { Markdown, markdown, markdownWith, type MarkdownForms } from '../src/markdown.ts';
 
 const html = (text: string, forms?: MarkdownForms, growing = false): string =>
@@ -19,6 +19,15 @@ const steps = '1. **Read it.** All of it.\n2. **Write it**, then test.\n3. **Sen
 const checks = '- ✅ The build\n- ❌ The **tests**\n- ⚠️ One `page`\n- ⏭️ The phone\n- ✅ The types';
 const levels = '- **High:** a key\n- **Medium — Slow** start\n- **Low**: a word\n- P3: a color';
 const facts = '- **Branch:** main\n- **Size**: 14.6 MB → 12.1 MB\n- **Time:** 4 min';
+const files =
+  '- `src/cache.ts` (+12 −3): keeps the run\n- `src/index.ts` (+1204 −0)\n- `docs/start.md` — new words';
+const letters = '- **A. Keep it.** Nothing\n- **B — Move it.** One day\n- **C** Remove it';
+const pairs = '**Owner:** the group\n\n**State**: 14 → 12\n\n**Next release:** in May';
+const pairLines = '**Before:** 48 s\n**After:** 12 s';
+const heads = '**Verified:**\n\n- One\n\n**Not tested**:\n\n1. Two';
+const points =
+  '**1. Read it**\nAll of it.\n\n- one\n\n```sh\nls\n```\n\n**2. Write it**\n\nMore\n\n**3. Send it**\n\nThe end';
+const log = '6e04270 fix the cache\n91bc3f2 add a test\n1764 server.go';
 const filler = 'Each part has some words, so that this text is longer than a page. '.repeat(16);
 const long = (title: string, names: readonly string[]): string =>
   `${title}${names.map((name) => `## ${name}\n\n${filler}`).join('\n\n')}`;
@@ -32,6 +41,14 @@ const partsOf = (text: string): string[] =>
 
 const kindsOf = (blocks: readonly MarkdownBlock[]): string[] => blocks.map(({ kind }) => kind);
 
+const differenceIn = (value: string): string | undefined =>
+  /nd-markdown-difference nd" data-text="([^"]*)"/.exec(html(`- **A name:** ${value}\n- **Other:** a`))?.[1];
+
+const formsOf = (blocks: readonly MarkdownBlock[] = []): unknown =>
+  blocks.map(({ text, form, names: room }) => [text, form, room]);
+
+const countShown = (text: string): number => cut(text, true).blocks.length;
+
 describe('the form of a list', () => {
   test.each([
     ['steps', steps],
@@ -40,6 +57,11 @@ describe('the form of a list', () => {
     ['words', levels],
     ['words', '- passed: the first\n- Failed: the second'],
     ['facts', facts],
+    ['files', files],
+    ['files', '- `go.mod`\n- `src/app.ts:12-20` is long\n- `docs/`'],
+    ['files', '- `feat/cache` (+1 −2)\n- `feat/table` (+3 −0)'],
+    ['letters', letters],
+    ['letters', '- **A** one\n- **B** two'],
   ])('%s: %j', (form, text) => {
     expect(formIn(text)).toBe(form);
   });
@@ -55,6 +77,23 @@ describe('the form of a list', () => {
     ['times', '- **09:12:** It starts\n- **09:20:** It ends'],
     ['names without a value', '- **Branch:**\n- **Time:**'],
     ['bold words without a colon', '- **Branch** main\n- **Time** 4 min'],
+    ['names of functions', '- `list.add` adds\n- `list.remove` removes'],
+    ['branches', '- `feat/cache` is new\n- `feat/table` is old'],
+    ['addresses of a server', '- `/users/:id` reads\n- `/users/list.json?a=1 b` lists'],
+    ['hosts', '- `api.example.com` answers\n- `https://example.com/a.html` too'],
+    ['a file and a word', '- `src/a.ts` is new\n- `build` runs'],
+    ['a file later in the sentence', '- See `src/a.ts`\n- See `src/b.ts`'],
+    ['letters in a different order', '- **B. One** a\n- **A. Two** b'],
+    ['letters that start later', '- **B. One** a\n- **C. Two** b'],
+    ['one word with a letter', '- **A** cat\n- **Book** two'],
+    ['words that start with a letter', '- **A cat** sleeps\n- **Big dogs** run'],
+    [
+      'nine letters',
+      'ABCDEFGHI'
+        .split('')
+        .map((letter) => `- **${letter}.** x`)
+        .join('\n'),
+    ],
     ['a different language', '- fehlgeschlagen: eins\n- bestanden: zwei'],
     ['a name of an object', '- constructor: one\n- valueOf: two'],
   ])('no form for %s', (_, text) => {
@@ -71,6 +110,7 @@ describe('the form of a list', () => {
       [steps, 'steps'],
       [checks, 'marks'],
       [facts, 'facts'],
+      [letters, 'letters'],
     ] as const) {
       // From the second point on, each piece of the text has the form.
       const second = text.indexOf('\n', text.indexOf('\n') + 1);
@@ -92,6 +132,14 @@ test('no form changes the words of a text', () => {
     checks,
     levels,
     facts,
+    files,
+    letters,
+    pairs,
+    pairLines,
+    heads,
+    points,
+    log,
+    '**TL;DR:** It works.\n\nMore',
     'It has 214 passed, 2 failed and `a.ts` (+12 −3).',
     `**It works.** ${filler}`,
   ]) {
@@ -128,11 +176,222 @@ describe('forms in a sentence', () => {
   });
 });
 
+describe('files in a list', () => {
+  test('have their lines in columns, and the longest change has the longest bar', () => {
+    const markup = html(files);
+    expect(markup).toContain('data-nd-added="4" data-nd-removed="2"');
+    expect(markup.match(/<svg/g)).toHaveLength(2);
+    expect(markup).toContain('data-nd-zero="">−0</span>');
+    // No path, only a list of files
+    expect(html('- `go.mod`\n- `go.sum`')).not.toMatch(/<svg|data-nd-added/);
+  });
+
+  test('get their bars at the end of the list', () => {
+    expect(html(files, undefined, true)).not.toContain('<path');
+    expect(html(files)).toContain('<path');
+  });
+});
+
+describe('the difference after a change', () => {
+  test.each([
+    ['14.6 MB → 12.1 MB', '−2.5 MB'],
+    ['48 s -> 12 s', '−36 s'],
+    ['1,204 → 1,310', '+106'],
+    ['40% → 62.5%', '+22.5%'],
+    ['−4 → 3', '+7'],
+    ['0.1 → 0.3', '+0.2'],
+    ['12 s → 12 s', undefined],
+    ['1,5 → 2,5', undefined],
+    ['1.2.3 → 1.2.4', undefined],
+    ['12 s → 4 MB', undefined],
+    ['browser → server', undefined],
+    ['1 → 2 → 3', undefined],
+    ['1 → 2, size 3', undefined],
+  ])('%s: %s', (value, wanted) => {
+    expect(differenceIn(value)).toBe(wanted);
+  });
+});
+
+/** The forms of the blocks of a text */
+const runsOf = (text: string, growing = false): (string | undefined)[] =>
+  cut(text, growing).blocks.map(({ form }) => form);
+
+describe('a form over more than one block', () => {
+  test('pairs in paragraphs, and in the lines of one', () => {
+    expect(runsOf(`Text\n\n${pairs}\n\nText`)).toEqual([undefined, 'pair', 'pair', 'pair', undefined]);
+    expect(html(pairs).match(/data-nd-form="pair"/g)).toHaveLength(3);
+    expect(html(pairs)).toContain('data-text="−2"');
+    expect(html(pairLines)).toMatch(/<p data-nd-form="pair" data-nd-names="short">.*<br\/>/);
+    // The two first names decide the room for all.
+    expect(
+      html('**Next release of it:** a\n\n**B2:** b\n\n**C2:** c').match(/data-nd-names="long"/g),
+    ).toHaveLength(3);
+  });
+
+  test.each([
+    ['one pair alone', '**Note:** a text\n\nMore'],
+    ['a pair, a text and a pair', '**Note:** a\n\nText\n\n**Other:** b'],
+    ['bold words without a colon', '**Owner** a\n\n**State** b'],
+    ['names without a value', '**Owner:**\n\n**State:**'],
+    ['times', '**09:12:** a\n\n**09:20:** b'],
+    ['days', '**2026-10-28:** a\n\n**2026-10-29:** b'],
+    ['a sentence', `**${'word '.repeat(10)}:** a\n\n**${'word '.repeat(10)}:** b`],
+    ['one line of two', '**Owner:** a\nand more'],
+  ])('no pair: %s', (_, text) => {
+    expect(html(text)).not.toContain('data-nd-form');
+  });
+
+  test('titles that say if something is proven', () => {
+    expect(html(heads)).toMatch(
+      /nd-markdown-head nd" data-tone="success"[^>]*>Verified:<.*data-tone="warning"[^>]*>Not tested</s,
+    );
+    for (const text of [
+      '**Verified:**\n\nA text',
+      '**Verified:** by hand\n\n- One',
+      'Verified:\n\n- One',
+      '**Verified by hand:**\n\n- One',
+      '**Pros:**\n\n- One',
+      '- One\n\n**Verified:**',
+    ])
+      expect(html(text)).not.toContain('nd-markdown-head');
+  });
+
+  test('a summary is only the first paragraph, in one line', () => {
+    for (const name of ['TL;DR', 'Summary', 'in short'])
+      expect(html(`**${name}:** It works.\n\nMore`)).toContain('<p data-nd-form="summary">');
+    for (const text of [
+      'Text\n\n**Summary:** It works.',
+      '**Summary**\n\nIt works.',
+      '**Summary of it:** It works.',
+      '**Summary:** It works\nin two lines.',
+      '> **Summary:** It works.',
+    ])
+      expect(html(text)).not.toContain('summary');
+  });
+
+  test('numbered points have the blocks below them, also the ones that React draws', () => {
+    const markup = html(points);
+    expect(markup.match(/data-nd-form="point"/g)).toHaveLength(3);
+    expect(markup.match(/data-nd-below=""/g)).toHaveLength(3);
+    expect(markup).toMatch(/data-text="01">1\.<\/span> Read it<\/strong><br\/>/);
+    expect(markup).toMatch(/<p>The end<\/p><\/div>$/);
+    for (const text of [
+      '**1. Read it**\n\nMore',
+      '**2. Read it**\n\n**3. Write it**',
+      '**1. Read it**\n\n**3. Write it**',
+      '**1. Read it**\n\n## Title\n\n**2. Write it**',
+      '**1. Read it**\n\n---\n\n**2. Write it**',
+      '1. Read it\n\nMore',
+      '**1.5 times faster**\n\n**2.5 times faster**',
+    ])
+      expect(html(text)).not.toContain('point');
+  });
+
+  test('lines of a log stay lines, and a normal text does not', () => {
+    expect(html(log).match(/<br\/>/g)).toHaveLength(2);
+    for (const text of [
+      '6e04270 fix the cache',
+      '6e04270 fix the cache\nand more',
+      'defaced walls are bad\neffaced words too',
+      '12 `files`\n14 files',
+      '1764\n1765',
+    ])
+      expect(html(text)).not.toContain('<br');
+  });
+});
+
+describe('a text that grows', () => {
+  const all = [
+    `**TL;DR:** It works.`,
+    'Text',
+    pairs,
+    'Text',
+    heads,
+    'Text',
+    pairLines,
+    '**Alone:** a',
+    'Text',
+    log,
+  ].join('\n\n');
+
+  /** Each new object of a block is one more drawing. */
+  test('a block that is not the last one never changes, letter by letter', () => {
+    let last: MarkdownCut | undefined;
+    for (let end = 1; end <= all.length; end += 1) {
+      const next = cut(all.slice(0, end), true, last);
+      const old = last?.blocks ?? [];
+      // The last one can still change, and all before it stay the same object.
+      for (const [at, block] of old.slice(0, -1).entries()) expect(next.blocks[at]).toBe(block);
+      // When a block comes, the list draws again. Else only the last block does.
+      expect(next.blocks.length).toBeGreaterThanOrEqual(old.length);
+      last = next;
+    }
+    expect(formsOf(cut(all, false, last).blocks)).toEqual(formsOf(cut(all, false).blocks));
+  });
+
+  test('a form does not go away or change', () => {
+    const seen = new Map<number, string>();
+    for (let end = 1; end <= all.length; end += 1)
+      for (const { at, form } of cut(all.slice(0, end), true).blocks) {
+        if (seen.has(at)) expect(form).toBe(seen.get(at));
+        if (form !== undefined) seen.set(at, form);
+      }
+    // The lines and the pair after them belong together.
+    expect([...seen.values()].join(' ')).toBe('summary pair pair pair head head pair pair');
+  });
+
+  test('only the start of a next pair and of a list waits', () => {
+    expect(countShown('**Owner:** a\n\n**Sta')).toBe(1);
+    expect(countShown('**Owner:** a\n\n**State:** b')).toBe(2);
+    expect(countShown('**Owner:** a\n\nSta')).toBe(2);
+    expect(countShown('**Owner:** a\n\n**A sentence that is much too long for the name')).toBe(2);
+    expect(countShown('Text\n\n**Sta')).toBe(2);
+    expect(countShown('**Tested:**\n\nT')).toBe(2);
+    // At its end, all of a text is there.
+    expect(cut('**Owner:** a\n\n**Sta', false).blocks).toHaveLength(2);
+  });
+
+  test('numbered points come only with a complete text', () => {
+    expect(cut(points, false, cut(points, true)).blocks.some(({ point }) => point)).toBe(false);
+    expect(cut(points, false).blocks.some(({ point }) => point)).toBe(true);
+  });
+});
+
+test('the text of a person has no form and no color of a count', () => {
+  const { Block, cut: cutText } = markdownWith({ lineBreaks: true, forms: false });
+  const text = [
+    steps,
+    checks,
+    levels,
+    facts,
+    files,
+    letters,
+    pairs,
+    heads,
+    points,
+    'It has 214 passed, 2 failed and `a.ts` (+12 −3).',
+    '- 1 passed, 2 failed',
+  ].join('\n\nText\n\n');
+  const markup = cutText(text, false)
+    .blocks.map((block) => renderToStaticMarkup(<Block block={block} />))
+    .join('');
+  expect(markup).toContain('2 failed');
+  expect(markup).not.toMatch(/nd-markdown-(?!math)|nd-diff|data-nd-form|data-nd-below|data-tone|<svg|<del>/);
+});
+
 test('an application can switch each form off', () => {
   const all: readonly (readonly [keyof Exclude<MarkdownForms, false>, string, RegExp])[] = [
     ['steps', steps, /data-nd-form/],
     ['marks', checks, /data-nd-form|nd-markdown-counts/],
     ['facts', facts, /data-nd-form/],
+    ['files', files, /data-nd-form|nd-markdown-lines/],
+    ['letters', letters, /data-nd-form|nd-markdown-letter/],
+    ['pairs', pairs, /data-nd-form/],
+    ['pairs', pairLines, /data-nd-form/],
+    ['heads', heads, /nd-markdown-head/],
+    ['summary', '**TL;DR:** It works.', /data-nd-form/],
+    ['points', points, /data-nd-form|data-nd-below/],
+    ['log', log, /<br/],
     ['changes', facts, /<del>/],
     ['lines', '`a` (+1 −2)', /nd-diff/],
     ['results', '2 passed, 1 failed', /nd-markdown-failed/],
@@ -221,6 +480,15 @@ test.each([
   ['letters in a name', `- **${'a'.repeat(100_000)}:** b\n- **b:** c`],
   ['signs in a point', `- ${'✅'.repeat(50_000)}\n- ✅ a`],
   ['titles', '# a\n'.repeat(3000)],
+  ['pairs', '**a b:** c\n\n'.repeat(3000)],
+  ['pairs in a paragraph', '**a b:** c\n'.repeat(5000)],
+  ['numbered titles', '**1. a**\n\n'.repeat(3000)],
+  ['letters of a path', `- \`${'a/'.repeat(50_000)}\`\n- \`a/b.c\``],
+  ['points in a name', `- \`${'a.'.repeat(150)}\`\n- \`a.ts\``],
+  ['lines of a log', '1 a\n'.repeat(5000)],
+  ['digits of a log', `${'1'.repeat(100_000)}\n1 a`],
+  ['spaces after a name', `**Verified:**${' '.repeat(100_000)}a\n\n- a`],
+  ['signs of a line', `**Verified:**\n\n${'- '.repeat(50)}a`],
 ])('draws the forms of a text with many %s in less than two seconds', (_, text) => {
   const start = performance.now();
   html(text, { lead: true });

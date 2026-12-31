@@ -6,6 +6,7 @@ import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { RowTools, rowAttribute, type ItemAction } from './row-tools.tsx';
+import { ChangedBar } from './changed-bar.tsx';
 import { useMenu } from './shared-menu.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { stopAttribute, useStops } from './use-stops.ts';
@@ -52,12 +53,6 @@ export interface ChangedFilesProps<Label extends string = string> extends Omit<
   most?: number;
 }
 
-/** The width of the largest bar. The smallest one is still a part that a person can see. */
-const bar = 44;
-const least = 3;
-/** A file with more lines has the largest bar too. Else one file of 20,000 lines would make all others look the same. */
-const many = 2000;
-
 /** The button for the other files. A path has no space at its start. */
 const moreKey = ' more';
 
@@ -92,10 +87,7 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
   // A button for a few files more helps nobody.
   const cut = !all && files.length > most * 1.1;
   const shown = cut ? files.filter(({ path }, at) => at < most || path === current) : files;
-  const largest = Math.min(
-    many,
-    files.reduce((max, file) => Math.max(max, linesOf(file)), 1),
-  );
+  const largest = files.reduce((max, file) => Math.max(max, linesOf(file)), 1);
   const { stop, keys } = useStops(
     own,
     [...(onOpen ? shown.map(({ path }) => path) : []), ...(cut ? [moreKey] : [])],
@@ -144,7 +136,7 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
               <span className="nd-changed-count nd" dir="ltr" data-side="removed">
                 {removed > 0 ? `−${countText(removed, words.locale)}` : ''}
               </span>
-              <Bar added={added} removed={removed} largest={largest} />
+              <ChangedBar added={added} removed={removed} largest={largest} />
             </>
           );
           return (
@@ -197,33 +189,3 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
     </>
   );
 });
-
-/** One drawing: added first, then removed. */
-function Bar({ added, removed, largest }: Omit<ChangedFile, 'path'> & { largest: number }): ReactElement {
-  const lines = added + removed;
-  const width = lines === 0 ? 0 : Math.max(least, Math.round(bar * Math.sqrt(Math.min(1, lines / largest))));
-  let green = Math.round((width * added) / (lines || 1));
-  // One line that is away in 2,000 new ones is still something that a person must see.
-  if (added > 0 && removed > 0) green = Math.min(width - 1, Math.max(1, green));
-  return (
-    <svg
-      className="nd-changed-bar nd"
-      aria-hidden="true"
-      focusable="false"
-      width={`${String(bar / 16)}rem`}
-      height="0.5rem"
-      viewBox={`0 0 ${String(bar)} 8`}
-    >
-      {green > 0 ? (
-        <path className="nd-changed-part nd" data-side="added" d={`M0 0H${String(green)}V8H0z`} />
-      ) : null}
-      {width > green ? (
-        <path
-          className="nd-changed-part nd"
-          data-side="removed"
-          d={`M${String(green)} 0H${String(width)}V8H${String(green)}z`}
-        />
-      ) : null}
-    </svg>
-  );
-}
