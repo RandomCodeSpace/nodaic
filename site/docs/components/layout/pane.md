@@ -29,6 +29,22 @@ the page takes the place of this control, give its ref as the `opener`.
 
 The column needs a height, or the page is as high as its content.
 
+## Add a foot
+
+`PaneFoot` is the last line of a column, 48 px high. It stays while the content above it scrolls. `start` is at its start, `note`
+are quiet words that give way first, and its content stands at the end. The column needs `display: flex` in a column, and the
+panel of a [Workspace](workspace.md) has it.
+
+## Ask before an action
+
+[A question above its button](../../../examples/pane-foot/question.tsx)
+
+A `PaneQuestion` in the foot opens above it, as wide as the column. It lies over the content, so nothing moves, and a person can
+still read and scroll what is behind it. The focus starts at the safe answer. Escape, this answer and a second press on the
+button close the question, and the focus goes back to the button. If `onConfirm` returns a promise, the question waits for it.
+
+For a question that stops all other work, use a [Confirm dialog](../overlays/confirm-dialog.md).
+
 ## Properties
 
 `Pane` also accepts the attributes of an `aside`.
@@ -38,3 +54,9 @@ The column needs a height, or the page is as high as its content.
 `PanePage` accepts the attributes of a `section`.
 
 [PanePageProps](../../../../packages/ui/src/components/pane-page.tsx#PanePageProps)
+
+`PaneFoot` and `PaneQuestion` accept the attributes of a `div`.
+
+[PaneFootProps](../../../../packages/ui/src/components/pane-foot.tsx#PaneFootProps)
+
+[PaneQuestionProps](../../../../packages/ui/src/components/pane-foot.tsx#PaneQuestionProps)

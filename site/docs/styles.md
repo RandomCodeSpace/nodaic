@@ -123,6 +123,7 @@ file of the family. All icons are in `icons.css`.
 | `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuContent`, `MenuFoot`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
 | `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterColor`, `MeterKey`, `ForecastKey` |
 | `nav.css` | `NavTabs`, `NavList`, `NavItem` |
+| `pane-foot.css` | `PaneFoot`, `PaneQuestion` |
 | `progress.css` | `Progress`, `Meter` |
 | `prose.css` | `Prose`, `ProseTable` |
 | `row.css` | `Row`, `RowList`, `RowArea`, `RowGroup` |

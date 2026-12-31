@@ -548,6 +548,22 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   NumberInput: <ui.NumberInput aria-label="Runners" defaultValue={4} min={1} max={4} name="runners" />,
   Pane: <ui.Pane label="Facts">Three files</ui.Pane>,
+  PaneFoot: (
+    <ui.PaneFoot start={<ui.Button>Send</ui.Button>} note="3 files not saved">
+      <ui.Button variant="primary">Publish…</ui.Button>
+    </ui.PaneFoot>
+  ),
+  PaneQuestion: (
+    <ui.PaneQuestion
+      defaultOpen
+      trigger={<ui.Button>Publish…</ui.Button>}
+      title="Publish this version?"
+      confirmLabel="Publish"
+      onConfirm={nothing}
+    >
+      <p data-own-content>Text</p>
+    </ui.PaneQuestion>
+  ),
   PanePage: (
     <ui.PanePage
       title="Agents"

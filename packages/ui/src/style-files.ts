@@ -87,6 +87,7 @@ export const styleFiles = {
     'open-card': 'base',
     pagination: 'base button icons',
     pane: 'base',
+    'pane-foot': 'base button',
     'pane-page': 'base button edge-bar icons',
     'password-input': 'base field icons input-group',
     'path-field': 'base button menu',

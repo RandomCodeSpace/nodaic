@@ -1856,6 +1856,14 @@ export const inColumn = [
   <ui.ChangedFiles key="" label="Files" groups={[]} currentGroup="a" />,
   // @ts-expect-error -- files are in groups, or not
   <ui.ChangedFiles key="" label="Files" files={[]} groups={[]} />,
+  <ui.PaneFoot key="" start={text} note={text} />,
+  <ui.PaneQuestion key="" trigger={<b />} title="Publish?" confirmLabel="Publish" onConfirm={run} />,
+  // @ts-expect-error -- nothing opens it
+  <ui.PaneQuestion key="" title="Publish?" confirmLabel="Publish" onConfirm={run} />,
+  // @ts-expect-error -- the question needs its words
+  <ui.PaneQuestion key="" trigger={<b />} title="" confirmLabel="Publish" onConfirm={run} />,
+  // @ts-expect-error -- it could not close
+  <ui.PaneQuestion key="" open trigger={<b />} title="Publish?" confirmLabel="Publish" onConfirm={run} />,
 ];
 
 /** Rows of settings and forms. */
