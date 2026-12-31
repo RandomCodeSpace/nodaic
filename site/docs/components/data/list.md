@@ -54,7 +54,7 @@ After 8 seconds, and not while the pointer or the keyboard is there, `onEnd` run
 
 ## Show many short rows
 
-`compact` makes low rows without lines. With `marks="word"`, the marks have a column of one width, so all titles start at
+`compact` makes low rows without lines, and `compact="tight"` makes them 24 px high, for example for many files. With `marks="word"`, the marks have a column of one width, so all titles start at
 one place.
 
 [Findings with a word as a mark](../../../examples/list/compact.tsx)

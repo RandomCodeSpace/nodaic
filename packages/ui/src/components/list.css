@@ -168,6 +168,10 @@
     }
   }
 
+  .nd-list[data-compact='tight'] > .nd-list-item {
+    padding-block: 0;
+  }
+
   /* The number has its own space. */
   .nd-list[data-compact][data-marks='number'] > .nd-list-item {
     column-gap: 0;

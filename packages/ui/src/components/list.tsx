@@ -20,8 +20,8 @@ interface ListBase extends NativeProps<'ul'> {
 
 type ListForm =
   | {
-      /** Low rows without lines, with a title of normal weight. */
-      compact?: boolean | undefined;
+      /** Low rows without lines, with a title of normal weight. With `tight`, a row is 24 px and not 28, for example for files. */
+      compact?: boolean | 'tight' | undefined;
       /** Thin lines between the rows, for a compact list in a text. A list that is not compact has them always. */
       lines?: boolean | undefined;
       dense?: false | undefined;
@@ -62,7 +62,7 @@ export const List = withRef(function List(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a list with an order has the type of the other one
       ref={ref as ForwardedRef<HTMLUListElement & HTMLOListElement>}
       className={cx('nd-list', className)}
-      data-compact={compact ? '' : undefined}
+      data-compact={compact === 'tight' ? compact : compact ? '' : undefined}
       data-columns={columns && !compact ? '' : undefined}
       data-dense={dense && !compact ? '' : undefined}
       data-lines={lines ? '' : undefined}
