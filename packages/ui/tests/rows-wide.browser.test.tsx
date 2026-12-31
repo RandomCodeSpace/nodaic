@@ -296,6 +296,43 @@ test('without room, the words and the buttons stand below what waits, and all ot
   await expectNoFaultsInAnyLook();
 });
 
+const work = (id: string, wide?: RowItem['wide']): RowItem => ({
+  id,
+  title: `Row ${id}`,
+  state: { tone: 'work', label: 'Works', text: 'notes-site' },
+  end: '2m',
+  ...(wide && { wide }),
+});
+
+test('without room, a row that works says what it does in the place of its state', async () => {
+  await render(
+    <Box form="phone">
+      <Rows
+        label="Threads"
+        rows={[
+          work('a', {
+            lines: [['Running tests ', { text: 'a long command '.repeat(9), code: true }], 'More'],
+          }),
+          work('b'),
+          { id: 'c', title: 'Row c', detail: 'notes-site', wide: { lines: ['The last answer'] } },
+        ]}
+        wide={320}
+        onOpen={nothing}
+      />
+    </Box>,
+  );
+  const [name, line] = ['.nd-items-name', '[data-at="first"]'].map((one) => part('a', one));
+  expect(li('a').getBoundingClientRect().height).toBe(52);
+  expect(line?.top).toBeGreaterThanOrEqual(name?.bottom ?? Infinity);
+  expect(line?.height).toBeLessThan(24);
+  expect(part('a', '.nd-items-state')?.width).toBe(1);
+  expect(part('a', '[data-at="second"]')?.height).toBe(0);
+  expect(part('b', '.nd-items-state')?.width).toBeGreaterThan(100);
+  expect(part('c', '[data-at="only"]')?.height).toBe(0);
+  expect(document.querySelector('.nd-items')?.scrollWidth).toBeLessThanOrEqual(390);
+  await expect.element(page.getByRole('button', { name: /Row a.*Works/ })).toBeVisible();
+});
+
 test('a row that leaves keeps its words, and Undo stands where the buttons are', async () => {
   const control = createRef<RowsControl>();
   const list = (rows: RowItem[]): ReactElement => (

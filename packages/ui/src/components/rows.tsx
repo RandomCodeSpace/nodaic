@@ -938,7 +938,15 @@ const Row = memo(function Row({
       data-open={open ? '' : undefined}
       data-current={current && ''}
       data-opened={contentOf && (tile && !isChild ? 'tile' : '')}
-      data-wide={wide ? (hasButtons ? 'buttons' : '') : undefined}
+      data-wide={
+        wide
+          ? hasButtons
+            ? 'buttons'
+            : state && !isChild && row.wide?.lines?.length
+              ? 'state'
+              : ''
+          : undefined
+      }
       {...(menu && { [rowAttribute]: id, ...(contentOf ? undefined : areaOf) })}
     >
       {rename ? (

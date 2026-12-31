@@ -1152,8 +1152,7 @@
       min-block-size: 0;
       padding-block: calc(0.4375rem + var(--nd-nudge)) 0.625rem;
 
-      /* The first of the words says it. A screen reader still has the name of the state. */
-      &[data-lines] > :is(.nd-items-state, .nd-items-detail, .nd-items-last) {
+      &[data-lines] > :is(.nd-items-detail, .nd-items-last) {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
@@ -1167,6 +1166,29 @@
         order: 3;
         overflow-wrap: anywhere;
         white-space: normal;
+      }
+    }
+
+    /* Other work says what it does now, in the place of its state and in one line. */
+    .nd-items-row[data-wide='state']
+      > .nd-items-press
+      > .nd-items-line:is([data-at='only'], [data-at='first']) {
+      display: block;
+      flex: 1 1 0;
+      order: 2;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nd-items-row:is([data-wide='buttons'], [data-wide='state']) > .nd-items-press {
+      /* The first of the words says it. A screen reader still has the name of the state. */
+      &[data-lines] > .nd-items-state {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        clip-path: inset(50%);
       }
 
       &[data-lines][data-tone] > .nd-items-line:is([data-at='only'], [data-at='first'])::before {
