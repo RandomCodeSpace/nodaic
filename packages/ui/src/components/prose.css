@@ -275,6 +275,8 @@
     & thead th:--text {
       --nd-cell-end: 0.875rem;
       border-block-end: var(--nd-rule) solid var(--nd-line-head);
+      /* The words are at the side of their button. */
+      unicode-bidi: normal;
       color: var(--nd-dim);
       font-size: var(--nd-column-size);
       font-weight: var(--nd-column-weight);
