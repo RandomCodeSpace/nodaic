@@ -7,7 +7,7 @@ export { readAhead, type ReadAheadGroup, type ReadAheadOptions } from './read-ah
 export interface NodaicStylesPlugin {
   name: string;
   enforce: 'pre';
-  config: () => { optimizeDeps: { exclude: string[]; include: string[] } };
+  config: (config?: { root?: string }) => { optimizeDeps: { exclude: string[]; include: string[] } };
   transform: (code: string, id: string) => { code: string; map: null } | undefined;
   generateBundle: (
     this: { error: (message: string) => never },
@@ -17,6 +17,30 @@ export interface NodaicStylesPlugin {
 }
 
 type Package = keyof typeof styleFiles;
+
+// It runs in the build of an application. The types of Node are not here, because all other code of this package is for a browser.
+declare const process: {
+  cwd: () => string;
+  getBuiltinModule?: (name: 'node:module') => {
+    createRequire: (folder: string) => { resolve: (name: string) => string };
+  };
+};
+
+/** What `@nodaic/chat/markdown` needs. Without the package, Vite would warn about each name. */
+function forMarkdown(root: string): string[] {
+  try {
+    process.getBuiltinModule?.('node:module').createRequire(`${root}/`).resolve('@nodaic/chat/markdown');
+  } catch {
+    return [];
+  }
+  return [
+    'mdast-util-from-markdown',
+    'mdast-util-gfm',
+    'micromark-extension-gfm',
+    'highlight.js/lib/common',
+    'katex',
+  ].map((name) => `@nodaic/chat > ${name}`);
+}
 
 // From npm, or linked to the folder of the repository, which can be a worktree
 const component =
@@ -58,7 +82,7 @@ export function nodaicStyles(): NodaicStylesPlugin {
     // The server for the development must not join these files before the plugin sees them. So it does not see either what they
     // need, and a package in the old form (CommonJS) would come to the browser as it is. With pnpm, only this way of names
     // finds the ones below.
-    config: () => ({
+    config: ({ root = process.cwd() } = {}) => ({
       optimizeDeps: {
         exclude: ['@nodaic/ui', '@nodaic/chat'],
         include: [
@@ -67,6 +91,7 @@ export function nodaicStyles(): NodaicStylesPlugin {
           'react-dom',
           '@nodaic/ui > @base-ui/react > use-sync-external-store/shim',
           '@nodaic/ui > @base-ui/react > use-sync-external-store/shim/with-selector',
+          ...forMarkdown(root),
         ],
       },
     }),

@@ -188,7 +188,7 @@ export function cssParts(place: Place = ui): CssPart[] {
     globSync('*.{ts,tsx}', { cwd: folder }).map((file) => [file, readModule(place, file)]),
   );
   // Each entry of the package that has components
-  const index = globSync('{index,next}.ts', { cwd: place.source })
+  const index = globSync('{index,markdown,next}.ts', { cwd: place.source })
     .map((file) => readFileSync(join(place.source, file), 'utf8'))
     .join('\n');
 

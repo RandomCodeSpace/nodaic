@@ -9,6 +9,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Kinds, Talk } from './gallery.tsx';
 import { setLook } from './setup.ts';
+import { MarkdownPage } from './markdown-page.tsx';
 import { Rich } from './rich.tsx';
 import { Story } from './story.tsx';
 import { Turns, Work } from './work.tsx';
@@ -19,6 +20,7 @@ const pages: [string, () => ReactElement, number, number][] = [
   ['work', Work, 1000, 1300],
   ['turns', Turns, 300, 300],
   ['rich', Rich, 1000, 1300],
+  ['markdown', MarkdownPage, 1500, 1900],
   ['story', () => <Story />, 1000, 1000],
 ];
 

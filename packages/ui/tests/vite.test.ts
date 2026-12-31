@@ -21,6 +21,11 @@ test('the server for the development gets the packages in the old form ready', (
   expect(exclude).toEqual(['@nodaic/ui', '@nodaic/chat']);
   expect(include).toContain('react');
   expect(include).toContain('@nodaic/ui > @base-ui/react > use-sync-external-store/shim');
+  // The libraries of `@nodaic/chat/markdown`, for an application that has the package
+  const site = join(import.meta.dirname, '../../../site');
+  expect(nodaicStyles().config({ root: site }).optimizeDeps.include).toContain(
+    '@nodaic/chat > highlight.js/lib/common',
+  );
 });
 
 test('a component brings its styles, and the ones that they need', () => {

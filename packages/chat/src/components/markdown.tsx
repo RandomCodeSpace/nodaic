@@ -1,0 +1,81 @@
+'use client';
+
+import { Prose, useText, type ProseProps, type TextSource } from '@nodaic/ui';
+import { useJoinedRef } from '@nodaic/ui/internal';
+import {
+  forwardRef,
+  useRef,
+  useState,
+  type ForwardedRef,
+  type ForwardRefExoticComponent,
+  type MouseEvent,
+  type ReactElement,
+} from 'react';
+import { cut, cutter } from './markdown-cut.ts';
+import { guess } from './markdown-guess.ts';
+import { seenWords } from './markdown-seen.ts';
+import type { TextFormat } from './text-format.ts';
+import { blockWith, goTo, noteStart } from './markdown-block.tsx';
+import { mostBlocks, useNear } from './markdown-near.ts';
+import { MarkdownProvider, type MarkdownRules } from './markdown-rules.tsx';
+
+/** Markdown with rules of its own, for a part that takes a `TextFormat`. Call it outside of your components. */
+export function markdownWith(rules?: MarkdownRules): TextFormat {
+  return { cut, guess, words: seenWords, Block: blockWith(rules) };
+}
+
+/** Markdown for a part that takes a `TextFormat`. It has the rules of `MarkdownProvider`. */
+export const markdown: TextFormat = /* @__PURE__ */ markdownWith();
+
+const Block = /* @__PURE__ */ blockWith();
+
+export type MarkdownProps = ProseProps & {
+  children?: never;
+  /** The complete text until now, or a text of `createTexts`, which grows without a new drawing of your component. */
+  text: string | TextSource;
+  /** More of the text comes. A `TextSource` says it itself. */
+  growing?: boolean;
+  /** For this text, in front of the ones of `MarkdownProvider` */
+  rules?: MarkdownRules;
+};
+
+/**
+ * Shows a Markdown text, also while it grows. HTML in the text stays a text, and no picture loads without a rule of your
+ * application, so the text can come from a program that you do not trust.
+ */
+// Not `withRef`: it takes `rules` away, which is also an old attribute of a table. `Prose` has it for all others.
+export const Markdown: ForwardRefExoticComponent<MarkdownProps> = forwardRef(function Markdown(
+  { text, growing = false, rules, compact = true, onClick, ...rest }: MarkdownProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const root = useRef<HTMLDivElement>(null);
+  const joined = useJoinedRef(root, ref);
+  const shown = useText(text);
+  const [cutNext] = useState(cutter);
+  const { blocks } = cutNext(shown.text, typeof text === 'string' ? growing : shown.growing);
+  const near = useNear(root, blocks);
+  const isLong = blocks.length > mostBlocks;
+  const content = (
+    <Prose
+      {...rest}
+      ref={joined}
+      compact={compact}
+      onClick={(event: MouseEvent<HTMLDivElement>) => {
+        onClick?.(event);
+        const { target } = event;
+        const link = target instanceof Element ? target.closest('a') : null;
+        if (!isLong || event.defaultPrevented || !link?.hash.startsWith(noteStart)) return;
+        // The footnotes are not on the page yet.
+        near.showAll();
+        goTo(event, link);
+      }}
+    >
+      {isLong ? <div key="above" ref={near.above} className="nd-markdown-far nd" aria-hidden="true" /> : null}
+      {blocks.slice(near.from, near.to).map((block) => (
+        <Block key={block.at} block={block} />
+      ))}
+      {isLong ? <div key="below" ref={near.below} className="nd-markdown-far nd" aria-hidden="true" /> : null}
+    </Prose>
+  );
+  return rules ? <MarkdownProvider rules={rules}>{content}</MarkdownProvider> : content;
+});

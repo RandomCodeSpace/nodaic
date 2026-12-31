@@ -1,0 +1,76 @@
+/* Only what a `Prose` does not have. The text rules are in the layer of its text, so they are weak there too. */
+@layer nodaic.text {
+  /* The box takes the place of the point. */
+  li[data-nd-task] {
+    /* With the box and a space, the first line starts where the next ones start. */
+    padding-inline-start: 0.375rem;
+    list-style: none;
+  }
+
+  /* A note of GitHub, for example `> [!NOTE]`. It is a part of the text: a line in its color, and a title. */
+  blockquote[data-nd-alert] {
+    border-color: var(--nd-tone);
+    color: inherit;
+  }
+
+  blockquote[data-nd-alert] > p:first-child > strong {
+    color: var(--nd-tone-text);
+  }
+
+  blockquote[data-nd-alert] > p:first-child,
+  blockquote[data-nd-alert] > p:first-child + :is(p, ul, ol) {
+    margin-block: 0;
+  }
+
+  section[data-nd-notes] {
+    border-block-start: var(--nd-rule) solid var(--nd-line);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  :is(th, td)[data-align='center'] {
+    text-align: center;
+  }
+}
+
+@layer nodaic.parts {
+  .nd-prose .nd-box:disabled {
+    display: inline-grid;
+    margin-inline: calc(-0.375rem - var(--nd-prose-ul)) calc(var(--nd-prose-ul) - 0.6875rem - 0.25em);
+    vertical-align: -0.1875rem;
+    /* It is the content of the text, and not a control that is off. */
+    opacity: 1;
+  }
+
+  .nd-markdown-icon > svg,
+  .nd-markdown-icon > .nd-icon {
+    inline-size: 1em;
+    block-size: 1em;
+    margin-inline-end: 0.25em;
+    vertical-align: -0.125em;
+  }
+
+  /*
+   * The place of the blocks that are not on the page. The browser must not hold its position when blocks come beside it, or a
+   * jump would end at a different place.
+   */
+  .nd-markdown-far {
+    overflow-anchor: none;
+  }
+
+  .nd-markdown-detail {
+    color: var(--nd-dim);
+  }
+
+  .nd-markdown-math {
+    /* A person can select it as the text around it. */
+    font-size: inherit;
+  }
+}
+
+/* As in `prose.css`: the styles of an application do not come into the text. */
+@layer nodaic.guard {
+  .nd-prose section[data-nd-notes] {
+    all: revert;
+  }
+}

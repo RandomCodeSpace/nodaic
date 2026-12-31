@@ -1,0 +1,19 @@
+.markdown-page {
+  display: grid;
+  gap: 32px;
+  max-inline-size: 760px;
+  padding: 24px;
+}
+
+.markdown-box {
+  block-size: 600px;
+  overflow: auto;
+}
+
+.markdown-wide {
+  inline-size: 720px;
+}
+
+.markdown-narrow {
+  inline-size: 360px;
+}

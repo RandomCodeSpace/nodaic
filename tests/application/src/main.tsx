@@ -2,7 +2,9 @@
 import '@nodaic/ui/styles.css';
 import '@nodaic/ui/paper.css';
 import '@nodaic/ui/paper-fonts.css';
+import '@nodaic/chat/styles.css';
 import '@nodaic/graph/styles.css';
+import { Markdown } from '@nodaic/chat/markdown';
 import { Graph, GraphPicture, type GraphMove } from '@nodaic/graph';
 import { layoutGraph } from '@nodaic/graph/layout';
 import { Button, Field, Segmented, Select, Table, TextInput, type Column } from '@nodaic/ui';
@@ -52,6 +54,7 @@ if (root)
         onMove={move}
         renderNode={(node) => node.time > 5 && <b>{node.label}</b>}
       />
+      <Markdown text="The build is **green**." />
       <GraphPicture label="Steps" {...steps} />
       <Button ref={button} variant="primary">
         Save
