@@ -251,7 +251,10 @@ export interface SettingGroupProps extends Omit<NativeProps<'div'>, 'title'> {
   level?: 2 | 3 | 4 | 5 | 6;
 }
 
-/** Settings that belong together. It asks for the width of its own place, and not for the one of the window. */
+/**
+ * Settings that belong together. It asks for the width of its own place, and not for the one of the window. Without a title, in
+ * another group, its settings belong to the one above them.
+ */
 export const SettingGroup = withRef(function SettingGroup(
   {
     title,
@@ -269,6 +272,7 @@ export const SettingGroup = withRef(function SettingGroup(
 ): ReactElement {
   const id = useId();
   const Level = `h${oneOf(level, [2, 3, 4, 5, 6] as const, 2)}` as const;
+  const hasHead = Boolean(title) || given(detail) || given(aside) || Boolean(question);
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset has a legend, which cannot stand in a line
@@ -278,8 +282,9 @@ export const SettingGroup = withRef(function SettingGroup(
       ref={ref}
       className={cx('nd-settings', className)}
       data-risk={risk ? '' : undefined}
+      data-below={hasHead ? undefined : ''}
     >
-      {title || given(detail) || given(aside) || question ? (
+      {hasHead ? (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape is the safe answer of its buttons
         <div
           className="nd-settings-head nd"

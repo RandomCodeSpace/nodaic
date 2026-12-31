@@ -16,6 +16,15 @@
     }
   }
 
+  /* Settings of the one above them: they start where its name starts, after its icon. */
+  .nd-settings > .nd-settings[data-below] {
+    margin-inline-start: 1.75rem;
+  }
+
+  .nd-settings[data-risk] > .nd-settings[data-below] {
+    margin-inline: calc(2.75rem - 1px) calc(1rem - 1px);
+  }
+
   .nd-settings-head {
     display: flex;
     align-items: center;

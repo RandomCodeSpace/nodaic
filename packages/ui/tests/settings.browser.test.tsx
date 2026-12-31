@@ -473,6 +473,26 @@ describe('Setting', () => {
     await expect.element(button('Remove all…')).toHaveFocus();
   });
 
+  test.each([false, true])(
+    'a group in a group starts at the name of the one above, with a risk: %s',
+    async (risk) => {
+      await render(
+        <SettingGroup title="Features" risk={risk}>
+          <Setting icon={<AlertIcon />} title="Plans" help="A run writes a plan." defaultChecked />
+          <SettingGroup aria-label="Plans">
+            <Setting title="Rules" help="A plan follows them." />
+          </SettingGroup>
+        </SettingGroup>,
+      );
+      const [above, below] = all('.nd-setting-title').map((one) => one.getBoundingClientRect().left);
+      expect(below).toBeCloseTo(above ?? 0, 0);
+      const [on, off] = all('.nd-switch').map((one) => one.getBoundingClientRect().right);
+      expect(off).toBeCloseTo(on ?? 0, 0);
+      await expect.element(page.getByRole('group', { name: 'Plans' })).toBeVisible();
+      await expectNoFaults();
+    },
+  );
+
   test('from right to left, the control is at the left', async () => {
     document.documentElement.dir = 'rtl';
     await render(<Settings />);

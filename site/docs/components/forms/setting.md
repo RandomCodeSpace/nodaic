@@ -44,6 +44,13 @@ of a rule, set its `disabled` too.
 
 [A choice and a list](../../../examples/setting/controls.tsx)
 
+## Show what belongs to a setting
+
+For settings that count only while the one above them is on, put a `SettingGroup` without a title after it, in the same group. Give it
+the name of that setting as its `aria-label`. Its settings start where the name of the one above starts.
+
+[A rule that belongs to a setting](../../../examples/setting/below.tsx)
+
 ## Mark a risk
 
 Put the settings that can do harm in a group with `risk`. Set `risk` on a setting while it is on: then the row has the ground of a
