@@ -65,7 +65,7 @@ export { isRtl } from './components/direction.ts';
 export { isOff } from './components/off.ts';
 export { useEdge } from './components/use-edge.ts';
 export { useLayoutEffect } from './components/use-layout-effect.ts';
-export { barWidth, watchScroll } from './components/scroll-mark.ts';
+export { giveBarWidth, watchScroll } from './components/scroll-mark.ts';
 export { useScrollMark } from './components/use-scroll-mark.ts';
 export { useScrollStop } from './components/use-scroll-stop.ts';
 export { still, type Still } from './components/still.ts';

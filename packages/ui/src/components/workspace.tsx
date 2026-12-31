@@ -297,8 +297,10 @@ export const Workspace = withRef(function Workspace<
     () => sidebarPlace(innerWidth - taken),
     () => 'wide' as const,
   );
+  // TRAP: a value here gives all elements of the sidebar their styles again, so 0 is not written.
   useLayoutEffect(() => {
-    side.current?.style.setProperty('--nd-taken', `${String(taken)}px`);
+    if (taken > 0) side.current?.style.setProperty('--nd-taken', `${String(taken)}px`);
+    else side.current?.style.removeProperty('--nd-taken');
   }, [taken]);
   // A narrower window closes the sidebar for a time. It is closed in the first picture, before the application knows it.
   const [settled, setSettled] = useState<SidebarPlace>('wide');

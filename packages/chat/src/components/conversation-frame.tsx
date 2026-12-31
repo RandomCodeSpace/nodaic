@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  barWidth,
+  giveBarWidth,
   cx,
   focusCameByKey,
   useEdge,
@@ -121,13 +121,8 @@ export function ConversationFrame({
     return view.current && list.current ? showTurnTools(view.current, list.current) : undefined;
   }, [view, list]);
 
-  useLayoutEffect(() => {
-    const { current } = view;
-    // Both sides have the room of the scroll bar. It is 0 where the bar lies over the content. A later change would move the
-    // text of the reader, so this is the only look.
-    const bar = current ? barWidth(current) : 0;
-    if (bar > 0) current?.parentElement?.style.setProperty('--nd-own-bar', `${String(bar)}px`);
-  }, [view]);
+  // Both sides have the room of the scroll bar. A later change would move the text of the reader, so this is the only look.
+  useLayoutEffect(() => giveBarWidth(view.current), [view]);
 
   const news = useRef(hasNews);
   useEffect(() => {

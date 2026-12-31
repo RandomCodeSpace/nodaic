@@ -14,18 +14,27 @@ let watched = false;
 /** The width of a vertical bar, and the zoom of the page at that time. All bars of a page have the same one. */
 let bar: { ratio: number; width: number } | undefined;
 
+/** The same as in `scroll-bar.css`. Elsewhere, the browser or the system has a bar of its own. */
+const ownBars =
+  '(hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference)';
+
+const hasThumb = (): boolean => CSS.supports('selector(::-webkit-scrollbar)');
+
 /**
- * The room that a box with `overflow: scroll` gives to its bar. It is 0 where the bar lies over the content. The first box
- * of the page measures it, and one with a new zoom.
+ * Gives `--nd-own-bar` to the parent of a box with `overflow: scroll`: the room of the bar of the browser. It is 0 where
+ * the bar lies over the content. The first box of the page measures it, and one with a new zoom. The CSS knows the width of
+ * the bars of `scroll-bar.css`. TRAP: a new value gives all elements in the parent their styles again, so it is not written
+ * without a cause.
  */
-export function barWidth(box: HTMLElement): number {
+export function giveBarWidth(box: HTMLElement | null): void {
+  if (!box || (hasThumb() && matchMedia(ownBars).matches)) return;
   if (bar?.ratio !== devicePixelRatio) {
     const { offsetWidth: all, clientWidth: inside } = box;
     // A hidden box has no size.
-    if (all === 0) return 0;
+    if (all === 0) return;
     bar = { ratio: devicePixelRatio, width: all - inside };
   }
-  return bar.width;
+  if (bar.width > 0) box.parentElement?.style.setProperty('--nd-own-bar', `${String(bar.width)}px`);
 }
 
 function follow(): (event: Event) => void {
@@ -72,12 +81,9 @@ function follow(): (event: Event) => void {
 /** Shows the mark of each bar in the page while its content moves. It does nothing if a different part did it already. */
 export function watchScroll(): void {
   // A browser without these rules has a thin bar that is always there.
-  if (watched || !CSS.supports('selector(::-webkit-scrollbar)')) return;
+  if (watched || !hasThumb()) return;
   watched = true;
-  // The same as in `scroll-bar.css`. Where the browser or the system has a bar of its own, this does no work.
-  const own = matchMedia(
-    '(hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference)',
-  );
+  const own = matchMedia(ownBars);
   const hear = follow();
   let end: (() => void) | undefined;
   const change = (): void => {

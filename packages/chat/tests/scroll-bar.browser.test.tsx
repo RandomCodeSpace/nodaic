@@ -66,6 +66,17 @@ const goTo = async (part: Element, share: number): Promise<Mark | null> => {
 
 afterEach(() => page.viewport(414, 896));
 
+test('both sides of a list have the room of its bar, and no script writes a value that the CSS knows', async () => {
+  setLook('paper', 'light');
+  await render(talk(24));
+  const list = view();
+  expect(Number.parseFloat(getComputedStyle(list).paddingInlineStart)).toBe(
+    list.offsetWidth - list.clientWidth,
+  );
+  // Each value here would give all messages their styles again, directly after the first time.
+  if (!old) expect(list.parentElement?.getAttribute('style')).toBeNull();
+});
+
 describe.skipIf(old)('the bar of a list', () => {
   test.each([
     ['a long talk', 200],

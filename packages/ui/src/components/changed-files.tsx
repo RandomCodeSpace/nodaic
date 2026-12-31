@@ -5,6 +5,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type ForwardedRef,
   type KeyboardEvent,
@@ -167,8 +168,12 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
 
   // A new filter starts at the first hit.
   const { view } = near;
+  const filtered = useRef(letters);
   useEffect(() => {
-    if (view.current?.scrollTop) view.current.scrollTop = 0;
+    // At the start it is at the top, and a look at it would cost a layout of the page.
+    if (filtered.current === letters) return;
+    filtered.current = letters;
+    if (view.current) view.current.scrollTop = 0;
   }, [letters, view]);
 
   const fold = (group: string): void => {

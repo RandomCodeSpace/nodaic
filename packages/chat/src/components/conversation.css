@@ -17,8 +17,17 @@
     --nd-conversation-side: clamp(1rem, (100% - 36rem) * 999, 1.5rem);
     /* From the box of the field to its words. A `Welcome` starts at the words. */
     --nd-conversation-inset: calc(0.875rem + 1px);
-    /* The width of the scroll bar of the list, and the same room at its other side. A script measures it: the field has none. */
+    /*
+     * The width of the scroll bar of the list, and the same room at its other side: the field has no bar. A script measures
+     * the bar of the browser. The other one is in `scroll-bar.css`, and its width is here from the first picture.
+     */
     --nd-conversation-bar: var(--nd-own-bar, 0px);
+
+    @supports selector(::-webkit-scrollbar) {
+      @media (hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+        --nd-conversation-bar: 8px;
+      }
+    }
 
     /* The draft in the dock has the letters of the messages. */
     &[data-size='large'] {
