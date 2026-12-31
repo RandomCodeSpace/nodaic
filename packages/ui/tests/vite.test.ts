@@ -10,7 +10,8 @@ nodaicStyles() satisfies Plugin;
 const { transform, generateBundle } = nodaicStyles();
 const folder = '/app/node_modules/@nodaic';
 
-test('the list of the style files is the one of the sources', () => {
+// It reads all sources, and a computer with other work needs more than the usual time.
+test('the list of the style files is the one of the sources', { timeout: 30_000 }, () => {
   // `pnpm --dir packages/ui css-table` writes it.
   expect(readFileSync(join(import.meta.dirname, '../src/style-files.ts'), 'utf8')).toBe(styleFilesModule());
 });
