@@ -1,5 +1,5 @@
 import { Button, ColorChoice, Dialog, DialogClose, Field, IconChoice, Stack, TextInput } from '@nodaic/ui';
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { icons } from './icons.tsx';
 
 const colors = [
@@ -12,7 +12,6 @@ const colors = [
 ] as const;
 
 export default function NewFolder(): ReactElement {
-  const [color, setColor] = useState<(typeof colors)[number]['value']>('green');
   return (
     <Dialog
       title="New folder"
@@ -28,13 +27,8 @@ export default function NewFolder(): ReactElement {
         <Field label="Name">
           <TextInput defaultValue="Holidays" />
         </Field>
-        <ColorChoice label="Color" options={colors} value={color} onValueChange={setColor} />
-        <IconChoice
-          label="Icon"
-          defaultValue="sun"
-          series={colors.find(({ value }) => value === color)?.series}
-          options={[{ value: '', label: 'No icon' }, ...icons]}
-        />
+        <ColorChoice label="Color" options={colors} defaultValue="green" />
+        <IconChoice label="Icon" defaultValue="sun" options={[{ value: '', label: 'No icon' }, ...icons]} />
       </Stack>
     </Dialog>
   );

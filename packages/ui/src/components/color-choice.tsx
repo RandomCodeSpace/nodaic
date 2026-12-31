@@ -39,7 +39,7 @@ export type ColorChoiceProps<Value extends string = string, Label extends string
 > &
   Valued<NoInfer<Value>>;
 
-/** One color from a few given ones, as round marks in a row. For a free color, use `ColorInput`. */
+/** One color from a few given ones, as cells in a row. For a free color, use `ColorInput`. */
 export const ColorChoice = withRef(function ColorChoice<Value extends string, Label extends string>(
   { options, className, ...rest }: ColorChoiceProps<Value, Label>,
   ref: ForwardedRef<HTMLDivElement>,

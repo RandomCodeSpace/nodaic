@@ -24,10 +24,10 @@ function Hues({ change }: { change?: (value: string) => void }): ReactElement {
 
 const radio = (name: string) => page.getByRole('radio', { name });
 const value = (): unknown => new FormData(document.querySelector('form') ?? undefined).get('color');
-/** The marks with a ring around them. */
+/** The marks with a line around them. */
 const ringed = (): (string | null)[] =>
   [...document.querySelectorAll('.nd-mark')]
-    .filter((mark) => getComputedStyle(mark).outlineColor === getComputedStyle(document.body).color)
+    .filter((mark) => getComputedStyle(mark).outlineColor !== 'rgba(0, 0, 0, 0)')
     .map((mark) => mark.textContent);
 
 beforeEach(async () => {
