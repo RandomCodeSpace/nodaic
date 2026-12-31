@@ -3,16 +3,15 @@
  * they start at the right in a text from right to left.
  */
 @layer nodaic.parts {
+  /* One drawing. A whole pixel needs no soft edge. */
   .nd-segment-meter {
-    display: inline-flex;
-    gap: 0.125rem;
+    flex: none;
     max-inline-size: 100%;
-    block-size: 0.25rem;
     vertical-align: middle;
+    shape-rendering: crispEdges;
 
-    & > .nd-meter-part {
-      flex: 0 1 auto;
-      inline-size: 0.75rem;
+    &:is([dir='rtl'] *) {
+      scale: -1 1;
     }
   }
 
@@ -72,96 +71,112 @@
     min-inline-size: 0;
     block-size: 100%;
     border-radius: 1px;
+    background: var(--nd-meter-color);
+    fill: var(--nd-meter-color);
 
     &[data-empty] {
       display: none;
     }
 
     &[data-tone] {
-      background: var(--nd-tone);
+      --nd-meter-color: var(--nd-tone);
     }
 
     /* Grey is only what is not special, so it is quieter than the other states. */
     &[data-tone='neutral'] {
-      background: var(--nd-meter-neutral);
+      --nd-meter-color: var(--nd-meter-neutral);
     }
 
     /* The colors of `DiffCount`, because the two stand beside each other. */
     .nd-diff-meter > &[data-tone='success'] {
-      background: var(--nd-added);
+      --nd-meter-color: var(--nd-added);
     }
 
     .nd-diff-meter > &[data-tone='danger'] {
-      background: var(--nd-removed);
+      --nd-meter-color: var(--nd-removed);
+    }
+
+    /* Small points of color need a livelier one. */
+    .nd-segment-meter > &[data-tone] {
+      --nd-meter-color: var(--nd-tone-point);
+    }
+
+    /* What stopped, and what did not start, must be different also as a small part. */
+    .nd-segment-meter > &[data-tone='neutral'] {
+      --nd-meter-color: var(--nd-off);
     }
 
     &[data-series='1'] {
-      background: var(--nd-series-1);
+      --nd-meter-color: var(--nd-series-1);
     }
 
     &[data-series='2'] {
-      background: var(--nd-series-2);
+      --nd-meter-color: var(--nd-series-2);
     }
 
     &[data-series='3'] {
-      background: var(--nd-series-3);
+      --nd-meter-color: var(--nd-series-3);
     }
 
     &[data-series='4'] {
-      background: var(--nd-series-4);
+      --nd-meter-color: var(--nd-series-4);
     }
 
     &[data-series='5'] {
-      background: var(--nd-series-5);
+      --nd-meter-color: var(--nd-series-5);
     }
 
     &[data-series='6'] {
-      background: var(--nd-series-6);
+      --nd-meter-color: var(--nd-series-6);
     }
 
     &[data-series='7'] {
-      background: var(--nd-series-7);
+      --nd-meter-color: var(--nd-series-7);
     }
 
     &[data-series='8'] {
-      background: var(--nd-series-8);
+      --nd-meter-color: var(--nd-series-8);
     }
 
     /* The part that nobody uses */
     &[data-free] {
-      background: var(--nd-meter-free);
+      --nd-meter-color: var(--nd-meter-free);
+    }
+
+    .nd-segment-meter > &[data-free] {
+      --nd-meter-color: color-mix(in srgb, var(--nd-off) 40%, transparent);
     }
 
     /* Shades of one color */
     &[data-shade='2'] {
-      background: color-mix(in srgb, var(--nd-tone) 68%, var(--nd-canvas));
+      --nd-meter-color: color-mix(in srgb, var(--nd-tone) 68%, var(--nd-canvas));
     }
 
     &[data-shade='3'] {
-      background: color-mix(in srgb, var(--nd-tone) 46%, var(--nd-canvas));
+      --nd-meter-color: color-mix(in srgb, var(--nd-tone) 46%, var(--nd-canvas));
     }
 
     &[data-shade='4'] {
-      background: color-mix(in srgb, var(--nd-tone) 30%, var(--nd-canvas));
+      --nd-meter-color: color-mix(in srgb, var(--nd-tone) 30%, var(--nd-canvas));
     }
 
     &[data-shade='5'] {
-      background: color-mix(in srgb, var(--nd-tone) 20%, var(--nd-canvas));
+      --nd-meter-color: color-mix(in srgb, var(--nd-tone) 20%, var(--nd-canvas));
     }
   }
 
   /* Without a color, the first shade is near the ink, so that three parts are easy to tell apart. */
   .nd-meter-part[data-tone='neutral'] {
     &[data-shade='1'] {
-      background: color-mix(in srgb, var(--nd-ink) 82%, var(--nd-canvas));
+      --nd-meter-color: color-mix(in srgb, var(--nd-ink) 82%, var(--nd-canvas));
     }
 
     &[data-shade='2'] {
-      background: color-mix(in srgb, var(--nd-ink) 50%, var(--nd-canvas));
+      --nd-meter-color: color-mix(in srgb, var(--nd-ink) 50%, var(--nd-canvas));
     }
 
     &[data-shade='3'] {
-      background: color-mix(in srgb, var(--nd-ink) 28%, var(--nd-canvas));
+      --nd-meter-color: color-mix(in srgb, var(--nd-ink) 28%, var(--nd-canvas));
     }
   }
 
@@ -205,7 +220,7 @@
   }
 
   .nd-meter-part[data-forecast] {
-    background: color-mix(in srgb, var(--nd-tone) 35%, var(--nd-meter-free));
+    --nd-meter-color: color-mix(in srgb, var(--nd-tone) 35%, var(--nd-meter-free));
   }
 
   @media (forced-colors: active) {
@@ -214,26 +229,29 @@
 
       &[data-tone],
       &[data-series] {
-        background: CanvasText;
+        --nd-meter-color: CanvasText;
       }
     }
 
     .nd-meter-part[data-free] {
+      --nd-meter-color: Canvas;
+
       border: 1px solid CanvasText;
-      background: Canvas;
+      stroke: CanvasText;
     }
 
     .nd-forecast-track {
       border: 1px solid CanvasText;
 
       & > .nd-meter-part[data-used] {
-        background: Highlight;
+        --nd-meter-color: Highlight;
       }
 
       /* What is only expected has an outline and no fill. */
       & > .nd-meter-part[data-forecast] {
+        --nd-meter-color: Canvas;
+
         border: 1px solid CanvasText;
-        background: Canvas;
       }
     }
 

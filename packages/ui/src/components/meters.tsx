@@ -1,6 +1,6 @@
 'use client';
 
-import { type ForwardedRef, type ReactElement, type ReactNode, type RefCallback } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode, RefCallback } from 'react';
 import type { Name } from './closed-types.ts';
 import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
@@ -28,13 +28,22 @@ type Named<Label extends string> =
 type FrameProps<Label extends string> = Omit<NativeProps<'span'>, 'children' | 'role' | 'aria-label'> &
   Named<Label>;
 
-export interface MeterState<Value extends string = string> {
+export type MeterState<Value extends string = string> = {
   value: Value;
   /** The word for this state in the name of the meter. */
   label: string;
-  /** Without a tone, the state has the data color of its place in the list. */
-  tone?: Tone;
-}
+} & (
+  | {
+      /** Without a tone, the state has the data color of its place in the list. */
+      tone?: Tone;
+      free?: never;
+    }
+  | {
+      /** Nothing happened with these items yet, so they have the light color of an empty bar. */
+      free?: boolean;
+      tone?: never;
+    }
+);
 
 interface ItemsProps<Value extends string> {
   /** The states in their fixed order. */
@@ -43,26 +52,51 @@ interface ItemsProps<Value extends string> {
   items: readonly NoInfer<Value>[];
 }
 
-export type SegmentMeterProps<
-  Value extends string = string,
-  Label extends string = string,
-> = FrameProps<Label> & ItemsProps<Value>;
+export type SegmentMeterProps<Value extends string = string, Label extends string = string> = Omit<
+  NativeProps<'svg'>,
+  'children' | 'role' | 'aria-label' | 'width' | 'height' | 'viewBox'
+> &
+  Named<Label> &
+  ItemsProps<Value> & {
+    /** Puts the items in the order of the states: how far a list of steps is. Else they keep their own order. */
+    sorted?: boolean;
+    /** `s` is at most 54 px wide, for a row of a list. `m` is at most 102 px wide. */
+    size?: 's' | 'm';
+  };
 
 export type GroupMeterProps<
   Value extends string = string,
   Label extends string = string,
 > = FrameProps<Label> & ItemsProps<Value>;
 
-/** More items than this do not get a part each. */
-const segments = 12;
+/** The most width of a `SegmentMeter`, and of one part with the space after it. */
+const widest = { s: 56, m: 104 };
+const segment = 14;
+const space = 2;
+/** With less than this for a part and its space, the meter has one part for each state. */
+const least = 4;
+/** With more items, a `GroupMeter` has one part for each state. */
 const bars = 16;
 /** The number of data colors. */
 const series = 8;
 
+interface Paint {
+  'data-tone'?: Tone;
+  'data-series'?: number;
+  'data-free'?: '';
+}
+
 /** The color of a part: a tone, or the data color of its place. */
-function paint(tone: Tone | undefined, at: number): { 'data-tone'?: Tone; 'data-series'?: number } {
+function paint(tone: Tone | undefined, at: number): Paint {
   if (tone !== undefined && tones.includes(tone)) return { 'data-tone': tone };
   return { 'data-series': (at % series) + 1 };
+}
+
+/** The color of a state. One that does not exist is neutral. */
+function paintOf(states: readonly MeterState[], at: number): Paint {
+  const state = states[at];
+  if (state?.free) return { 'data-free': '' };
+  return paint(state ? state.tone : 'neutral', at);
 }
 
 /** An amount that is not a number, or less than nothing, draws as nothing. */
@@ -106,7 +140,7 @@ function Part({
   width,
   ...rest
 }: {
-  tone: { 'data-tone'?: Tone; 'data-series'?: number; 'data-shade'?: number };
+  tone: Paint & { 'data-shade'?: number };
   width?: number;
   'data-empty'?: true | undefined;
   'data-used'?: true;
@@ -126,25 +160,28 @@ function Part({
   );
 }
 
+interface Words {
+  label?: string;
+  decorative?: boolean;
+  valueText?: string;
+}
+
+/** The name of a meter with its values. */
+function nameOf({ label, decorative, valueText }: Words, summary: string): object {
+  if (decorative || !label) return { 'aria-hidden': true };
+  const text = valueText ?? summary;
+  return { role: 'img', 'aria-label': text ? `${label}: ${text}` : label };
+}
+
 /** The element of a meter, with its name. */
 function frame(
-  {
-    label,
-    decorative,
-    valueText,
-    className,
-    ...rest
-  }: Omit<NativeProps<'span'>, 'aria-label'> & { label?: string; decorative?: boolean; valueText?: string },
+  { label, decorative, valueText, className, ...rest }: Omit<NativeProps<'span'>, 'aria-label'> & Words,
   ref: ForwardedRef<HTMLSpanElement> | RefCallback<HTMLSpanElement>,
   kind: string,
   summary: string,
   parts: ReactNode,
 ): ReactElement {
-  const text = valueText ?? summary;
-  const named =
-    decorative || !label
-      ? { 'aria-hidden': true }
-      : { role: 'img', 'aria-label': text ? `${label}: ${text}` : label };
+  const named = nameOf({ label, decorative, valueText }, summary);
   return (
     <span {...rest} {...named} ref={ref} className={cx(kind, className)}>
       {parts}
@@ -152,23 +189,75 @@ function frame(
   );
 }
 
-/** One small segment for each item, in the order of the items. With more than 12 items, one for each state. */
-export const SegmentMeter = withRef(function SegmentMeter<Value extends string, Label extends string>(
-  { states, items, ...rest }: SegmentMeterProps<Value, Label>,
-  ref: ForwardedRef<HTMLSpanElement>,
-): ReactElement {
+/** A line from `from` to `to`, as high as the meter. */
+const line = (from: number, to: number): string => `M${String(from)} 0H${String(to)}V4H${String(from)}z`;
+
+/** The parts of a `SegmentMeter` in whole pixels: one path for each state. */
+function segmentsOf(
+  states: readonly MeterState[],
+  items: readonly string[],
+  most: number,
+): { width: number; paths: Map<number, string> } {
+  const paths = new Map<number, string>();
+  const add = (at: number, from: number, to: number): void => {
+    paths.set(at, (paths.get(at) ?? '') + line(from, to));
+  };
+  const each = Math.min(segment, most / items.length);
+  if (each >= least) {
+    const start = (at: number): number => Math.round(at * each);
+    for (const [index, item] of items.entries())
+      add(placeOf(states, item), start(index), start(index + 1) - space);
+    return { width: Math.max(0, start(items.length) - space), paths };
+  }
+  // One fault in 2,000 runs is still something that a person must see.
   const found = counted(states, items);
-  const shown =
-    items.length > segments ? found.map(({ at }) => at) : items.map((item) => placeOf(states, item));
-  return frame(
-    rest,
-    ref,
-    'nd-segment-meter',
-    words(found),
-    shown.map((at, index) => (
-      // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
-      <Part key={index} tone={paint(states[at] ? states[at].tone : 'neutral', at)} />
-    )),
+  const free = most - found.length * least;
+  let from = 0;
+  for (const { at, count } of found) {
+    const to = from + least + Math.round((free * count) / items.length);
+    add(at, from, to - space);
+    from = to;
+  }
+  return { width: Math.max(0, from - space), paths };
+}
+
+/**
+ * One small part for each item, for example for the steps of a task. If there are too many for the width, each state is one
+ * part, and more items make it wider. It is one drawing with one path for each state.
+ */
+export const SegmentMeter = withRef(function SegmentMeter<Value extends string, Label extends string>(
+  {
+    states,
+    items,
+    sorted = false,
+    size = 'm',
+    label,
+    decorative,
+    valueText,
+    className,
+    ...rest
+  }: SegmentMeterProps<Value, Label>,
+  ref: ForwardedRef<SVGSVGElement>,
+): ReactElement {
+  const order = sorted
+    ? items.toSorted((first, second) => placeOf(states, first) - placeOf(states, second))
+    : items;
+  const { width, paths } = segmentsOf(states, order, widest[size === 's' ? 's' : 'm']);
+  return (
+    <svg
+      {...rest}
+      {...nameOf({ label, decorative, valueText }, words(counted(states, items)))}
+      ref={ref}
+      className={cx('nd-segment-meter', className)}
+      focusable="false"
+      width={`${String(width / 16)}rem`}
+      height="0.25rem"
+      viewBox={`0 0 ${String(width)} 4`}
+    >
+      {[...paths].map(([at, path]) => (
+        <path key={at} {...paintOf(states, at)} className="nd-meter-part nd" d={path} />
+      ))}
+    </svg>
   );
 });
 
@@ -202,7 +291,7 @@ export const GroupMeter = withRef(function GroupMeter<Value extends string, Labe
       <Part
         // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
         key={index}
-        tone={paint(states[at] ? states[at].tone : 'neutral', at)}
+        tone={paintOf(states, at)}
         {...(many ? { width: share } : undefined)}
       />
     )),

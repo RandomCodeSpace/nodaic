@@ -2,7 +2,15 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import { DiffMeter, ForecastMeter, GroupMeter, Meter, SegmentMeter, ShareMeter } from '../src/index.ts';
+import {
+  DiffMeter,
+  ForecastMeter,
+  GroupMeter,
+  Meter,
+  SegmentMeter,
+  ShareMeter,
+  type MeterState,
+} from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const states = [
@@ -97,19 +105,70 @@ test('a text of the application replaces the words, and a decoration has no name
   expect(document.querySelectorAll('.nd-diff-meter[aria-hidden="true"]')).toHaveLength(1);
 });
 
+/** The start and the end of each part, for each state. */
+const spans = (name: RegExp): Record<string, number[][]> =>
+  Object.fromEntries(
+    parts(name).map((part) => [
+      part.getAttribute('data-tone') ?? (part.hasAttribute('data-free') ? 'free' : 'data'),
+      [...(part.getAttribute('d') ?? '').matchAll(/M(\d+) 0H(\d+)/g)].map(([, from, to]) => [
+        Number(from),
+        Number(to),
+      ]),
+    ]),
+  );
+const widthOf = (name: RegExp): number =>
+  page.getByRole('img', { name }).element().getBoundingClientRect().width;
+
 describe('segments', () => {
-  test('up to 12 items, each has a segment of 12 by 4 in its place', async () => {
-    await render(<SegmentMeter label="Steps" states={states} items={items(6, 3, 3)} />);
-    const all = boxes(/Steps/);
-    expect(all).toHaveLength(12);
-    expect(all.every((box) => box.width === 12 && box.height === 4)).toBe(true);
-    expect(gaps(/Steps/)).toEqual(Array.from({ length: 11 }, () => 2));
-    expect(tonesOf(/Steps/).slice(0, 3)).toEqual(['danger', 'success', null]);
+  test('each item has a part of 12 by 4 in its place, and each state is one path', async () => {
+    await render(
+      <SegmentMeter label="Steps" states={states} items={['passed', 'failed', 'passed', 'running']} />,
+    );
+    expect(spans(/Steps/)).toEqual({
+      success: [
+        [0, 12],
+        [28, 40],
+      ],
+      danger: [[14, 26]],
+      data: [[42, 54]],
+    });
+    expect([widthOf(/Steps/), boxes(/Steps/)[0]?.height]).toEqual([54, 4]);
   });
 
-  test('with more items, each state has one segment', async () => {
-    await render(<SegmentMeter label="Steps" states={states} items={items(20, 0, 2)} />);
-    expect(tonesOf(/Steps/)).toEqual(['success', 'danger']);
+  test('with `sorted`, it says how far a list of steps is', async () => {
+    const some: MeterState<'done' | 'runs' | 'open'>[] = [
+      { value: 'done', label: 'done', tone: 'success' },
+      { value: 'runs', label: 'running', tone: 'work' },
+      { value: 'open', label: 'open', free: true },
+    ];
+    await render(
+      <SegmentMeter
+        label="Steps"
+        size="s"
+        sorted
+        states={some}
+        items={['done', 'runs', 'open', 'open', 'done', 'runs', 'done', 'open']}
+      />,
+    );
+    const { success, work, free } = spans(/Steps: 3 done, 2 running, 3 open/);
+    expect(success).toEqual([
+      [0, 5],
+      [7, 12],
+      [14, 19],
+    ]);
+    expect(work?.map(([from]) => from)).toEqual([21, 28]);
+    expect(free?.map(([from]) => from)).toEqual([35, 42, 49]);
+    expect(widthOf(/Steps/)).toBe(54);
+  });
+
+  test('with too many items, each state is one part, and a single item stays visible', async () => {
+    await render(<SegmentMeter label="Steps" states={states} items={items(2000, 0, 1)} />);
+    expect(spans(/Steps/)).toEqual({ success: [[0, 98]], danger: [[100, 102]] });
+  });
+
+  test('without an item, it has no width', async () => {
+    await render(<SegmentMeter label="Steps" states={states} items={[]} />);
+    expect(widthOf(/Steps/)).toBe(0);
   });
 
   test('a state that does not exist is neutral', async () => {
