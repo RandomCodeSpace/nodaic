@@ -89,8 +89,7 @@ describe('a conversation from data', () => {
     expect(list().querySelectorAll('*').length).toBeLessThan(500);
     expect(view().scrollHeight).toBeGreaterThan(600 * 200);
     await turnWheel(-3000);
-    await rest();
-    expect(toGo()).toBeGreaterThan(2500);
+    await expect.poll(toGo).toBeGreaterThan(2500);
   });
 
   test('new objects with the same values change nothing in the page', async () => {

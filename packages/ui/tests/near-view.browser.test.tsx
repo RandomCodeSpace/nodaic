@@ -180,6 +180,40 @@ describe('a long list', () => {
     }
   });
 
+  // A busy page hears late of a move, and WebKit goes on with it at the same time.
+  test.each([400, -400])('a move without its event yet is not lost: %i px', async (step) => {
+    const screen = await render(<List items={list(0, 300)} />);
+    view().scrollTop = 6000;
+    await rest();
+    const [id] = seen().map((one) => Number(one.dataset['id']));
+    if (id === undefined) throw new Error('No item');
+    const top = topOf(id);
+    view().scrollTop += step;
+    await screen.rerender(<List items={list(-20, 300)} />);
+    expect(topOf(id)).toBeCloseTo(top - step, 0);
+    await rest();
+    expect(topOf(id)).toBeCloseTo(top - step, 0);
+    expectFull();
+  });
+
+  test.each([0, 60, 260])(
+    'a turn of the wheel goes its complete way in a busy page: after %i ms',
+    async (time) => {
+      await render(<List items={list(0, 300)} follow />);
+      await wait(time);
+      view().addEventListener('scroll', () => {
+        const end = performance.now() + 200;
+        while (performance.now() < end);
+      });
+      await turn(-3000);
+      const toGo = (): number => view().scrollHeight - view().scrollTop - view().clientHeight;
+      await expect.poll(toGo, { timeout: 5000 }).toBeGreaterThan(2990);
+      await rest();
+      expect(toGo()).toBeGreaterThan(2990);
+      expectFull();
+    },
+  );
+
   test('an item that is gone does not move the ones after it', async () => {
     const screen = await render(<List items={list(0, 300)} />);
     view().scrollTop = 6000;

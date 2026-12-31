@@ -140,7 +140,10 @@ export function nearView(
   let press: { key: string; until: number } | undefined;
   /** Where the list must go as soon as these items are in the page. */
   let arrival: (() => void) | undefined;
+  /** From the first scroll until the list rests. */
+  let isMoving = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let frame = 0;
   let ended = false;
 
   view.style.setProperty('overflow-anchor', 'none');
@@ -148,7 +151,6 @@ export function nearView(
   /** A small view needs more. */
   const views = (count: number): number => Math.max(viewHeight, 320) * count;
   const inPage = (index: number): boolean => index >= range.first && index < range.end;
-  const isMoving = (): boolean => performance.now() - moved < rests;
   /** The heights before and after the items in the page. */
   const roomAbove = (): number => heights.before(range.first);
   const roomBelow = (): number => heights.total - heights.before(range.end);
@@ -221,13 +223,16 @@ export function nearView(
     const right = roomAbove();
     /** With this margin, the place of the scroll is correct as it is. */
     const free = lastTop + distance - (heights.before(index) - right);
+    // While the page was busy, the box can move before its event. A box at its end moved only because the list is shorter.
+    const top = view.scrollTop;
+    const isUnseen = top !== lastTop && (top > lastTop || toGo(view) >= exact);
     if (Math.abs(free - right) < 0.5) pad(right, roomBelow());
-    else if (isMoving() && range.first > 0 && free >= 0) pad(free, roomBelow());
+    else if ((isUnseen || isMoving) && range.first > 0 && free >= 0) pad(free, roomBelow());
     else {
       // WebKit scrolls only by complete pixels. The rest of a pixel stays in the margin.
       const step = Math.round(right - free);
       pad(range.first === 0 ? 0 : free + step, roomBelow());
-      scrollTo(lastTop + step);
+      scrollTo((isUnseen ? top : lastTop) + step);
     }
   };
 
@@ -289,9 +294,8 @@ export function nearView(
   };
 
   const rested = (): void => {
-    const left = moved + rests - performance.now();
-    timer = left > 0 ? setTimeout(rested, left) : undefined;
-    if (timer !== undefined || ended || keys.length === 0) return;
+    isMoving = false;
+    if (keys.length === 0) return;
     // Now the margin above gets its right height, together with the place of the scroll.
     const index = firstInView();
     if (following) toBottom();
@@ -309,6 +313,20 @@ export function nearView(
     },
   );
 
+  /**
+   * Waits for the end of a scroll. While the page is busy, the browser goes on with it and no event comes. A picture sends
+   * the events first, so only a picture without a scroll says that the list rests.
+   */
+  const waitForRest = (): void => {
+    const left = moved + rests - performance.now();
+    if (left > 0) timer = setTimeout(waitForRest, left);
+    else
+      frame = requestAnimationFrame(() => {
+        if (performance.now() - moved < rests || rise.waits()) waitForRest();
+        else rested();
+      });
+  };
+
   const scrolled = (): void => {
     const top = view.scrollTop;
     const up = top < lastTop && top !== written;
@@ -316,9 +334,11 @@ export function nearView(
     if (top !== lastTop && top !== written) goesBack = top < lastTop;
     lastTop = top;
     moved = performance.now();
+    const wasMoving = isMoving;
+    isMoving = true;
     if (follow && !rise.waits()) setFollowing(!came && followsAfter(view, following, up, viewHeight, input));
     look();
-    timer ??= setTimeout(rested, rests);
+    if (!wasMoving) waitForRest();
   };
 
   /** The heights of the items in the page changed, or the size of the view. */
@@ -452,7 +472,7 @@ export function nearView(
           });
         } else pad(roomAbove(), roomBelow());
       } else if (go) go();
-      else if (following) toBottom();
+      else if (following && !rise.waits()) toBottom();
       else if (inPage(index)) hold(index, distance);
       // Many new items stand between the ones in the page and what the reader saw.
       else if (changed && index >= 0) jump(index, () => hold(index, distance));
@@ -471,6 +491,7 @@ export function nearView(
     stop: () => {
       ended = true;
       clearTimeout(timer);
+      cancelAnimationFrame(frame);
       rise.stop();
       size.disconnect();
       view.removeEventListener('scroll', scrolled);
