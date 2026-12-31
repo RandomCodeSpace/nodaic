@@ -1,5 +1,6 @@
 // A workspace in the content of a different one, as in an application that keeps some documents in the page.
-import { Profiler, StrictMode, useRef, useState, type ReactElement } from 'react';
+import * as React from 'react';
+import { Profiler, StrictMode, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -22,6 +23,8 @@ import './workspace-inside.css';
 type Name = 'Report' | 'Plan';
 type Hiding = 'hidden' | 'inert' | 'skipped';
 type OnChange = (name: Name, open: boolean, change: WorkspaceChange) => void;
+
+const { Activity }: Partial<typeof React> = { ...React };
 
 const names: readonly Name[] = ['Report', 'Plan'];
 
@@ -228,6 +231,8 @@ describe('a workspace in a workspace', () => {
     await page.viewport(1300, 800);
     const screen = await render(<Desk />);
     await press(screen, 'Open Report');
+    // The sidebar is a rail now, and the person wants both.
+    await press(screen, 'Open navigation');
     await still();
     const stand = screen.getByRole('status', { name: 'Stand in Report' });
     await expect.element(stand).toHaveTextContent('beside');
@@ -610,6 +615,128 @@ function Says({ to }: { to: boolean[] }): null {
 
 const panelWidth = (): number =>
   document.querySelector('.nd-workspace-place')?.getBoundingClientRect().width ?? 0;
+
+const side = (): number =>
+  Math.round(document.querySelector('.nd-workspace-side')?.getBoundingClientRect().width ?? -1);
+const picture = (): Promise<unknown> => new Promise((done) => requestAnimationFrame(done));
+const one = (open: boolean, onSide = ignore, own?: ReactNode): ReactElement => (
+  <Workspace
+    sidebar={{ label: 'Folders', rail: <RailButton />, content: <RailButton />, onOpenChange: onSide }}
+  >
+    {own ?? <Workspace panel={{ id: 'one', label: 'Notes', open, onOpenChange: ignore, content: 'Text' }} />}
+  </Workspace>
+);
+const between = (open: boolean): ReactElement =>
+  one(
+    open,
+    ignore,
+    <Workspace>
+      <Workspace panel={{ id: 'deep', label: 'Notes', open, onOpenChange: ignore, content: 'Text' }} />
+    </Workspace>,
+  );
+
+describe('the sidebar around an inner panel in a window of 1280 px', () => {
+  beforeEach(async () => {
+    await page.viewport(1280, 700);
+  });
+
+  test('becomes its rail, and comes back when the panel closes', async () => {
+    const change = vi.fn();
+    const screen = await render(<Desk onSide={change} />);
+    expect(side()).toBe(320);
+    await press(screen, 'Open Report');
+    expect(side()).toBe(48);
+    expect(change).toHaveBeenCalledExactlyOnceWith(false, { reason: 'window' });
+    await press(screen, 'Close Report');
+    expect(side()).toBe(320);
+    expect(change).toHaveBeenLastCalledWith(true, { reason: 'window' });
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
+  test('a press on the rail wins', async () => {
+    const screen = await render(<Desk />);
+    await press(screen, 'Open Report');
+    await press(screen, 'Open navigation');
+    expect(side()).toBe(320);
+    await press(screen, 'Close navigation');
+    await press(screen, 'Close Report');
+    await settled();
+    expect(side()).toBe(48);
+  });
+
+  test('stays open from 1400 px on, and follows the window', async () => {
+    await page.viewport(1400, 700);
+    const drawn = vi.fn();
+    const screen = await render(<Desk onRender={drawn} />);
+    drawn.mockClear();
+    await press(screen, 'Open Report');
+    expect(side()).toBe(320);
+    // The outer one has no work for it.
+    expect(drawn.mock.calls.filter(([id]) => id === 'Plan')).toEqual([]);
+    await page.viewport(1300, 700);
+    await expect.poll(side).toBe(48);
+    await page.viewport(1400, 700);
+    await expect.poll(side).toBe(320);
+  });
+
+  test.each(['hidden', 'inert', 'skipped'] as const)(
+    'follows only a document in view: %s',
+    async (hiding) => {
+      const screen = await render(<Desk hiding={hiding} />);
+      await press(screen, 'Open Report');
+      await press(screen, 'Open navigation');
+      await press(screen, 'Show Plan');
+      await settled();
+      expect(side()).toBe(320);
+      await press(screen, 'Show Report');
+      await expect.poll(side).toBe(48);
+    },
+  );
+
+  test('is a rail in the first picture if the panel is open then', async () => {
+    const sizes: number[] = [];
+    const done = render(one(true));
+    for (let count = 0; count < 4; count += 1) {
+      await picture();
+      if (side() >= 0) sizes.push(side());
+    }
+    await done;
+    expect(new Set(sizes)).toEqual(new Set([48]));
+  });
+
+  test('comes back if the inner workspace goes away with its panel open', async () => {
+    const screen = await render(one(true));
+    expect(side()).toBe(48);
+    await screen.rerender(one(true, ignore, 'Nothing'));
+    expect(side()).toBe(320);
+  });
+
+  test('also with a workspace between them', async () => {
+    const screen = await render(between(false));
+    expect(side()).toBe(320);
+    await screen.rerender(between(true));
+    expect(side()).toBe(48);
+    await screen.rerender(between(false));
+    expect(side()).toBe(320);
+  });
+
+  test.skipIf(!Activity)('does not open and close while an `Activity` hides all of it', async () => {
+    if (!Activity) return;
+    const change = vi.fn();
+    const all = (mode: 'visible' | 'hidden'): ReactElement => (
+      <Activity mode={mode}>{one(true, change)}</Activity>
+    );
+    const screen = await render(all('visible'));
+    expect(change).toHaveBeenCalledExactlyOnceWith(false, { reason: 'window' });
+    await screen.rerender(all('hidden'));
+    await settled();
+    await screen.rerender(all('visible'));
+    expect(side()).toBe(48);
+    await settled();
+    expect(side()).toBe(48);
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('the room of a wide panel', () => {
   const sizes = [undefined, 400, 700, 900];

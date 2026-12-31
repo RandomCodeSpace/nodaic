@@ -51,7 +51,8 @@ The second argument of `onOpenChange` has the `reason`. `window` means that the 
 not store this as a choice of the user.
 
 In a window below 1400 px, a sidebar with a `rail` becomes this rail when the panel opens beside the content. It comes back when
-the panel closes. The user can open it again beside the panel, and then this choice counts.
+the panel closes. The user can open it again beside the panel, and then this choice counts. The panel of a workspace in the
+content does the same, but not in a document that you hide.
 
 [A sidebar that gives way to the panel](../../../examples/workspace/room.tsx)
 

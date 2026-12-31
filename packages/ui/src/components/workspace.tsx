@@ -47,7 +47,7 @@ import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
-import { WorkspaceContext } from './workspace-context.ts';
+import { WorkspaceContext, type OuterWorkspace } from './workspace-context.ts';
 
 /**
  * Why a part opens or closes. `window`: the window has not enough room for the part, or has it again. This is a change of its
@@ -65,7 +65,8 @@ interface SidebarBase<Label extends string> {
   more?: MoreBelow;
   /**
    * What stays at the start while the sidebar is closed, for example a `RailButton`. It is 48 px wide. In a window below
-   * 1400 px, the sidebar becomes this rail when the panel opens, and comes back after it.
+   * 1400 px, the sidebar becomes this rail when the panel opens, and comes back after it. The panel of a `Workspace` in the
+   * content does the same.
    */
   rail?: ReactNode;
   /** On a phone, the Back button of the browser closes the sidebar. `false` stops this. */
@@ -158,9 +159,12 @@ const places: readonly SidebarPlace[] = ['modal', 'over', 'narrow', 'wide'];
 /** From here on, the window has room for a sidebar and a panel beside the content. */
 const roomForAll = 1400;
 
+/** A panel is beside the content, but there is not enough room for the sidebar too. */
+const isTight = (width: number): boolean => innerWidth >= 1280 && width < roomForAll;
+
 /** `folds`: a panel is open beside the content, so the sidebar gives way as in a narrower window. */
 function sidebarPlace(width: number, folds: boolean): SidebarPlace {
-  if (width >= 960) return folds && innerWidth >= 1280 && width < roomForAll ? 'narrow' : 'wide';
+  if (width >= 960) return folds && isTight(width) ? 'narrow' : 'wide';
   if (width >= 760) return 'narrow';
   return width >= 481 ? 'over' : 'modal';
 }
@@ -218,6 +222,52 @@ function useNested(root: RefObject<HTMLElement | null>, covers: boolean): void {
     count(1);
     return () => count(-1);
   }, [root, needs]);
+}
+
+/**
+ * True while a panel of a workspace in the content is open. TRAP: when an `Activity` hides or shows this workspace with its
+ * content, all of them end and come again. Between that, nothing must change: the sidebar would open and close for nothing.
+ * React ends the effect here before the ones of the content, and starts it after them.
+ */
+function useInnerPanels(): [boolean, (inner: object) => () => void] {
+  const [any, setAny] = useState(false);
+  const here = useRef(false);
+  const panels = useRef(new Set<object>());
+  const look = useCallback(() => {
+    if (here.current) setAny(panels.current.size > 0);
+  }, []);
+  useLayoutEffect(() => {
+    here.current = true;
+    look();
+    return () => {
+      here.current = false;
+    };
+  }, [look]);
+  const join = useCallback(
+    (inner: object) => {
+      const { current: all } = panels;
+      all.add(inner);
+      look();
+      return () => {
+        all.delete(inner);
+        look();
+      };
+    },
+    [look],
+  );
+  return [any, join];
+}
+
+/** Tells the workspace around this one that a panel is open. A hidden document keeps its panel open, but it takes no room. */
+function useJoin(root: RefObject<HTMLElement | null>, join: OuterWorkspace['join'], open: boolean): void {
+  const active = open && join !== undefined;
+  const seen = useShown(root, active);
+  useLayoutEffect(() => {
+    // Before the first picture, only the attributes say it. A question for the styles would do all of the page at the start.
+    if (!active || !root.current || !(seen ?? !root.current.closest('[hidden], [inert=""]')))
+      return undefined;
+    return join(root);
+  }, [root, join, active, seen]);
 }
 
 /** Keeps a panel over the complete outer workspace. The parts between them scroll and cut, so it has a fixed place. */
@@ -309,7 +359,8 @@ export const Workspace = withRef(function Workspace<
   const railWidth = sidebar?.rail ? 48 : 0;
 
   // The sidebar
-  const folds = open && railWidth > 0;
+  const [innerOpen, joinInner] = useInnerPanels();
+  const folds = (open || innerOpen) && railWidth > 0;
   const [ownOpen, setOwnOpen] = useState(sidebar?.defaultOpen ?? true);
   const sideAt = useSyncExternalStore(
     onResize,
@@ -360,7 +411,14 @@ export const Workspace = withRef(function Workspace<
     () => taken,
   );
   const outerRoot = outer?.root ?? root;
-  const around = useMemo(() => ({ root: outerRoot, taken: sidebars }), [outerRoot, sidebars]);
+  const tight = useSyncExternalStore(
+    onResize,
+    () => railWidth > 0 && isTight(innerWidth - taken),
+    () => false,
+  );
+  const join = tight || outer?.join ? joinInner : undefined;
+  const around = useMemo(() => ({ root: outerRoot, taken: sidebars, join }), [outerRoot, sidebars, join]);
+  useJoin(root, outer?.join, open || innerOpen);
   const panelAt = useSyncExternalStore(
     onResize,
     (): PanelPlace => {
