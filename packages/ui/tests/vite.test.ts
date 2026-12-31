@@ -15,6 +15,14 @@ test('the list of the style files is the one of the sources', () => {
   expect(readFileSync(join(import.meta.dirname, '../src/style-files.ts'), 'utf8')).toBe(styleFilesModule());
 });
 
+test('the server for the development gets the packages in the old form ready', () => {
+  // `scripts/check-package.ts` starts this server with the packed files and pnpm, and looks at each module.
+  const { exclude, include } = nodaicStyles().config().optimizeDeps;
+  expect(exclude).toEqual(['@nodaic/ui', '@nodaic/chat']);
+  expect(include).toContain('react');
+  expect(include).toContain('@nodaic/ui > @base-ui/react > use-sync-external-store/shim');
+});
+
 test('a component brings its styles, and the ones that they need', () => {
   const { code = '' } =
     transform('export const Tooltip = 1;', `${folder}/ui/dist/components/tooltip.js`) ?? {};
