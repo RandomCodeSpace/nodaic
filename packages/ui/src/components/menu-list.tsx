@@ -15,6 +15,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { directionOf } from './direction.ts';
 import { cx } from './cx.ts';
 import { areaAttribute, buttonAttribute, openAttribute } from './menu-attributes.ts';
 import {
@@ -279,6 +280,12 @@ function List({
     };
   }, [control, area, latestRef, lostRef, parent, wished]);
 
+  // The stops ask if each item is drawn. So they come before the list gets its place, and the browser does its layout once.
+  const stops = useRef<HTMLElement[]>([]);
+  useLayoutEffect(() => {
+    if (list.current && start !== 'nothing') stops.current = stopsOf(list.current);
+  }, [start]);
+
   // The content can have a new size, and the button a new place.
   useLayoutEffect(() => update(true));
 
@@ -288,11 +295,11 @@ function List({
   });
 
   useLayoutEffect(() => {
-    if (asSheet && box.current) box.current.dir = getComputedStyle(control).direction;
+    if (asSheet && box.current) box.current.dir = directionOf(control);
   }, [asSheet, control]);
 
   useLayoutEffect(() => {
-    if (list.current) startFocus(list.current, start);
+    if (list.current) startFocus(list.current, start, stops.current);
   }, [start]);
 
   useEffect(() => {
@@ -341,7 +348,7 @@ function List({
           {children}
         </MenuPage>
       ) : (
-        <div ref={box} className="nd-positioner nd-menu-place nd">
+        <div ref={box} className="nd-positioner nd-menu-place nd" dir={directionOf(control)}>
           <div {...attributes} className={cx('nd-popup nd-menu', className)}>
             {children}
           </div>
@@ -364,9 +371,8 @@ function nameOf(control: Element, area: boolean): string | undefined {
   return (control.getAttribute('aria-label') ?? text)?.trim();
 }
 
-function startFocus(list: HTMLElement, start: Opening['start']): void {
+function startFocus(list: HTMLElement, start: Opening['start'], stops: readonly HTMLElement[]): void {
   if (start === 'nothing') return;
-  const stops = stopsOf(list);
   const [first] = stops;
   // A menu of choices starts at the present choice.
   const content = first?.closest('.nd-menu-content');

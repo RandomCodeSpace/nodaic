@@ -1,6 +1,7 @@
 // The keys and the one tab stop of a `RowList`. It works on the elements, so a row has no listener and no state for it.
 
 import type { KeyboardEvent } from 'react';
+import { isRtl } from './direction.ts';
 
 const row = '.nd-row-main:is(button, a)';
 const chosen = `${row}:is([aria-current], [aria-pressed="true"])`;
@@ -150,7 +151,7 @@ export function moveInRows(event: KeyboardEvent<HTMLElement>): void {
     (button) => !button.matches(':disabled'),
   );
   const button = buttons.findIndex((element) => element === event.target);
-  const right = getComputedStyle(list).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const right = isRtl(list) ? 'ArrowLeft' : 'ArrowRight';
   let next: HTMLElement | undefined;
   switch (event.key) {
     case 'ArrowDown':

@@ -11,6 +11,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { isRtl } from './direction.ts';
 import { Button } from './button.tsx';
 import type { Name, Off, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -158,7 +159,7 @@ export const StopTrack = withRef(function StopTrack<
   // direction of the text everywhere.
   const keys = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+    const rtl = isRtl(event.currentTarget);
     const inputs = [...event.currentTarget.querySelectorAll('input')];
     const now = inputs.findIndex((input) => input === event.target);
     const steps: Partial<Record<string, number>> = {

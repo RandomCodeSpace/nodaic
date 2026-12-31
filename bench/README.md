@@ -14,6 +14,8 @@ computer.
 | `shared` | Listeners that only the first one adds, for all of them |
 | `observers` | New `ResizeObserver`, `IntersectionObserver` and `MutationObserver` objects for one more |
 | `observed` | Elements that these observers, or shared ones, watch for one more |
+| `reads` | Forced reads for one more: a script asks for a size or a style after a change, so the browser must do its layout at once. One read for all of them is 0 |
+| `openReads` | Forced reads of one opening and one closing of the part above the page |
 
 The CSS of each package has a line too, as the build makes it:
 

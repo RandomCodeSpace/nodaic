@@ -27,6 +27,27 @@ export function roomBeside(from: DOMRect, side: Side, height: number): { side: S
   return { side: to, room: room[to] };
 }
 
+/** How far each box is moved now. */
+const moves = new WeakMap<HTMLElement, { x: number; y: number }>();
+
+/**
+ * Where a box would be without its move. A parent with a transform also changes this. The move stays while the browser
+ * measures: without it, the browser would do its layout one time more.
+ */
+export function unmoved(box: HTMLElement): DOMRect {
+  const { x, y, width, height } = box.getBoundingClientRect();
+  const last = moves.get(box);
+  return new DOMRect(x - (last?.x ?? 0), y - (last?.y ?? 0), width, height);
+}
+
+export function moveTo(box: HTMLElement, x: number, y: number): void {
+  const next = { x: Math.round(x), y: Math.round(y) };
+  const last = moves.get(box);
+  if (last?.x === next.x && last.y === next.y) return;
+  moves.set(box, next);
+  box.style.translate = `${String(next.x)}px ${String(next.y)}px`;
+}
+
 /**
  * Moves a fixed box beside a place in the window. It starts at the same edge, or it has the same middle. It stays in the
  * width of `inside` too, if it has room there.
@@ -38,10 +59,7 @@ export function moveBeside(
   align: 'left' | 'center' | 'right',
   inside?: DOMRect,
 ): void {
-  box.dataset['side'] = side;
-  box.style.translate = 'none';
-  // A parent with a transform moves the zero of the box.
-  const zero = box.getBoundingClientRect();
+  const zero = unmoved(box);
   const wished = {
     left: from.left,
     center: from.left + (from.width - zero.width) / 2,
@@ -53,5 +71,6 @@ export function moveBeside(
   const end = within ? Math.min(last, inside.right - zero.width) : last;
   const x = Math.max(start, Math.min(wished, end)) - zero.left;
   const y = side === 'top' ? from.top - gap - zero.bottom : from.bottom + gap - zero.top;
-  box.style.translate = `${String(Math.round(x))}px ${String(Math.round(y))}px`;
+  if (box.dataset['side'] !== side) box.dataset['side'] = side;
+  moveTo(box, x, y);
 }

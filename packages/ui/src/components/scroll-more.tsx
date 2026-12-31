@@ -30,9 +30,12 @@ export function ScrollMore({ text }: { text: string | true }): ReactElement {
     const sizes = new ResizeObserver(update);
     const watch = (): void => {
       for (const part of box.children) if (part !== own) sizes.observe(part);
-      update();
     };
-    const parts = new MutationObserver(watch);
+    const parts = new MutationObserver(() => {
+      watch();
+      update();
+    });
+    // Its first message is the first look.
     sizes.observe(box);
     watch();
     parts.observe(box, { childList: true });

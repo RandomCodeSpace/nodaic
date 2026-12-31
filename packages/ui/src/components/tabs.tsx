@@ -10,6 +10,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { isRtl } from './direction.ts';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { usePanelStop } from './panel-stop.ts';
@@ -122,7 +123,7 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
     const list = row.current;
     if (!list || at < 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     const usable = options.flatMap(({ disabled }, index) => (disabled ? [] : [index]));
-    const forward = getComputedStyle(list).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const forward = isRtl(list) ? 'ArrowLeft' : 'ArrowRight';
     const back = forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
     const next =
       key === 'Home'

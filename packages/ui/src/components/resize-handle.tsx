@@ -7,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from 'react';
+import { isRtl } from './direction.ts';
 import { cx } from './cx.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWords } from './words.tsx';
@@ -89,7 +90,7 @@ export function ResizeHandle(props: ResizeHandleProps): ReactElement {
   /** The eye sees the direction of an arrow and of a drag, so it does not depend on the language. */
   function sign(node: Element): number {
     const grows = edge === 'end' || edge === 'bottom' ? 1 : -1;
-    return across && getComputedStyle(node).direction === 'rtl' ? -grows : grows;
+    return across && isRtl(node) ? -grows : grows;
   }
 
   function press(event: ReactPointerEvent<HTMLDivElement>): void {

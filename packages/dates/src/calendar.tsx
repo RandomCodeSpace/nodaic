@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronRightIcon, IconButton } from '@nodaic/ui';
-import { cx, withRef } from '@nodaic/ui/internal';
+import { cx, isRtl, withRef } from '@nodaic/ui/internal';
 import {
   useCallback,
   useMemo,
@@ -168,7 +168,7 @@ function Months(props: MonthsProps): ReactElement {
   const month = view.month ?? shown ?? (now && inside(now, min, max));
   const [rtl, setRtl] = useState(false);
   const readDirection = useCallback((element: HTMLDivElement | null) => {
-    if (element) setRtl(getComputedStyle(element).direction === 'rtl');
+    if (element) setRtl(isRtl(element));
   }, []);
   const words = useMemo(() => wordsFor(locale, text), [locale, text]);
 

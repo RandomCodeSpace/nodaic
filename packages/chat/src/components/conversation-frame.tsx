@@ -1,6 +1,14 @@
 'use client';
 
-import { cx, focusCameByKey, useEdge, useLayoutEffect, watchInput, useScrollMark } from '@nodaic/ui/internal';
+import {
+  barWidth,
+  cx,
+  focusCameByKey,
+  useEdge,
+  useLayoutEffect,
+  watchInput,
+  useScrollMark,
+} from '@nodaic/ui/internal';
 import { ArrowDownIcon, type NativeProps } from '@nodaic/ui';
 import {
   useEffect,
@@ -117,7 +125,7 @@ export function ConversationFrame({
     const { current } = view;
     // Both sides have the room of the scroll bar. It is 0 where the bar lies over the content. A later change would move the
     // text of the reader, so this is the only look.
-    const bar = current ? current.offsetWidth - current.clientWidth : 0;
+    const bar = current ? barWidth(current) : 0;
     if (bar > 0) current?.parentElement?.style.setProperty('--nd-own-bar', `${String(bar)}px`);
   }, [view]);
 
@@ -162,7 +170,7 @@ export function ConversationFrame({
   const docked = isThere(dock);
   const bottom = useRef<HTMLDivElement>(null);
   const last = useRef<HTMLDivElement>(null);
-  useEdge(bottom, { side: 'bottom', mark: last, on: docked });
+  useEdge(bottom, { side: 'bottom', mark: last, around: view, on: docked });
 
   return (
     <div

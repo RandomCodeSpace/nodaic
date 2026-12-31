@@ -1,3 +1,4 @@
+import { isRtl } from './direction.ts';
 import type { Point } from './menu-control.ts';
 
 /** Where a list wants to be. A submenu goes to the side of its row. */
@@ -32,10 +33,7 @@ export function place(
   kept: Side | undefined,
 ): Side {
   const last = places.get(box);
-  const direction = control ? getComputedStyle(control).direction : 'ltr';
-  const rtl = direction === 'rtl';
-  // A new direction makes the browser look at each item again, so it is only here if the page does not give it.
-  if (getComputedStyle(box).direction !== direction) box.dir = direction;
+  const rtl = control !== null && isRtl(control);
   const { clientWidth, clientHeight } = document.documentElement;
   const from = point
     ? new DOMRect(point.x, point.y, 0, 0)

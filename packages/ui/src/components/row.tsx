@@ -13,6 +13,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { isRtl } from './direction.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { Button, IconButton, IconLink } from './button.tsx';
 import type { Name, Off, Openable } from './closed-types.ts';
@@ -557,7 +558,7 @@ function More({ text, label, hint, onClick, tabIndex }: RowMore & { tabIndex: nu
 }
 
 function forward(event: KeyboardEvent<HTMLElement>): string {
-  return getComputedStyle(event.currentTarget).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  return isRtl(event.currentTarget) ? 'ArrowLeft' : 'ArrowRight';
 }
 
 function backward(event: KeyboardEvent<HTMLElement>): string {

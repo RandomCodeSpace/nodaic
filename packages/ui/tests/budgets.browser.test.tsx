@@ -96,7 +96,24 @@ test.runIf(server.browser === 'chromium' && !version.startsWith('18'))(
         shared: round(one.listeners - none.listeners - next('listeners')),
         observers: round(next('observers')),
         observed: round(next('observed')),
+        // One read for all of them can come in the one run and not in the other.
+        reads: Math.round(next('forced')),
       };
+    }
+    // One opening and one closing of each part above the page. In one of two turns, the browser can do its layout between two
+    // steps for a different reason, so the lower number counts.
+    for (let turn = 0; turn < 2; turn += 1) {
+      const before = pages.map(({ budget }) => budget.count().forced);
+      const opens = pages.map(({ budget }) => budget.press());
+      // A tooltip waits before it opens.
+      await wait(900);
+      for (const { budget } of pages) if (budget.isOpen()) budget.leave();
+      await wait(300);
+      for (const [index, { name, budget }] of pages.entries()) {
+        const line = found[name];
+        const reads = budget.count().forced - (before[index] ?? 0);
+        if (line && opens[index]) line['openReads'] = Math.min(reads, line['openReads'] ?? reads);
+      }
     }
     expect(work.toSorted(), 'Work at rest').toEqual([]);
     for (const { frame } of pages) frame.remove();

@@ -126,7 +126,7 @@ function Following({
     own.current = { tell, toBottom };
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const [scroller, content] = [view.current, list.current];
     if (!scroller || !content) return undefined;
     const reading = readingPlace(scroller, content, () => follow());
@@ -158,10 +158,10 @@ function Following({
       }
     };
     // The content grows with each word, and the box changes when the composer below it grows.
+    // Its first message comes before the first picture, and after the layout for it.
     const observer = new ResizeObserver(follow);
     observer.observe(content);
     observer.observe(scroller);
-    follow();
     return () => {
       observer.disconnect();
       going.current?.stop();

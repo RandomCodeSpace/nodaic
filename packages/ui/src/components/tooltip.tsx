@@ -11,6 +11,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { directionOf } from './direction.ts';
+import { moveTo, unmoved } from './place-beside.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { createPortal } from 'react-dom';
 import type { Title } from './closed-types.ts';
@@ -132,11 +134,10 @@ function Popup({ id, side, text, control, by }: PopupProps): ReactElement {
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return;
-    element.dir = getComputedStyle(control).direction;
     place(element, control, oneOf(side, ['top', 'bottom', 'left', 'right'], 'top'));
   });
   return createPortal(
-    <div ref={box} className="nd-positioner nd-tooltip-place nd" data-by={by}>
+    <div ref={box} className="nd-positioner nd-tooltip-place nd" dir={directionOf(control)} data-by={by}>
       <div id={id} role="tooltip" className="nd-popup nd-tooltip nd">
         {text}
       </div>
@@ -147,11 +148,9 @@ function Popup({ id, side, text, control, by }: PopupProps): ReactElement {
 
 /** Puts the box beside the control, on the other side if there is no room, and always in the window. */
 function place(box: HTMLElement, control: Element, side: Side): void {
-  box.style.translate = 'none';
   // The button of a row does not have the end of the row, and a tip over a switch there would be in the way.
   const from = (control.closest('[data-nd-bounds]') ?? control).getBoundingClientRect();
-  // A parent with a transform moves the zero of the box.
-  const { x: zeroX, y: zeroY, width, height } = box.getBoundingClientRect();
+  const { x: zeroX, y: zeroY, width, height } = unmoved(box);
   const { clientWidth, clientHeight } = document.documentElement;
   const room = {
     top: from.top - height,
@@ -173,6 +172,6 @@ function place(box: HTMLElement, control: Element, side: Side): void {
     : from.top + (from.height - height) / 2;
   const inside = (value: number, size: number, all: number): number =>
     Math.max(edge, Math.min(value, all - size - edge));
-  box.dataset['side'] = to;
-  box.style.translate = `${String(Math.round(inside(x, width, clientWidth) - zeroX))}px ${String(Math.round(inside(y, height, clientHeight) - zeroY))}px`;
+  if (box.dataset['side'] !== to) box.dataset['side'] = to;
+  moveTo(box, inside(x, width, clientWidth) - zeroX, inside(y, height, clientHeight) - zeroY);
 }

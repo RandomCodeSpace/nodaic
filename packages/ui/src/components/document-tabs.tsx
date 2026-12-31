@@ -9,6 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { isRtl } from './direction.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -150,7 +151,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
     const at = indexOf(event.currentTarget, event.target);
     if (at === -1) return;
     const { length } = options;
-    const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const forward = isRtl(event.currentTarget) ? 'ArrowLeft' : 'ArrowRight';
     let next: number;
     switch (event.key) {
       case 'Delete':

@@ -9,6 +9,7 @@ import {
   watchInput,
   withRef,
   useScrollMark,
+  isRtl,
 } from '@nodaic/ui/internal';
 import {
   SendIcon,
@@ -289,7 +290,7 @@ export const Composer = withRef(function Composer(
     }
     const strong = event.ctrlKey || event.metaKey;
     if (ghost !== undefined && !strong && !event.shiftKey) {
-      const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      const forward = isRtl(event.currentTarget) ? 'ArrowLeft' : 'ArrowRight';
       if (event.key === 'End' || event.key === forward) {
         event.preventDefault();
         take();

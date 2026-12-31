@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { isRtl } from './direction.ts';
 import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
@@ -187,7 +188,7 @@ export const RangeSlider = withRef(function RangeSlider(
     const line = event.currentTarget.firstElementChild?.getBoundingClientRect();
     if (!line?.width) return min;
     const left = clamp((event.clientX - line.left) / line.width, 0, 1);
-    const part = getComputedStyle(event.currentTarget).direction === 'rtl' ? 1 - left : left;
+    const part = isRtl(event.currentTarget) ? 1 - left : left;
     return toStep(min + part * (max - min), min, max, step);
   };
   const press = (event: PointerEvent<HTMLElement>): void => {

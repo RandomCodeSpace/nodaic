@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { directionOf, isRtl } from './direction.ts';
 import type { OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { hoverAttribute, useHover } from './hover-control.ts';
@@ -132,18 +133,12 @@ function Card({ link, card, close, children }: CardProps): ReactElement | null {
   useLayoutEffect(() => {
     if (!control || !box.current) return undefined;
     const place = box.current;
-    const { direction } = getComputedStyle(control);
+    const align = isRtl(control) ? 'right' : 'left';
     const update = (): void => {
       const from = control.getBoundingClientRect();
-      moveBeside(
-        place,
-        from,
-        roomBeside(from, 'bottom', place.offsetHeight).side,
-        direction === 'rtl' ? 'right' : 'left',
-      );
+      moveBeside(place, from, roomBeside(from, 'bottom', place.offsetHeight).side, align);
     };
     update();
-    place.dir = direction;
     const size = new ResizeObserver(update);
     size.observe(place);
     window.addEventListener('scroll', update, { capture: true, passive: true });
@@ -157,7 +152,7 @@ function Card({ link, card, close, children }: CardProps): ReactElement | null {
 
   if (!control) return null;
   return createPortal(
-    <div ref={box} className="nd-hover-position nd">
+    <div ref={box} className="nd-hover-position nd" dir={directionOf(control)}>
       <div ref={card} className="nd-hover-card nd" data-nd-popup="hover-card">
         {children}
       </div>

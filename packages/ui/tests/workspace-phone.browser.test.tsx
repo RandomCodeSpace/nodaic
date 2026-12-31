@@ -328,15 +328,27 @@ describe('the keyboard of a phone', () => {
     expect(edges('.nd-workspace')).toEqual(before);
   });
 
+  test('a frame that comes while the keyboard is open knows it', async () => {
+    const first = await render(<Phone />);
+    keyboard(420);
+    await first.unmount();
+    await render(<Phone />);
+    expect(edges('.nd-workspace')).toEqual([0, 0, 390, 420]);
+    closeKeyboard();
+    expect(edges('.nd-workspace')).toEqual([0, 0, 390, 800]);
+  });
+
   test('without a keyboard, typing and scrolling reach no code of the frame', async () => {
     const view = window.visualViewport;
     if (!view) throw new Error('no visual viewport');
+    const first = await render(<Phone />);
+    await first.unmount();
     const onView = vi.spyOn(view, 'addEventListener');
     const onWindow = vi.spyOn(window, 'addEventListener');
-    const offView = vi.spyOn(view, 'removeEventListener');
     const draws = vi.fn();
     const screen = await render(<Phone inner onRender={draws} />);
-    expect(onView.mock.calls.map(([type]) => type)).toEqual(['resize']);
+    // The page has one listener, and the first frame of it adds this.
+    expect(onView).not.toHaveBeenCalled();
     expect(onWindow.mock.calls.filter(([type]) => type === 'scroll' || type === 'input')).toEqual([]);
     const style = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
     // The frame knows that it is visible after the first picture.
@@ -348,8 +360,6 @@ describe('the keyboard of a phone', () => {
     expect(draws).not.toHaveBeenCalled();
     // The mark of a bar is not a part of the frame.
     expect(style.mock.calls.filter(([name]) => name !== '--nd-scroll-at')).toEqual([]);
-    await screen.unmount();
-    expect(offView.mock.calls.map(([type]) => type)).toContain('resize');
   });
 });
 

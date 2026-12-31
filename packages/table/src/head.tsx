@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon } from '@nodaic/ui';
 import { useId, useRef, type ReactElement } from 'react';
+import { isRtl } from '@nodaic/ui/internal';
 import { headButton, moveInHeads } from './head-keys.ts';
 import type { TableWords } from './words.tsx';
 import { nameOf, type DataColumn, type SortedColumn } from './types.ts';
@@ -102,7 +103,7 @@ function Handle({ label, name, stop, onResize }: HandleProps): ReactElement {
   const last = useRef<number | null>(null);
   /** A move to the end makes the column wider, also from right to left. */
   const resize = (element: Element, change: number): void => {
-    onResize(name, getComputedStyle(element).direction === 'rtl' ? -change : change);
+    onResize(name, isRtl(element) ? -change : change);
   };
   return (
     <div

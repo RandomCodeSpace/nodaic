@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, type ForwardedRef, type ReactElement, type RefObject } from 'react';
+import { directionOf, isRtl } from './direction.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { createPortal } from 'react-dom';
 import { Choices, useElementOf, type ChoiceField, type ChoicesBase } from './choices.tsx';
@@ -80,7 +81,7 @@ function Place({
   useLayoutEffect(() => {
     const update = (): void => {
       if (box.current)
-        place(box.current, beside.getBoundingClientRect(), side, getComputedStyle(field).direction);
+        place(box.current, beside.getBoundingClientRect(), side, isRtl(field) ? 'right' : 'left');
     };
     update();
     const size = new ResizeObserver(update);
@@ -99,7 +100,7 @@ function Place({
     };
   }, [beside, field, side]);
   return (
-    <div ref={box} className="nd-positioner nd-choices-place nd">
+    <div ref={box} className="nd-positioner nd-choices-place nd" dir={directionOf(field)} data-side={side}>
       {children}
     </div>
   );
@@ -109,10 +110,12 @@ function Place({
  * Puts the box above or below the field. The side depends on the room for a full list, and not on the rows, so a new
  * list does not move it. Above the field, the lower edge of the box is fixed.
  */
-function place(box: HTMLElement, from: DOMRect, side: Side, direction: string): void {
+function place(box: HTMLElement, from: DOMRect, side: Side, align: 'left' | 'right'): void {
   const full = Math.min(300, document.documentElement.clientHeight * 0.4) + 90;
   const to = roomBeside(from, side, full);
-  box.dir = direction;
+  // For this side, the CSS can hold the box at its lower edge.
+  if (box.dataset['side'] !== to.side) box.dataset['side'] = to.side;
+  // It measures the box, so it comes before the new room.
+  moveBeside(box, from, to.side, align);
   box.style.setProperty('--nd-choices-room', `${String(Math.max(Math.floor(to.room), 96))}px`);
-  moveBeside(box, from, to.side, direction === 'rtl' ? 'right' : 'left');
 }

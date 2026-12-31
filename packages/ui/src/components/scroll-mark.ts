@@ -9,6 +9,23 @@ const near = 1;
 
 const pages = new WeakSet<Document>();
 
+/** The width of a vertical bar, and the zoom of the page at that time. All bars of a page have the same one. */
+let bar: { ratio: number; width: number } | undefined;
+
+/**
+ * The room that a box with `overflow: scroll` gives to its bar. It is 0 where the bar lies over the content. The first box
+ * of the page measures it, and one with a new zoom.
+ */
+export function barWidth(box: HTMLElement): number {
+  if (bar?.ratio !== devicePixelRatio) {
+    const { offsetWidth: all, clientWidth: inside } = box;
+    // A hidden box has no size.
+    if (all === 0) return 0;
+    bar = { ratio: devicePixelRatio, width: all - inside };
+  }
+  return bar.width;
+}
+
 function follow(page: Document): (event: Event) => void {
   /** The last place of each part that moved, and of the mark in its thumb */
   const places = new WeakMap<Element, { top: number; at: number }>();
@@ -62,6 +79,7 @@ export function watchScroll(page: Document = document): void {
   const options = { capture: true, passive: true };
   const hear = follow(page);
   const change = (): void => {
+    bar = undefined;
     page[own.matches ? 'addEventListener' : 'removeEventListener']('scroll', hear, options);
   };
   own.addEventListener('change', change);

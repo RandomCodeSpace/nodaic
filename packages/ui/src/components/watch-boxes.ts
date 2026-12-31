@@ -170,7 +170,10 @@ export function watchBoxes(
     // Nothing here measures, because a page can change very often.
     if (changed() || changes.some(({ target }) => target instanceof Element && path.has(target))) plan();
   });
-  look();
+  // Its first message is the first look, after the layout that the browser does for its picture.
+  given = boxes();
+  path = new Set(given);
+  for (const box of given) sizes.observe(box);
   return {
     check: () => {
       if (changed()) look();

@@ -3,6 +3,7 @@
 import { ArrowDownIcon, useMenu, type ItemAction, type TextSource } from '@nodaic/ui';
 import {
   announce,
+  barWidth,
   keepSame,
   nearMemory,
   focusCameByKey,
@@ -469,7 +470,7 @@ export function Conversation<Item extends Entry = Entry>({
   useLayoutEffect(() => {
     const { current } = view;
     // Both sides have the room of the scroll bar, so the text is in the middle above the field.
-    const bar = current ? current.offsetWidth - current.clientWidth : 0;
+    const bar = current ? barWidth(current) : 0;
     if (bar > 0) current?.parentElement?.style.setProperty('--nd-own-bar', `${String(bar)}px`);
   }, [view]);
   return (

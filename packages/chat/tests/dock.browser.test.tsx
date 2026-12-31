@@ -230,8 +230,14 @@ describe('the width', () => {
       const { left, right } = range.getBoundingClientRect();
       return direction === 'ltr' ? left : right;
     };
-    // A page with a classic scroll bar, and one where the bar lies over the content
-    for (const rule of ['', '.nd-conversation-view { scrollbar-width: none }']) {
+    // A page with a classic scroll bar, and one where the bar lies over the content. The page measures its bar again only
+    // with a new zoom.
+    for (const [rule, zoom] of [
+      ['', 1],
+      ['.nd-conversation-view { scrollbar-width: none }', 2],
+    ] as const) {
+      const ratio = vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(zoom);
+      onTestFinished(() => ratio.mockRestore());
       bar.textContent = rule;
       document.head.append(bar);
       const screen = await render(

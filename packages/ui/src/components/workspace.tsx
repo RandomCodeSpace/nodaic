@@ -730,6 +730,8 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
   const element = useRef<HTMLDivElement>(null);
   /** The content can come later than the panel. Then this place waits for it. */
   const wanted = useRef<number>(undefined);
+  /** Something scrolled it. */
+  const moved = useRef(false);
   const none = useRef<HTMLElement>(null);
   useEdge(head ?? none, { side: 'top', of: element, on: Boolean(head) });
 
@@ -738,6 +740,11 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
     if (!node || !shown) return undefined;
     const go = (): void => {
       if (wanted.current === undefined) return;
+      // A new panel is at its start. The browser would do its layout only to say so.
+      if (wanted.current === 0 && !moved.current) {
+        wanted.current = undefined;
+        return;
+      }
       node.scrollTop = wanted.current;
       if (node.scrollTop >= wanted.current - 1) wanted.current = undefined;
     };
@@ -777,6 +784,7 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
       aria-labelledby={tab}
       className="nd-workspace-scroll nd"
       onScroll={(event) => {
+        if (event.target === event.currentTarget) moved.current = true;
         // An event of an inner part, or of a panel that is out of view
         if (event.target !== event.currentTarget || !shown || wanted.current !== undefined) return;
         positions.set(id, event.currentTarget.scrollTop);

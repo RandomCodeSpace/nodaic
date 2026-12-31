@@ -6,6 +6,8 @@ export interface Counts {
   observers: number;
   /** The elements that observers watch */
   observed: number;
+  /** Reads of a size or a style after a change. Each one makes the browser do its layout early. */
+  forced: number;
 }
 
 /** What `budget-page.tsx` gives to the test. */
@@ -14,6 +16,15 @@ export interface BudgetPage {
   missing: string[];
   draw: (name: string, number: number) => void;
   count: () => Counts;
+  /** Who made the forced reads, and how often */
+  forced: () => Record<string, number>;
+  /** Each kind of listener that waits now, with its place, and how many there are */
+  listeners: () => Record<string, number>;
+  /** Opens the part of the first control, as a mouse does. False if it has none. */
+  press: () => boolean;
+  isOpen: () => boolean;
+  /** Presses Escape. */
+  leave: () => void;
   /** From now on, `work` tells what runs. */
   rest: () => void;
   work: () => string[];
@@ -40,7 +51,8 @@ export function compare(found: Budget, budget: Budget): string[] {
     return [...new Set([...Object.keys(now), ...Object.keys(limit)])].flatMap((kind) => {
       const is = now[kind] ?? 0;
       const was = limit[kind] ?? 0;
-      if (is === was) return [];
+      // Base UI reads one time more or less, as its timers come. It has three or more.
+      if (is === was || (kind === 'openReads' && was > 2 && Math.abs(is - was) === 1)) return [];
       return is > was
         ? [`${name}: ${String(is)} ${kind}, and the budget is ${String(was)}. Make it cheaper.`]
         : [

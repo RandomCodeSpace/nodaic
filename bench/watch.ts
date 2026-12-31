@@ -10,7 +10,7 @@ interface Listener {
 
 /** The code that started each timer that ran. */
 export const ran = new Set<string>();
-export const count = { commits: 0, observers: 0 };
+export const count = { commits: 0, observers: 0, forced: 0 };
 const listeners = new Map<EventTarget, Map<string, Map<unknown, Listener>>>();
 const observed = new Set<Set<unknown>>();
 
@@ -74,6 +74,21 @@ export function countListeners(): number {
   return sum;
 }
 
+/** Which events they wait for, and where. */
+export function listListeners(): Record<string, number> {
+  const all: Record<string, number> = {};
+  for (const [target, byKey] of listeners) {
+    if (target instanceof Node && !target.isConnected) continue;
+    const place = target instanceof Element ? target.className || target.tagName : target.constructor.name;
+    for (const same of byKey.values())
+      for (const { type, react, capture } of same.values())
+        if (!react)
+          all[`${place} ${type} ${capture ? 'first' : ''}`] =
+            (all[`${place} ${type} ${capture ? 'first' : ''}`] ?? 0) + 1;
+  }
+  return all;
+}
+
 export const countObserved = (): number => [...observed].reduce((sum, { size }) => sum + size, 0);
 
 type Watched = typeof ResizeObserver | typeof IntersectionObserver | typeof MutationObserver;
@@ -83,8 +98,13 @@ function counted<Type extends Watched>(Native: Type): Type {
   return new Proxy(Native, {
     construct(target, values, self) {
       const watched = new Set<unknown>();
+      const [run, ...more] = values;
+      const told = (...message: unknown[]): void => {
+        if (target !== MutationObserver) ready();
+        if (typeof run === 'function') Reflect.apply(run, self, message);
+      };
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `Reflect` does not know the class
-      const observer = Reflect.construct(target, values, self) as InstanceType<Watched>;
+      const observer = Reflect.construct(target, [told, ...more], self) as InstanceType<Watched>;
       count.observers += 1;
       observed.add(watched);
       const { observe, disconnect } = observer;
@@ -107,6 +127,96 @@ function counted<Type extends Watched>(Native: Type): Type {
     },
   });
 }
+
+// A read of a size or of a style after a change of the page: the browser must do its layout at once, and not one time before
+// the next picture.
+
+/** The code that made each such read, and how often. */
+export const forced = new Map<string, number>();
+const changes = new MutationObserver((records) => {
+  changed ||= records.some(isVisible);
+});
+/** These attributes are only for a screen reader and for a name. No CSS asks for them. */
+const words = /^(?:aria-(?:controls|describedby|label|labelledby|value\w+)|id|title)$/;
+const isVisible = ({ attributeName }: MutationRecord): boolean => !words.test(attributeName ?? '');
+changes.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+let changed = false;
+
+function reads(): void {
+  changed = changes.takeRecords().some(isVisible) || changed;
+  if (!changed) return;
+  changed = false;
+  count.forced += 1;
+  const from = (new Error('read').stack ?? '')
+    .split('\n')
+    .flatMap((line) => /^\s+at (?:Object\.|new )?([\w$.]+) \(/.exec(line)?.[1] ?? [])
+    .filter((name) => !/^(?:reads|get|set|value|window\.)/.test(name));
+  const name = from.slice(0, 3).join(' < ');
+  forced.set(name, (forced.get(name) ?? 0) + 1);
+}
+
+/** After the picture, and in the message of an observer, the layout is ready. */
+let isReady = false;
+const ready = (): void => {
+  // The next observer in the same picture can come after a change by the first one.
+  if (isReady) return;
+  isReady = true;
+  changes.takeRecords();
+  changed = false;
+};
+const picture = new MessageChannel();
+picture.port1.addEventListener('message', () => {
+  changed = changes.takeRecords().some(isVisible);
+});
+picture.port1.start();
+const nativePicture = window.requestAnimationFrame;
+const each = (): void => {
+  isReady = false;
+  picture.port2.postMessage(0);
+  nativePicture(each);
+};
+nativePicture(each);
+
+function watchReads(owner: object, names: readonly string[]): void {
+  for (const name of names) {
+    const own = Object.getOwnPropertyDescriptor(owner, name);
+    if (!own) continue;
+    const { get, set, value } = own;
+    Object.defineProperty(owner, name, {
+      ...own,
+      ...(get && {
+        get(this: unknown): unknown {
+          reads();
+          return Reflect.apply(get, this, []);
+        },
+      }),
+      ...(set && {
+        set(this: unknown, next: unknown) {
+          reads();
+          Reflect.apply(set, this, [next]);
+        },
+      }),
+      ...(typeof value === 'function' && {
+        value(this: unknown, ...values: unknown[]): unknown {
+          reads();
+          return Reflect.apply(value, this ?? window, values);
+        },
+      }),
+    });
+  }
+}
+const sides = ['Width', 'Height', 'Top', 'Left'];
+watchReads(window, ['getComputedStyle']);
+watchReads(Element.prototype, [
+  ...sides.flatMap((side) => [`client${side}`, `scroll${side}`]),
+  'getBoundingClientRect',
+  'getClientRects',
+  'checkVisibility',
+]);
+watchReads(HTMLElement.prototype, [...sides.map((side) => `offset${side}`), 'offsetParent', 'innerText']);
+watchReads(Range.prototype, ['getBoundingClientRect', 'getClientRects']);
+watchReads(Document.prototype, ['elementFromPoint']);
+
 window.ResizeObserver = counted(ResizeObserver);
 window.IntersectionObserver = counted(IntersectionObserver);
 window.MutationObserver = counted(MutationObserver);
