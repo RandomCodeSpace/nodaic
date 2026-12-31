@@ -9,7 +9,8 @@ export default function Publish(): ReactElement {
   const [published, setPublished] = useState(false);
   return (
     <Pane label="Changes" className="example-foot">
-      <div className="example-foot-content">
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a person without a mouse scrolls it with the keys */}
+      <div className="example-foot-content" role="group" aria-label="Pages" tabIndex={0}>
         {pages.map((page) => (
           <Text key={page}>{page}</Text>
         ))}
