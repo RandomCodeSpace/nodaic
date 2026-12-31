@@ -4,13 +4,18 @@ import { SoftBreak } from './soft-break.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
+export interface CodeProps extends NativeProps<'code'> {
+  /** Without a ground and with small letters, for a value that stands alone, for example the path below a name. */
+  plain?: boolean | undefined;
+}
+
 /** A name or a value of a program, in a line of text. */
 export const Code = withRef(function Code(
-  { className, children, ...rest }: NativeProps<'code'>,
+  { plain = false, className, children, ...rest }: CodeProps,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   return (
-    <code {...rest} ref={ref} className={cx('nd-code', className)}>
+    <code {...rest} ref={ref} className={cx('nd-code', className)} data-plain={plain ? '' : undefined}>
       {typeof children === 'string' && children.includes('/') ? atSlashes(children) : children}
     </code>
   );
