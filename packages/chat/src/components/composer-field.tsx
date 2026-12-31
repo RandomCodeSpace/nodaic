@@ -1,6 +1,6 @@
 'use client';
 
-import { toneOrNone } from '@nodaic/ui/internal';
+import { toneOrNone, useScrollMark } from '@nodaic/ui/internal';
 import { ArrowRightIcon, IconButton, type NativeProps, type Tone } from '@nodaic/ui';
 import {
   memo,
@@ -62,6 +62,7 @@ export function ComposerField({
   placeholder,
   ...rest
 }: FieldProps): ReactElement {
+  useScrollMark();
   const words = useChatWords();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);

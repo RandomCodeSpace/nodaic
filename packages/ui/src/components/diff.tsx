@@ -43,6 +43,7 @@ import {
 } from './diff-lines.ts';
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
 import { useDiffWords, type DiffWords as Words } from './diff-words.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { cutName, EdgeFolder, FileName, FullName } from './file-name.tsx';
 import { ArrowRightIcon, CloseIcon, EditIcon } from './icons.tsx';
@@ -229,6 +230,7 @@ export const Diff = withRef(function Diff<Path extends string>(
   }: DiffProps<Path>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
+  useScrollMark();
   const words = useDiffWords();
   const kind = oneOf<DiffStatus>(status, ['changed', 'added', 'removed', 'renamed'], 'changed');
   const now = oneOf(state, states, 'ready');

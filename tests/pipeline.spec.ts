@@ -78,7 +78,9 @@ test('the start and the end change places from right to left', async ({ page }) 
   await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
   await page.getByRole('button', { name: 'Open navigation' }).click();
   const box = await page.locator('.nd-shell-rail').boundingBox();
-  expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(390);
+  // With a mouse, the page has a bar beside it, at the right or at the left. It is as wide as the browser makes it.
+  const right = await page.evaluate(() => document.documentElement.getBoundingClientRect().right);
+  expect([390, right]).toContain((box?.x ?? 0) + (box?.width ?? 0));
 });
 
 test('each popup opens without a fault of the content policy', async ({ page }) => {

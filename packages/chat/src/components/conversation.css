@@ -55,7 +55,6 @@
     contain: inline-size;
     contain-intrinsic-inline-size: 47rem;
     scrollbar-width: thin;
-    scrollbar-color: var(--nd-line-strong) transparent;
 
     &:focus {
       outline: none;
@@ -209,6 +208,7 @@
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     z-index: 2;
     overflow: hidden auto;
+    scrollbar-width: thin;
     overscroll-behavior: contain;
     background: var(--nd-surface);
     contain: size;

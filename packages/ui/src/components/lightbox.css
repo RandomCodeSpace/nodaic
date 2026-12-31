@@ -13,6 +13,7 @@
     flex: 0 0 100%;
     min-inline-size: 0;
     overflow: auto;
+    scrollbar-width: thin;
     background: var(--nd-well);
     border-radius: var(--nd-radius-m);
     block-size: 60dvh;

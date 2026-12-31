@@ -346,7 +346,8 @@ describe('the keyboard of a phone', () => {
     for (const part of document.querySelectorAll('.nd-workspace-main')) part.scrollTop = 100;
     await new Promise((done) => setTimeout(done, 50));
     expect(draws).not.toHaveBeenCalled();
-    expect(style).not.toHaveBeenCalled();
+    // The mark of a bar is not a part of the frame.
+    expect(style.mock.calls.filter(([name]) => name !== '--nd-scroll-at')).toEqual([]);
     await screen.unmount();
     expect(offView.mock.calls.map(([type]) => type)).toContain('resize');
   });

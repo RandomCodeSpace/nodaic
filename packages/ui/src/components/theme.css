@@ -15,7 +15,11 @@
     font-weight: var(--nd-weight);
     line-height: var(--nd-text-m-line);
     accent-color: var(--nd-accent);
-    scrollbar-color: var(--nd-line-strong) transparent;
+  }
+
+  /* What the application scrolls in it. The build puts the rules of `scroll-bar.css` here. */
+  .nd-theme * {
+    --nd-bars: own;
   }
 
   /* It has no box, so it is not a part of the layout of `body`. */

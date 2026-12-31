@@ -209,6 +209,7 @@
       padding-inline: var(--nd-edge-room);
       padding-block-end: 0.25rem;
       overflow: auto;
+      scrollbar-width: thin;
       overscroll-behavior: contain;
 
       &:focus-visible {

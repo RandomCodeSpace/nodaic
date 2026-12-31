@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Checkbox, Note, Progress, SearchInput, type TableProps } from '@nodaic/ui';
-import { cx, useStarted, withRef } from '@nodaic/ui/internal';
+import { cx, useStarted, withRef, useScrollMark } from '@nodaic/ui/internal';
 import {
   useDeferredValue,
   useEffect,
@@ -198,6 +198,7 @@ const TableView = withRef(function DataTable<Row>(
   }: DataTableProps<Row>,
   ref: ForwardedRef<HTMLTableElement>,
 ): ReactElement {
+  useScrollMark();
   const id = useId();
   const table = useRef<HTMLTableElement>(null);
   const scroller = useRef<HTMLDivElement>(null);

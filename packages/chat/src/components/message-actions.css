@@ -2,6 +2,7 @@
   .nd-message-tools {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.125rem;
     /* The icon of the first button is in one line with the text above it. */
     margin-inline-start: -0.5rem;
@@ -10,6 +11,16 @@
     /* The message cuts what is left of its edge, so the line of the focus is in the button. */
     & > .nd-button:focus-visible {
       outline-offset: -2px;
+    }
+
+    /*
+     * It is information, so it is small, also in a large message. Its letters stand on the line of the icons, and the row does
+     * not get higher for it.
+     */
+    & > time {
+      font-size: var(--nd-text-s);
+      font-variant-numeric: tabular-nums;
+      margin-block: calc(var(--nd-nudge) / 2) calc(var(--nd-nudge) / -2);
     }
 
     /* A button of 28 px has 44 px for a finger, and no area lies on the next one. */

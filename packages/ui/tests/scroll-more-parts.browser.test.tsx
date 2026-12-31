@@ -138,7 +138,8 @@ describe.each(boxes)('%s', (_, boxWith) => {
     const ground = document.querySelector('.nd-scroll-more')?.getBoundingClientRect() ?? new DOMRect();
     expect(box.bottom - ground.bottom).toBeLessThan(1);
     expect(ground.bottom).toBeGreaterThanOrEqual(place.bottom);
-    expect(box.right - place.right).toBeLessThanOrEqual(22);
+    // The bar has 8 px of its own.
+    expect(box.right - place.right).toBeLessThanOrEqual(22 + 8);
     await expectNoFaults();
 
     // With less below than the height of the words, only the soft edge is there.

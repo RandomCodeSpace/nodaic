@@ -5,6 +5,7 @@ import { cutName } from './file-name.tsx';
 import { FileIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { safeHref } from './safe-href.ts';
+import { SoftBreak } from './soft-break.tsx';
 import { Spinner } from './spinner.tsx';
 import { withRef } from './with-ref.ts';
 
@@ -105,7 +106,7 @@ function pieces(path: string, mark: ReactElement, lines: string | undefined): Re
     // The pieces of one path never change their order.
     // oxlint-disable-next-line react/no-array-index-key
     <Fragment key={index}>
-      {index === 0 ? null : <wbr className="nd-part nd" />}
+      {index === 0 ? null : <SoftBreak />}
       <span className="nd-file-link-piece nd">
         {index === 0 ? mark : null}
         {index === all.length - 1 ? (

@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { useScrollMark } from '@nodaic/ui/internal';
 import type { GraphWords } from '../words.ts';
 import type { MermaidFault } from './fault.ts';
 
@@ -20,6 +21,7 @@ export interface SourceProps {
 
 /** The text of a diagram: while it grows, if it is wrong, or if somebody wants to read it. */
 export function Source({ text, fault, words }: SourceProps): ReactElement {
+  useScrollMark();
   return (
     <div className="nd-mermaid-source nd">
       {fault ? <p className="nd-mermaid-fault nd">{words.notDrawn(fault.message)}</p> : null}

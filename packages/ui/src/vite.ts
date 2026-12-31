@@ -7,7 +7,7 @@ export { readAhead, type ReadAheadGroup, type ReadAheadOptions } from './read-ah
 export interface NodaicStylesPlugin {
   name: string;
   enforce: 'pre';
-  config: () => { optimizeDeps: { exclude: string[] } };
+  config: () => { optimizeDeps: { exclude: string[]; include: string[] } };
   transform: (code: string, id: string) => { code: string; map: null } | undefined;
   generateBundle: (
     this: { error: (message: string) => never },
@@ -55,8 +55,21 @@ export function nodaicStyles(): NodaicStylesPlugin {
   return {
     name: 'nodaic-styles',
     enforce: 'pre',
-    // The server for the development must not join these files before the plugin sees them.
-    config: () => ({ optimizeDeps: { exclude: ['@nodaic/ui', '@nodaic/chat'] } }),
+    // The server for the development must not join these files before the plugin sees them. So it does not see either what they
+    // need, and a package in the old form (CommonJS) would come to the browser as it is. With pnpm, only this way of names
+    // finds the ones below.
+    config: () => ({
+      optimizeDeps: {
+        exclude: ['@nodaic/ui', '@nodaic/chat'],
+        include: [
+          'react',
+          'react/jsx-runtime',
+          'react-dom',
+          '@nodaic/ui > @base-ui/react > use-sync-external-store/shim',
+          '@nodaic/ui > @base-ui/react > use-sync-external-store/shim/with-selector',
+        ],
+      },
+    }),
     transform(code, id) {
       const [path = ''] = id.split('?', 1);
       const [, from, name] = component.exec(path) ?? [];

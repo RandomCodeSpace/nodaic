@@ -17,6 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -221,6 +222,7 @@ export function Choices({
   onMouseDown,
   ...rest
 }: ChoicesProps): ReactElement {
+  useScrollMark();
   const words = useWords();
   const id = useId();
   const list = useRef<HTMLDivElement>(null);

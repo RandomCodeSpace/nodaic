@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactElement, type ReactNode, type Ref } from 'react';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 
@@ -28,6 +29,7 @@ export function ScrollBody({
   box?: BoxProps | undefined;
   children: ReactNode;
 }): ReactElement {
+  useScrollMark();
   const outer = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(outer, box?.ref ?? null);
   // The application gives it a place in the order of the Tab key.

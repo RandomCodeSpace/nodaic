@@ -176,8 +176,7 @@ function findBelow(place: Place): { component: (name: string) => string; owner: 
 
 /** The classes of `base.css`, which each file needs. */
 function classesOfBase({ source, below }: Place): Set<string> {
-  if (!below) return new Set();
-  const css = readFileSync(join(source, 'base.css'), 'utf8');
+  const css = readFileSync(join(source, below ? 'base.css' : 'styles/base.css'), 'utf8');
   return new Set([...css.matchAll(/\.(nd-[\w-]+)/g)].map(([, name = '']) => name));
 }
 

@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ForwardedRef, type Re
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -108,6 +109,7 @@ export const Tree = withRef(function Tree<Value extends string, Label extends st
   }: TreeProps<Value, Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  useScrollMark();
   const words = useWords();
   const [selection, setSelection] = useState<readonly Value[]>(defaultValue ?? []);
   const [branches, setBranches] = useState<readonly Value[]>(defaultExpanded ?? []);

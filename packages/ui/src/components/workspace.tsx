@@ -36,6 +36,7 @@ import { oneOf } from './one-of.ts';
 import { PanelContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
 import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { useStoredSize } from './stored-size.ts';
 import { useEdge } from './use-edge.ts';
 import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
@@ -259,6 +260,7 @@ export const Workspace = withRef(function Workspace<
   }: WorkspaceProps<SidebarLabel, PanelLabel, BottomLabel>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  useScrollMark();
   const id = useId();
   const started = useStarted();
   useNativePopups();

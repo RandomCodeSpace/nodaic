@@ -336,7 +336,8 @@ describe('a bar beside its box', () => {
     box.scrollTop = 0;
     await expect.poll(edges).toEqual(['foot']);
     // A box that has its own space at the edges is not scrolled for it.
-    expect(box.getAttribute('style')).toBeNull();
+    // The one value in it is for the mark of its bar.
+    expect([...box.style].filter((name) => name !== '--nd-scroll-at')).toEqual([]);
     await expectNoFaults();
   });
 

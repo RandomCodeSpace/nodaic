@@ -494,7 +494,8 @@ test.each([
   );
   expect(box('.nd-list-mark').width).toBe(edge);
   const [words, value] = [box('.nd-list-body').left, box('dd').left];
-  expect(words).toBeCloseTo(value, 0);
+  // On a phone, the value of a compact list is below its name, at the edge of the text.
+  expect(size > 480 ? words : box('dt').left).toBeCloseTo(value, 0);
   // No word of a mark is cut.
   for (const tag of document.querySelectorAll('.nd-tag'))
     expect(tag.scrollWidth).toBeLessThanOrEqual(tag.clientWidth);

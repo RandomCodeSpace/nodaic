@@ -13,6 +13,7 @@ import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { ResizeHandle, type ResizeMode } from './resize-handle.tsx';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
@@ -71,6 +72,7 @@ export const Splitter = withRef(function Splitter<Label extends string>(
   }: SplitterProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  useScrollMark();
   const prefix = useId();
   const [local, setLocal] = useState(defaultValue ?? []);
   const sizes = shares(panes, value ?? local);

@@ -14,6 +14,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${String(port)}`,
     navigationTimeout: 30_000,
+    // Playwright hides all scroll bars. A person has them.
+    launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
     trace: 'retain-on-failure',
   },
   webServer: [

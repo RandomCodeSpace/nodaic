@@ -26,7 +26,29 @@
     font-weight: var(--nd-weight);
     line-height: var(--nd-text-m-line);
     accent-color: var(--nd-accent);
-    scrollbar-color: var(--nd-line-strong) transparent;
+  }
+
+  /* The bars of the page, and of what the application scrolls. The build puts the rules of `scroll-bar.css` here. */
+  * {
+    --nd-bars: own;
+  }
+
+  /* A page without a script of Nodaic shows its mark always. TRAP: with `:where(html) body::-webkit-…`, no browser finds it. */
+  html:not([data-nd-bars]) body::-webkit-scrollbar-thumb:vertical {
+    --nd-bar-ink: color-mix(in srgb, var(--nd-ink) 24%, transparent);
+  }
+
+  /* Firefox has only these two properties. A part of Nodaic sets them itself. */
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+      }
+
+      :where(body) {
+        scrollbar-color: color-mix(in srgb, var(--nd-ink) 7%, transparent) transparent;
+      }
+    }
   }
 
   ::selection {

@@ -996,7 +996,9 @@ describe('one menu for many buttons', () => {
       await button(`Menu ${name}`).click();
       await expect.element(button(`Menu ${name}`)).toHaveAttribute('aria-expanded', 'true');
       const list = box(lists()[0] ?? document.body);
-      expect(Math.abs(list.right - box(button(`Menu ${name}`).element()).right)).toBeLessThanOrEqual(1);
+      // The row goes to the edge of the window here, and a menu keeps 8 px to it.
+      const end = Math.min(box(button(`Menu ${name}`).element()).right, window.innerWidth - 8);
+      expect(Math.abs(list.right - end)).toBeLessThanOrEqual(1);
       await item(`Copy ${name}`).click();
       expect(run).toHaveBeenLastCalledWith(`copy ${name}`);
       await expect.element(button(`Menu ${name}`)).toHaveAttribute('aria-expanded', 'false');

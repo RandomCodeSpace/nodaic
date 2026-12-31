@@ -19,6 +19,7 @@
     min-inline-size: 0;
     min-block-size: 0;
     overflow: auto;
+    scrollbar-width: thin;
     overflow-wrap: anywhere;
     &[data-share='0'],
     &[data-share='1'] {

@@ -195,6 +195,10 @@ test('a complete dialog stays away from the camera of a phone', async ({ page, b
   const insets = { top: 47, bottom: 34, left: 0, right: 0 };
   await tools.send('Emulation.setSafeAreaInsetsOverride', { insets });
   await page.goto(basePath + '/components/overlays/dialog/');
+  // A phone lays its bar over the page, so it takes no room.
+  await page.evaluate(() => {
+    document.documentElement.style.scrollbarWidth = 'none';
+  });
   await start(page);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });

@@ -68,6 +68,7 @@
     /* With a closed ground, the browser moves the picture of the content and draws only the new part. */
     background: var(--nd-surface);
     overflow: hidden auto;
+    scrollbar-width: thin;
   }
 
   .nd-shell-panel {

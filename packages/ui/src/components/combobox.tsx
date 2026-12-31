@@ -8,6 +8,7 @@ import { useDirectionOf } from './direction.ts';
 import { useFieldControl } from './field.tsx';
 import { ChevronDownIcon } from './icons.tsx';
 import { openAs, usePopup, type Closing } from './popup.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { Spinner } from './spinner.tsx';
 import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -72,6 +73,7 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
   }: ComboboxProps<Value>,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  useScrollMark();
   const ids = useFieldControl(rest);
   const [direction, read] = useDirectionOf();
   const container = usePortalContainer();

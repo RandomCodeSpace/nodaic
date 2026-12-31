@@ -13,6 +13,7 @@ import {
   RowGroup,
   RowList,
   Tooltip,
+  Dot,
   type RowProps,
 } from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
@@ -577,3 +578,67 @@ test.each(['paper', 'transit'])(
     }
   },
 );
+
+const wordsOf = (selector: string): DOMRect => {
+  const range = document.createRange();
+  range.selectNodeContents(document.querySelector(selector) ?? document.body);
+  return range.getBoundingClientRect();
+};
+const placeOf = (selector: string): DOMRect =>
+  document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+
+describe('the marks at the end of a row with two lines', () => {
+  const actions = [{ label: 'Remove', icon: <CloseIcon />, onClick: nothing }];
+
+  test.each([
+    ['small', false],
+    ['small', true],
+    ['medium', true],
+    ['large', false],
+    [undefined, true],
+  ] as const)(
+    'are in the middle of the lines, also above a bar: %s, in a wrapper %s',
+    async (size, wrapped) => {
+      const bar = <Meter label="Done" value={40} size={size} />;
+      for (const look of ['paper', 'transit'] as const) {
+        setLook(look, 'light');
+        const screen = await render(
+          <Row
+            detail="3 of 7 tasks"
+            actions={actions}
+            below={wrapped ? <span>{bar}</span> : bar}
+            expanded={false}
+            onExpandedChange={nothing}
+            foldLabel="The parts of the release"
+            foldPlace="end"
+            onClick={nothing}
+          >
+            Release
+          </Row>,
+        );
+        const text = (wordsOf('.nd-row-title').top + wordsOf('.nd-row-detail').bottom) / 2;
+        for (const icon of ['.nd-row-actions .nd-icon', '.nd-row-toggle .nd-icon'])
+          expect(Math.abs((placeOf(icon).top + placeOf(icon).bottom) / 2 - text), icon).toBeLessThan(1.6);
+        expect(document.querySelectorAll('.nd-row-actions .nd-icon')).toHaveLength(1);
+        await screen.unmount();
+      }
+    },
+  );
+
+  test('the icon of an action ends where the dot of the second line ends', async () => {
+    setLook('paper', 'light');
+    await render(
+      <Row
+        detail="Waits"
+        detailEnd={<Dot tone="warning" label="Waits" />}
+        actions={actions}
+        onClick={nothing}
+      >
+        Release
+      </Row>,
+    );
+    const edge = placeOf('.nd-row').right;
+    expect(Math.abs(edge - placeOf('.nd-row-actions .nd-icon').right - 10)).toBeLessThan(0.6);
+    expect(Math.abs(edge - placeOf('.nd-row-last > *').right - 10)).toBeLessThan(0.6);
+  });
+});

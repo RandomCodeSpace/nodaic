@@ -8,12 +8,12 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "37.1 kB"
+    "limit": "38.4 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "11.8 kB"
+    "limit": "12.3 kB"
   },
   {
     "name": "Paper",
@@ -51,21 +51,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.6 kB"
+    "limit": "6.1 kB"
   },
   {
     "name": "Diff",
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "19.5 kB"
+    "limit": "20 kB"
   },
   {
     "name": "Tree",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.1 kB"
+    "limit": "4.6 kB"
   },
   {
     "name": "RowLinks",
@@ -86,14 +86,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.8 kB"
+    "limit": "6.3 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "7 kB"
+    "limit": "7.6 kB"
   },
   {
     "name": "FileUpload",
@@ -107,14 +107,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "12 kB"
+    "limit": "12.5 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.6 kB"
+    "limit": "13 kB"
   },
   {
     "name": "Dialog",
@@ -128,7 +128,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ HoverCard }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.1 kB"
+    "limit": "3.6 kB"
   },
   {
     "name": "Reader",
@@ -142,21 +142,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "49.3 kB"
+    "limit": "49.5 kB"
   },
   {
     "name": "Tooltip",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.3 kB"
+    "limit": "3.8 kB"
   },
   {
     "name": "Workspace",
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "13 kB"
+    "limit": "13.4 kB"
   },
   {
     "name": "Combobox",
@@ -170,12 +170,12 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "165.5 kB"
+    "limit": "165.9 kB"
   },
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "11.2 kB"
+    "limit": "11.6 kB"
   },
   {
     "name": "Chat: Message",
@@ -236,7 +236,7 @@
   {
     "name": "Styles of the data table",
     "path": "packages/table/dist/styles.css",
-    "limit": "2.9 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Data table without the parts of ui",
@@ -321,7 +321,7 @@
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "16.7 kB"
+    "limit": "17.2 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
@@ -406,7 +406,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "12623 B"
+    "limit": "13.1 kB"
   },
   {
     "name": "QrCode",

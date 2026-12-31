@@ -2,7 +2,16 @@
 // `!important` wins against each rule outside of it, also against one with `!important`. So the build adds it to the
 // properties of the design. The sources stay without it.
 import { readFileSync } from 'node:fs';
-import { list as parts, parse, Rule, type AtRule, type Container, type Plugin, type Root } from 'postcss';
+import {
+  list as parts,
+  parse,
+  Rule,
+  type AtRule,
+  type Container,
+  type Declaration,
+  type Plugin,
+  type Root,
+} from 'postcss';
 import { addCorners } from './corners.ts';
 
 /**
@@ -187,7 +196,72 @@ function addMotion(layer: AtRule): void {
   }
 }
 
+/** The rules of a scroll bar. No CSS file has them itself. */
+const bars = new URL('../packages/ui/src/styles/scroll-bar.css', import.meta.url);
+/** The same as in `scroll-bar.css` and `scroll-mark.ts` */
+const ownBars =
+  '(hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference)';
+const quiet = 'color-mix(in srgb, var(--nd-ink) 7%, transparent)';
+const inUse = 'color-mix(in srgb, var(--nd-ink) 16%, transparent)';
+
+/** All of them before a change, because a change adds new ones. */
+function declarations(container: Container, name: string): Declaration[] {
+  const found: Declaration[] = [];
+  container.walkDecls(name, (each) => {
+    found.push(each);
+  });
+  return found;
+}
+
+/**
+ * `--nd-bars: own` gives the elements of a rule the scroll bars of `scroll-bar.css`. Each part has them from `base.css`.
+ *
+ * In a component, `scrollbar-width: thin` says that a part scrolls. The build changes it: Chromium and Safari need only the
+ * rule for the focus, and Firefox gets the two standard properties. They would switch the rules of the others off.
+ */
+function addBars(root: Root): void {
+  for (const mark of declarations(root, '--nd-bars')) {
+    const rule = mark.parent;
+    if (!(rule instanceof Rule)) continue;
+    const places = rule.selectors.map((selector) => (selector === '*' ? '' : selector));
+    parse(readFileSync(bars, 'utf8')).walkAtRules('media', (media) => {
+      media.walkRules((each) => {
+        each.selectors = each.selectors.flatMap((part) =>
+          places.map((place) => part.replace(':--bar', place)),
+        );
+      });
+      rule.after(media.clone());
+    });
+    mark.remove();
+    if (rule.nodes.length === 0) rule.remove();
+  }
+  root.walkAtRules('layer', (layer) => {
+    if (!/^nodaic\.(?:parts|text)$/.test(layer.params)) return;
+    for (const mark of declarations(layer, 'scrollbar-width')) {
+      const box = mark.parent;
+      if (mark.value !== 'thin' || !box) continue;
+      const down = box.nodes?.some(
+        (node) => node.type === 'decl' && /^hidden (?:auto|scroll)$/.test(node.value),
+      );
+      const { nodes } = parse(`@media ${ownBars} {
+        ${down ? '' : `:where(&:focus-within)::-webkit-scrollbar-thumb:horizontal { --nd-bar-ink: ${inUse} }`}
+        @supports not selector(::-webkit-scrollbar) {
+          :where(&) { scrollbar-width: thin; scrollbar-color: ${quiet} transparent }
+          :where(&:hover, &:focus-within) { scrollbar-color: ${inUse} transparent }
+        }
+      }`);
+      // `&` cannot be a list of selectors with a different weight.
+      if (box instanceof Rule && box.selectors.length > 1)
+        for (const selector of box.selectors)
+          box.after(box.clone({ selector, nodes: nodes.map((node) => node.clone()) }));
+      else box.append(nodes);
+      mark.remove();
+    }
+  });
+}
+
 function close(root: Root): void {
+  addBars(root);
   root.walkRules(/:--/, (rule) => {
     for (const [name, list] of Object.entries(elements))
       rule.selector = rule.selector.replaceAll(name, `:is(${list})`);

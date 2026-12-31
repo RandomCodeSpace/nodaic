@@ -8,6 +8,7 @@ import {
   useScrollStop,
   watchInput,
   withRef,
+  useScrollMark,
 } from '@nodaic/ui/internal';
 import {
   Button,
@@ -227,6 +228,7 @@ export const Composer = withRef(function Composer(
   }: ComposerProps,
   ref: ForwardedRef<HTMLFormElement>,
 ): ReactElement {
+  useScrollMark();
   const words = useChatWords();
   const [own, setOwn] = useState(defaultValue);
   const [drop, setDrop] = useState(false);

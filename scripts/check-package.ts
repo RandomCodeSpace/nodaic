@@ -74,6 +74,7 @@ function application(react: string, types: string): void {
   run(folder, ['exec', 'tsc']);
   run(folder, ['exec', 'vite', 'build', '--logLevel', 'warn', '--outDir', 'application']);
   checkStyles(folder);
+  run(folder, ['exec', 'node', 'development.mjs']);
   const actual = execFileSync(pnpm, ['exec', 'nodaic', 'version'], { cwd: folder, encoding: 'utf8' }).trim();
   if (actual !== cliVersion) throw new Error(`Expected ${cliVersion}, got ${actual}.`);
   run(folder, ['exec', 'nodaic', 'build']);

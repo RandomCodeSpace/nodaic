@@ -37,6 +37,7 @@
     color: var(--nd-ink);
     outline: 0;
     overflow: hidden auto;
+    scrollbar-width: thin;
     overscroll-behavior: contain;
     overflow-wrap: anywhere;
     transition:

@@ -20,6 +20,7 @@ import {
   type Popup,
   type PopupKind,
 } from './popup.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { standOnKeyboard } from './keyboard.ts';
@@ -65,6 +66,7 @@ export const Window = withRef(function Window(
   { trigger, state, shade, ...panel }: WindowProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  useScrollMark();
   return (
     <Dialog.Root {...state.root}>
       {trigger ? <Dialog.Trigger ref={state.read} render={trigger} /> : null}
