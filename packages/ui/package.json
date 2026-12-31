@@ -14,7 +14,9 @@
   ],
   "type": "module",
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "./src/index.ts",
+    "./dist/index.js"
   ],
   "exports": {
     ".": "./src/index.ts",
