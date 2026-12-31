@@ -2,15 +2,9 @@
 
 import { useId, useMemo, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { areaAttribute, buttonProps, type MenuButton } from './menu-attributes.ts';
-import { addMenu } from './menu-control.ts';
-import {
-  MenuPopup,
-  useMenuState,
-  wishOf,
-  type Closable,
-  type MenuPhone,
-  type MenuPlace,
-} from './menu-list.tsx';
+import { addMenu } from './menu-start.ts';
+import { MenuPopup } from './menu-popup.tsx';
+import { useMenuState, wishOf, type Closable, type MenuPhone, type MenuPlace } from './menu-state.ts';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';

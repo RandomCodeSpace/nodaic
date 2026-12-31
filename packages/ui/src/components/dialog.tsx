@@ -25,7 +25,7 @@ import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody, type BoxProps } from './scroll-body.tsx';
-import type { MoreBelow } from './scroll-more.tsx';
+import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 import type { UnsavedText } from './unsaved.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -181,7 +181,11 @@ const SearchedDialog = withRef(function SearchedDialog(
             {search}
             <OwnClose word />
           </div>
-          <ScrollBody className="nd-dialog-found nd" box={results} more={more}>
+          <ScrollBody
+            className="nd-dialog-found nd"
+            box={results}
+            more={more ? <ScrollMore text={more} /> : undefined}
+          >
             {children}
           </ScrollBody>
           {hints?.length ? (

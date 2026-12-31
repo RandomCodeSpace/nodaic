@@ -110,6 +110,9 @@ To change the width, give a `className` with a layout class. As a sheet on a pho
 A closed menu has nothing in the page. If the children are a function, their elements are made only when the menu opens. For the
 rows of a long list, use one [Shared menu](shared-menu.md).
 
+The code of an open menu is not in the first load of a page. It loads when the page has time, or when the pointer or the focus
+comes near a menu. A press before that opens the menu as soon as the code is there.
+
 ## Use the keyboard
 
 | Key | What it does |

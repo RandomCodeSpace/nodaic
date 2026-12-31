@@ -3,7 +3,6 @@ import { onOwn } from './page-events.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
-import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 
 const controls = 'a[href], button:not(:disabled), input:not(:disabled), select, textarea, [tabindex]';
@@ -20,12 +19,12 @@ export interface BoxProps extends Omit<NativeProps<'div'>, 'children' | 'ref'> {
 export function ScrollBody({
   className,
   box,
-  more = false,
+  more,
   children,
 }: {
   className?: string;
-  /** Words at the lower edge while there is more. */
-  more?: MoreBelow | undefined;
+  /** `ScrollMore`: words at the lower edge while there is more. */
+  more?: ReactElement | undefined;
   /** For the element that scrolls. */
   box?: BoxProps | undefined;
   children: ReactNode;
@@ -65,7 +64,7 @@ export function ScrollBody({
         <div ref={inner} className="nd-body-content nd">
           {children}
         </div>
-        {more ? <ScrollMore text={more} /> : null}
+        {more}
       </div>
     </div>
   );

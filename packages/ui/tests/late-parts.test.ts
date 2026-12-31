@@ -20,13 +20,19 @@ function needsOf(file: string, found = new Set<string>()): Set<string> {
   return found;
 }
 
+/** The modules that a file gives on with `export … from`, also through a second file */
+function exportsOf(file: string, found = new Set<string>()): Set<string> {
+  for (const [, path = ''] of read(file).matchAll(/^export\s(?!type\b)[^;]*?from '(\.[^']+)'/gm)) {
+    const next = at(file, path);
+    if (found.has(next)) continue;
+    found.add(next);
+    exportsOf(next, found);
+  }
+  return found;
+}
+
 test('what loads later needs no module that the index exports', () => {
-  const index = join(source, 'index.ts');
-  const exported = new Set(
-    [...read(index).matchAll(/^export\s(?!type\b)[^;]*?from '(\.[^']+)'/gm)].map(([, path = '']) =>
-      at(index, path),
-    ),
-  );
+  const exported = exportsOf(join(source, 'index.ts'));
   expect(exported).toContain(join(source, 'components/button.tsx'));
   const late = readdirSync(source, { recursive: true, encoding: 'utf8' })
     .filter((name) => /\.tsx?$/.test(name))

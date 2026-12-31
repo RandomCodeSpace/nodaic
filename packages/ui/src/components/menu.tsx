@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
   type ForwardedRef,
-  type MouseEvent,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -16,22 +15,14 @@ import type { PopupAnchor } from './anchor.ts';
 import type { Checked, Off, OpenablePopup, Title, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { given } from './given.ts';
-import { ChevronRightIcon } from './icons.tsx';
 import { buttonProps } from './menu-attributes.ts';
-import { addMenu, addSubmenu, leave, toggleSubmenu, type Change } from './menu-control.ts';
+import { isNothing, Item, leaveMenu, OwnItem, OwnSeparator, OwnSubmenu } from './menu-item.tsx';
 import { LayerContext } from './menu-layer.ts';
-import {
-  MenuPopup,
-  useMenuState,
-  wishOf,
-  type MenuItems,
-  type MenuPhone,
-  type MenuPlace,
-} from './menu-list.tsx';
+import { MenuPopup } from './menu-popup.tsx';
+import { addMenu } from './menu-start.ts';
+import { useMenuState, wishOf, type MenuItems, type MenuPhone, type MenuPlace } from './menu-state.ts';
 import type { NativeProps } from './native-props.ts';
-import { oneOf } from './one-of.ts';
 import type { Closing, FinalFocus } from './popup.ts';
-import { safeHref } from './safe-href.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -98,7 +89,7 @@ export const Menu = withRef(function Menu<Heading extends ReactNode>(
 });
 
 /** What each item can show. */
-interface ItemLook {
+export interface ItemLook {
   /** An icon before the text. */
   icon?: ReactNode;
   /** A second line, which says more. */
@@ -107,114 +98,6 @@ interface ItemLook {
   hint?: ReactNode;
   /** A mark at the end, for example a `Dot`. */
   end?: ReactNode;
-}
-
-/** For the parts that give their properties on. */
-interface AnyOff {
-  disabled?: boolean | undefined;
-  reason?: string | undefined;
-}
-
-interface ItemProps extends Omit<NativeProps<'div'>, 'role'>, ItemLook, AnyOff {
-  role: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio';
-  tone?: MenuTone | undefined;
-  /** The numbers in the columns of a group. */
-  cells?: ReactNode;
-  /** What the state or the submenu draws after all others. */
-  mark?: ReactNode;
-  target?: ForwardedRef<HTMLDivElement> | undefined;
-  /** With it, the item is a link. */
-  link?: MenuLink | undefined;
-  onPress: (event: MouseEvent<HTMLDivElement>) => void;
-}
-
-function isNothing(part: ReactNode): boolean {
-  return part === undefined || part === null;
-}
-
-function Item({
-  role,
-  icon,
-  detail,
-  hint,
-  end,
-  disabled = false,
-  reason,
-  tone,
-  cells,
-  mark,
-  target,
-  link,
-  onPress,
-  className,
-  children,
-  ...rest
-}: ItemProps): ReactElement {
-  const id = useId();
-  const line = useRef<HTMLDivElement>(null);
-  const why = disabled && reason ? reason : undefined;
-  useLayoutEffect(() => (line.current ? joinReasons(line.current) : undefined));
-  const address = disabled ? undefined : safeHref(link?.href);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the two elements have the same attributes here
-  const Element = (link ? 'a' : 'div') as 'div';
-  const about = [rest['aria-describedby'], why && `${id}reason`].filter(Boolean).join(' ');
-  return (
-    <>
-      <Element
-        role={role}
-        tabIndex={-1}
-        {...rest}
-        {...(address === undefined
-          ? undefined
-          : { ...link, href: address, rel: link?.target === '_blank' ? 'noopener noreferrer' : undefined })}
-        ref={target}
-        aria-describedby={about || undefined}
-        aria-disabled={disabled || undefined}
-        data-disabled={disabled ? '' : undefined}
-        data-tone={tone}
-        className={cx('nd-option nd-menu-item', className)}
-        onClick={(event) => {
-          if (disabled) event.preventDefault();
-          else onPress(event);
-        }}
-      >
-        {isNothing(icon) ? null : <span className="nd-menu-icon nd">{icon}</span>}
-        <span className="nd-menu-words nd">
-          <span className="nd-menu-text nd">{children}</span>
-          {isNothing(detail) ? null : (
-            <>
-              {/* The space is for a screen reader. */} <span className="nd-menu-detail nd">{detail}</span>
-            </>
-          )}
-        </span>
-        {cells}
-        {isNothing(hint) ? null : <span className="nd-menu-hint nd">{hint}</span>}
-        {isNothing(end) ? null : <span className="nd-menu-end nd">{end}</span>}
-        {mark}
-      </Element>
-      {why === undefined ? null : (
-        <div ref={line} id={`${id}reason`} className="nd-menu-reason nd">
-          {why}
-        </div>
-      )}
-    </>
-  );
-}
-
-function markRepeated(first: Element | null | undefined, next: Element | null | undefined): void {
-  if (first?.matches('.nd-menu-reason'))
-    first.toggleAttribute(
-      'data-repeated',
-      next?.matches('.nd-menu-reason') === true && first.textContent === next.textContent,
-    );
-}
-
-/** Of neighbors with the same reason, only the last one shows it. Each item keeps its own text for a screen reader. */
-function joinReasons(line: HTMLElement): () => void {
-  const before = line.previousElementSibling?.previousElementSibling;
-  markRepeated(before, line);
-  markRepeated(line, line.nextElementSibling?.nextElementSibling);
-  return () => markRepeated(before, null);
 }
 
 export type MenuTone = 'neutral' | 'danger' | 'attention';
@@ -234,7 +117,7 @@ interface MenuItemBase<Label extends ReactNode>
   movesFocus?: boolean;
 }
 
-interface MenuLink {
+export interface MenuItemLink {
   /** The item goes to a page. A person can open it in a new tab, or copy its address. */
   href: string;
   target?: '_blank';
@@ -244,34 +127,12 @@ interface MenuLink {
 
 export type MenuItemProps<Label extends ReactNode = ReactNode> = MenuItemBase<Label> &
   Off &
-  (MenuLink | { href?: never; target?: never; download?: never });
+  (MenuItemLink | { href?: never; target?: never; download?: never });
 
-export const MenuItem = withRef(function MenuItem<Label extends ReactNode>(
-  { tone = 'neutral', onClick, movesFocus = false, href, target, download, ...rest }: MenuItemProps<Label>,
-  ref: ForwardedRef<HTMLDivElement>,
-): ReactElement {
-  const layer = useContext(LayerContext);
-  return (
-    <Item
-      {...rest}
-      role="menuitem"
-      target={ref}
-      link={href === undefined ? undefined : { href, target, download }}
-      tone={oneOf(tone, ['neutral', 'danger', 'attention'], 'neutral')}
-      onPress={(event) => leave(layer?.current ?? null, () => onClick?.(event), movesFocus)}
-    />
-  );
-});
+/** An action. It closes the menu. */
+export const MenuItem = OwnItem;
 
-export const MenuSeparator = withRef(function MenuSeparator(
-  props: Omit<NativeProps<'div'>, 'children'>,
-  ref: ForwardedRef<HTMLDivElement>,
-): ReactElement {
-  return (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a part of a menu is a `div`
-    <div role="separator" {...props} ref={ref} className={cx('nd-menu-separator', props.className)} />
-  );
-});
+export const MenuSeparator = OwnSeparator;
 
 export interface MenuGroupProps<Label extends ReactNode = ReactNode> extends NativeProps<'div'> {
   /** The title above the items. */
@@ -518,7 +379,7 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<
       setOwn(next);
       onValueChange?.(next);
     };
-    if (closeOnChoice) leave(layer?.current ?? null, tell);
+    if (closeOnChoice) leaveMenu(layer, tell);
     else tell();
   };
   return (
@@ -586,67 +447,4 @@ export type MenuSubmenuProps<Label extends ReactNode = ReactNode> = MenuSubmenuB
   OpenablePopup;
 
 /** An item that opens a second list. The other attributes go to this list. */
-export const MenuSubmenu = withRef(function MenuSubmenu<Label extends ReactNode>(
-  {
-    label,
-    icon,
-    detail,
-    hint,
-    end,
-    disabled = false,
-    reason,
-    open,
-    defaultOpen,
-    onOpenChange,
-    children,
-    ...rest
-  }: MenuSubmenuProps<Label>,
-  ref: ForwardedRef<HTMLDivElement>,
-): ReactElement {
-  const row = useRef<HTMLDivElement>(null);
-  const byTouch = useRef(false);
-  const add = (change: Change): (() => void) => (row.current ? addSubmenu(row.current, change) : noRow);
-  const shown = useMenuState({ open: disabled ? false : open, defaultOpen, onOpenChange, add });
-  return (
-    <>
-      <Item
-        role="menuitem"
-        icon={icon}
-        detail={detail}
-        hint={hint}
-        end={end}
-        disabled={disabled}
-        reason={reason}
-        target={row}
-        aria-haspopup="menu"
-        aria-expanded={false}
-        mark={<ChevronRightIcon className="nd-submenu-mark nd" />}
-        onPointerDown={(event) => {
-          byTouch.current = event.pointerType === 'touch';
-        }}
-        onPress={(event) => {
-          toggleSubmenu(event.currentTarget, event.detail === 0 ? 'first' : 'list', byTouch.current);
-        }}
-      >
-        {label}
-      </Item>
-      {shown.opening && (
-        <MenuPopup
-          {...rest}
-          target={ref}
-          shown={shown}
-          opening={shown.opening}
-          row={row}
-          title={label}
-          wish={{ side: 'beside' }}
-        >
-          {typeof children === 'function' ? children() : children}
-        </MenuPopup>
-      )}
-    </>
-  );
-});
-
-function noRow(): void {
-  // The row is not in the page.
-}
+export const MenuSubmenu = OwnSubmenu;

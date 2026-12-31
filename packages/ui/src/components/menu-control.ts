@@ -1,60 +1,27 @@
-// One set of listeners for all menus of a page. A closed menu is only an attribute of its button and one entry here,
-// because a long list can have a menu and a context menu in each row. The other listeners are there only while a menu is
-// open.
+// The keys, the pointer and the presses while a menu is open. It loads after the first picture: `menu-code.ts`. What opens a
+// menu is in `menu-start.ts`.
 
 import { flushSync } from 'react-dom';
-import { areaAttribute, buttonAttribute } from './menu-attributes.ts';
-import type { OpenReason } from './popup.ts';
-import { guardPress, isGuarded, swallow, watchPresses } from './press-guard.ts';
+import { buttonAttribute } from './menu-attributes.ts';
+import {
+  byPointer,
+  controlOf,
+  elementOf,
+  itemOf,
+  layerOf,
+  layers,
+  press as presses,
+  type Change,
+  type Layer,
+  type Opening,
+  type Point,
+} from './menu-start.ts';
 import { nativePopupIsOpen } from './native-popup.ts';
-import { onPage } from './page-events.ts';
+import type { OpenReason } from './popup.ts';
+import { guardPress, swallow } from './press-guard.ts';
 import { hasField } from './tab-stops.ts';
 
-export interface Point {
-  x: number;
-  y: number;
-}
-
-/** One opening of a menu. */
-export interface Opening {
-  /** The button, the area or the row of the submenu. It is null if the code of the application opens the menu. */
-  control: Element | null;
-  /** The place of a context menu. Without it, the list is beside the control. */
-  point?: Point | undefined;
-  /** It is a context menu. */
-  area: boolean;
-  /** What the button gave. The items get it. */
-  key: string;
-  /** What gets the focus. After a press with the mouse it is the list itself. */
-  start: 'first' | 'last' | 'list' | 'nothing';
-  /** What gets the focus after the closing. */
-  back: Element | null;
-}
-
-/** Opens a menu, or closes it with null. The result is false if the application refuses it. */
-export type Change = (opening: Opening | null, reason: OpenReason) => boolean;
-
-/** An open list. A submenu comes after the list that it belongs to. */
-export interface Layer {
-  list: HTMLElement;
-  control: Element | null;
-  /** The list that has the row of this submenu. */
-  parent: Layer | null;
-  change: Change;
-}
-
-const menus = new Map<string, Change>();
 const submenus = new WeakMap<Element, Change>();
-let listens = false;
-const layers: Layer[] = [];
-
-export function addMenu(name: string, change: Change): () => void {
-  menus.set(name, change);
-  listen();
-  return () => {
-    if (menus.get(name) === change) menus.delete(name);
-  };
-}
 
 export function addSubmenu(row: Element, change: Change): () => void {
   submenus.set(row, change);
@@ -72,44 +39,13 @@ export function addLayer(layer: Layer): () => void {
   };
 }
 
-// What the user does
-
-/** A finger or a pen made the last press. Not each browser says it in its event for the menu. */
-let byFinger = false;
-/** The button that the mouse pressed. Its click is a part of the same press. */
-let pressed: Element | null = null;
-/**
- * The press that opened a menu. The user can go to an item without letting go. For a finger, `under` is the item that lay
- * under it when the menu came, or null.
- */
-let drag: (Point & { time: number; under?: Element | null }) | null = null;
 /** The key that the menu used last. The rest of this press of the key is not for the page. */
 let held: string | null = null;
-/** A key opened a context menu, and the browser also sends its own event. */
-let keyed = -Infinity;
-let hold: ReturnType<typeof setTimeout> | undefined;
 /** True while an action of an item runs that moves the focus itself. */
 let focusMoves = false;
 
 export function actionMovesFocus(): boolean {
   return focusMoves;
-}
-
-function elementOf(target: EventTarget | null): Element | null {
-  return target instanceof Element ? target : null;
-}
-
-function controlOf(target: EventTarget | null, attribute: string): Element | null {
-  const control = elementOf(target)?.closest(`[${attribute}]`) ?? null;
-  return control?.matches(':disabled, [aria-disabled="true"]') ? null : control;
-}
-
-function layerOf(target: EventTarget | null): Layer | undefined {
-  return target instanceof Node ? layers.findLast((layer) => layer.list.contains(target)) : undefined;
-}
-
-function itemOf(target: EventTarget | null): HTMLElement | null {
-  return elementOf(target)?.closest<HTMLElement>('.nd-menu-item') ?? null;
 }
 
 function firstOf(layer: Layer): Layer {
@@ -129,7 +65,7 @@ function submenuOf(layer: Layer | undefined): Layer | undefined {
 }
 
 /** Closes a list and all lists that are open from it, the last one first. */
-function close(layer: Layer, reason: OpenReason): void {
+export function close(layer: Layer, reason: OpenReason): void {
   const submenu = submenuOf(layer);
   if (submenu) close(submenu, reason);
   // The list must be out of the page before the next step.
@@ -150,173 +86,6 @@ export function leave(layer: Layer | null, action: (() => void) | undefined, mov
     focusMoves = false;
   }
   action?.();
-}
-
-function open(
-  control: Element,
-  attribute: string,
-  opening: Pick<Opening, 'start' | 'point'> & { back?: Element | null },
-): void {
-  const [name = '', ...key] = (control.getAttribute(attribute) ?? '').split(' ');
-  flushSync(() =>
-    menus.get(name)?.(
-      { control, area: attribute === areaAttribute, back: control, ...opening, key: key.join(' ') },
-      'press',
-    ),
-  );
-}
-
-/** A press on the button of a menu. */
-function toggle(control: Element, start: Opening['start']): void {
-  const layer = layers.find((one) => one.control === control && !one.parent);
-  if (layer) close(layer, 'press');
-  else open(control, buttonAttribute, { start });
-}
-
-function openArea(area: Element, point: Point | undefined): void {
-  const { activeElement } = document;
-  const back = activeElement === null || activeElement === document.body ? area : activeElement;
-  open(area, areaAttribute, { point, start: point ? 'list' : 'first', back });
-}
-
-/** It hears an event before the page, or with `end` as the last one. */
-function hear<Type extends keyof WindowEventMap>(
-  type: Type,
-  run: (event: WindowEventMap[Type]) => void,
-  turn: 'first' | 'end' = 'first',
-): void {
-  onPage(type, run, turn);
-}
-
-function listen(): void {
-  if (listens) return;
-  listens = true;
-  watchPresses();
-
-  hear('pointerdown', (event) => {
-    pressed = null;
-    drag = null;
-    clearTimeout(hold);
-    byFinger = event.pointerType !== 'mouse';
-    if (byFinger) waitForHold(event);
-  });
-  // With `mousedown` and not with `click`, the menu is there while the button of the mouse is still down.
-  hear('mousedown', (event) => {
-    if (swallow(event) || event.button !== 0 || event.ctrlKey) return;
-    const control = controlOf(event.target, buttonAttribute);
-    if (!control) {
-      // The item has the focus from the pointer, so for the browser this press would change nothing, and the last key would
-      // still count. Then a button that gets the focus from the action would show the line for the keyboard.
-      if (itemOf(document.activeElement)) layerOf(event.target)?.list.focus(byPointer);
-      return;
-    }
-    // The browser would take the focus out of the list.
-    event.preventDefault();
-    pressed = control;
-    drag = { x: event.clientX, y: event.clientY, time: performance.now() };
-    toggle(control, 'list');
-  });
-  hear('pointerup', () => clearTimeout(hold));
-  hear('click', (event) => {
-    if (swallow(event)) return;
-    const control = controlOf(event.target, buttonAttribute);
-    // A press with a key or from a screen reader has no `mousedown`.
-    if (control && control !== pressed) toggle(control, event.detail === 0 ? 'first' : 'list');
-    pressed = null;
-  });
-  hear('contextmenu', (event) => {
-    clearTimeout(hold);
-    const byKey = performance.now() - keyed < 500;
-    if (byKey || layerOf(event.target) || isGuarded()) {
-      event.preventDefault();
-      return;
-    }
-    const area = controlOf(event.target, areaAttribute);
-    // The menu of the browser can paste.
-    if (!area || isField(event.target)) return;
-    event.preventDefault();
-    const point = { x: event.clientX, y: event.clientY };
-    guardPress(byFinger);
-    drag = { ...point, time: performance.now() };
-    openArea(area, point);
-    if (byFinger) startFinger(point);
-  });
-  hear('keydown', () => {
-    pressed = null;
-  });
-  // The last listener of the page, so a list that uses the arrow keys itself has them.
-  hear(
-    'keydown',
-    (event) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
-        const row = rowWithFocus(event.target);
-        const area = controlOf(row, areaAttribute);
-        if (!area || isField(event.target)) return;
-        event.preventDefault();
-        keyed = performance.now();
-        openArea(area, undefined);
-      } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.shiftKey) {
-        const control = elementOf(event.target);
-        if (!control?.hasAttribute(buttonAttribute) || controlOf(control, buttonAttribute) !== control)
-          return;
-        event.preventDefault();
-        open(control, buttonAttribute, { start: event.key === 'ArrowDown' ? 'first' : 'last' });
-      }
-    },
-    'end',
-  );
-}
-
-/** A list can have the focus itself, and only name the row. */
-function rowWithFocus(target: EventTarget | null): Element | null {
-  const element = elementOf(target);
-  const active = element?.getAttribute('aria-activedescendant');
-  return (active ? document.getElementById(active) : null) ?? element;
-}
-
-function isField(target: EventTarget | null): boolean {
-  const field = 'input:not([type=checkbox], [type=radio]), textarea, [contenteditable]';
-  return (elementOf(target)?.closest(field) ?? null) !== null;
-}
-
-/**
- * The menu came while the finger is down. An item can lie under it, for example in a low window. This finger must not run
- * that item when it goes up: only a clear way to a different one, or a new press, does.
- */
-function startFinger(point: Point): void {
-  drag = { ...point, time: performance.now(), under: itemOf(document.elementFromPoint(point.x, point.y)) };
-}
-
-/** A finger or a pen that stays opens the context menu. */
-function waitForHold(event: PointerEvent): void {
-  const area = controlOf(event.target, areaAttribute);
-  if (!area || isField(event.target)) return;
-  const { clientX: x, clientY: y } = event;
-  let now = { x, y };
-  const stop = new AbortController();
-  const end = (): void => {
-    clearTimeout(hold);
-    stop.abort();
-  };
-  const options = { capture: true, passive: true, signal: stop.signal };
-  window.addEventListener(
-    'pointermove',
-    (next) => {
-      now = { x: next.clientX, y: next.clientY };
-      if (Math.hypot(now.x - x, now.y - y) > 10) end();
-    },
-    options,
-  );
-  for (const type of ['pointerup', 'pointercancel', 'scroll', 'contextmenu'] as const)
-    window.addEventListener(type, end, options);
-  hold = setTimeout(() => {
-    end();
-    // The finger comes up over the row, and this is no press of the row.
-    guardPress(true);
-    openArea(area, { x, y });
-    startFinger(now);
-  }, 500);
 }
 
 // While a menu is open
@@ -382,8 +151,8 @@ function press(event: PointerEvent): void {
 
 /** The user went from the button to an item, and let go there. */
 function release(event: PointerEvent): void {
-  const from = drag;
-  drag = null;
+  const from = presses.drag;
+  presses.drag = null;
   if (!from || performance.now() - from.time < 300) return;
   // A finger is never still, and it covers what is under it. So it must go as far as to a different item.
   const isFinger = from.under !== undefined;
@@ -415,7 +184,7 @@ let soon: ReturnType<typeof setTimeout> | undefined;
 let from: Point = { x: 0, y: 0 };
 
 function hover(event: PointerEvent): void {
-  if (event.pointerType === 'touch' || (event.buttons !== 0 && !drag)) return;
+  if (event.pointerType === 'touch' || (event.buttons !== 0 && !presses.drag)) return;
   const layer = layerOf(event.target);
   const item = layer ? itemOf(event.target) : null;
   const now = { x: event.clientX, y: event.clientY };
@@ -439,12 +208,6 @@ function isOnTheWay(list: HTMLElement, now: Point): boolean {
   if (part <= 0 || part > 1) return false;
   return now.y >= from.y + (top - from.y) * part - 4 && now.y <= from.y + (bottom - from.y) * part + 4;
 }
-
-/**
- * The mouse moves the focus. The press on the button of a menu does not reach the browser, so after a letter in a text it
- * would still show the line for the keyboard, here and at the next place that an application gives the focus to.
- */
-export const byPointer: FocusOptions = { preventScroll: true, focusVisible: false };
 
 function goTo(layer: Layer | undefined, item: HTMLElement | null): void {
   const { activeElement } = document;

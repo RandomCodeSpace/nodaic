@@ -22,7 +22,7 @@ import {
   type Leave,
 } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
-import type { MoreBelow } from './scroll-more.tsx';
+import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 import { controlOf, useOpenControl } from './open-control.ts';
 import { tabStops } from './tab-stops.ts';
 import { useUnsaved, type Unsaved, type UnsavedText } from './unsaved.tsx';
@@ -216,7 +216,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
             </WindowText>
           ) : null}
           {children ? (
-            <ScrollBody className="nd-popover-body nd" more={more}>
+            <ScrollBody className="nd-popover-body nd" more={more ? <ScrollMore text={more} /> : undefined}>
               {children}
             </ScrollBody>
           ) : null}

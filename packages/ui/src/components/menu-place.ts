@@ -1,6 +1,6 @@
 import type { Box } from './anchor.ts';
 import { isRtl } from './direction.ts';
-import type { Point } from './menu-control.ts';
+import type { Point } from './menu-start.ts';
 
 /** Where a list wants to be. A submenu goes to the side of its row. */
 export type Wish = { side: 'top' | 'bottom'; align: 'start' | 'end' } | { side: 'beside'; align?: never };

@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useRef, useState, type ReactElement, type RefObject } from 'react';
+import { useCallback, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { announce } from './announce.ts';
 import { IconButton, IconLink } from './button.tsx';
@@ -8,7 +8,7 @@ import type { Off } from './closed-types.ts';
 import { copyText } from './copy-text.ts';
 import { CheckIcon, MoreIcon } from './icons.tsx';
 import { focusCameByKey, lastInput, watchInput } from './last-input.ts';
-import { MenuItem, MenuSeparator, MenuSubmenu } from './menu.tsx';
+import { menuCode } from './menu-code.ts';
 import { SharedMenu, type MenuLink } from './shared-menu.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWords } from './words.tsx';
@@ -235,7 +235,7 @@ export function RowTools({
           )
         : null}
       <SharedMenu menu={menu}>
-        {(id) => itemsFor(actionsOf(id), (action) => void run(action, id, null))}
+        {(id) => menuCode.now()?.itemsFor(actionsOf(id), (action) => void run(action, id, null))}
       </SharedMenu>
     </>
   );
@@ -318,33 +318,6 @@ export function RowButtons({
       onRun={(action, button) => void run(action, button)}
     />
   );
-}
-
-function itemsFor(actions: readonly ItemAction[], run: (action: ItemAction) => void): ReactElement[] {
-  return actions.map((action, at) => {
-    const { value, label, icon, detail, hint, group, danger, items, href, movesFocus } = action;
-    const look = { icon, detail, hint, ...offFor(action) };
-    return (
-      <Fragment key={value}>
-        {group && at > 0 ? <MenuSeparator /> : null}
-        {items ? (
-          <MenuSubmenu {...look} label={label}>
-            {() => itemsFor(items, run)}
-          </MenuSubmenu>
-        ) : (
-          <MenuItem
-            {...look}
-            {...(href === undefined ? undefined : { href })}
-            tone={danger ? 'danger' : 'neutral'}
-            movesFocus={movesFocus === true}
-            onClick={() => run(action)}
-          >
-            {label}
-          </MenuItem>
-        )}
-      </Fragment>
-    );
-  });
 }
 
 const offFor = ({ off }: ItemAction): Off => (off === undefined ? {} : { disabled: true, reason: off });

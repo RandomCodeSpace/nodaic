@@ -12,7 +12,7 @@ import { KeyHints } from './key-hints.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
-import type { MoreBelow } from './scroll-more.tsx';
+import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 import type { UnsavedText } from './unsaved.tsx';
 import { WindowHead, WindowText, WindowTitle } from './window-head.tsx';
 import { useCloseWindow, Window, type Stand, type Shade } from './window.tsx';
@@ -126,7 +126,7 @@ export const DialogFrame = withRef(function DialogFrame(
       ) : null}
       {before ? <div className="nd-modal-before nd">{before}</div> : null}
       {children ? (
-        <ScrollBody className="nd-modal-body nd" more={more}>
+        <ScrollBody className="nd-modal-body nd" more={more ? <ScrollMore text={more} /> : undefined}>
           {children}
         </ScrollBody>
       ) : null}

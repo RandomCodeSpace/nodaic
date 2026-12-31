@@ -837,6 +837,8 @@ test('an item of a menu can be a link, and its icon has the size of our icons', 
       </MenuItem>
     </Menu>,
   );
+  // The code of an open menu comes after the page.
+  await expect.element(page.getByRole('menuitem', { name: /^Save/ })).toBeVisible();
   const item = page.getByRole('menuitem', { name: /^Save/ }).element();
   expect([item.tagName, item.getAttribute('href'), item.getAttribute('rel')]).toEqual([
     'A',

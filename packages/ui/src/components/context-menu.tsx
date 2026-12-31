@@ -4,15 +4,9 @@ import { cloneElement, useId, type ForwardedRef, type ReactElement, type ReactNo
 import { Control } from './control.tsx';
 import { cx } from './cx.ts';
 import { areaAttribute } from './menu-attributes.ts';
-import { addMenu } from './menu-control.ts';
-import {
-  MenuPopup,
-  useMenuState,
-  wishOf,
-  type Closable,
-  type MenuItems,
-  type MenuPhone,
-} from './menu-list.tsx';
+import { addMenu } from './menu-start.ts';
+import { MenuPopup } from './menu-popup.tsx';
+import { useMenuState, wishOf, type Closable, type MenuItems, type MenuPhone } from './menu-state.ts';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus } from './popup.ts';
 import { withRef } from './with-ref.ts';
