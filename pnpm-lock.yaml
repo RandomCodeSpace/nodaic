@@ -387,9 +387,6 @@ importers:
 
   packages/dates:
     dependencies:
-      '@base-ui/react':
-        specifier: ^1.10.0
-        version: 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-day-picker:
         specifier: ^10.0.3
         version: 10.0.3(@types/react@19.3.4)(react@19.3.1)
@@ -476,9 +473,6 @@ importers:
 
   packages/table:
     dependencies:
-      '@base-ui/react':
-        specifier: ^1.10.0
-        version: 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table':
         specifier: ^9.3.8
         version: 9.3.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

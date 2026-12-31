@@ -8,7 +8,8 @@ const holds = new WeakMap<Element, number>();
 /** The value of `inert` from here. The application can also set it, with a different value, and then it stays. */
 const ours = 'nd';
 
-function hold(element: HTMLElement): () => void {
+/** Takes an element out of use. The result ends this, and the last one of more than one gives it back. */
+export function hold(element: HTMLElement): () => void {
   const count = holds.get(element) ?? 0;
   if (count === 0 && element.hasAttribute('inert')) return () => undefined;
   holds.set(element, count + 1);
@@ -74,8 +75,9 @@ function raiseFrames(frame: Element | null): void {
   );
 }
 
-function standAlone(element: HTMLElement, end: Element): () => void {
-  const frame = end === document.body ? element.closest('.nd-workspace:not([data-inside])') : null;
+/** Takes the rest of `end` out of use, but not the popups and the messages at the end of the page. */
+export function standAlone(element: HTMLElement, end: Element): () => void {
+  const frame = end === document.body ? element.closest(`.nd-workspace:not([data-inside])`) : null;
   const own: Alone = { element, end, frame, release: () => undefined };
   windows.at(-1)?.release();
   windows.push(own);
@@ -167,7 +169,7 @@ export function isUsable(element: Element | null | undefined): element is HTMLEl
 
 /** The page itself, or the content of a workspace: it gets the focus from a press between its controls. */
 function isNowhere(element: Element | null): boolean {
-  return element === null || element === document.body || element.matches('main.nd-workspace-main');
+  return element === null || element === document.body || element.matches(`main.nd-workspace-main`);
 }
 
 export function focusIsNowhere(): boolean {
@@ -279,11 +281,11 @@ export function popupIsOpen(root: Element): boolean {
   const all = `${popups}, [role="alertdialog"], dialog[open], .nd-popup:not(.nd-tooltip)`;
   return [...document.querySelectorAll(all)].some(
     (popup) =>
-      !popup.matches('.nd-workspace-place, .nd-workspace-sidebar') &&
+      !popup.matches(`.nd-workspace-place, .nd-workspace-sidebar`) &&
       !popup.contains(root) &&
       // A list in the page is not a popup.
       !(root.contains(popup) && popup.matches('[role="listbox"]')) &&
-      !popup.closest('.nd-toaster, [data-closed], [inert]') &&
+      !popup.closest(`.nd-toaster, [data-closed], [inert]`) &&
       isDrawn(popup),
   );
 }

@@ -1,45 +1,37 @@
 'use client';
 
-import { Popover as BasePopover } from '@base-ui/react/popover';
-import {
-  useEffect,
-  useLayoutEffect,
-  useId,
-  useMemo,
-  useRef,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
-import { boxOf, elementOf, type PopupAnchor } from './anchor.ts';
+import { useId, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { elementOf, type PopupAnchor } from './anchor.ts';
 import type { Anchored, Name, OpenablePopup, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { Floating } from './floating.tsx';
 import { hoverAttribute, useHover } from './hover-control.ts';
+import { joinHandlers } from './join-handlers.ts';
+import { Trigger } from './layer-place.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import {
-  finalOf,
   focusOf,
-  openAs,
-  ownKeys,
+  useClosed,
   usePopup,
-  type BaseChange,
   type Closing,
   type FinalFocus,
   type FocusTarget,
   type InitialFocus,
-  type OpenDetails,
+  type Leave,
 } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
 import type { MoreBelow } from './scroll-more.tsx';
 import { controlOf, useOpenControl } from './open-control.ts';
-import { usePortalContainer } from './theme.tsx';
+import { tabStops } from './tab-stops.ts';
+import { useUnsaved, type Unsaved, type UnsavedText } from './unsaved.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
-import { WindowHead } from './window-head.tsx';
+import { useLayoutEffect } from './use-layout-effect.ts';
+import { textOf, titleOf, WindowHead, WindowText, WindowTitle } from './window-head.tsx';
 import { withRef } from './with-ref.ts';
 
-interface PopoverBase extends Omit<NativeProps<'div'>, 'title' | 'aria-label'> {
+interface PopoverBase extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, UnsavedText {
   /** One or two sentences below the title. */
   description?: ReactNode;
   /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
@@ -114,179 +106,131 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
     onClosed,
     initialFocus,
     finalFocus,
+    unsaved,
     className,
-    onKeyDown,
-    onFocus,
-    onPointerDown,
     children,
     ...rest
   }: PopoverProps<Heading, Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const id = useId();
   const [direction, read] = useDirectionOf();
-  const left = useRef(false);
   const popup = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(popup, ref);
   const button = useRef<HTMLElement>(null);
-  const state = usePopup(
-    {
-      open,
-      defaultOpen,
-      onOpenChange: (next: boolean, details: OpenDetails): void => {
-        left.current = details.reason === 'outside' || details.reason === 'focus';
-        onOpenChange?.(next, details);
-      },
-      onClosed,
-    },
-    read,
-    (from) => isOn(controlOf(anchor), from),
-  );
-  const { root, shown, light, change } = state;
+  const keeps = useRef<Unsaved['keeps']>(() => false);
+  const close = useRef<Leave>(() => false);
+  const state = usePopup({ open, defaultOpen, onOpenChange }, (reason) => keeps.current(reason));
+  const { shown, light, change, leave } = state;
+  useClosed(shown, onClosed);
+  const { handlers, line, keeps: next } = useUnsaved(popup, shown, unsaved, close);
+  useLayoutEffect(() => {
+    keeps.current = next;
+    close.current = (reason) => change(false, reason);
+  });
   const hoverName = useId();
   useHover(hoverName, openOnHover, { openDelay, closeDelay, shown, light, change, popup });
-  useEffect(() => {
-    if (shown && anchor) read(elementOf(anchor));
-  }, [shown, anchor, read]);
-  usePressOn(shown, anchor, () => change(false, 'press'));
+  // Before the popover is in the page
+  useLayoutEffect(() => {
+    if (shown) read(trigger ? button.current : elementOf(anchor));
+  }, [shown, trigger, anchor, read]);
   useOpenControl(shown, anchor);
-  const openOrKeep: typeof root.onOpenChange = (next, base) => {
-    if (!light || base.reason !== 'trigger-press') {
-      root.onOpenChange(next, base);
-      return;
-    }
-    // The pointer opened it, and this press keeps it open. From now on, it is as after a press.
-    base.cancel();
-    state.keep();
-    if (popup.current) goInto(popup.current, focusOf(initialFocus));
-  };
-  const place = usePlace(anchor);
-  const trigged = useJoinedRef(read, button);
-  const final = finalOf(finalFocus);
-  const wasLight = useRef(false);
-  useEffect(() => {
-    if (shown) wasLight.current = light;
-  });
-  const giveBack = (): HTMLElement | false | null => {
-    // What the pointer opened never had the focus. The page stays in use: if the user went to a different control, the
-    // focus stays there.
-    if (final === false || wasLight.current || (left.current && isOutside())) return false;
-    const found = typeof final === 'function' ? final() : final?.current;
-    return found ?? (openOnHover ? button.current : null);
+  const byTouch = useRef(false);
+  const start = focusOf(initialFocus);
+  const press = (touch: boolean): void => {
+    byTouch.current = touch;
+    if (!shown) change(true, 'press');
+    else if (light) {
+      // The pointer opened it, and this press keeps it open. From now on, it is as after a press.
+      state.keep();
+      if (popup.current) goInto(popup.current, start);
+    } else leave('press');
   };
   return (
-    <BasePopover.Root {...root} onOpenChange={openOrKeep}>
+    <>
       {trigger ? (
-        <BasePopover.Trigger
-          ref={trigged}
-          render={trigger}
+        <Trigger
+          popup={id}
+          shown={shown}
+          onPress={press}
+          target={button}
           {...(openOnHover ? { [hoverAttribute]: hoverName } : undefined)}
-        />
-      ) : null}
-      <BasePopover.Portal container={usePortalContainer()}>
-        <BasePopover.Positioner
-          className="nd-positioner nd-popover-place nd"
-          positionMethod="fixed"
-          dir={direction}
-          anchor={trigger ? undefined : place}
-          side={oneOf(side, ['top', 'bottom', 'left', 'right'], 'bottom')}
-          align={oneOf(align, ['start', 'center', 'end'], 'start')}
-          sideOffset={6}
-          collisionPadding={8}
         >
-          <BasePopover.Popup
-            {...rest}
-            ref={joined}
-            render={openAs('popover')}
-            onKeyDown={ownKeys(onKeyDown)}
-            onFocus={(event) => {
-              onFocus?.(event);
+          {trigger}
+        </Trigger>
+      ) : null}
+      {shown ? (
+        <Floating
+          aria-labelledby={title ? titleOf(id) : undefined}
+          aria-describedby={description ? textOf(id) : undefined}
+          {...joinHandlers(rest, {
+            ...handlers,
+            onFocus: (event) => {
+              handlers.onFocus?.(event);
               state.keep();
               keepSelected(anchor, event.target);
-            }}
-            onPointerDown={(event) => {
-              onPointerDown?.(event);
-              state.keep();
-            }}
-            initialFocus={light ? false : focusOf(initialFocus)}
-            finalFocus={final || openOnHover ? giveBack : final}
-            className={cx('nd-popup nd-popover', className)}
-          >
-            <WindowHead
-              title={
-                title ? (
-                  <BasePopover.Title className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}>
-                    {title}
-                  </BasePopover.Title>
-                ) : null
-              }
-              aside={aside}
-            />
-            {description ? (
-              <BasePopover.Description className="nd-popover-description nd">
-                {description}
-              </BasePopover.Description>
-            ) : null}
-            {children ? (
-              <ScrollBody className="nd-popover-body nd" more={more}>
-                {children}
-              </ScrollBody>
-            ) : null}
-          </BasePopover.Popup>
-        </BasePopover.Positioner>
-      </BasePopover.Portal>
-    </BasePopover.Root>
+            },
+            onPointerDown: () => state.keep(),
+          })}
+          ref={joined}
+          id={id}
+          kind="popover"
+          state={state}
+          anchor={trigger ? button : anchor}
+          control={() => (trigger ? button.current : controlOf(anchor))}
+          closesOnControl={!trigger}
+          wish={{
+            side: oneOf(side, ['top', 'bottom', 'left', 'right'], 'bottom'),
+            align: oneOf(align, ['start', 'center', 'end'], 'start'),
+            gap: 6,
+          }}
+          around="nd-positioner nd-popover-place"
+          direction={direction}
+          first={(element) =>
+            light || start === false ? false : (start?.current ?? (byTouch.current ? null : firstIn(element)))
+          }
+          // What the pointer opened never had the focus.
+          finalFocus={light ? false : finalFocus}
+          className={cx('nd-popup nd-popover', className)}
+        >
+          <WindowHead
+            title={
+              title ? (
+                <WindowTitle of={id} className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}>
+                  {title}
+                </WindowTitle>
+              ) : null
+            }
+            aside={aside}
+          />
+          {description ? (
+            <WindowText of={id} className="nd-popover-description nd">
+              {description}
+            </WindowText>
+          ) : null}
+          {children ? (
+            <ScrollBody className="nd-popover-body nd" more={more}>
+              {children}
+            </ScrollBody>
+          ) : null}
+          {line}
+        </Floating>
+      ) : null}
+    </>
   );
 });
+
+function firstIn(popup: HTMLElement): HTMLElement | null {
+  return tabStops(popup, () => true)[0] ?? null;
+}
 
 /** Moves the focus into a popover that is open already. */
 function goInto(popup: HTMLElement, target: FocusTarget | undefined): void {
   if (target === false) return;
-  const first = target?.current ?? popup.querySelector<HTMLElement>(controls) ?? popup;
+  const first = target?.current ?? firstIn(popup) ?? popup;
   first.focus({ preventScroll: true });
 }
 
-/**
- * While the popover is open, a press on its anchor closes it. The application does not get this press, because it would
- * open the popover again.
- */
-function usePressOn(shown: boolean, anchor: PopupAnchor | null | undefined, close: () => boolean): void {
-  const latest = useRef(close);
-  useLayoutEffect(() => {
-    latest.current = close;
-  });
-  useLayoutEffect(() => {
-    if (!shown || !anchor) return undefined;
-    // The end of the press that opened it does not close it.
-    let started = false;
-    const isMine = ({ target }: Event): boolean =>
-      target instanceof Node && controlOf(anchor)?.contains(target) === true;
-    const down = (event: Event): void => {
-      started = isMine(event);
-    };
-    const click = (event: MouseEvent): void => {
-      // A key and a screen reader make a click without a press of the pointer.
-      if (!isMine(event) || (event.detail > 0 && !started) || !latest.current()) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    };
-    window.addEventListener('pointerdown', down, true);
-    window.addEventListener('click', click, true);
-    return () => {
-      window.removeEventListener('pointerdown', down, true);
-      window.removeEventListener('click', click, true);
-    };
-  }, [shown, anchor]);
-}
-
-/** A press on the anchor closes it in its own way, and is not a press outside. */
-function isOn(anchor: Element | null, { reason, event }: BaseChange): boolean {
-  if (reason !== 'outside-press' && reason !== 'focus-out') return false;
-  const target = event instanceof FocusEvent ? event.relatedTarget : event.target;
-  return target instanceof Node && anchor !== null && anchor.contains(target);
-}
-
-const controls =
-  'a[href], button:not(:disabled), input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])';
 const typing = "input:not([type='checkbox'], [type='radio']), textarea, [contenteditable]";
 
 /** Safari removes the selected text when a control gets the focus. In a field, the selection is for the field. */
@@ -296,34 +240,4 @@ function keepSelected(anchor: PopupAnchor | null | undefined, control: Element):
     return;
   selection.removeAllRanges();
   selection.addRange(anchor);
-}
-
-interface Place {
-  getBoundingClientRect: () => DOMRect;
-  contextElement?: Element;
-}
-
-/** Gives the place of the anchor. A text or an element that goes away keeps its last place. */
-function usePlace(anchor: PopupAnchor | null | undefined): () => Place {
-  const last = useRef<DOMRect>(undefined);
-  return useMemo(
-    () => () => {
-      const around = elementOf(anchor);
-      return {
-        getBoundingClientRect: () => {
-          const box = boxOf(anchor);
-          if (box) last.current = new DOMRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
-          return (last.current ??= new DOMRect(innerWidth / 2, innerHeight / 3, 0, 0));
-        },
-        ...(around ? { contextElement: around } : undefined),
-      };
-    },
-    [anchor],
-  );
-}
-
-/** The focus is on something of the page, and not in a popup. */
-function isOutside(): boolean {
-  const { activeElement, body } = document;
-  return activeElement !== null && activeElement !== body && !activeElement.closest('.nd-popup');
 }

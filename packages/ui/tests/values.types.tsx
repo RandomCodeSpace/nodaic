@@ -234,7 +234,10 @@ export const places = [
   <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" closeOnBack={false}>
     {(close) => close}
   </ui.Dialog>,
-  <ui.Drawer key="" trigger={button} title="Run" closeOnBack={false} />,
+  <ui.Drawer key="" trigger={button} title="Run" closeOnBack={false} unsaved={false} />,
+  <ui.Popover key="" trigger={button} title="Note" unsaved />,
+  // @ts-expect-error -- a question has no text to keep
+  <ui.ConfirmDialog key="" trigger={button} title="Stop?" confirmLabel="Stop" onConfirm={run} unsaved />,
   // @ts-expect-error -- it has no name
   <ui.Dialog key="" trigger={button} />,
   // @ts-expect-error -- it has two names

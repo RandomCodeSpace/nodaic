@@ -1,6 +1,5 @@
 'use client';
 
-import { Dialog } from '@base-ui/react/dialog';
 import {
   useCallback,
   useEffect,
@@ -17,17 +16,11 @@ import type { Anchored, Name, OpenableWindow, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import {
-  focusOf,
-  type BaseChange,
-  type Closing,
-  type FinalFocus,
-  type FocusTarget,
-  type InitialFocus,
-} from './popup.ts';
+import { focusOf, type Closing, type FinalFocus, type FocusTarget, type InitialFocus } from './popup.ts';
 import { useOpenControl } from './open-control.ts';
 import { ScrollBody } from './scroll-body.tsx';
 import { standBeside } from './window-place.ts';
+import { WindowText, WindowTitle } from './window-head.tsx';
 import { useWindow, Window, type Stand } from './window.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -136,14 +129,12 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
         else onOpenChange?.(next, details);
       },
     },
-    isOnDim,
+    // In the middle, a press outside does nothing. Beside its control, the question has no dim, and the press cancels it.
+    (reason) => reason === 'outside' && !(small && rest.anchor),
   );
   const { shown, change } = state;
   // On a phone, the question stands at the bottom, and the control would look forgotten under the shade.
   useOpenControl(shown && small, rest.anchor);
-  // Each opening has its own number, because the parts of the last one stay until they are out of view.
-  const [opening, setOpening] = useState({ shown, count: 0 });
-  if (opening.shown !== shown) setOpening({ shown, count: opening.count + (shown ? 1 : 0) });
   return (
     <Window
       {...rest}
@@ -152,19 +143,23 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
       stand={stand}
       state={state}
       role="alertdialog"
+      titled
+      described={Boolean(description)}
       initialFocus={
         safe ? action : ((initialFocus === 'confirm' ? undefined : focusOf(initialFocus)) ?? cancel)
       }
       className={cx('nd-sheet nd-dialog nd-confirm', className)}
     >
-      <Dialog.Title className="nd-modal-title nd">{title}</Dialog.Title>
+      <WindowTitle of={state.id} className="nd-modal-title nd">
+        {title}
+      </WindowTitle>
       {description ? (
-        <Dialog.Description className="nd-modal-description nd">{description}</Dialog.Description>
+        <WindowText of={state.id} className="nd-modal-description nd">
+          {description}
+        </WindowText>
       ) : null}
       {children ? <ScrollBody className="nd-modal-body nd">{children}</ScrollBody> : null}
       <Answer
-        key={opening.count}
-        open={shown}
         size={small ? 'small' : 'medium'}
         busyRef={busyRef}
         cancelRef={cancel}
@@ -182,11 +177,6 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
   );
 });
 
-/** Beside its control, the question has no dim, so a press outside cancels it. In the middle, it does nothing. */
-function isOnDim({ reason, event: { target } }: BaseChange): boolean {
-  return reason === 'outside-press' && !(target instanceof Element && target.matches('[data-beside]'));
-}
-
 interface AnswerProps extends Required<
   Pick<
     ConfirmDialogProps,
@@ -194,17 +184,15 @@ interface AnswerProps extends Required<
   >
 > {
   extraAction: ExtraAction | undefined;
-  open: boolean;
   size: 'small' | 'medium';
   busyRef: RefObject<boolean>;
   cancelRef: RefObject<HTMLButtonElement | null>;
   actionRef: RefObject<HTMLButtonElement | null>;
-  close: (reason: 'done' | 'extra-action') => boolean;
+  close: (reason: 'done' | 'extra-action' | 'close-button') => boolean;
 }
 
 /** The buttons. Their state is here, so each opening starts with a new one. */
 function Answer({
-  open,
   size,
   busyRef,
   cancelRef,
@@ -218,9 +206,8 @@ function Answer({
   errorText,
   onConfirm,
 }: AnswerProps): ReactElement {
-  const [state, setState] = useState<'idle' | 'busy' | 'failed' | 'done'>('idle');
-  // After a success, the buttons stay off until the window is out of view. The application can keep it open.
-  const busy = state === 'busy' || (state === 'done' && !open);
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const busy = state === 'busy';
   const shown = useRef(false);
   useEffect(() => {
     shown.current = true;
@@ -232,7 +219,7 @@ function Answer({
   const confirm = async (): Promise<void> => {
     busyRef.current = true;
     setState('busy');
-    let end: 'done' | 'failed' = 'done';
+    let end: 'idle' | 'failed' = 'idle';
     try {
       await onConfirm();
     } catch {
@@ -242,7 +229,7 @@ function Answer({
     if (!shown.current) return;
     busyRef.current = false;
     setState(end);
-    if (end === 'done') close('done');
+    if (end === 'idle') close('done');
   };
   return (
     <div className="nd-modal-answer nd">
@@ -267,13 +254,9 @@ function Answer({
             {extraAction.label}
           </Button>
         ) : null}
-        <Dialog.Close
-          render={
-            <Button ref={cancelRef} size={size} disabled={busy}>
-              {cancelLabel}
-            </Button>
-          }
-        />
+        <Button ref={cancelRef} size={size} disabled={busy} onClick={() => close('close-button')}>
+          {cancelLabel}
+        </Button>
         <Button
           ref={actionRef}
           size={size}

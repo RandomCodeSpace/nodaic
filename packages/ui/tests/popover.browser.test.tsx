@@ -291,6 +291,35 @@ describe('the anchor', () => {
     await screen.unmount();
   });
 
+  test('covers an anchor that is as large as the window', async () => {
+    await render(<At anchor={{ x: 0, y: 0, width: 1000, height: 700 }} />);
+    await settle('Popover');
+    expect(box().top).toBeGreaterThanOrEqual(8);
+    expect(box().bottom).toBeLessThanOrEqual(692);
+    // It goes away with an anchor that nobody sees.
+    await render(<At anchor={{ x: 0, y: 900, width: 100, height: 20 }} />);
+    await expect
+      .poll(() => [...document.querySelectorAll('.nd-popover')].at(-1)?.getBoundingClientRect().top)
+      .toBeGreaterThan(690);
+  });
+
+  test('goes with an element that something else in the page moves', async () => {
+    const list = document.body.appendChild(document.createElement('div'));
+    const [above, element] = [document.createElement('div'), document.createElement('div')];
+    element.style.cssText = 'width: 50px; height: 20px';
+    list.append(above, element);
+    const screen = await render(<At anchor={element} />);
+    await settle('Popover');
+    const { top } = box();
+    above.style.height = '120px';
+    await expect.poll(() => box().top).toBe(top + 120);
+    // Also the next time
+    above.style.height = '40px';
+    await expect.poll(() => box().top).toBe(top + 40);
+    await screen.unmount();
+    list.remove();
+  });
+
   test('a value that is no place does not break the page', async () => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an application in JavaScript can give this
     for (const wrong of ['x', 3, {}, { x: Number.NaN, y: 2 }] as unknown as PopupAnchor[]) {

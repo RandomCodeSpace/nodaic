@@ -1,83 +1,47 @@
-import { Menu } from '@base-ui/react/menu';
-import { usePortalContainer } from '@nodaic/ui';
-import { openAs, ownKeys, usePopup, useScrollMark } from '@nodaic/ui/internal';
-import { useRef, type ReactElement } from 'react';
+import { MenuItem, SharedMenu, type MenuLink } from '@nodaic/ui';
+import { useEffect, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import type { RowAction } from './types.ts';
 
-export interface OpenMenu {
-  label: string;
-  /** The button in the row. The menu stands at it, and the focus goes back to it. */
-  button: HTMLElement;
-  /** The key of the row. The actions can change while the menu is open. */
-  row: string;
-  /** Only the actions that are not a button in the row. */
-  others: boolean;
-  /** The press came from the keyboard, so the first action gets the focus. */
-  keyboard: boolean;
+interface RowMenuProps {
+  /** Joins the menu with the button in each row. The key is the key of the row. */
+  menu: MenuLink;
+  /** The present actions of a row, and nothing for a row that is gone. */
+  actionsOf: (row: string) => readonly RowAction[];
+  /** The box of the table. */
+  box: RefObject<HTMLElement | null>;
 }
 
-/**
- * The one menu of the table. A menu for each row makes the scroll slow. The `Menu` parts of
- * `@nodaic/ui` can replace the parts here.
- */
-export function RowMenu({
-  menu,
-  actions,
-  open,
-  onClose,
-}: {
-  menu: OpenMenu | null;
-  /** The present actions of the row. */
-  actions: readonly RowAction[];
-  open: boolean;
-  onClose: () => void;
-}): ReactElement {
-  useScrollMark();
-  const container = usePortalContainer();
-  const first = useRef<HTMLElement>(null);
-  const { root } = usePopup({
-    open,
-    onOpenChange: (next) => {
-      if (!next) onClose();
-    },
-  });
+/** The one menu of the table. A menu for each row makes the scroll slow. */
+export function RowMenu({ menu, actionsOf, box }: RowMenuProps): ReactElement {
+  const [open, setOpen] = useState(false);
+  // In a narrow table, the actions with an icon are in the menu too.
+  const [narrow, setNarrow] = useState(false);
   return (
-    <Menu.Root
-      {...root}
-      onOpenChangeComplete={(opened) => {
-        if (opened && menu?.keyboard) first.current?.focus();
+    <SharedMenu
+      menu={menu}
+      align="end"
+      open={open}
+      onOpenChange={(next) => {
+        setNarrow(box.current?.querySelector('.nd-data-quick')?.getClientRects().length === 0);
+        setOpen(next);
       }}
+      className="nd-data-menu nd"
     >
-      <Menu.Portal container={container}>
-        <Menu.Positioner
-          className="nd-data-layer nd"
-          anchor={menu?.button ?? null}
-          align="end"
-          sideOffset={4}
-          collisionPadding={8}
-        >
-          <Menu.Popup
-            render={openAs('menu')}
-            onKeyDown={ownKeys()}
-            className="nd-data-float nd"
-            aria-label={menu?.label}
-            finalFocus={() => menu?.button ?? true}
-          >
-            {actions.map((action, index) => (
-              <Menu.Item
-                key={action.label}
-                ref={index === 0 ? first : undefined}
-                className="nd-data-item nd"
-                disabled={action.disabled ?? false}
-                data-danger={action.danger || undefined}
-                onClick={action.onSelect}
-              >
-                {action.label}
-              </Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      {(row) => {
+        const actions = actionsOf(row).filter((action) => narrow || !action.icon);
+        if (actions.length === 0) return <Gone tell={() => setOpen(false)} />;
+        return actions.map(({ label, danger, disabled = false, onSelect }) => (
+          <MenuItem key={label} disabled={disabled} tone={danger ? 'danger' : 'neutral'} onClick={onSelect}>
+            {label}
+          </MenuItem>
+        ));
+      }}
+    </SharedMenu>
   );
+}
+
+/** The row or its actions went away while the menu was open. */
+function Gone({ tell }: { tell: () => void }): ReactNode {
+  useEffect(tell);
+  return null;
 }

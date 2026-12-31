@@ -95,5 +95,6 @@ test('Tab goes from field to field in a popover, and what a person wrote stays',
   expect(await walk('{Shift>}{Tab}{/Shift}', 2)).toEqual(['Note', 'From']);
   expect(document.querySelector<HTMLInputElement>('[aria-label="From"]')?.value).toBe('12');
   await userEvent.keyboard('{Escape}');
+  await page.getByRole('button', { name: 'Discard' }).click();
   await expect.element(page.getByRole('button', { name: 'Open' })).toHaveFocus();
 });

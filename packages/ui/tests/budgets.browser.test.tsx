@@ -14,12 +14,6 @@ declare module 'vitest/browser' {
 
 const many = 20;
 
-/** What runs at rest, with its reason. Nothing else can. */
-const exceptions: Record<string, string> = {
-  'Reader: requestAnimationFrame from watch':
-    'It stays beside its row while the list gets a different order, and no event says that. A page has one.',
-};
-
 const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
 
 /** A page of its own, with its own React and its own shared listeners. */
@@ -104,7 +98,7 @@ test.runIf(server.browser === 'chromium' && !version.startsWith('18'))(
         observed: round(next('observed')),
       };
     }
-    expect(work.toSorted(), 'Work at rest').toEqual(Object.keys(exceptions).toSorted());
+    expect(work.toSorted(), 'Work at rest').toEqual([]);
     for (const { frame } of pages) frame.remove();
     if (import.meta.env['VITE_BUDGETS'] === 'write') await commands.writeBudgets(found);
     expect(compare(found, await commands.readBudgets())).toEqual([]);

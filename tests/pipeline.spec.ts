@@ -120,10 +120,7 @@ for (const { look, scheme } of looks) {
       );
     await expect.poll(moves).toBe(false);
     await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
-    const { violations } = await new AxeBuilder({ page })
-      // Base UI puts empty elements with a role around a dialog in Safari. They only send the focus back.
-      .exclude('[data-base-ui-focus-guard]')
-      .analyze();
+    const { violations } = await new AxeBuilder({ page }).analyze();
     expect(
       violations.flatMap(({ id, nodes }) =>
         nodes.map((node) => `${id}: ${node.html} ${node.failureSummary ?? ''}`),

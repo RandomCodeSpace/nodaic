@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { copyLook } from './copy-look.ts';
 import { cx } from './cx.ts';
-import { PortalContext } from './portal-context.ts';
+import { PortalContext, portalAttribute } from './portal-context.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -35,7 +35,7 @@ const ThemeContext = createContext<ThemeValue | null>(null);
 export function usePortalContainer(): HTMLElement | undefined {
   const near = useContext(PortalContext);
   const theme = useContext(ThemeContext);
-  return near ?? theme?.container ?? undefined;
+  return (near || theme?.container) ?? undefined;
 }
 
 const never = (): (() => void) => () => undefined;
@@ -52,7 +52,7 @@ export function usePortalPlace(): HTMLElement | null {
     () => true,
     () => false,
   );
-  if (!here) return null;
+  if (!here || near === false) return null;
   return near ?? (theme ? theme.container : document.body);
 }
 
@@ -83,7 +83,7 @@ export const Theme = withRef(function Theme(
   useScrollMark();
   const near = useContext(PortalContext);
   const outer = useContext(ThemeContext);
-  const layer = near ?? outer?.layer ?? null;
+  const layer = (near || outer?.layer) ?? null;
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const stop = useRef<(() => void) | null>(null);
   const start = useCallback(
@@ -111,8 +111,6 @@ export const Theme = withRef(function Theme(
   );
 });
 
-const portal = 'data-base-ui-portal';
-
 /**
  * Popups cannot be in the theme. It is a stacking context, and a parent can cut or move what is in it.
  * So they go into an element at the end of the page, which has the same look, scheme, motion,
@@ -127,10 +125,9 @@ function addContainer(
   container.className = 'nd-theme-popups nd';
   const copy = (): void => copyLook(part, container);
   copy();
-  // A modal dialog around the theme hides the rest of the page from a screen reader. Base UI keeps only
-  // what has this attribute and is beside its dialog.
-  container.setAttribute(portal, '');
-  (part.closest(`dialog, [${portal}]`) ?? layer ?? document.body).append(container);
+  // An open window takes the rest of the page out of use, but not what has this attribute.
+  container.setAttribute(portalAttribute, '');
+  (part.closest(`dialog, [${portalAttribute}]`) ?? layer ?? document.body).append(container);
   // These can also change without React.
   const observer = new MutationObserver(copy);
   observer.observe(document.documentElement, {

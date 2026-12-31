@@ -32,10 +32,12 @@ export const english = {
     size: 'is too large.',
     count: 'is one file too many.',
   },
+  discard: 'Discard',
   finish: 'Finish',
   from: 'From',
   image: 'Image',
   increase: 'Increase',
+  keepWriting: 'Keep writing',
   loading: 'Loading…',
   loadingFailed: 'Loading failed. Open it again to try once more.',
   /** The language of dates and numbers, for example `de`. */
@@ -47,6 +49,8 @@ export const english = {
   next: 'Next',
   noCommands: 'No commands found.',
   noMatch: 'No match.',
+  /** A person closes a window with text that is only there. */
+  notSaved: 'Your text is not saved.',
   notDone: 'That did not work. Try again.',
   notice: 'Notice',
   notifications: 'Notifications',

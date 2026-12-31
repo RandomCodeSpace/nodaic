@@ -7,7 +7,7 @@ export function controlOf(anchor: PopupAnchor | null | undefined): Element | nul
   return anchor instanceof Range ? null : elementOf(anchor);
 }
 
-/** While its popup is open, the control looks as a button with an open menu. A `trigger` has this from Base UI. */
+/** While its popup is open, the control looks as a button with an open menu. A `Trigger` has this itself. */
 export function useOpenControl(shown: boolean, anchor: PopupAnchor | null | undefined): void {
   useLayoutEffect(() => {
     const control = shown ? controlOf(anchor) : null;

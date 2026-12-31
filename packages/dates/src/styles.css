@@ -94,6 +94,9 @@
   }
 
   .nd-date-layer {
+    position: fixed;
+    inset: 0 auto auto 0;
+    inline-size: max-content;
     z-index: calc(var(--nd-layer) + 10);
   }
 

@@ -24,7 +24,7 @@ The CSS of each package has a line too, as the build makes it:
 | `general` | Selectors that end without a class, for example with `p` or `[data-tone]`. The browser tries them on more elements |
 
 At rest, no component can run a timer, use an animation frame or draw again. Only the clock of the page can, for the
-spinner and the times. A list in the test has the exceptions, with a reason for each one.
+spinner and the times.
 
 If a test fails:
 

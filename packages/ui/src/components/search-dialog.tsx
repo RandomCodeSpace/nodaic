@@ -1,6 +1,5 @@
 'use client';
 
-import { Dialog } from '@base-ui/react/dialog';
 import { useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { ChoiceList, type Choice, type ChoiceHint } from './choice-list.tsx';
 import { CloseWord } from './close-button.tsx';
@@ -154,7 +153,7 @@ export const SearchWindow = withRef(function SearchWindow(
             onChange={(event) => onQueryChange(event.target.value)}
           />
         </span>
-        <Dialog.Close render={<CloseWord />} />
+        <CloseWord onClick={() => state.leave('close-button')} />
       </div>
       {tools ? <div className="nd-finder-tools nd">{tools}</div> : null}
       <div className="nd-finder-main nd">

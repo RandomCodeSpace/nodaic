@@ -279,7 +279,8 @@ describe('the focus', () => {
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => popup(part)).not.toBeNull();
     await wait(200);
-    expect(document.activeElement).toBe(trigger());
+    // The page waits for a window, so its button cannot keep the focus.
+    expect(document.activeElement).toBe(part === 'Popover' ? trigger() : popup(part));
     field('Second').element().focus();
     await userEvent.keyboard('{Escape}');
     await gone(part);

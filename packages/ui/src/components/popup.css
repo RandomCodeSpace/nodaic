@@ -17,7 +17,6 @@
     box-shadow: var(--nd-edge-float);
     color: var(--nd-ink);
     outline: 0;
-    transform-origin: var(--transform-origin);
     overflow-wrap: anywhere;
 
     @media (forced-colors: active) {

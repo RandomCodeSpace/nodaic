@@ -1,7 +1,6 @@
-import { MoreIcon, Checkbox, ChevronRightIcon, IconButton } from '@nodaic/ui';
-import { memo, useRef, type ReactElement, type ReactNode } from 'react';
+import { MoreIcon, Checkbox, ChevronRightIcon, IconButton, type MenuLink } from '@nodaic/ui';
+import { memo, type ReactElement, type ReactNode } from 'react';
 import type { Place } from './long-body.tsx';
-import type { OpenMenu } from './row-menu.tsx';
 import { Bar, CurrentButton, isBlank } from './cell-parts.tsx';
 import { isEmpty, type Extent } from './values.ts';
 import type { TableWords } from './words.tsx';
@@ -27,7 +26,7 @@ export interface RowParts<Row> {
   onCurrent: ((key: string) => void) | undefined;
   onSelect: (key: string, on: boolean) => void;
   onOpen: (key: string) => void;
-  onMenu: (menu: OpenMenu) => void;
+  menu: MenuLink;
 }
 
 interface PlaceProps {
@@ -134,7 +133,7 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
       })}
       {actions ? (
         <td className="nd-data-actions nd">
-          <Actions row={id} actions={actions(row)} label={text.rowActions(name)} onMenu={parts.onMenu} />
+          <Actions row={id} actions={actions(row)} label={text.rowActions(name)} menu={parts.menu} />
         </td>
       ) : null}
     </tr>
@@ -149,17 +148,16 @@ interface ActionsProps {
   row: string;
   actions: readonly RowAction[];
   label: string;
-  onMenu: (menu: OpenMenu) => void;
+  menu: MenuLink;
 }
 
 /** Buttons for the actions with an icon, and a menu for the others. A narrow table has only the menu. */
-function Actions({ row, actions, label, onMenu }: ActionsProps): ReactElement {
-  const quick = useRef<HTMLDivElement>(null);
+function Actions({ row, actions, label, menu }: ActionsProps): ReactElement {
   const others = actions.filter((action) => !action.icon);
   if (actions.length === 0) return <></>;
   return (
     <div className="nd-data-buttons nd">
-      <div ref={quick} className="nd-data-quick nd">
+      <div className="nd-data-quick nd">
         {actions.map((action) =>
           action.icon ? (
             <IconButton
@@ -176,18 +174,8 @@ function Actions({ row, actions, label, onMenu }: ActionsProps): ReactElement {
       </div>
       <IconButton
         label={label}
-        aria-haspopup="menu"
+        {...menu.button(row)}
         className={others.length === 0 ? 'nd-data-only-menu nd' : ''}
-        onClick={(event) => {
-          const narrow = quick.current?.getClientRects().length === 0;
-          onMenu({
-            label,
-            button: event.currentTarget,
-            row,
-            others: !narrow,
-            keyboard: event.detail === 0,
-          });
-        }}
       >
         <MoreIcon />
       </IconButton>

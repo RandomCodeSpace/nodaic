@@ -34,7 +34,7 @@ const panels = ['Columns', 'Filters', 'Actions for Ada'];
 test.each(panels)('the attack includes %s', async (button) => {
   const { container } = await render(<Open button={button} />);
   expect(container.querySelector('.nd-data-detail')).not.toBeNull();
-  expect(container.querySelector('.nd-data-float')).not.toBeNull();
+  expect(container.querySelector('.nd-data-float, .nd-data-menu')).not.toBeNull();
 });
 testClosed({
   ...parts,

@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Checkbox, Note, Progress, SearchInput, type TableProps } from '@nodaic/ui';
+import { Button, Checkbox, Note, Progress, SearchInput, useMenu, type TableProps } from '@nodaic/ui';
 import { cx, useStarted, withRef, useScrollMark } from '@nodaic/ui/internal';
 import {
   useDeferredValue,
@@ -21,7 +21,7 @@ import { ColumnHead } from './head.tsx';
 import { LongBody, type Place } from './long-body.tsx';
 import { isList, useRows, type ModelRow } from './model.ts';
 import { Pages } from './pages.tsx';
-import { RowMenu, type OpenMenu } from './row-menu.tsx';
+import { RowMenu } from './row-menu.tsx';
 import { Bones, DataRow, DetailRow, type RowParts } from './row.tsx';
 import { useTableWords } from './words.tsx';
 import {
@@ -246,8 +246,7 @@ const TableView = withRef(function DataTable<Row>(
   const [page, setPage] = useValue(givenPage, defaultPage, onPageChange);
   const [requestedSize, setSize] = useValue(pageSize, defaultPageSize ?? 25, onPageSizeChange);
   const size = Number.isSafeInteger(requestedSize) && requestedSize > 0 ? requestedSize : 25;
-  const [menu, setMenu] = useState<OpenMenu | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useMenu();
   /** The column whose button is the stop for the Tab key. */
   const [stop, setStop] = useState<string>();
 
@@ -328,10 +327,6 @@ const TableView = withRef(function DataTable<Row>(
       ),
     [columns, rows],
   );
-  const onMenu = useEvent((next: OpenMenu) => {
-    setMenu(next);
-    setMenuOpen(true);
-  });
   // The same object for all rows, so that a scroll renders only the new rows.
   const parts = useMemo<RowParts<Row>>(
     () => ({
@@ -348,7 +343,7 @@ const TableView = withRef(function DataTable<Row>(
       onCurrent: canPress ? onCurrent : undefined,
       onSelect,
       onOpen,
-      onMenu,
+      menu,
     }),
     [
       shown,
@@ -365,7 +360,7 @@ const TableView = withRef(function DataTable<Row>(
       onCurrent,
       onSelect,
       onOpen,
-      onMenu,
+      menu,
     ],
   );
 
@@ -395,10 +390,10 @@ const TableView = withRef(function DataTable<Row>(
   );
 
   // The row can change or go away while its menu is open.
-  const menuRow = menuOpen ? pageRows.find((row) => row.id === menu?.row) : undefined;
-  const menuActions = menuRow && actions ? actions(menuRow.original) : nothing;
-  const inMenu = menu?.others ? menuActions.filter((action) => !action.icon) : menuActions;
-  if (menuOpen && inMenu.length === 0) setMenuOpen(false);
+  const actionsOf = (key: string): readonly RowAction[] => {
+    const row = pageRows.find(({ id: own }) => own === key);
+    return row && actions ? actions(row.original) : nothing;
+  };
 
   const failed = Boolean(error) && rows.length === 0;
   const noRows = pageRows.length === 0;
@@ -655,16 +650,7 @@ const TableView = withRef(function DataTable<Row>(
           />
         ) : null}
       </div>
-      {actions ? (
-        <RowMenu
-          menu={menu}
-          actions={inMenu}
-          open={menuOpen}
-          onClose={() => {
-            setMenuOpen(false);
-          }}
-        />
-      ) : null}
+      {actions ? <RowMenu menu={menu} actionsOf={actionsOf} box={scroller} /> : null}
     </div>
   );
 });

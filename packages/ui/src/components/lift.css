@@ -17,7 +17,6 @@
     border: solid var(--nd-reader);
     border-width: var(--nd-lift-space, 4px) var(--nd-end) var(--nd-lift-space, 4px) var(--nd-start);
     border-radius: max(var(--nd-radius-s), var(--nd-lift-radius, 0px) + var(--nd-lift-space, 4px));
-    pointer-events: none;
 
     &::before,
     &::after {

@@ -67,6 +67,14 @@ function edges(selector: string): number[] {
   const { left, top, right, bottom } = find(selector).getBoundingClientRect();
   return [left, top, right, bottom].map(Math.round);
 }
+/** What a person sees at a place, from the top. A test of the browser leaves out what waits below a window. */
+function seenAt(left: number, top: number): Element[] {
+  const waiting = [...document.querySelectorAll('[inert]')];
+  for (const part of waiting) part.toggleAttribute('inert', false);
+  const seen = document.elementsFromPoint(left, top);
+  for (const part of waiting) part.setAttribute('inert', 'nd');
+  return seen;
+}
 async function ready(selector = '.nd-modal'): Promise<void> {
   await expect.poll(() => document.querySelector(selector)?.contains(document.activeElement)).toBe(true);
 }
@@ -963,9 +971,8 @@ describe('ConfirmDialog', () => {
   test('goes above a control at the bottom, and stays in the window', async () => {
     await render(<Ask end />);
     await ask();
-    const [, , right, bottom] = edges('.nd-confirm');
     // In the end half, the ends are level.
-    expect([right, bottom]).toEqual([980, 634]);
+    await expect.poll(() => edges('.nd-confirm').slice(2)).toEqual([980, 634]);
   });
 
   test.each([
@@ -1506,7 +1513,7 @@ describe.each([
     expect(find('.nd-lift')).toBeInstanceOf(HTMLElement);
     // The shade of the reader is open at the row.
     const { left, top } = rowOf('two.txt').getBoundingClientRect();
-    const seen = document.elementsFromPoint(left + 40, top + 8);
+    const seen = seenAt(left + 40, top + 8);
     expect(seen.filter((element) => element.matches('.nd-backdrop'))).toHaveLength(1);
     await expectNoFaults();
   });
@@ -2123,7 +2130,7 @@ describe('the layers', () => {
     const order = ['.nd-backdrop', '.nd-drawer', '.nd-backdrop', '.nd-dialog', '.nd-backdrop', '.nd-confirm'];
     expect(layers.map((layer, index) => layer.matches(order[index] ?? ''))).toEqual(order.map(() => true));
     // What the user sees at the middle of the window, from the top.
-    const seen = document.elementsFromPoint(500, 350).filter((element) => layers.includes(element));
+    const seen = seenAt(500, 350).filter((element) => layers.includes(element));
     expect(seen).toEqual([layers[5], layers[4], layers[3], layers[2], layers[0]]);
     const dims = [...document.querySelectorAll('.nd-backdrop')].map(
       (dim) => getComputedStyle(dim).backgroundColor,

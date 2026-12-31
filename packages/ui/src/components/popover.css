@@ -1,6 +1,9 @@
 @layer nodaic.parts {
   /* Never wider than the window, also if the application gives the panel a width. */
   .nd-popover-place {
+    position: fixed;
+    inset: 0 auto auto 0;
+    inline-size: max-content;
     display: flex;
     max-inline-size: var(--available-width);
   }

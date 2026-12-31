@@ -1,11 +1,11 @@
 'use client';
-import { Dialog } from '@base-ui/react/dialog';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { Name, OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseButton } from './close-button.tsx';
 import type { Closing, FinalFocus } from './popup.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
+import { WindowTitle } from './window-head.tsx';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -55,6 +55,7 @@ export const ActionDialog = withRef(function ActionDialog(
     <Window
       kind="lightbox"
       state={state}
+      titled
       trigger={
         noButton ? undefined : (
           <button
@@ -73,8 +74,10 @@ export const ActionDialog = withRef(function ActionDialog(
       className={cx('nd-action-dialog', popupClass)}
     >
       <div className="nd-action-head nd">
-        <Dialog.Title className="nd-action-title nd">{label}</Dialog.Title>
-        <Dialog.Close render={<CloseButton />} />
+        <WindowTitle of={state.id} className="nd-action-title nd">
+          {label}
+        </WindowTitle>
+        <CloseButton onClick={() => state.leave('close-button')} />
       </div>
       {children}
     </Window>

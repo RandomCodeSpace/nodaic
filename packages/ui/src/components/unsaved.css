@@ -1,0 +1,62 @@
+/* The question about text that is not saved, at the foot of a window: `unsaved.tsx`. */
+@layer nodaic.parts {
+  .nd-unsaved {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    /* It does not make a window wider. */
+    contain: inline-size;
+  }
+
+  .nd-unsaved-text {
+    flex: 1;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    line-height: 1.25rem;
+  }
+
+  /* Without buttons, it stands below the words and does not cover them. */
+  :is(.nd-modal, .nd-popover) > .nd-unsaved {
+    flex: none;
+  }
+
+  .nd-drawer > .nd-unsaved {
+    margin-block-start: auto;
+  }
+
+  /* It lies over the buttons, or over the foot of a content that has its own height. So nothing moves. */
+  .nd-dialog-plain > .nd-unsaved,
+  .nd-modal-actions > .nd-unsaved {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 2;
+    background: var(--nd-surface);
+  }
+
+  .nd-dialog-plain > .nd-unsaved {
+    padding: 0.75rem var(--nd-modal-space) max(0.75rem, env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--nd-line);
+  }
+
+  /* The buttons of the window keep their place and wait. */
+  .nd-modal-actions[data-asks] {
+    position: relative;
+    visibility: hidden;
+  }
+
+  .nd-modal-actions > .nd-unsaved {
+    min-block-size: calc(100% - 0.5rem);
+    visibility: visible;
+  }
+
+  .nd-popover > .nd-unsaved {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .nd-popover > .nd-unsaved > .nd-unsaved-text {
+    flex: 1 0 auto;
+    max-inline-size: 100%;
+  }
+}

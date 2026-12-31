@@ -1,5 +1,7 @@
 @layer nodaic.parts {
   .nd-tour-position {
+    position: fixed;
+    inset: 0 auto auto 0;
     z-index: calc(var(--nd-layer) + 2);
   }
   .nd-tour {
@@ -13,6 +15,7 @@
     border-radius: var(--nd-radius-l);
   }
   .nd-tour-arrow {
+    position: absolute;
     inline-size: 0.875rem;
     block-size: 0.875rem;
     background: var(--nd-float);

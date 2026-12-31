@@ -421,7 +421,9 @@ describe('ChoicePopup', () => {
     await userEvent.keyboard('{Escape}');
     await expect.element(list()).not.toBeInTheDocument();
     expect(change).not.toHaveBeenCalled();
+    // The field has words of the person.
     await userEvent.keyboard('{Escape}');
+    await page.getByRole('button', { name: 'Discard' }).click();
     expect(change).toHaveBeenCalledExactlyOnceWith(false, expect.objectContaining({ reason: 'escape' }));
   });
 

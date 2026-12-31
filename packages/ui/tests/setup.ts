@@ -29,9 +29,7 @@ export async function expectNoFaults(
       animation.effect?.getComputedTiming().endTime !== Infinity
     )
       animation.finish();
-  // Base UI puts empty elements with a role around a dialog in Safari. They only send the focus back.
-  const context = { include: [root], exclude: ['[data-base-ui-focus-guard]'] };
-  const { violations } = await axe.run(context, {
+  const { violations } = await axe.run(root, {
     // One component is not a complete page.
     rules: { region: { enabled: false }, 'page-has-heading-one': { enabled: false }, ...rules },
   });

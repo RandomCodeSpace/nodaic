@@ -1,0 +1,151 @@
+import { useMemo, useRef, useState, type RefObject } from 'react';
+import { escape, goOn, markPress, openLayer, type OpenLayer } from './layers.ts';
+import type { Handlers } from './join-handlers.ts';
+import { ownKeys, type FinalFocusTarget, type Leave } from './popup.ts';
+import { portalAttribute } from './portal-context.ts';
+import { nothingHasFocus } from './tab-stops.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
+
+interface Layer {
+  popup: RefObject<HTMLElement | null>;
+  modal: boolean;
+  /** Closes it, or asks before that. The result is false if the application refuses it. */
+  leave: Leave;
+  /** What gets the focus at the start. `null` is the popup itself. `false` moves nothing, but a window then takes it itself. */
+  first: (popup: HTMLElement) => HTMLElement | null | false;
+  finalFocus: FinalFocusTarget | undefined;
+  control?: () => Element | null;
+  closesOnControl?: boolean;
+}
+
+/** Where the focus was before each open layer. If this place goes away with its own layer, the one before it is next. */
+const starts = new WeakMap<Element, Element[]>();
+
+function startsOf(element: Element | null): Element[] {
+  if (!element || element === document.body) return [];
+  const around = element.closest('[data-nd-popup]');
+  return [element, ...((around && starts.get(around)) ?? [])];
+}
+
+/**
+ * Makes an element a layer for as long as it is in the page: the newest layer gets Escape, the focus goes into it and back,
+ * and the page waits for a window. The result has the handlers of the popup. React also calls them for the parts that are at a
+ * different place of the page.
+ */
+export function useLayer(given: Layer): Handlers {
+  const latest = useRef(given);
+  useLayoutEffect(() => {
+    latest.current = given;
+  });
+  // Before React adds the popup. A field with `autoFocus` takes the focus in the same moment.
+  const [from] = useState(() => startsOf(document.activeElement));
+  const own = useRef<OpenLayer | null>(null);
+  /** The focus is in the layer. A popover that the pointer opened never had it. */
+  const has = useRef(false);
+  /** Why it closes. After a press at a different place, the focus stays there. */
+  const why = useRef('');
+  useLayoutEffect(() => {
+    const popup = latest.current.popup.current;
+    const place = popup?.closest<HTMLElement>(`[${portalAttribute}]`);
+    if (!popup || !place) return undefined;
+    const { modal, closesOnControl = false } = latest.current;
+    const layer: OpenLayer = {
+      place,
+      popup,
+      modal,
+      closesOnControl,
+      control: () => latest.current.control?.() ?? null,
+      leave: (reason) => {
+        why.current = reason;
+        return latest.current.leave(reason);
+      },
+    };
+    own.current = layer;
+    starts.set(popup, from);
+    const close = openLayer(layer);
+    const isIn = (): boolean => place.contains(document.activeElement);
+    const start = (): void => {
+      if (isIn()) return;
+      const target = latest.current.first(popup);
+      if (target === false) {
+        // The control that had the focus waits with the page and cannot keep it.
+        if (modal) popup.focus({ preventScroll: true });
+        return;
+      }
+      (target ?? popup).focus({ preventScroll: !target || target === popup });
+      if (!isIn()) popup.focus({ preventScroll: true });
+    };
+    start();
+    // If the button of the mouse is still down, the browser moves the focus to the pressed part after this.
+    const again = setTimeout(() => {
+      if (nothingHasFocus() || isPressed(layer)) start();
+    });
+    // The control with the focus can go away. Then the keys must stay in the window.
+    const changes = new MutationObserver(() => {
+      if (nothingHasFocus() && (modal || has.current)) popup.focus({ preventScroll: true });
+    });
+    changes.observe(popup, { childList: true, subtree: true });
+    return () => {
+      own.current = null;
+      clearTimeout(again);
+      changes.disconnect();
+      close();
+      const { finalFocus } = latest.current;
+      const { current: reason } = why;
+      queueMicrotask(() => {
+        // React can run an effect two times, and then the layer is still there.
+        if (popup.isConnected || finalFocus === false) return;
+        // The person or the application went to a different place, and the focus stays there.
+        const isLost = nothingHasFocus();
+        if (!isLost && (finalFocus === undefined || reason === 'outside' || reason === 'focus')) return;
+        const wished = typeof finalFocus === 'function' ? finalFocus() : finalFocus?.current;
+        if (!isLost && !wished) return;
+        const control = latest.current.control?.();
+        for (const target of [wished, control, ...from])
+          if (target instanceof HTMLElement || target instanceof SVGElement) {
+            target.focus({
+              preventScroll: true,
+              ...(reason === 'escape' ? { focusVisible: true } : undefined),
+            });
+            if (document.activeElement === target) return;
+          }
+      });
+    };
+  }, [from]);
+  return useMemo<Handlers>(
+    () => ({
+      onKeyDown: (event) => {
+        if (!escape(event.nativeEvent) && own.current) goOn(own.current, event.nativeEvent);
+        ownKeys()(event);
+      },
+      onFocus: () => {
+        has.current = true;
+      },
+      onBlur: ({ relatedTarget, target }) => {
+        const layer = own.current;
+        if (!layer || !layer.popup.contains(target)) return;
+        const isNowhere = relatedTarget === null;
+        if (!isNowhere && (layer.modal || layer.place.contains(relatedTarget))) return;
+        has.current = false;
+        // After the event, the focus is at its new place, and a part of the layer said if it is there.
+        setTimeout(() => {
+          if (own.current !== layer || has.current) return;
+          if (nothingHasFocus()) {
+            // A press beside a popover takes the focus away, but not from a window.
+            if (isNowhere && document.hasFocus() && (layer.modal || !target.isConnected))
+              layer.popup.focus({ preventScroll: true });
+          } else if (!isNowhere && !layer.modal && !layer.control()?.contains(relatedTarget))
+            layer.leave('focus');
+        });
+      },
+      onPointerDown: () => {
+        if (own.current) markPress(own.current);
+      },
+    }),
+    [],
+  );
+}
+
+function isPressed(layer: OpenLayer): boolean {
+  return !layer.modal && document.activeElement !== null && document.activeElement === layer.control();
+}

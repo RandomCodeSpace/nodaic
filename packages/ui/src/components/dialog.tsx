@@ -1,6 +1,5 @@
 'use client';
 
-import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import {
   createContext,
   useContext,
@@ -21,14 +20,18 @@ import { cx } from './cx.ts';
 import { DialogFrame, Hints, type DialogFrameProps } from './dialog-frame.tsx';
 import { firstFocus } from './first-focus.ts';
 import type { SearchInputProps } from './input.tsx';
+import { joinHandlers } from './join-handlers.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody, type BoxProps } from './scroll-body.tsx';
 import type { MoreBelow } from './scroll-more.tsx';
+import type { UnsavedText } from './unsaved.tsx';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
-import { useWindow, Window, type Shade } from './window.tsx';
+import { useCloseWindow, Window, type Shade } from './window.tsx';
 import { withRef } from './with-ref.ts';
+import { useWrittenWindow } from './written-window.ts';
 
 interface DialogSize {
   /**
@@ -45,7 +48,7 @@ interface DialogSize {
 }
 
 interface PlainDialogBase<Label extends string>
-  extends Omit<NativeProps<'div'>, 'title' | 'aria-label' | 'children'>, BackClosing {
+  extends Omit<NativeProps<'div'>, 'title' | 'aria-label' | 'children'>, BackClosing, UnsavedText {
   /** The content brings its own head and its own padding, and each part of it scrolls alone. */
   header: false;
   /** The name of the window, for a screen reader. */
@@ -73,7 +76,7 @@ interface PlainDialogBase<Label extends string>
 export type DialogResults = BoxProps;
 
 interface SearchedDialogBase<Label extends string>
-  extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, BackClosing {
+  extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, BackClosing, UnsavedText {
   /**
    * A `SearchInput` for the content below it. It is the first line of the dialog, from edge to edge, and gets the focus.
    * On a touch screen, the button that closes the dialog is beside it.
@@ -217,15 +220,31 @@ interface SearchedProps
 }
 
 const PlainDialog = withRef(function PlainDialog(
-  { open, defaultOpen, onOpenChange, onClosed, closeOnBack, className, children, ...rest }: PlainProps,
+  {
+    open,
+    defaultOpen,
+    onOpenChange,
+    onClosed,
+    closeOnBack,
+    unsaved,
+    className,
+    children,
+    ...rest
+  }: PlainProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
-  const state = useWindow({ open, defaultOpen, onOpenChange, onClosed, closeOnBack });
+  const popup = useRef<HTMLDivElement>(null);
+  const joined = useJoinedRef(popup, ref);
+  const { state, handlers, line } = useWrittenWindow(
+    popup,
+    { open, defaultOpen, onOpenChange, onClosed, closeOnBack },
+    unsaved,
+  );
   const [closers, setClosers] = useState(0);
   return (
     <Window
-      {...rest}
-      ref={ref}
+      {...joinHandlers(rest, handlers)}
+      ref={joined}
       kind="dialog"
       first={firstFocus}
       state={state}
@@ -234,6 +253,7 @@ const PlainDialog = withRef(function PlainDialog(
       <ClosersContext.Provider value={setClosers}>
         {typeof children === 'function' ? children(<OwnClose />) : children}
       </ClosersContext.Provider>
+      {line}
       {closers === 0 ? <OwnClose className="nd-modal-close nd" /> : null}
     </Window>
   );
@@ -241,14 +261,25 @@ const PlainDialog = withRef(function PlainDialog(
 
 function OwnClose({ word = false, className }: { word?: boolean; className?: string }): ReactElement {
   useCloser();
-  return <BaseDialog.Close render={word ? <CloseWord /> : <CloseButton className={className} />} />;
+  const close = useCloseWindow(true);
+  return word ? <CloseWord onClick={close} /> : <CloseButton className={className} onClick={close} />;
 }
 
-/** A button that closes the `Dialog`, the `Drawer` or the `Reader` around it. */
+/** A button that closes the `Dialog`, the `Drawer` or the `Reader` around it, also with text that is not saved. */
 export const DialogClose = withRef(function DialogClose(
-  props: ButtonProps,
+  { onClick, ...rest }: ButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   useCloser();
-  return <BaseDialog.Close render={<Button {...props} ref={ref} />} />;
+  const close = useCloseWindow(false);
+  return (
+    <Button
+      {...rest}
+      ref={ref}
+      onClick={(event) => {
+        onClick?.(event);
+        close();
+      }}
+    />
+  );
 });
