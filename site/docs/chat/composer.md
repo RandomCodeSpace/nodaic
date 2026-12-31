@@ -99,7 +99,8 @@ Without `canSend`, a text or a file is necessary. Set `canSend` if your applicat
 [No connection, and no files](../../examples/composer/off.tsx)
 
 `stop` says more about the stop button: its name in `label`, for example "Stop turn", `busy` while the work stops, and in `reason`
-why the person cannot stop it now.
+why the person cannot stop it now. A press on the button that is off, also with a finger, shows this reason, and a screen reader hears
+that the work stops.
 
 ## Turn the complete field off
 

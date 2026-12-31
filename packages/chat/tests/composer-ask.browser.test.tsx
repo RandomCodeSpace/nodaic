@@ -85,6 +85,9 @@ function Asks({
   );
 }
 
+const said = (): string[] =>
+  [...document.querySelectorAll('[role=status]')].map((one) => one.textContent).filter((one) => one !== '');
+
 beforeEach(async () => {
   answer.mockClear();
   setLook('paper', 'light');
@@ -798,10 +801,26 @@ test('the stop button says what it stops, that it stops now, and why it is off',
   expect(stops).toHaveBeenCalledTimes(1);
   await screen.rerender(asks({ label: 'Stop turn', busy: true }));
   await expect.element(button('Stop turn')).toHaveAttribute('aria-busy', 'true');
+  // A screen reader hears it, and a press shows it.
+  await expect.poll(said).toContain('It stops now.');
+  const tip = page.getByRole('tooltip');
   await button('Stop turn').click({ force: true });
-  await screen.rerender(asks({ reason: 'The server does not answer.' }));
-  await expect.element(button('Stop')).toHaveAccessibleDescription('The server does not answer.');
+  await expect.element(tip).toHaveTextContent('It stops now.');
+  await userEvent.keyboard('{Escape}');
+  const reason = 'The server does not answer.';
+  await screen.rerender(asks({ reason }));
+  await expect.element(tip).not.toBeInTheDocument();
+  // After a press, and when a person comes to it with the Tab key
   await button('Stop').click({ force: true });
+  await expect.element(tip).toHaveTextContent(reason);
+  await expect.element(button('Stop')).toHaveAccessibleDescription(reason);
+  await userEvent.keyboard('{Escape}');
+  await expect.element(tip).not.toBeInTheDocument();
+  button('Stop').element().focus();
+  await userEvent.tab({ shift: true });
+  await userEvent.tab();
+  await expect.element(button('Stop')).toHaveFocus();
+  await expect.element(tip).toHaveTextContent(reason);
   expect(stops).toHaveBeenCalledTimes(1);
   await expectNoFaults();
 });
@@ -814,9 +833,6 @@ test('a line stands above the buttons only while a question without a text scrol
   await screen.rerender(<Asks ask={{ field: false, question: lines }} />);
   await expect.poll(edge).toContain('gradient');
 });
-
-const said = (): string[] =>
-  [...document.querySelectorAll('[role=status]')].map((one) => one.textContent).filter((one) => one !== '');
 
 describe('a screen reader', () => {
   test('hears a new question one time, and not the one from the start', async () => {

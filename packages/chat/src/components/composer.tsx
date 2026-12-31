@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  announce,
   cx,
   focusCameByKey,
   useCountText,
@@ -323,6 +324,12 @@ export const Composer = withRef(function Composer(
     text,
     inline && hasField && !ask && !live,
   );
+  const stops = running && stop?.busy === true;
+  const stoppedNow = useRef(stops);
+  useEffect(() => {
+    if (stops && !stoppedNow.current && area.current) announce(area.current, words.stopping);
+    stoppedNow.current = stops;
+  }, [stops, words.stopping]);
   const name = useMemo(() => [`${id}state`, `${id}text`] as const, [id]);
   const hidden = !hasField || ask?.field === false;
   useLeftText(hidden, area);
@@ -509,20 +516,23 @@ export const Composer = withRef(function Composer(
       )}
     </>
   ) : null;
+  const stopName = stop?.label ?? words.stop;
+  const stopSays = stop?.reason ?? (stop?.busy ? words.stopping : undefined);
   const stopButton = running ? (
-    <IconButton
-      variant="secondary"
-      label={stop?.label ?? words.stop}
-      busy={stop?.busy}
-      disabled={!onStop || stop?.reason !== undefined}
-      reason={stop?.reason}
-      onClick={onStop}
-      tone="danger"
-      round
-      className="nd-composer-stop nd"
-    >
-      <StopIcon />
-    </IconButton>
+    <Tooltip text={stopSays ?? stopName} openOnPress={stopSays !== undefined}>
+      <IconButton
+        variant="secondary"
+        label={stopName}
+        busy={stop?.busy}
+        disabled={!onStop || stop?.reason !== undefined}
+        onClick={onStop}
+        tone="danger"
+        round
+        className="nd-composer-stop nd"
+      >
+        <StopIcon />
+      </IconButton>
+    </Tooltip>
   ) : null;
 
   return (

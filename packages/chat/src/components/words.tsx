@@ -61,6 +61,8 @@ export const chatEnglish = {
   steps: 'Steps',
   stop: 'Stop',
   stopped: 'Stopped',
+  /** The person pressed the stop button. */
+  stopping: 'It stops now.',
   takeGhostText: 'Take the suggestion',
   systemMessage: 'Message of the system',
   thinking: 'Thinking',
