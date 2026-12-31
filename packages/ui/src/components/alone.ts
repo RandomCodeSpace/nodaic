@@ -197,7 +197,7 @@ export function focusIsNowhere(): boolean {
 const popups = '[role="menu"], [role="dialog"], [role="listbox"]';
 
 /** The control, the one that opened the menu around it, and so on. */
-function openersOf(control: Element | null): Element[] {
+export function openersOf(control: Element | null): Element[] {
   const openers: Element[] = [];
   for (let at = control; at && !openers.includes(at);) {
     openers.push(at);

@@ -81,6 +81,7 @@ export const styleFiles = {
     'open-card': 'base',
     pagination: 'base button icons',
     pane: 'base',
+    'pane-page': 'base button edge-bar icons',
     'password-input': 'base field icons input-group',
     'pin-input': 'base',
     popover: 'base button icons popup scroll-body scroll-more unsaved visually-hidden window-head',

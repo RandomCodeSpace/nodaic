@@ -70,6 +70,7 @@ export * from './components/note.tsx';
 export * from './components/number-input.tsx';
 export * from './components/pagination.tsx';
 export * from './components/pane.tsx';
+export * from './components/pane-page.tsx';
 export { usePanelRoom, usePanelStand, type PanelStand } from './components/panel-place.ts';
 export * from './components/password-input.tsx';
 export * from './components/pin-input.tsx';

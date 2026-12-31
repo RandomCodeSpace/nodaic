@@ -1739,3 +1739,9 @@ export const inPlace = [
     {text}
   </ui.Row>,
 ];
+
+export const inColumn = [
+  <ui.PanePage key="" title="Agents" onBack={run} />,
+  // @ts-expect-error -- a page needs a way back
+  <ui.PanePage key="" title="Agents" />,
+];

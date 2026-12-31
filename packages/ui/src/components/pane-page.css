@@ -1,0 +1,62 @@
+@layer nodaic.parts {
+  .nd-pane-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 0;
+    block-size: 100%;
+    /* The soft edge of the head has the ground of the column. */
+    background: var(--nd-surface);
+    color: var(--nd-ink);
+  }
+
+  .nd-pane-head {
+    display: flex;
+    flex: none;
+    gap: 0.25rem;
+    align-items: center;
+    box-sizing: border-box;
+    block-size: 2.75rem;
+    padding-inline: 0.5rem;
+
+    /* The areas of two buttons for a finger must not lie on each other. */
+    @media (pointer: coarse) {
+      gap: 1rem;
+    }
+
+    & > .nd-button:first-child > .nd-icon:is([dir='rtl'] *) {
+      scale: -1 1;
+    }
+  }
+
+  .nd-pane-title {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    padding-block-start: var(--nd-nudge);
+    font: var(--nd-weight-title) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    unicode-bidi: plaintext;
+    text-align: start;
+  }
+
+  .nd-pane-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+    background: var(--nd-surface);
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+}

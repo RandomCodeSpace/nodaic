@@ -7,3 +7,7 @@
 .example-pane-content {
   padding: 0.75rem;
 }
+
+.example-pane-high {
+  block-size: 14rem;
+}
