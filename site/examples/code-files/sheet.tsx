@@ -63,7 +63,7 @@ export default function Sheet(): ReactElement {
     setRemarks((all) => all.map((remark) => (remark.id === id ? { ...remark, ...next } : remark)));
   const remove = (id: string): void => setRemarks((all) => all.filter((remark) => remark.id !== id));
   return (
-    <section className="code-files-panel" aria-label="Changes">
+    <section className="code-files-panel">
       <CodeFiles
         label="The changes"
         variant="sheet"

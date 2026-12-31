@@ -36,7 +36,7 @@ export default function RevertFile(): ReactElement {
     </Button>
   );
   return (
-    <section className="code-files-panel" aria-label="Changes">
+    <section className="code-files-panel">
       <CodeFiles
         label="The changes"
         variant="sheet"

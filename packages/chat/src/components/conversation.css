@@ -243,6 +243,16 @@
     & > .nd-conversation-jump {
       inset-block-end: calc(100% + 0.125rem);
     }
+
+    /* Only a column gives its height to the parts in the field. `Suggestions` has no box. */
+    &:has(> .nd-composer, > .nd-suggestions) {
+      display: flex;
+      flex-direction: column;
+
+      & .nd-composer {
+        min-block-size: 0;
+      }
+    }
   }
 
   .nd-conversation[data-width='full'] {

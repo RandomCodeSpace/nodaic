@@ -23,7 +23,7 @@ const files: readonly CodeFile[] = [
 
 export default function Sides(): ReactElement {
   return (
-    <section className="code-files-panel" aria-label="Changes">
+    <section className="code-files-panel">
       <CodeFiles label="The changes" variant="sheet" sideBySide files={files} />
     </section>
   );

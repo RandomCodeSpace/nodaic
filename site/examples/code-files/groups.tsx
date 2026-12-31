@@ -61,7 +61,7 @@ const groups: readonly CodeGroup[] = [
 
 export default function Groups(): ReactElement {
   return (
-    <section className="code-files-panel" aria-label="Changes">
+    <section className="code-files-panel">
       <CodeFiles label="The changes" variant="sheet" groups={groups} />
     </section>
   );
