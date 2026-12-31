@@ -329,6 +329,10 @@ export function nearView(
     tell(true);
   };
 
+  /** The list became so short that its old place is not there any more. The browser moved the box, and no reader. */
+  const isCut = (top: number): boolean =>
+    top < lastTop && lastTop > view.scrollHeight - view.clientHeight + exact;
+
   /**
    * Puts an item in the page at a distance from the start of the view. While the reader moves, the margin above takes the
    * difference. A write of the place would stop the scroll of a finger, and in WebKit the one of a wheel too.
@@ -339,9 +343,10 @@ export function nearView(
     const free = lastTop + distance - (heights.before(index) - right);
     // While the page was busy, the box can move before its event. A box at its end moved only because the list is shorter.
     const top = view.scrollTop;
+    const cut = isCut(top);
     const isUnseen = top !== lastTop && (top > lastTop || toGo(view) >= exact);
-    if (Math.abs(free - right) < 0.5) pad(right, roomBelow());
-    else if ((isUnseen || isMoving) && range.first > 0 && free >= 0) pad(free, roomBelow());
+    if (Math.abs(free - right) < 0.5 && !cut) pad(right, roomBelow());
+    else if ((isUnseen || (isMoving && !cut)) && range.first > 0 && free >= 0) pad(free, roomBelow());
     else {
       // WebKit scrolls only by complete pixels. The rest of a pixel stays in the margin.
       const step = Math.round(right - free);
@@ -507,6 +512,12 @@ export function nearView(
   const scrolled = (): void => {
     if (onPaper) return;
     const top = view.scrollTop;
+    if (!following && isCut(top)) {
+      resized();
+      lastTop = view.scrollTop;
+      written = lastTop;
+      return;
+    }
     const up = top < lastTop && top !== written;
     const came = rise.came();
     const byReader = top !== lastTop && top !== written;

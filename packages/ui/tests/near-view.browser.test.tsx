@@ -636,6 +636,33 @@ describe('the end of a list that follows', () => {
   });
 });
 
+test('a list that gets shorter by itself keeps the place of the reader, and does not go to its end', async () => {
+  const some = list(0, 8);
+  const screen = await render(<List items={some} follow />);
+  await rest();
+  control.goTo('0', { to: 0 });
+  await rest();
+  const toGo = view().scrollHeight - view().scrollTop - view().clientHeight;
+  expect(toGo).toBeGreaterThan(50);
+  // An older page comes in above, and one of its items is too high until the next picture.
+  const older = list(-6, 0);
+  await screen.rerender(<List items={[...older, ...some]} follow />);
+  const high = item(-3);
+  const height = high?.offsetHeight ?? 0;
+  high?.style.setProperty('height', `${String(height + toGo + 200)}px`);
+  await rest();
+  expect(topOf(0)).toBeCloseTo(0, 0);
+  await wait(0);
+  high?.style.setProperty('height', `${String(height)}px`);
+  // The layout is before the next frame, so the browser moves the box before the observer knows it.
+  expect(view().scrollHeight).toBeGreaterThan(0);
+  await rest();
+  expect(topOf(0)).toBeCloseTo(0, 0);
+  await screen.rerender(<List items={[...older, ...some, ...list(8, 20)]} follow />);
+  await rest();
+  expect(topOf(0)).toBeCloseTo(0, 0);
+});
+
 describe('the reader keeps', () => {
   test('the focus and the selected text', async () => {
     await render(<List items={list(0, 500)} />);
