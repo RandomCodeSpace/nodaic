@@ -41,6 +41,8 @@ export interface Host {
 export interface Follower {
   /** The content of the slices is new. */
   update: () => void;
+  /** Takes the focus if its button went away. */
+  keepFocus: () => void;
   goTo: (target: DiffPosition) => void;
   /** Gives the focus to the button of a line. */
   focus: (place: DiffPlace) => void;
@@ -445,14 +447,27 @@ export function followDiff(host: Host): Follower {
     away = false;
     if (waiting) settle();
   };
+  /** The button of a part can go away with its part. Then the focus stays in the diff. */
+  let focused: EventTarget | null = null;
   const onFocusIn = ({ target }: FocusEvent): void => {
+    focused = target;
     if (target instanceof HTMLElement && target.matches(lineButton)) setStop(target);
+  };
+  const onFocusOut = ({ target }: FocusEvent): void =>
+    queueMicrotask(() => {
+      if (target === focused && target instanceof Element && target.isConnected) focused = null;
+    });
+  const keepFocus = (): void => {
+    if (!(focused instanceof Element) || focused.isConnected) return;
+    focused = null;
+    if (document.activeElement === document.body) view.focus({ preventScroll: true });
   };
   const place: EventTarget = scroller ?? document;
   const passive = { passive: true, capture: true };
   const inputs = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
   place.addEventListener('scroll', onScroll, { passive: true });
   view.addEventListener('focusin', onFocusIn);
+  view.addEventListener('focusout', onFocusOut);
   for (const name of inputs) window.addEventListener(name, onInput, passive);
   window.addEventListener('blur', onBlur);
   window.addEventListener('focus', onFocus);
@@ -465,6 +480,7 @@ export function followDiff(host: Host): Follower {
       hold(true);
       chooseStop();
     },
+    keepFocus,
     goTo: (target) => {
       const top = topOf(target);
       if (top === undefined) return;
@@ -500,6 +516,7 @@ export function followDiff(host: Host): Follower {
       watchSize.disconnect();
       place.removeEventListener('scroll', onScroll);
       view.removeEventListener('focusin', onFocusIn);
+      view.removeEventListener('focusout', onFocusOut);
       for (const name of inputs) window.removeEventListener(name, onInput, passive);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('focus', onFocus);

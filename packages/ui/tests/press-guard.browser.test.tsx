@@ -66,3 +66,13 @@ test('a key, a different place and a button that stays work at once', async () =
   await userEvent.keyboard('{Enter}');
   expect(pressed.mock.calls.flat()).toEqual(['Allow', 'Delete', 'Allow', 'Allow', 'Delete']);
 });
+
+test('a person who typed something sees what is there', async () => {
+  pressed.mockClear();
+  await render(<Two />);
+  await wait(800);
+  await userEvent.click(button('Allow'));
+  await userEvent.keyboard('a');
+  await userEvent.click(button('Delete'));
+  expect(pressed.mock.calls.flat()).toEqual(['Allow', 'Delete']);
+});

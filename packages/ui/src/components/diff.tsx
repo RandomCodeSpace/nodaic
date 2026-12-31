@@ -51,6 +51,7 @@ import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
 import { Note } from './note.tsx';
 import { oneOf } from './one-of.ts';
+import { watchClicks } from './press-guard.ts';
 import { Skeleton } from './skeleton.tsx';
 import { Spinner } from './spinner.tsx';
 import { Tag } from './tag.tsx';
@@ -524,6 +525,7 @@ function View(props: ViewProps): ReactElement {
       for (const [index, extra] of extras.entries()) if (extra.at + index + 1 <= part) at = part - index - 1;
       return at;
     };
+    watchClicks(element.ownerDocument);
     const follow = followDiff({
       view: element,
       box,
@@ -586,10 +588,12 @@ function View(props: ViewProps): ReactElement {
   // An open box that closed gives the focus back to its line.
   useLayoutEffect(() => {
     const { left } = live.now;
-    if (!left) return;
-    live.set({ left: undefined });
-    if (document.activeElement === document.body || document.activeElement === null)
-      follower.current?.focus(left.draft);
+    if (left) {
+      live.set({ left: undefined });
+      if (document.activeElement === document.body || document.activeElement === null)
+        follower.current?.focus(left.draft);
+    }
+    follower.current?.keepFocus();
   });
 
   const above = placed.lost.filter(
@@ -1026,7 +1030,9 @@ const SliceView = memo(function SliceView({
           if (item?.kind === 'bar')
             return (
               <Bar
-                key={at}
+                // The old file does not change, so this names the same part also when a part before it goes away. A new part
+                // is a new element, and `watchClicks` sees it.
+                key={`bar ${String(item.old)}${item.oldEnd < item.old ? ' empty' : ''}`}
                 item={item}
                 actions={actions?.[bars.indexOf(part)] ?? none}
                 run={(name) => {

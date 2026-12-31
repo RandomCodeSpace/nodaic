@@ -69,6 +69,8 @@ interface Click {
 }
 
 const watched = new WeakSet<Document>();
+/** What a person does only when they see the new state. */
+const own = ['wheel', 'keydown', 'input'];
 
 const controlOf = (target: EventTarget | null): Element | null =>
   target instanceof Element ? target.closest(controls) : null;
@@ -85,7 +87,7 @@ export function watchClicks(page: Document = document): void {
     last = undefined;
     clearTimeout(timer);
     page.removeEventListener('mouseover', over, true);
-    page.removeEventListener('wheel', forget, true);
+    for (const type of own) page.removeEventListener(type, forget, true);
   };
   const see = (now: number): void => {
     if (!last) return;
@@ -134,7 +136,7 @@ export function watchClicks(page: Document = document): void {
       last = { control, x: event.clientX, y: event.clientY, under: control, since: at, at };
       watch();
       page.addEventListener('mouseover', over, true);
-      page.addEventListener('wheel', forget, { capture: true, passive: true });
+      for (const type of own) page.addEventListener(type, forget, { capture: true, passive: true });
     },
     true,
   );

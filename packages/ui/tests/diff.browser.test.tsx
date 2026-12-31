@@ -940,6 +940,42 @@ describe('the bar of a hunk', () => {
     await expect.element(screen.getByRole('tooltip')).toHaveTextContent('Another part is being reverted');
     await expectNoFaults();
   });
+
+  test('a second click does not press the button of the next part, and the focus stays in the diff', async () => {
+    const press = vi.fn<(start: number) => void>();
+    function Parts(): ReactElement {
+      const [hunks, setHunks] = useState(() =>
+        [10, 40, 70].map((start): DiffHunk => ({
+          oldStart: start,
+          newStart: start,
+          lines: [{ kind: 'added', text: 'one line' }],
+        })),
+      );
+      return (
+        <File
+          hunks={hunks}
+          hunkActions={(hunk) => [
+            {
+              label: 'Revert',
+              onClick: () => {
+                press(hunk.oldStart);
+                setHunks(hunks.filter((other) => other !== hunk));
+              },
+            },
+          ]}
+        />
+      );
+    }
+    const screen = await render(<Parts />);
+    const button = screen.getByRole('button', { name: 'Revert' }).first();
+    const { x, y } = button.element().getBoundingClientRect();
+    const body = document.body.getBoundingClientRect();
+    const position = { x: x - body.x + 8, y: y - body.y + 8 };
+    await userEvent.click(document.body, { position });
+    expect(screen.getByRole('table').element()).toHaveFocus();
+    await userEvent.click(document.body, { position });
+    expect(press.mock.calls).toEqual([[10]]);
+  });
 });
 
 const draftOn = (line: number): DiffDraft => ({ id: `own ${String(line)}`, side: 'new', line, text: '' });
