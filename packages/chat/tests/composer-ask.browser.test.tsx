@@ -1,5 +1,5 @@
 import { Button, IconButton, Menu, MenuItem, RadioGroup, SearchIcon, TextInput } from '@nodaic/ui';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
@@ -582,7 +582,10 @@ describe('a screen reader', () => {
   test('hears a new note one time, and not each step to it', { timeout: 15_000 }, async () => {
     await expect.poll(said, { timeout: 4000 }).toEqual([]);
     const heard = new Set<string>();
-    const look = setInterval(() => said().forEach((one) => heard.add(one)), 20);
+    // A browser with much work lets a timer wait for a second, and the words are only a moment in the page.
+    const look = new MutationObserver(() => said().forEach((one) => heard.add(one)));
+    look.observe(document.body, { characterData: true, childList: true, subtree: true });
+    onTestFinished(() => look.disconnect());
     const screen = await render(noted('0 of 6 answered'));
     await wait(1200);
     for (const count of [1, 2, 3]) {
@@ -593,7 +596,6 @@ describe('a screen reader', () => {
     // The note of a new question is no news.
     await screen.rerender(noted('0 of 2 answered', 'two'));
     await wait(1200);
-    clearInterval(look);
     expect([...heard]).toEqual(['3 of 6 answered', 'Permission: Run a command']);
   });
 
