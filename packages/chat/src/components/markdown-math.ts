@@ -75,7 +75,7 @@ const closing = (wanted: Mark, isBlock: boolean): Construct => ({
   partial: true,
   tokenize(effects, ok, nok) {
     const spaces: State = (code) => {
-      if (isSpace(code)) {
+      if (isBlock && isSpace(code)) {
         effects.consume(code);
         return spaces;
       }

@@ -550,6 +550,9 @@ describe('formulas and notes', () => {
     expect(formulas('a $$x$$ b \\(y\\) c \\[z\\] d')).toEqual(['span x', 'span y', 'span z']);
     expect(formulas('$$x$$')).toEqual(['div x']);
     expect(formulas('\\[ x \\]')).toEqual(['div x']);
+    expect(formulas('$$x$$  \n')).toEqual(['div x']);
+    for (const formula of ['\\(x\\)', '$$x$$', '\\[x\\]'])
+      expect(html(`before ${formula} after`)).toMatch(/before <span.*<\/span> after/);
     expect(formulas('text\n$$\nx\n\n- y\n$$\ntext')).toEqual(['div x\n\n- y']);
     expect(formulas('\\[\nx \\\\\n= y\n\\]')).toEqual(['div x \\\\\n= y']);
     expect(formulas('- a\n\n  $$\n  x\n  y\n  $$')).toEqual(['div x\ny']);
