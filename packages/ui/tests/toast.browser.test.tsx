@@ -41,9 +41,12 @@ test('F6 leads into the messages and back, also with the Tab key and after the l
   expect(document.activeElement).toBe(closeOf('Old'));
   await userEvent.keyboard('{Tab}');
   await expect.element(before).toHaveFocus();
-  // A closed message gives the focus back.
+  // After a closed message comes the next one, and the page after the last one.
   await userEvent.keyboard('{F6}{Tab}{Enter}');
   await expect.element(text('New')).not.toBeInTheDocument();
+  await expect.poll(() => document.activeElement).toBe(closeOf('Old'));
+  await userEvent.keyboard('{Enter}');
+  await expect.element(text('Old')).not.toBeInTheDocument();
   await expect.element(before).toHaveFocus();
 });
 

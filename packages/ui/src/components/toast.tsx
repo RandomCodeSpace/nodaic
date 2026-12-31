@@ -236,8 +236,18 @@ const Toast = memo(function Toast({ message, closeLabel, top, onLeave }: ToastPr
   useLayoutEffect(() => {
     const { current: element } = root;
     return () => {
+      const { activeElement } = document;
       // The element is still in the page. After it, the focus would be nowhere.
-      if (element?.contains(document.activeElement)) queueMicrotask(onLeave);
+      if (!element?.contains(activeElement)) return;
+      // With the keys, the person goes through all messages.
+      const next = activeElement?.matches(':focus-visible')
+        ? (element.nextElementSibling ?? element.previousElementSibling)
+        : null;
+      queueMicrotask(() => {
+        const close = next?.isConnected ? [...next.querySelectorAll('button')].at(-1) : undefined;
+        if (close) close.focus({ preventScroll: true });
+        else onLeave();
+      });
     };
   }, [onLeave]);
   return (
