@@ -387,6 +387,7 @@ describe.each(looks)('%s', (name) => {
       );
       expect(words.filter((pair) => !pair.startsWith('warning-text and attention-text'))).toEqual([]);
       expect(near(['warning-text', 'attention-text'], 0.0095)).toEqual([]);
+      expect(near(['work-text', 'warning-text'], 0.028)).toEqual([]);
       expect(near(['info-text', 'neutral-text'], 0.028)).toEqual([]);
       expect(near(['info-text', 'dim'], 0.028)).toEqual([]);
       // Grey is no state, so it can be a little nearer.
