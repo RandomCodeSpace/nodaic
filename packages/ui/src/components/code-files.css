@@ -768,7 +768,7 @@
       --nd-listing-back: var(--nd-tone-wash);
     }
 
-    &[data-nd-chosen]:not([data-nd-kind]) {
+    &[data-nd-chosen]:not([data-nd-kind], [data-tone]) {
       --nd-listing-back: var(--nd-row-selected);
     }
 
@@ -787,7 +787,8 @@
       color: var(--nd-diff-removed-text);
     }
 
-    /* A changed line keeps its clean green or red. The number and the edge of the goal say where the jump went. */
+    /* A changed or a marked line keeps its clean color. The number and the edge of the goal say where the jump went. */
+    &[data-tone][data-nd-flash]::after,
     &[data-nd-kind][data-nd-flash]::after {
       content: none;
     }
@@ -1327,7 +1328,7 @@
         background: var(--nd-tone-wash);
       }
 
-      &[data-nd-chosen]:not([data-nd-kind]) {
+      &[data-nd-chosen]:not([data-nd-kind], [data-tone]) {
         background: var(--nd-row-selected);
       }
     }

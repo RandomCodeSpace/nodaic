@@ -1222,6 +1222,27 @@ describe('a press on a number', () => {
     observer.disconnect();
   });
 
+  test('a jump and a chosen line do not hide the color of a mark', async () => {
+    const control = createRef<CodeFilesControl>();
+    await render(
+      <View
+        files={[{ path: 'run.sh', code: 'one end\ntwo end\nthree end' }]}
+        marks={[markOf(2, 'danger'), markOf(3, 'danger')]}
+        selected={{ path: 'run.sh', side: 'new', line: 3 }}
+        control={control}
+      />,
+    );
+    await rest();
+    const before = ground('two');
+    expect(ground('three')).toBe(before);
+    control.current?.goTo('run.sh', 2);
+    expect(rowOf('two')?.hasAttribute('data-nd-flash')).toBe(true);
+    expect(getComputedStyle(rowOf('two') ?? document.body, '::after').content).toBe('none');
+    expect(ground('two')).toBe(before);
+    control.current?.goTo('run.sh', 1);
+    expect(getComputedStyle(rowOf('one') ?? document.body, '::after').content).toBe('""');
+  });
+
   test('with a finger, all of the line is the number, but not while a text is selected', async () => {
     const press = vi.fn<(lines: CodeLines) => void>();
     await render(<Choose onPress={press} />);
