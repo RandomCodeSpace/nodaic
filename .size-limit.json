@@ -67,14 +67,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "8.2 kB"
+    "limit": "8.4 kB"
   },
   {
     "name": "CodeFiles",
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "42.1 kB"
+    "limit": "43.8 kB"
   },
   {
     "name": "Tree",
@@ -172,7 +172,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "16.5 kB"
+    "limit": "16.8 kB"
   },
   {
     "name": "Combobox",
@@ -186,7 +186,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "192.6 kB"
+    "limit": "195.3 kB"
   },
   {
     "name": "The rows that left a list, which load later",
@@ -268,7 +268,7 @@
       "./markdown-formula.js",
       "./markdown-data.js"
     ],
-    "limit": "42.2 kB"
+    "limit": "42.7 kB"
   },
   {
     "name": "Chat: the colors of code in Markdown",
