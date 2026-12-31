@@ -16,6 +16,7 @@ import { guess } from './markdown-guess.ts';
 import { seenWords } from './markdown-seen.ts';
 import type { TextBlock, TextFormat } from './text-format.ts';
 import { blockWith, goTo, hasPlace, isOwnLink } from './markdown-block.tsx';
+import { MarkdownBorder } from './markdown-border.tsx';
 import { hasForm, type MarkdownForms } from './markdown-forms.ts';
 import { lineWith, lineWords } from './markdown-line.tsx';
 import type { PartsWanted } from './markdown-parts.ts';
@@ -82,8 +83,12 @@ export const Markdown: ForwardRefExoticComponent<MarkdownProps> = forwardRef(fun
   const joined = useJoinedRef(root, ref);
   const shown = useText(text);
   const [cutNext] = useState(cutter);
-  const { forms } = useRules(rules);
-  const { blocks } = cutNext(shown.text, typeof text === 'string' ? growing : shown.growing, partsOf(forms));
+  const all = useRules(rules);
+  const { blocks } = cutNext(
+    shown.text,
+    typeof text === 'string' ? growing : shown.growing,
+    partsOf(all.forms),
+  );
   const near = useNear(root, blocks);
   const isLong = blocks.length > mostBlocks;
   const content = (
@@ -103,7 +108,9 @@ export const Markdown: ForwardRefExoticComponent<MarkdownProps> = forwardRef(fun
     >
       {isLong ? <div key="above" ref={near.above} className="nd-markdown-far nd" aria-hidden="true" /> : null}
       {blocks.slice(near.from, near.to).map((block) => (
-        <Block key={block.at} block={block} about={about} />
+        <MarkdownBorder key={block.at} isBlock of={[block, all]}>
+          <Block block={block} about={about} />
+        </MarkdownBorder>
       ))}
       {isLong ? <div key="below" ref={near.below} className="nd-markdown-far nd" aria-hidden="true" /> : null}
     </Prose>

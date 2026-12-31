@@ -130,6 +130,12 @@ const rules: MarkdownRules = { code: (words) => (isPath(words) ? fileSource(word
 Until then, the words are plain, and with `null` they stay plain. This is also true for a link of the text: its address is
 not used. With `kind: 'file'`, they have the box of a file from the start, so no word moves.
 
+### Know what a fault does
+
+If a rule throws an error, only its block says "This part cannot be shown", with a button that draws it again. All other
+blocks stay. This is also true for a line of `markdown.line`. On a server, the error goes to your application, as for each
+component of React.
+
 ## Show pictures
 
 A picture loads something from a different server, and this server then knows the reader. So a picture is a link, and your

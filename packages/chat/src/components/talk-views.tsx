@@ -23,7 +23,6 @@ import {
   wayAttribute,
 } from '@nodaic/ui/internal';
 import {
-  Component,
   Fragment,
   memo,
   useRef,
@@ -34,7 +33,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { flushSync } from 'react-dom';
+import { Border } from './border.tsx';
 import { headParts, StepLane, useScale, type StepScale } from './step-lane.tsx';
 import { lastLine, watchLine } from './talk-line.ts';
 import { useChatWords, type ChatWords } from './words.tsx';
@@ -921,50 +920,28 @@ function Side({ side, state, words: own }: SideLine & { side: string }): ReactEl
   );
 }
 
-/** Keeps a fault in one piece: of the application, or of a rule for the words. All others stay. */
-class Border extends Component<
-  { children: ReactNode; of: object; id?: string; inList?: boolean },
-  { of: object | undefined; failed: boolean }
-> {
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-  /** A new entry with the same id can have what was missing. */
-  static getDerivedStateFromProps(
-    { of: now }: { of: object },
-    last: { of: object | undefined },
-  ): { of: object; failed: boolean } | null {
-    return now === last.of ? null : { of: now, failed: false };
-  }
-  override state = { of: undefined, failed: false };
-  /** The button goes away, and the focus must not go to the start of the page. */
-  private readonly again = ({ currentTarget }: MouseEvent): void => {
-    const list = currentTarget.closest('.nd-talk-list');
-    const id = currentTarget.closest<HTMLElement>('[data-id]')?.dataset['id'] ?? '';
-    flushSync(() => this.setState({ failed: false }));
-    if (nothingHasFocus()) focusOn(list?.querySelector(`[data-id="${CSS.escape(id)}"]`) ?? list);
-  };
-  override render(): ReactNode {
-    const { children, id, inList } = this.props;
-    return this.state.failed ? <Fault id={id} inList={inList} onAgain={this.again} /> : children;
-  }
-}
-
 function Fault({
   id,
   inList,
-  onAgain,
+  again,
 }: {
   /** Without it, the element around it has it. */
-  id: string | undefined;
-  inList: boolean | undefined;
-  onAgain: (event: MouseEvent) => void;
+  id?: string;
+  inList?: boolean;
+  again: () => void;
 }): ReactElement {
   const words = useChatWords();
+  /** The button goes away, and the focus must not go to the start of the page. */
+  const press = ({ currentTarget }: MouseEvent): void => {
+    const list = currentTarget.closest('.nd-talk-list');
+    const own = currentTarget.closest<HTMLElement>('[data-id]')?.dataset['id'] ?? '';
+    again();
+    if (nothingHasFocus()) focusOn(list?.querySelector(`[data-id="${CSS.escape(own)}"]`) ?? list);
+  };
   return (
     <p className="nd-talk-fault nd" data-id={id} {...(inList && listItem)}>
       {words.notShown}{' '}
-      <button type="button" className="nd-talk-fix nd" onClick={onAgain}>
+      <button type="button" className="nd-talk-fix nd" onClick={press}>
         {words.tryAgain}
       </button>
     </p>
@@ -1022,7 +999,7 @@ const Own = memo(
         {...innerOf(depth)}
         {...(usable && usedAs(id, menu, true))}
       >
-        <Border of={entry}>
+        <Border of={[entry]} renderFault={(again) => <Fault again={again} />}>
           <Draw draw={draw} />
         </Border>
         {isHigh ? <Less id={id} /> : null}
@@ -1048,11 +1025,16 @@ export function drawPiece<Item extends Entry>(
   return (
     <Border
       key={piece.key}
-      of={piece}
-      id={piece.entry.id}
-      inList={
-        piece.kind !== 'block' && (piece.kind !== 'entry' || piece.inner === true || isRow(piece.entry))
-      }
+      of={[piece]}
+      renderFault={(again) => (
+        <Fault
+          id={piece.entry.id}
+          inList={
+            piece.kind !== 'block' && (piece.kind !== 'entry' || piece.inner === true || isRow(piece.entry))
+          }
+          again={again}
+        />
+      )}
     >
       {drawn}
     </Border>

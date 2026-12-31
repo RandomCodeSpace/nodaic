@@ -1,16 +1,19 @@
 import './setup.ts';
 import { Profiler, type ReactElement } from 'react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { Button, Text } from '@nodaic/ui';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  markdown,
   Markdown,
+  MarkdownProvider,
   markdownWith,
   type LinkSource,
   type MarkdownLink,
   type MarkdownRules,
 } from '../src/markdown.ts';
-import { setLook } from './setup.ts';
+import { expectNoFaults, setLook } from './setup.ts';
 
 beforeEach(async () => {
   setLook('paper', 'light');
@@ -170,4 +173,40 @@ test('a rule knows the entry of its text, also for two entries with the same wor
     ['one', 'two', undefined].flatMap((entry) => [entry, `b ${String(entry)}`, `!7 ${String(entry)}`]),
   );
   expect(document.querySelectorAll('a[href="/a"]')).toHaveLength(1);
+});
+
+/** The blocks, the line and the button of the next test */
+const shown = (): (string | null)[] =>
+  [...document.querySelectorAll('.nd-prose > *, #line, #button')].map((part) => part.textContent);
+
+test('a rule with a fault takes only its block or its line away, and a person can try again', async () => {
+  // React writes the fault to the console.
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  onTestFinished(() => errors.mockRestore());
+  let isBroken = true;
+  const rules: MarkdownRules = {
+    code: (words) => {
+      if (isBroken && words === 'bad') throw new Error('No data');
+      return undefined;
+    },
+    // In a button, code has no rule.
+    image: () => {
+      throw new Error('No data');
+    },
+  };
+  await render(
+    <MarkdownProvider rules={rules}>
+      <Markdown text={'Before\n\nSee `bad` here\n\nAfter'} />
+      <Text id="line">{markdown.line('A `bad` line')}</Text>
+      <Button id="button">{markdown.line('A ![bad](bad) button', undefined, true)}</Button>
+    </MarkdownProvider>,
+  );
+  const fault = 'This part cannot be shown.';
+  expect(shown()).toEqual(['Before', `${fault} Try again`, 'After', `${fault} Try again`, fault]);
+  await expectNoFaults();
+  isBroken = false;
+  await page.getByRole('button', { name: 'Try again' }).first().click();
+  expect(shown().slice(0, 4)).toEqual(['Before', 'See bad here', 'After', `${fault} Try again`]);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  expect(shown()[3]).toBe('A bad line');
 });

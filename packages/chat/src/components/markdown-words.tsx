@@ -27,6 +27,8 @@ export const markdownEnglish = {
   loadPicture: 'Load image',
   loadPictureFrom: (host: string): string => `Load image from ${host}`,
   loadPictureWhy: 'Images from other sites load only when you ask.',
+  /** In the place of a block or a line whose rule has a fault */
+  notShown: 'This part cannot be shown.',
   /** The name of a picture without a text */
   picture: 'Image',
   /** After the address of a picture, for a screen reader */
@@ -44,6 +46,7 @@ export const markdownEnglish = {
   },
   taskDone: 'Done',
   taskOpen: 'Not done',
+  tryAgain: 'Try again',
 };
 
 export type MarkdownWords = typeof markdownEnglish;
