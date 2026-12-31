@@ -561,6 +561,19 @@ function Rows({
   );
 }
 
+test('only a group with a name is a group for a screen reader', async () => {
+  await render(
+    <>
+      <SettingGroup title="Models" />
+      <SettingGroup aria-label="Agents" />
+      <SettingGroup detail="Your choices stay saved." />
+      <SettingGroup />
+    </>,
+  );
+  expect(all('.nd-settings').map((one) => one.getAttribute('role'))).toEqual(['group', 'group', null, null]);
+  await expectNoFaults();
+});
+
 describe('Field in a row', () => {
   test.each([
     [760, 224],

@@ -48,7 +48,7 @@ of a rule, set its `disabled` too.
 ## Show what belongs to a setting
 
 For settings that count only while the one above them is on, put a `SettingGroup` without a title after it, in the same group. Give it
-the name of that setting as its `aria-label`. Its settings start where the name of the one above starts.
+the name of that setting as its `aria-label`: without a name, it is no group for a screen reader. Its settings start where the name of the one above starts.
 
 [A rule that belongs to a setting](../../../examples/setting/below.tsx)
 

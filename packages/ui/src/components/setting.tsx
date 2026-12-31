@@ -272,11 +272,12 @@ export const SettingGroup = withRef(function SettingGroup(
 ): ReactElement {
   const id = useId();
   const Level = `h${oneOf(level, [2, 3, 4, 5, 6] as const, 2)}` as const;
+  // A screen reader says nothing for a group without a name. A fieldset has a legend, which cannot stand in a line.
+  const isNamed = Boolean(title || rest['aria-label'] || rest['aria-labelledby']);
   const hasHead = Boolean(title) || given(detail) || given(aside) || Boolean(question);
   return (
     <div
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset has a legend, which cannot stand in a line
-      role="group"
+      role={isNamed ? 'group' : undefined}
       aria-labelledby={title ? id : undefined}
       {...rest}
       ref={ref}
