@@ -53,6 +53,7 @@ import {
   type RowState,
   type RowStop,
 } from './rows-plan.ts';
+import { useWideWidth, WideSlot, WideWords, type RowButtons } from './rows-wide.tsx';
 import { safeHref } from './safe-href.ts';
 import { sameValue } from './same-value.ts';
 import { useMenu, type MenuLink } from './shared-menu.tsx';
@@ -107,7 +108,16 @@ interface RowsBase<Label extends string> extends Omit<
    * row while the pointer or the focus is on it. All are in the menu: right click, long press, or the key for the menu.
    */
   actions?: ((id: string) => readonly ItemAction[]) | undefined;
+  /** The `value` of an action, or of a button beside the row. */
   onAction?: ((action: string, id: string) => void) | undefined;
+  /**
+   * Each row goes on to the right over the page, with its `wide` words, its buttons or its `meter`, and a few words at the end.
+   * The number is the width of the list without them, in pixels, for example of your sidebar: this part of a row stays where
+   * it is when `wide` comes or goes. In a place with less than 912 px, the words and the buttons of a row stand below it.
+   */
+  wide?: number | undefined;
+  /** The buttons beside a row in a list with `wide`. It is asked only for the rows near the view. */
+  buttonsOf?: ((id: string) => RowButtons) | undefined;
   /**
    * More facts of a row, in a tooltip. It is asked only when the tooltip opens. Without facts, the tooltip shows a text that
    * is cut.
@@ -183,7 +193,8 @@ function visitOf(name: string | undefined): Visit {
   return visit;
 }
 
-const hasLines = ({ detail, state }: RowItem): boolean => detail !== undefined || state !== undefined;
+const hasLines = ({ detail, state, wide }: RowItem): boolean =>
+  detail !== undefined || state !== undefined || wide !== undefined;
 
 /** A press on the row opens its own content, and not a page or the rows below it. */
 const opensInPlace = ({ rows, href }: RowItem): boolean => rows === undefined && href === undefined;
@@ -216,6 +227,7 @@ const keyOf = (piece: RowPiece): string => piece.key;
 interface Shared {
   /** What a press on a row does. Without it, it opens and closes the rows below it. */
   opens: 'open' | 'card' | undefined;
+  wide: boolean;
   menu: MenuLink | undefined;
   /** The names of the two tooltips. */
   tip: string;
@@ -234,6 +246,7 @@ interface Now {
   opened: ReadonlySet<string>;
   contentOf: ((id: string) => ReactNode) | undefined;
   onClose: (id: string) => void;
+  buttonsOf: ((id: string) => RowButtons) | undefined;
 }
 
 /** The letters of a person who looks for a row belong together for so long, in milliseconds. */
@@ -257,6 +270,8 @@ export const Rows = withRef(function Rows<Label extends string>(
     onOpenedChange,
     actions,
     onAction,
+    wide,
+    buttonsOf,
     tipOf,
     onFold,
     rename,
@@ -312,6 +327,7 @@ export const Rows = withRef(function Rows<Label extends string>(
   });
   const { first, end } = near.range;
   const joined = useJoinedRef(near.view, ref);
+  useWideWidth(near.view, near.body, wide);
   useEffect(() => (near.view.current ? watchUse(near.view.current, setInUse) : undefined), [near.view]);
   const { backToStart } = near.control;
   useLayoutEffect(() => {
@@ -452,11 +468,13 @@ export const Rows = withRef(function Rows<Label extends string>(
   };
   const keyDown = (event: KeyboardEvent): void => {
     const { key, target } = event;
-    const own = target instanceof HTMLElement ? target.dataset['key'] : undefined;
+    const isButton = target instanceof HTMLElement && target.dataset['act'] === 'button';
+    const own = isButton ? rowOf(target) : target instanceof HTMLElement ? target.dataset['key'] : undefined;
     const at = own === undefined ? -1 : stops.findIndex(({ stop: one }) => one.key === own);
     const one = stops[at]?.stop;
     if (event.defaultPrevented || !(target instanceof Element) || !isOwn(target)) return;
     if (!one || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isButton && key !== 'ArrowUp' && key !== 'ArrowDown') return;
     const go = (from: number, step: 1 | -1): void => {
       let next = from;
       // A title that does not fold has no control.
@@ -502,21 +520,28 @@ export const Rows = withRef(function Rows<Label extends string>(
       toggleCard(id);
       return;
     }
+    if (part.dataset['act'] === 'button') {
+      const own = part.getAttribute('aria-disabled') === 'true' ? undefined : rowOf(part);
+      if (own !== undefined) onAction?.(part.dataset['button'] ?? '', own);
+      return;
+    }
     if (part instanceof HTMLAnchorElement && (event.ctrlKey || event.metaKey || event.shiftKey)) return;
     if (!onOpen) return;
     event.preventDefault();
     onOpen(id);
   };
 
+  const isWide = wide !== undefined;
   const shared = useMemo<Shared>(
     () => ({
       opens: contentOf ? 'card' : onOpen && 'open',
+      wide: isWide,
       menu: actions && menu,
       tip,
       signTip: `${tip}sign`,
     }),
     // oxlint-disable-next-line react/exhaustive-deps -- only if they are there
-    [onOpen === undefined, contentOf === undefined, actions === undefined, menu, tip],
+    [onOpen === undefined, contentOf === undefined, actions === undefined, isWide, menu, tip],
   );
   const now: Now = {
     shared,
@@ -527,6 +552,7 @@ export const Rows = withRef(function Rows<Label extends string>(
     opened: openIds,
     contentOf,
     onClose: toggleCard,
+    buttonsOf: isWide ? buttonsOf : undefined,
   };
 
   return (
@@ -536,6 +562,7 @@ export const Rows = withRef(function Rows<Label extends string>(
       ref={joined}
       className={cx('nd-items', className)}
       data-fits={fits ? '' : undefined}
+      data-wide={isWide ? '' : undefined}
       tabIndex={-1}
     >
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- one listener for the buttons in it */}
@@ -555,7 +582,8 @@ export const Rows = withRef(function Rows<Label extends string>(
         }}
         onKeyDown={keyDown}
         onFocus={({ target }) => {
-          const key = target instanceof HTMLElement && isOwn(target) ? target.dataset['key'] : undefined;
+          if (!(target instanceof HTMLElement && isOwn(target))) return;
+          const key = target.dataset['act'] === 'button' ? rowOf(target) : target.dataset['key'];
           if (key !== undefined) setFocused(key);
         }}
       >
@@ -565,7 +593,9 @@ export const Rows = withRef(function Rows<Label extends string>(
       <ListTip
         name={shared.tip}
         onlyIfCut={!tipOf}
-        side="right"
+        // A wide row has no place beside it.
+        side={isWide ? 'bottom' : 'right'}
+        anchorOf={isWide ? titleOf : undefined}
         textOf={cutText}
         factsOf={tipOf && ((row) => tipOf(row.getAttribute('data-key') ?? ''))}
       />
@@ -587,6 +617,7 @@ export const Rows = withRef(function Rows<Label extends string>(
 const noFolds: RowFolds = new Set();
 const noneLeft: readonly Left[] = [];
 
+const titleOf = (row: Element): Element | null => row.querySelector('.nd-items-name');
 const cutText = (row: Element): string =>
   cutParts(row)
     .map(({ textContent }) => textContent)
@@ -662,7 +693,16 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
   const isChild = inCard && piece.level > 0;
   const level = Math.min(inCard ? Math.max(piece.level - 1, 0) : piece.level, 6);
   if (row instanceof LeftRow)
-    return <Gone key={key} row={row} isChild={isChild} level={level} stop={key === now.stop} />;
+    return (
+      <Gone
+        key={key}
+        row={row}
+        isChild={isChild}
+        level={level}
+        stop={key === now.stop}
+        wide={now.shared.wide}
+      />
+    );
   const isOpen = now.opened.has(key) && opensInPlace(row);
   return (
     <Row
@@ -679,6 +719,7 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
       // Only an open row gets them, so a new function draws no other row again.
       contentOf={isOpen ? now.contentOf : undefined}
       onClose={isOpen ? now.onClose : undefined}
+      buttons={now.buttonsOf?.(key)}
     />
   );
 }
@@ -752,10 +793,11 @@ const Row = memo(function Row({
   open,
   current,
   stop,
-  shared: { opens, menu, tip, signTip },
+  shared: { opens, wide, menu, tip, signTip },
   rename,
   contentOf,
   onClose,
+  buttons,
 }: {
   row: RowItem;
   /** It is below the head of a card: one line, with the point in the place of the tile. */
@@ -769,12 +811,14 @@ const Row = memo(function Row({
   rename: RowRename | undefined;
   contentOf: ((id: string) => ReactNode) | undefined;
   onClose: ((id: string) => void) | undefined;
+  buttons: RowButtons;
 }): ReactElement {
   const words = useWords();
   const { id, title, tile, detail, state, end, since, signs, meter, strong, href } = row;
   // A row with rows below it opens and closes these.
   const hasCard = opens === 'card' && opensInPlace(row);
   const acts = opens === 'open' || href !== undefined;
+  const hasButtons = typeof buttons === 'object' && buttons.length > 0;
   // The spaces are for a screen reader. Without them, it reads two parts as one word.
   const content = (
     <>
@@ -803,9 +847,12 @@ const Row = memo(function Row({
       )}{' '}
       {/* The name of the state says it too. */}
       {tile?.label && !state ? <span className="nd-hidden nd">{tile.label}</span> : null}{' '}
-      {meter || signs?.length ? <Last meter={meter} signs={signs} tip={signTip} /> : null}{' '}
+      {meter || signs?.length ? (
+        <Last meter={meter} signs={signs} tip={signTip} boxed={wide && !hasButtons} />
+      ) : null}{' '}
       {end === undefined ? null : <span className="nd-items-end nd">{end}</span>}{' '}
       {since === undefined ? null : <Since since={since} />}
+      {wide ? <WideWords wide={row.wide} isChild={isChild} /> : null}
     </>
   );
   const areaOf = menu?.area(id);
@@ -835,6 +882,7 @@ const Row = memo(function Row({
       data-open={open ? '' : undefined}
       data-current={current && ''}
       data-opened={contentOf && (tile && !isChild ? 'tile' : '')}
+      data-wide={wide ? (hasButtons ? 'buttons' : '') : undefined}
       {...(menu && { [rowAttribute]: id, ...(contentOf ? undefined : areaOf) })}
     >
       {rename ? (
@@ -871,30 +919,34 @@ const Row = memo(function Row({
           <FoldIcon />
         </span>
       )}
+      {wide ? <WideSlot title={title} buttons={buttons} meter={meter} stop={stop} tip={signTip} /> : null}
       {contentOf ? <OpenCard onClose={() => onClose?.(id)}>{contentOf(id)}</OpenCard> : null}
     </li>
   );
-});
+}, sameValue);
 
 /** The place of a row that left the list. */
 const Gone = memo(function Gone({
-  row: { id, title, detail, leave },
+  row: { id, title, detail, wide: words, leave },
   isChild,
   level,
   stop,
+  wide,
 }: {
   row: LeftRow;
   isChild: boolean;
   level: number;
   stop: boolean;
+  wide: boolean;
 }): ReactElement {
-  const words = useWords();
+  const { undo } = useWords();
   return (
     <li
       className="nd-items-row nd"
       data-child={isChild ? '' : undefined}
       data-level={level || undefined}
       data-gone={detail !== undefined && !isChild ? 'lines' : ''}
+      data-wide={wide ? '' : undefined}
     >
       {leave.icon ?? <CheckIcon />}
       <span className="nd-items-name nd" dir="auto">
@@ -903,14 +955,15 @@ const Gone = memo(function Gone({
       <span className="nd-items-detail nd" dir="auto">
         {leave.text}
       </span>
+      {wide ? <WideWords wide={words} isChild={isChild} /> : null}
       <Button
         size="small"
         data-act="undo"
         data-key={id}
-        aria-label={`${words.undo}: ${title}, ${leave.text}`}
+        aria-label={`${undo}: ${title}, ${leave.text}`}
         tabIndex={stop ? 0 : -1}
       >
-        {words.undo}
+        {undo}
       </Button>
     </li>
   );
@@ -941,10 +994,25 @@ function State({
 }
 
 /** The end of the last line. It is one sign, so that a row has few elements. */
-function Last({ meter, signs, tip }: Pick<RowItem, 'meter' | 'signs'> & { tip: string }): ReactElement {
+function Last({
+  meter,
+  signs,
+  tip,
+  boxed,
+}: Pick<RowItem, 'meter' | 'signs'> & {
+  tip: string;
+  /** The meter stands beside the row too, and only one of the two shows: it is in a box that can go away. */
+  boxed: boolean;
+}): ReactElement {
   const name = [meter?.text, ...(signs ?? []).map(({ label }) => label)]
     .filter((part) => part !== undefined)
     .join(', ');
+  const bar = meter && (
+    <>
+      <SegmentMeter decorative sorted size="s" states={meter.states} items={meter.items} />
+      {meter.text}
+    </>
+  );
   return (
     <span
       className="nd-items-last nd"
@@ -952,8 +1020,7 @@ function Last({ meter, signs, tip }: Pick<RowItem, 'meter' | 'signs'> & { tip: s
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': name, 'data-name': name, [tipAttribute]: tip })}
     >
-      {meter ? <SegmentMeter decorative sorted size="s" states={meter.states} items={meter.items} /> : null}
-      {meter?.text}
+      {boxed && meter ? <span className="nd-items-meter nd">{bar}</span> : bar}
       {signs?.map(({ label, icon, text }) => (
         <Fragment key={label}>{icon ?? text}</Fragment>
       ))}

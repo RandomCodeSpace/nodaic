@@ -1,0 +1,12 @@
+.rows-wide {
+  block-size: 500px;
+  inline-size: 1300px;
+}
+
+.rows-wide[data-form='list'] {
+  inline-size: 320px;
+}
+
+.rows-wide[data-form='phone'] {
+  inline-size: 390px;
+}

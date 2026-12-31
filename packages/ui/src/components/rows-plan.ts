@@ -34,6 +34,28 @@ export interface RowTile {
   label?: string | undefined;
 }
 
+/** Some words of a line that are not quiet. */
+export interface RowWords {
+  text: string;
+  /** `added` and `removed` are for the numbers of a change. */
+  tone?: RowState['tone'] | 'added' | 'removed' | undefined;
+  /** What a person must read first. */
+  strong?: boolean | undefined;
+  /** A command or a path. It goes from left to right. */
+  code?: boolean | undefined;
+}
+
+/** One line. Its parts stand together as you write them, so a part has its own spaces. */
+export type RowLine = string | readonly (string | RowWords)[];
+
+/** What a row says over the width of the page, in a list with `wide`. */
+export interface RowWide {
+  /** A line that is alone can use the place of both. A row in a card has only the first one. */
+  lines?: readonly [RowLine] | readonly [RowLine, RowLine] | undefined;
+  /** A few words at the end of the page, for example the number of changed lines, and the number of files below it. */
+  end?: readonly [RowLine] | readonly [RowLine, RowLine] | undefined;
+}
+
 /** One row, as data. */
 export interface RowItem {
   id: string;
@@ -51,6 +73,8 @@ export interface RowItem {
   meter?: { states: readonly MeterState[]; items: readonly string[]; text?: string | undefined } | undefined;
   /** At the end of the last line. */
   signs?: readonly RowSign[] | undefined;
+  /** What stands beside the row in a list with `wide`. A row that has it is always 52 px high, so it keeps its place. */
+  wide?: RowWide | undefined;
   /** The title of a row that is new, or that waits for the person, is heavier. */
   strong?: boolean | undefined;
   /** The row is a link: a person can open it in a new tab. */

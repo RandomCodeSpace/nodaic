@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { RowItem, RowSection } from './rows-plan.ts';
+import type { RowItem, RowSection, RowWide } from './rows-plan.ts';
 
 // A row that leaves the list, for example because a person settled it, keeps its place and its height for some time. So no
 // other row comes under the pointer, and a person can take the press back where they made it.
@@ -20,11 +20,14 @@ export class LeftRow implements RowItem {
   readonly title: string;
   /** The words are in the second line, if the row had one. */
   readonly detail: string | undefined;
+  /** It still says what the row was about. */
+  readonly wide: RowWide | undefined;
   readonly leave: RowLeave;
-  constructor({ id, title }: RowItem, hasLines: boolean, leave: RowLeave) {
+  constructor({ id, title, wide }: RowItem, hasLines: boolean, leave: RowLeave) {
     this.id = leftKey(id);
     this.title = title;
     this.detail = hasLines ? leave.text : undefined;
+    this.wide = wide;
     this.leave = leave;
   }
 }

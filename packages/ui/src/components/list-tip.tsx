@@ -11,6 +11,8 @@ interface ListTipProps {
   /** Opens only while a text in the control is cut. */
   onlyIfCut?: boolean;
   side: Side;
+  /** The part of the control that the tooltip stands beside. Without it, this is the control. */
+  anchorOf?: ((element: Element) => Element | null) | undefined;
   /** The name of the control says the same, so a screen reader gets nothing more. */
   textOf: (element: Element) => string;
   /** What is only in the tooltip. It then describes the control. It is asked only while the tooltip is open. */
@@ -22,6 +24,7 @@ export function ListTip({
   name,
   onlyIfCut = false,
   side,
+  anchorOf,
   textOf,
   factsOf,
 }: ListTipProps): ReactElement | null {
@@ -48,5 +51,7 @@ export function ListTip({
   }, [element, describes, id]);
   if (!open || !element) return null;
   const text = describes ? facts : textOf(element);
-  return text === '' ? null : <Popup id={id} side={side} text={text} control={element} by={open.by} />;
+  return text === '' ? null : (
+    <Popup id={id} side={side} text={text} control={anchorOf?.(element) ?? element} by={open.by} />
+  );
 }

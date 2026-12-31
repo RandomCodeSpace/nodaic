@@ -54,6 +54,31 @@ What opens comes into view with the smallest scroll of the list. Escape closes t
 If a field in the card must keep its words, handle Escape there and call `preventDefault`. A row with `rows` below it still
 opens these, and a row with an `href` is still a link.
 
+## Let the rows go on over the page
+
+[A list over the page](../../../examples/rows/wide.tsx)
+
+A list beside the content can also be the page itself. Give `wide` the width that the list has in its column, in pixels. Then each
+row goes on to the right of it, with the `wide` words of the row, its buttons, and a few words at the end. A press anywhere on the row
+opens it.
+
+To open a row, take `wide` away, make the list as narrow as before, and put your content beside it. The first part of each row stays at
+its place, with the scroll and the focus of the list.
+
+| Property | Place |
+| --- | --- |
+| `wide.lines` of a row | One or two lines. A line that is alone can use the place of both. A row in a card shows the first one |
+| `buttonsOf` | Up to two buttons. `onAction` gets the `value` and the `id`. Give a text in place of them for the answer, for example "Allowed once" |
+| `meter` of a row | At the place of the buttons, if the row has none |
+| `wide.end` of a row | One or two lines at the end of the page |
+
+A line is a text, or a list of texts and parts. A part can have a `tone`, and be `strong` or `code`. Write the spaces between the parts
+yourself. The list asks `buttonsOf` only for the rows near the view, and draws a row again only if its data or its buttons changed.
+A button that is `off` says why.
+
+In a place with less than 912 px, for example on a phone, the words and the buttons of a row with buttons stand below its title. All
+other rows look the same as without `wide`.
+
 ## Put rows into groups
 
 [Sections and cards](../../../examples/rows/cards.tsx)
@@ -121,7 +146,7 @@ row into view.
 ## Use the keyboard
 
 The list is one stop of the Tab key. The arrow keys, Home and End go through it. Left and right close and open a row, or what is below
-it. Letters go to the row that starts with them. Tab goes to the small buttons of the row.
+it. Letters go to the row that starts with them. Tab goes to the small buttons of the row, and to the ones beside a wide row.
 
 ## Properties
 
@@ -140,5 +165,11 @@ it. Letters go to the row that starts with them. Tab goes to the small buttons o
 [RowItem](../../../../packages/ui/src/components/rows-plan.ts#RowItem)
 
 [RowState](../../../../packages/ui/src/components/rows-plan.ts#RowState)
+
+[RowWide](../../../../packages/ui/src/components/rows-plan.ts#RowWide)
+
+[RowWords](../../../../packages/ui/src/components/rows-plan.ts#RowWords)
+
+[RowButton](../../../../packages/ui/src/components/rows-wide.tsx#RowButton)
 
 [ItemAction](../../../../packages/ui/src/components/row-tools.tsx#ItemAction)

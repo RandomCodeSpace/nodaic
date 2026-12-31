@@ -1738,6 +1738,22 @@ export const inPlace = [
   </ui.Row>,
 ];
 
+export const wideRows = [
+  <ui.Rows
+    key=""
+    label="Threads"
+    wide={320}
+    rows={[{ id: 'a', title: 'A', wide: { lines: ['One', [{ text: 'two', tone: 'danger' }]] } }]}
+    buttonsOf={() => [{ value: 'a', label: 'Answer', off: 'Not now' }]}
+    onAction={run}
+  />,
+  <ui.Rows key="" label="Threads" rows={[]} wide={320} buttonsOf={() => 'Allowed once'} />,
+  // @ts-expect-error -- a row has two lines
+  <ui.Rows key="" label="Threads" rows={[{ id: 'a', title: 'A', wide: { lines: ['1', '2', '3'] } }]} />,
+  // @ts-expect-error -- a button needs a name
+  <ui.Rows key="" label="Threads" rows={[]} buttonsOf={() => [{ value: 'a' }]} />,
+];
+
 const counts = [{ value: 'a', label: 'running', count: 1 }] as const;
 export const inColumn = [
   <ui.PanePage key="" title="Agents" onBack={run} />,

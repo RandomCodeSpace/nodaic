@@ -102,7 +102,17 @@ export * from './components/row-ground.tsx';
 export type { ItemAction } from './components/row-tools.tsx';
 export * from './components/rows.tsx';
 export type { RowLeave } from './components/rows-left.ts';
-export type { RowItem, RowSection, RowSign, RowState, RowTile } from './components/rows-plan.ts';
+export type {
+  RowItem,
+  RowLine,
+  RowSection,
+  RowSign,
+  RowState,
+  RowTile,
+  RowWide,
+  RowWords,
+} from './components/rows-plan.ts';
+export type { RowButton, RowButtons } from './components/rows-wide.tsx';
 export * from './components/row-links.tsx';
 export * from './components/say.ts';
 export * from './components/scroll-area.tsx';
