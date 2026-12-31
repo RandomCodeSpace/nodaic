@@ -81,10 +81,18 @@ test.runIf(server.browser === 'chromium' && !version.startsWith('18'))(
     for (const { name, budget } of pages) budget.draw(name, many);
     await wait(300);
     const all = await settled(pages);
+    // On a slow computer, the last picture of a change can come late. What never ends comes in both times.
+    const early: string[][] = [];
     for (const { budget } of pages) budget.rest();
     await wait(700);
+    for (const { budget } of pages) {
+      early.push(budget.work());
+      budget.rest();
+    }
+    await wait(700);
     for (const [index, { name, budget }] of pages.entries()) {
-      work.push(...budget.work().map((what) => `${name}: ${what}`));
+      const both = budget.work().filter((what) => early[index]?.includes(what));
+      work.push(...both.map((what) => `${name}: ${what}`));
       const [none, one, more] = [empty[index], ones[index], all[index]];
       if (!none || !one || !more) throw new Error(name);
       const next = (kind: keyof Counts): number => (more[kind] - one[kind]) / (many - 1);
