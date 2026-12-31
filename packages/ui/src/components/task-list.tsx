@@ -1,19 +1,22 @@
 'use client';
 
-import { useState, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import type { Name, Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
+import { stopAttribute, useStops } from './use-stops.ts';
 import { withRef } from './with-ref.ts';
 import { useWorkWords, type WorkWords } from './work-words.ts';
 
-/** `waiting` cannot start now. Say in `detail` what it waits for. */
-export type TaskState = 'done' | 'running' | 'waiting' | 'open';
+/** `waiting` cannot start now. Say in `detail` what it waits for, or why a task is `failed`. */
+export type TaskState = 'done' | 'running' | 'failed' | 'waiting' | 'open';
 
 const names = {
   done: 'taskDone',
   running: 'taskRunning',
+  failed: 'taskFailed',
   waiting: 'taskWaiting',
   open: 'taskOpen',
 } as const satisfies Record<TaskState, keyof WorkWords>;
@@ -47,19 +50,53 @@ interface TaskListBase<Label extends string> extends Omit<
   tasks: readonly TaskItem[];
   /** A press on a task, for example to open its details beside it. The second value is the row that got the press. */
   onOpen?: ((id: string, row: HTMLElement) => void) | undefined;
+  /** How many tasks show before a button for the others. The tasks that are done are counted alone. */
+  most?: number;
 }
+
+/** The first line, which opens the tasks that are done, and the last one. An id of the application has no space at its start. */
+const doneKey = ' done';
+const moreKey = ' more';
 
 /** A list of tasks: what is done as one line, what runs now, and what comes. Nothing in it moves. */
 export const TaskList = withRef(function TaskList<Label extends string>(
-  { label, tasks, onOpen, open, defaultOpen = false, onOpenChange, className, ...rest }: TaskListProps<Label>,
+  {
+    label,
+    tasks,
+    onOpen,
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    most = 100,
+    className,
+    onFocus,
+    onKeyDown,
+    ...attributes
+  }: TaskListProps<Label>,
   ref: ForwardedRef<HTMLUListElement>,
 ): ReactElement {
   const words = useWorkWords();
   const [own, setOwn] = useState(defaultOpen);
   const shown = open ?? own;
+  const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const joined = useJoinedRef(list, ref);
   const done = tasks.filter((task) => stateOf(task) === 'done');
-  const now = tasks.filter((task) => stateOf(task) === 'running');
-  const later = tasks.filter((task) => !['done', 'running'].includes(stateOf(task)));
+  const rest = [
+    ...tasks.filter((task) => stateOf(task) === 'running'),
+    ...tasks.filter((task) => !['done', 'running'].includes(stateOf(task))),
+  ];
+  // A button for a few tasks more helps nobody.
+  const cut = (some: readonly TaskItem[]): readonly TaskItem[] =>
+    all || some.length <= most * 1.1 ? some : some.slice(0, most);
+  const [first, others] = [shown ? cut(done) : [], cut(rest)];
+  const hidden = (shown ? done.length - first.length : 0) + rest.length - others.length;
+  const { stop, keys } = useStops(list, [
+    ...(done.length > 0 ? [doneKey] : []),
+    ...(onOpen ? [...first, ...others].map(({ id }) => id) : []),
+    ...(hidden > 0 ? [moreKey] : []),
+  ]);
+  const stops = (key: string): object => ({ [stopAttribute]: key, tabIndex: key === stop ? 0 : -1 });
   const row = (task: TaskItem): ReactElement => {
     const state = stateOf(task);
     // The spaces are for a screen reader: without them, it reads two parts as one word.
@@ -78,7 +115,7 @@ export const TaskList = withRef(function TaskList<Label extends string>(
             type="button"
             className="nd-task nd"
             data-state={state}
-            aria-haspopup="dialog"
+            {...stops(task.id)}
             onClick={({ currentTarget }) => onOpen(task.id, currentTarget)}
           >
             {content}
@@ -92,9 +129,18 @@ export const TaskList = withRef(function TaskList<Label extends string>(
     );
   };
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys go between the buttons in it
     <ul
-      {...rest}
-      ref={ref}
+      {...attributes}
+      ref={joined}
+      onFocus={(event) => {
+        onFocus?.(event);
+        keys.onFocus(event);
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (!event.defaultPrevented) keys.onKeyDown(event);
+      }}
       // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points
       role="list"
       aria-label={label}
@@ -108,6 +154,7 @@ export const TaskList = withRef(function TaskList<Label extends string>(
             className="nd-task nd"
             data-state="done"
             aria-expanded={shown}
+            {...stops(doneKey)}
             onClick={() => {
               setOwn(!shown);
               onOpenChange?.(!shown);
@@ -121,18 +168,29 @@ export const TaskList = withRef(function TaskList<Label extends string>(
           </button>
         </li>
       ) : null}
-      {shown ? done.map(row) : null}
-      {now.map(row)}
-      {later.map(row)}
+      {first.map(row)}
+      {others.map(row)}
+      {hidden > 0 ? (
+        <li className="nd-part nd">
+          <button type="button" className="nd-task-more nd" {...stops(moreKey)} onClick={() => setAll(true)}>
+            {words.showMore(hidden)}
+          </button>
+        </li>
+      ) : null}
     </ul>
   );
 });
 
-/** The one element that shows the state. A check is an icon, and the others are drawn by the CSS. */
+/** The one element that shows the state. A check and a cross are icons, and the others are drawn by the CSS. */
 function Mark({ state, label }: { state: TaskState; label?: string }): ReactElement {
   const named = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
-  return state === 'done' ? (
-    <span {...named} className="nd-task-check nd-icon nd" data-icon={CheckIcon.glyph} />
+  return state === 'done' || state === 'failed' ? (
+    <span
+      {...named}
+      className="nd-task-check nd-icon nd"
+      data-state={state}
+      data-icon={(state === 'done' ? CheckIcon : CloseIcon).glyph}
+    />
   ) : (
     <span {...named} className="nd-task-mark nd" data-state={state} />
   );

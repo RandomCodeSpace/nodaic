@@ -15,15 +15,16 @@
     position: relative;
   }
 
-  /* The toolbar stands over the bar and the numbers, so they go away for this time. Nothing moves. */
-  .nd-changed-item[data-nd-row-used] :is(.nd-changed-count, .nd-changed-bar) {
+  /* The toolbar stands over the bar, so it goes away for this time. More than two buttons also need the place of the numbers. */
+  .nd-changed-item[data-nd-row-used] .nd-changed-bar,
+  .nd-changed-item[data-nd-row-used]:has(> .nd-row-tools > :nth-child(3)) .nd-changed-count {
     visibility: hidden;
   }
 
   /* The numbers have columns of their own, so that a person can compare them. A long number makes its column wider. */
   .nd-changed-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(1.875rem, auto) minmax(1.625rem, auto) auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(1.875rem, auto) minmax(1.625rem, auto) auto;
     column-gap: 0.25rem;
     align-items: center;
     box-sizing: border-box;
@@ -52,7 +53,26 @@
     }
 
     &[aria-current] {
+      position: relative;
       background: var(--nd-row-selected);
+
+      /* As in `Rows` */
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: 0.3125rem;
+        inset-inline-start: 0.125rem;
+        inline-size: var(--nd-row-bar);
+        border-radius: 99rem;
+        background: var(--nd-accent);
+        pointer-events: none;
+
+        @media (forced-colors: active) {
+          inline-size: 0.1875rem;
+          background: Highlight;
+          forced-color-adjust: none;
+        }
+      }
     }
 
     &:focus-visible {
@@ -65,7 +85,12 @@
     }
   }
 
+  /* A path is never right to left. */
   .nd-changed-name {
+    justify-self: start;
+    max-inline-size: 100%;
+    direction: ltr;
+    unicode-bidi: isolate;
     overflow: hidden;
     font-family: var(--nd-font-mono);
     text-overflow: ellipsis;
@@ -73,11 +98,27 @@
   }
 
   .nd-changed-folder {
+    margin-inline-start: 0.1875rem;
     color: var(--nd-dim);
     font-family: var(--nd-font);
   }
 
+  .nd-changed-kind {
+    margin-inline-end: 0.25rem;
+    color: var(--nd-dim);
+
+    &[data-kind='new'] {
+      color: var(--nd-added);
+    }
+
+    &[data-kind='deleted'] {
+      color: var(--nd-removed);
+    }
+  }
+
   .nd-changed-count {
+    /* The word before it is not there in each row. */
+    grid-column: 3;
     font-weight: var(--nd-weight-strong);
     text-align: end;
 
@@ -86,11 +127,13 @@
     }
 
     &[data-side='removed'] {
+      grid-column: 4;
       color: var(--nd-removed);
     }
   }
 
   .nd-changed-bar {
+    grid-column: 5;
     margin-inline-start: 0.375rem;
     border-radius: 0.125rem;
     shape-rendering: crispEdges;

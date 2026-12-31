@@ -8,8 +8,9 @@ import type { NativeProps } from './native-props.ts';
 import { RowTools, rowAttribute, type ItemAction } from './row-tools.tsx';
 import { useMenu } from './shared-menu.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
+import { stopAttribute, useStops } from './use-stops.ts';
 import { withRef } from './with-ref.ts';
-import { useWorkWords } from './work-words.ts';
+import { useWorkWords, type WorkWords } from './work-words.ts';
 
 /** One file, as data. */
 export interface ChangedFile {
@@ -19,7 +20,16 @@ export interface ChangedFile {
   added: number;
   /** The number of removed lines. */
   removed: number;
+  /** What happened to the file, if it is more than a change of lines. The list says it with a word. */
+  kind?: 'new' | 'deleted' | 'renamed' | 'binary' | undefined;
 }
+
+const kinds = {
+  new: 'fileNew',
+  deleted: 'fileDeleted',
+  renamed: 'fileRenamed',
+  binary: 'fileBinary',
+} as const satisfies Record<NonNullable<ChangedFile['kind']>, keyof WorkWords>;
 
 export interface ChangedFilesProps<Label extends string = string> extends Omit<
   NativeProps<'ul'>,
@@ -45,6 +55,11 @@ export interface ChangedFilesProps<Label extends string = string> extends Omit<
 /** The width of the largest bar. The smallest one is still a part that a person can see. */
 const bar = 44;
 const least = 3;
+/** A file with more lines has the largest bar too. Else one file of 20,000 lines would make all others look the same. */
+const many = 2000;
+
+/** The button for the other files. A path has no space at its start. */
+const moreKey = ' more';
 
 const amount = (value: number): number => (value > 0 && value < Infinity ? value : 0);
 const linesOf = ({ added, removed }: ChangedFile): number => amount(added) + amount(removed);
@@ -63,6 +78,8 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
     onAction,
     most = 100,
     className,
+    onFocus,
+    onKeyDown,
     ...rest
   }: ChangedFilesProps<Label>,
   ref: ForwardedRef<HTMLUListElement>,
@@ -74,19 +91,39 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
   const [all, setAll] = useState(false);
   // A button for a few files more helps nobody.
   const cut = !all && files.length > most * 1.1;
-  const largest = files.reduce((max, file) => Math.max(max, linesOf(file)), 1);
+  const shown = cut ? files.filter(({ path }, at) => at < most || path === current) : files;
+  const largest = Math.min(
+    many,
+    files.reduce((max, file) => Math.max(max, linesOf(file)), 1),
+  );
+  const { stop, keys } = useStops(
+    own,
+    [...(onOpen ? shown.map(({ path }) => path) : []), ...(cut ? [moreKey] : [])],
+    current,
+  );
+  const stops = (key: string): object => ({ [stopAttribute]: key, tabIndex: key === stop ? 0 : -1 });
   return (
     <>
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys go between the buttons in it */}
       <ul
         {...rest}
         ref={joined}
+        onFocus={(event) => {
+          onFocus?.(event);
+          keys.onFocus(event);
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (!event.defaultPrevented) keys.onKeyDown(event);
+        }}
         // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points
         role="list"
         aria-label={label}
         className={cx('nd-changed', className)}
       >
-        {(cut ? files.slice(0, most) : files).map((file) => {
-          const { path } = file;
+        {shown.map((file) => {
+          const { path, kind } = file;
+          const word = kind && Object.hasOwn(kinds, kind) ? words[kinds[kind]] : undefined;
           const [added, removed] = [amount(file.added), amount(file.removed)];
           const at = path.lastIndexOf('/') + 1;
           // The spaces are for a screen reader: without them, it reads two parts as one word.
@@ -96,6 +133,11 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
                 {path.slice(at)}
                 {at > 0 ? <span className="nd-changed-folder nd"> {path.slice(0, at)}</span> : null}
               </span>{' '}
+              {word === undefined ? null : (
+                <span className="nd-changed-kind nd" data-kind={kind}>
+                  {word}
+                </span>
+              )}{' '}
               <span className="nd-changed-count nd" dir="ltr" data-side="added">
                 {added > 0 ? `+${countText(added, words.locale)}` : ''}
               </span>{' '}
@@ -117,6 +159,7 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
                   className="nd-changed-row nd"
                   title={path}
                   aria-current={path === current || undefined}
+                  {...stops(path)}
                   onClick={() => onOpen(path)}
                 >
                   {content}
@@ -131,8 +174,13 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
         })}
         {cut ? (
           <li className="nd-part nd">
-            <button type="button" className="nd-changed-more nd" onClick={() => setAll(true)}>
-              {words.filesMore(files.length - most)}
+            <button
+              type="button"
+              className="nd-changed-more nd"
+              {...stops(moreKey)}
+              onClick={() => setAll(true)}
+            >
+              {words.showMore(files.length - shown.length)}
             </button>
           </li>
         ) : null}
@@ -153,7 +201,7 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
 /** One drawing: added first, then removed. */
 function Bar({ added, removed, largest }: Omit<ChangedFile, 'path'> & { largest: number }): ReactElement {
   const lines = added + removed;
-  const width = lines === 0 ? 0 : Math.max(least, Math.round(bar * Math.sqrt(lines / largest)));
+  const width = lines === 0 ? 0 : Math.max(least, Math.round(bar * Math.sqrt(Math.min(1, lines / largest))));
   let green = Math.round((width * added) / (lines || 1));
   // One line that is away in 2,000 new ones is still something that a person must see.
   if (added > 0 && removed > 0) green = Math.min(width - 1, Math.max(1, green));

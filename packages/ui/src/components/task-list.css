@@ -71,6 +71,10 @@
     margin-block-start: 0.125rem;
     justify-self: center;
     color: var(--nd-success-point);
+
+    &[data-state='failed'] {
+      color: var(--nd-danger-point);
+    }
   }
 
   .nd-task-mark {
@@ -79,7 +83,7 @@
     inline-size: 0.75rem;
     block-size: 0.75rem;
     margin-block-start: 0.25rem;
-    border: 0.125rem solid var(--nd-off);
+    border: 0.125rem solid var(--nd-line-strong);
     border-radius: 50%;
 
     &[data-state='running'] {
@@ -91,7 +95,7 @@
       background: linear-gradient(
         45deg,
         transparent calc(50% - 1px),
-        var(--nd-off) 0 calc(50% + 1px),
+        var(--nd-line-strong) 0 calc(50% + 1px),
         transparent 0
       );
     }
@@ -109,6 +113,7 @@
 
   .nd-task-title {
     grid-column: 2;
+    align-self: baseline;
     padding-block-start: var(--nd-nudge);
   }
 
@@ -119,6 +124,7 @@
   }
 
   .nd-task-end {
+    align-self: baseline;
     padding-block-start: var(--nd-nudge);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
@@ -138,6 +144,31 @@
     & > .nd-icon {
       color: var(--nd-off);
       font-size: 0.875rem;
+    }
+  }
+
+  [dir='rtl'] .nd-task[aria-expanded='false'] .nd-icon:not(.nd-task-check) {
+    scale: -1 1;
+  }
+
+  .nd-task-more {
+    min-block-size: 2rem;
+    padding: 0;
+    padding-inline-start: 2rem;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: var(--nd-link);
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -1px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
     }
   }
 }

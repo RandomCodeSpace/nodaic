@@ -4,8 +4,13 @@ import { useWords, type BaseWords } from './words.tsx';
 
 /** The texts of the parts that show the work of a person or a program. They are not in `words.tsx`, as those of a diff. */
 const english = {
-  filesMore: (count: number): string => `Show ${countText(count)} more`,
+  fileBinary: 'Binary',
+  fileDeleted: 'Deleted',
+  fileNew: 'New',
+  fileRenamed: 'Renamed',
+  showMore: (count: number): string => `Show ${countText(count)} more`,
   taskDone: 'Done',
+  taskFailed: 'Failed',
   taskOpen: 'Not started',
   taskRunning: 'Running',
   taskWaiting: 'Waiting',

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
-import { ChangedFiles, TaskList, type ChangedFile, type TaskItem } from '../src/index.ts';
+import { Card, ChangedFiles, Pane, TaskList, type ChangedFile, type TaskItem } from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 afterEach(() => {
@@ -72,13 +72,47 @@ describe('a list of tasks', () => {
     const open = vi.fn();
     await render(<TaskList label="Tasks" defaultOpen tasks={tasks} onOpen={open} />);
     const lint = page.getByRole('button', { name: 'Waiting Lint Waits for: Install' });
-    await expect.element(lint).toHaveAttribute('aria-haspopup', 'dialog');
     await userEvent.click(lint);
     expect(open).toHaveBeenLastCalledWith('3', lint.element());
     await userEvent.click(page.getByRole('button', { name: 'Done Read 14:02' }));
     expect(open).toHaveBeenLastCalledWith('2', expect.any(HTMLButtonElement));
     expect(new Set(lefts('.nd-task-title')).size).toBe(1);
     await expectNoFaults();
+  });
+
+  test('a task that failed says it with a sign and a word, and keeps its place', async () => {
+    await render(
+      <TaskList
+        label="Tasks"
+        tasks={[
+          { id: '1', title: 'Install', state: 'open' },
+          { id: '2', title: 'Lint', state: 'failed', detail: 'The tool is not there' },
+          { id: '3', title: 'Survey', state: 'running' },
+        ]}
+      />,
+    );
+    expect(texts('.nd-task-title')).toEqual(['Survey', 'Install', 'Lint']);
+    await expect.element(page.getByRole('img', { name: 'Failed' })).toBeVisible();
+    await expectNoFaults();
+  });
+
+  test('is one tab stop with arrow keys, and shows the start of a very long list', async () => {
+    const long = Array.from({ length: 300 }, (_, at): TaskItem => ({
+      id: String(at),
+      title: `Task ${String(at)}`,
+      state: at < 150 ? 'done' : 'open',
+    }));
+    await render(<TaskList label="Tasks" tasks={long} onOpen={() => undefined} />);
+    expect(document.querySelectorAll('.nd-task')).toHaveLength(101);
+    await userEvent.tab();
+    await expect.element(page.getByRole('button', { name: '150 done' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await expect
+      .element(page.getByRole('button', { name: 'Not started Task 151', exact: true }))
+      .toHaveFocus();
+    expect(document.querySelectorAll('li > [tabindex="0"]')).toHaveLength(1);
+    await userEvent.keyboard('{End}{Enter}');
+    expect(document.querySelectorAll('.nd-task')).toHaveLength(151);
   });
 
   test('all is done, and nothing is done', async () => {
@@ -175,4 +209,69 @@ describe('changed files', () => {
     await render(<ChangedFiles label="Changes" files={many(105)} />);
     expect(texts('.nd-changed-row')).toHaveLength(105);
   });
+});
+
+test('a word says what happened to a file, and the numbers keep their columns', async () => {
+  await render(
+    <ChangedFiles
+      label="Changes"
+      files={[
+        { path: 'src/new.ts', added: 12, removed: 0, kind: 'new' },
+        { path: 'src/old.ts', added: 0, removed: 7, kind: 'deleted' },
+        { path: 'logo.png', added: 0, removed: 0, kind: 'binary' },
+        { path: 'src/same.ts', added: 2, removed: 2 },
+      ]}
+      onOpen={() => undefined}
+    />,
+  );
+  expect(texts('.nd-changed-kind')).toEqual(['New', 'Deleted', 'Binary']);
+  await expect.element(page.getByRole('button', { name: 'new.ts src/ New +12' })).toBeVisible();
+  const columns = [...document.querySelectorAll('.nd-changed-count[data-side="added"]')].map((count) =>
+    Math.round(count.getBoundingClientRect().right),
+  );
+  expect(new Set(columns).size).toBe(1);
+  await expectNoFaults();
+});
+
+test('the arrow keys go through the files, and the current one is always there', async () => {
+  const long = Array.from({ length: 150 }, (_, at): ChangedFile => ({
+    path: `src/${String(at)}.ts`,
+    added: at,
+    removed: 0,
+  }));
+  await render(<ChangedFiles label="Changes" files={long} current="src/140.ts" onOpen={() => undefined} />);
+  expect(document.querySelectorAll('.nd-changed-row')).toHaveLength(101);
+  await userEvent.tab();
+  await expect.element(page.getByRole('button', { name: /^140\.ts/ })).toHaveFocus();
+  await userEvent.keyboard('{ArrowUp}');
+  await expect.element(page.getByRole('button', { name: /^99\.ts/ })).toHaveFocus();
+  await userEvent.keyboard('{End}');
+  await expect.element(page.getByRole('button', { name: 'Show 49 more' })).toHaveFocus();
+});
+
+test('from right to left, a path keeps its form and begins at the side of the page', async () => {
+  document.documentElement.setAttribute('dir', 'rtl');
+  await render(
+    <ChangedFiles label="Changes" files={[{ path: 'templates/post.html', added: 1, removed: 1 }]} />,
+  );
+  const [list, name, folder] = ['.nd-changed', '.nd-changed-name', '.nd-changed-folder'].map((part) =>
+    document.querySelector(part)?.getBoundingClientRect(),
+  );
+  expect(name?.right).toBeCloseTo(list?.right ?? 0, 0);
+  expect(folder?.right).toBeCloseTo(name?.right ?? 0, 0);
+});
+
+test('a column at the side has the ground of a sidebar, and a card in it a ground of its own', async () => {
+  setLook('paper', 'light');
+  await render(
+    <Pane label="Facts">
+      <Card>A card</Card>
+    </Pane>,
+  );
+  const [pane, card] = ['.nd-side-pane', '.nd-card'].map((part) => {
+    const element = document.querySelector(part);
+    return element && getComputedStyle(element).backgroundColor;
+  });
+  expect([pane, card]).toEqual(['rgb(234, 231, 224)', 'rgb(252, 251, 248)']);
+  await expect.element(page.getByRole('complementary', { name: 'Facts' })).toBeVisible();
 });
