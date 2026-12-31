@@ -277,7 +277,7 @@
     }
 
     & > .nd-spinner {
-      display: inline-flex;
+      padding: 0.1875rem;
     }
   }
 

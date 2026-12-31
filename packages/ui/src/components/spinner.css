@@ -1,60 +1,35 @@
 @layer nodaic.parts {
   /*
-   * Four points in one element, each one a ground. `spinner-steps.ts` changes `data-step`, and only these few pixels are drawn
-   * again. All sizes are whole pixels. Without a script it stands still.
+   * A full point in the middle of its box. `spinner-steps.ts` changes `data-dim`, and only these few pixels are drawn again.
+   * TRAP: with `opacity`, the point would be a layer of its own. Without a script, and where nothing moves, it stands still.
    */
   .nd-spinner {
-    --nd-spinner-weak: color-mix(in srgb, currentColor 26%, transparent);
-    --nd-spinner-middle: color-mix(in srgb, currentColor 56%, transparent);
-    --nd-point-1: currentColor;
-    --nd-point-2: var(--nd-spinner-weak);
-    --nd-point-3: var(--nd-spinner-weak);
-    --nd-point-4: var(--nd-spinner-middle);
-    --nd-point-edge: calc(100% - 0.6px), transparent;
     display: inline-block;
     flex: none;
+    box-sizing: border-box;
     inline-size: 0.75rem;
     block-size: 0.75rem;
+    padding: 0.125rem;
+    border-radius: 50%;
+    background: currentColor content-box;
     /* In a line of text, it stands on the line of the letters. */
     vertical-align: -0.0625rem;
-    background:
-      radial-gradient(closest-side, var(--nd-point-1) var(--nd-point-edge)) 0 0,
-      radial-gradient(closest-side, var(--nd-point-2) var(--nd-point-edge)) 100% 0,
-      radial-gradient(closest-side, var(--nd-point-3) var(--nd-point-edge)) 100% 100%,
-      radial-gradient(closest-side, var(--nd-point-4) var(--nd-point-edge)) 0 100%;
-    background-repeat: no-repeat;
-    background-size: 0.3125rem 0.3125rem;
 
-    &[data-step='1'] {
-      --nd-point-1: var(--nd-spinner-middle);
-      --nd-point-2: currentColor;
-      --nd-point-4: var(--nd-spinner-weak);
-    }
-
-    &[data-step='2'] {
-      --nd-point-1: var(--nd-spinner-weak);
-      --nd-point-2: var(--nd-spinner-middle);
-      --nd-point-3: currentColor;
-      --nd-point-4: var(--nd-spinner-weak);
-    }
-
-    &[data-step='3'] {
-      --nd-point-1: var(--nd-spinner-weak);
-      --nd-point-3: var(--nd-spinner-middle);
-      --nd-point-4: currentColor;
+    &[data-dim] {
+      background-color: color-mix(in srgb, currentColor 25%, transparent);
     }
 
     &[data-size='medium'] {
       inline-size: 1rem;
       block-size: 1rem;
-      background-size: 0.4375rem 0.4375rem;
+      padding: 0.1875rem;
       vertical-align: -0.1875rem;
     }
 
     &[data-size='large'] {
       inline-size: 1.5rem;
       block-size: 1.5rem;
-      background-size: 0.625rem 0.625rem;
+      padding: 0.25rem;
       vertical-align: -0.4375rem;
     }
 

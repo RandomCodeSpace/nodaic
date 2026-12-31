@@ -4,7 +4,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 // One timer for a page: for all times that it shows, and for the steps of all spinners. Each part says when it can change
 // next, so an old message costs nothing until its text is different. Changes that are due together come in one picture:
-// a spinner takes a step at each full second, and the seconds change there too. Without a part that waits, and in a page
+// a spinner changes at each full second, and the seconds change there too. Without a part that waits, and in a page
 // that nobody sees, there is no timer.
 
 export interface ClockText {
@@ -52,7 +52,10 @@ function seen(): void {
 /** The steps of the page in each second. The last one is the full second, where the times change too. */
 const steps = [333, 667, 1000];
 
-/** The next step, for all that changes again and again: the spinners, and a text that grows. */
+/** The next change of all spinners: at each half and at each full second. */
+export const nextHalf = (now: number): number => (Math.floor(now / 500) + 1) * 500;
+
+/** The next step of a text that grows. */
 export function nextStep(now: number): number {
   const part = now % 1000;
   return now - part + (steps.find((step) => step > part) ?? 1000);

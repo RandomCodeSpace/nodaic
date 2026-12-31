@@ -21,15 +21,15 @@ export interface SpinnerProps extends Omit<NativeProps<'span'>, 'children'> {
   label?: string;
   /** The state that it shows, for example `info` for "it runs". Without it, it has the color of the text around it. */
   tone?: Tone;
-  /** 12, 16 or 24 pixels. `small` stands beside a word. */
+  /** A box of 12, 16 or 24 pixels with the point in its middle. `small` stands beside a word. */
   size?: SpinnerSize;
   /** Shows after 0.3 seconds, so that a short wait shows nothing. It has its place and its label from the start. */
   late?: boolean;
 }
 
 /**
- * The one mark for work that runs: four points, and a light that goes around them three times a second. All spinners of a
- * page take their steps together, and only while a person can see them. If you know the length, use `Progress`.
+ * The one mark for work that runs: a point that blinks, with two changes each second. All of them in a page change together,
+ * and only while a person can see them. If you know the length, use `Progress`.
  */
 export const Spinner = withRef(function Spinner(
   { label, tone, size = 'small', late = false, className, ...rest }: SpinnerProps,

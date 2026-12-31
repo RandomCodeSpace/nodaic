@@ -105,7 +105,7 @@
     }
   }
 
-  /* The points have the place of the `$`. */
+  /* The point has the place of the `$`. */
   .nd-spinner.nd-shell-dots {
     position: absolute;
     inset-block-start: calc(var(--nd-shell-space) + (1lh - 1em) / 2);

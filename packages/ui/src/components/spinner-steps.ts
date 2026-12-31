@@ -1,29 +1,24 @@
-import { nextStep, watchClock } from './clock.ts';
+import { nextHalf, watchClock } from './clock.ts';
 import { lessMotion } from './less-motion.ts';
 
 // The steps of all spinners in a page. A CSS animation makes the browser draw 60 pictures a second, also with `steps()`.
-// So a spinner has no animation: the clock of the page gives all of them their next step, three times a second. Nothing
-// runs while no spinner is in view, in a page that nobody sees, and with less movement.
-
-/** The spinner has four places, and its light goes around them. */
-const places = 4;
+// So a spinner has no animation: the clock of the page changes all of them together, two times each second. Nothing runs
+// while no spinner is in view, in a page that nobody sees, and with less movement.
 
 const onPage = new Set<Element>();
 const inView = new Set<Element>();
-let place = 0;
+let dim = false;
 let stop: (() => void) | undefined;
 let view: IntersectionObserver | undefined;
 
+/** A part that waits below another one is not in use, so nobody sees it. */
+const rests = (spinner: Element): boolean => lessMotion(spinner) || spinner.closest('[inert]') !== null;
+
 function step(): void {
-  place = (place + 1) % places;
-  let moved = false;
-  for (const spinner of inView) {
-    if (lessMotion(spinner)) continue;
-    moved = true;
-    // A part that waits below another one is not in use, so nobody sees it.
-    if (!spinner.closest('[inert]')) spinner.setAttribute('data-step', String(place));
-  }
-  if (!moved) end();
+  planSteps();
+  if (!stop) return;
+  dim = !dim;
+  for (const spinner of inView) spinner.toggleAttribute('data-dim', dim && !rests(spinner));
 }
 
 function end(): void {
@@ -33,8 +28,12 @@ function end(): void {
 
 /** After a change of the setting for movement, or of the spinners in view. */
 export function planSteps(): void {
-  if ([...inView].every(lessMotion)) end();
-  else stop ??= watchClock(nextStep, step);
+  if ([...inView].some((spinner) => !lessMotion(spinner))) {
+    stop ??= watchClock(nextHalf, step);
+    return;
+  }
+  end();
+  for (const spinner of inView) spinner.removeAttribute('data-dim');
 }
 
 function look(entries: readonly IntersectionObserverEntry[]): void {

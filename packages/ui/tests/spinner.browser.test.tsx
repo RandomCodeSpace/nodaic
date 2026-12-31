@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 const all = (): Element[] => [...document.querySelectorAll('.nd-spinner')];
-const steps = (): (string | null)[] => all().map((spinner) => spinner.getAttribute('data-step'));
+const steps = (): boolean[] => all().map((spinner) => spinner.hasAttribute('data-dim'));
 const wait = (time: number): Promise<void> => new Promise((resolve) => void setTimeout(resolve, time));
 
 const running = (
@@ -27,18 +27,16 @@ const running = (
 );
 
 describe('the one mark for work that runs', () => {
-  test('is the same in each component, and all of them take their steps together', async () => {
+  test('is the same in each component, and all of them change together', async () => {
     await render(running);
     expect(all()).toHaveLength(4);
-    const seen = new Set<string | null>();
+    const seen = new Set<boolean | undefined>();
     const watch = new MutationObserver(() => {
       expect(new Set(steps()).size).toBe(1);
-      seen.add(steps()[0] ?? null);
+      seen.add(steps()[0]);
     });
-    for (const spinner of all()) watch.observe(spinner, { attributeFilter: ['data-step'] });
-    await expect
-      .poll(() => [...seen].map(Number).toSorted((a, b) => a - b), { timeout: 4000 })
-      .toEqual([0, 1, 2, 3]);
+    for (const spinner of all()) watch.observe(spinner, { attributeFilter: ['data-dim'] });
+    await expect.poll(() => seen.size, { timeout: 4000 }).toBe(2);
     watch.disconnect();
     // A CSS animation would make the browser draw 60 pictures a second.
     expect(document.getAnimations()).toEqual([]);
@@ -49,12 +47,14 @@ describe('the one mark for work that runs', () => {
     const spinner = page.getByRole('img', { name: 'Loads' }).element();
     const looks = new Set<string>();
     const box = JSON.stringify(spinner.getBoundingClientRect());
-    for (const step of ['0', '1', '2', '3']) {
-      spinner.setAttribute('data-step', step);
-      looks.add(getComputedStyle(spinner).backgroundImage);
+    for (const dim of [true, false]) {
+      spinner.toggleAttribute('data-dim', dim);
+      looks.add(getComputedStyle(spinner).backgroundColor);
       expect(JSON.stringify(spinner.getBoundingClientRect())).toBe(box);
+      // A layer of its own would cost more than the point.
+      expect(getComputedStyle(spinner).opacity).toBe('1');
     }
-    expect(looks.size).toBe(4);
+    expect(looks.size).toBe(2);
   });
 
   test('has one timer for the page, and the seconds change with its step', async () => {
@@ -75,8 +75,8 @@ describe('the one mark for work that runs', () => {
     setTimer.mockClear();
     const before = steps()[0];
     await vi.advanceTimersByTimeAsync(2000);
-    expect(setTimer.mock.calls.filter(([, time]) => (time ?? 0) > 100)).toHaveLength(6);
-    expect(Number(steps()[0])).toBe((Number(before ?? 0) + 6) % 4);
+    expect(setTimer.mock.calls.filter(([, time]) => (time ?? 0) > 100)).toHaveLength(4);
+    expect(steps()[0]).toBe(before);
     expect(document.querySelector('time')?.textContent).toBe('2s');
     setTimer.mockRestore();
   });
@@ -121,17 +121,21 @@ describe('a spinner that nobody sees stands still', () => {
     document.documentElement.dataset['ndMotion'] = 'none';
     const screen = await render(<Spinner label="Loads" />);
     await wait(900);
-    expect(steps()).toEqual([null]);
+    expect(steps()).toEqual([false]);
     expect(spinnerState().running).toBe(false);
     document.documentElement.dataset['ndMotion'] = 'full';
-    await expect.poll(steps, { timeout: 2000 }).not.toEqual([null]);
+    await expect.poll(steps, { timeout: 2000 }).toEqual([true]);
+    // It must not stop while it is quiet.
+    document.documentElement.dataset['ndMotion'] = 'none';
+    await expect.poll(steps).toEqual([false]);
+    document.documentElement.dataset['ndMotion'] = 'full';
     await screen.rerender(
       <Theme look="paper" motion="none">
         <Spinner key="other" label="Loads" />
       </Theme>,
     );
     await wait(900);
-    expect(steps()).toEqual([null]);
+    expect(steps()).toEqual([false]);
   });
 });
 

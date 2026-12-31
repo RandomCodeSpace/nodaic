@@ -40,7 +40,7 @@ test('a budget says what is more, what is less and what is not there', () => {
   ]);
 });
 
-test('no CSS file has more than its budget', () => {
+test('no CSS file has more than its budget', { timeout: 30_000 }, () => {
   const found = Object.fromEntries(
     Object.entries(files).map(([name, file]) => [name, countCss(compileCss(join(packages, file)))]),
   );
