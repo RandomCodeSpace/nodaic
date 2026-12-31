@@ -752,7 +752,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       cards
       current="a"
       onOpen={() => undefined}
-      actions={() => [{ value: 'pin', label: 'Pin', icon: <ui.PinIcon /> }]}
+      actions={() => [{ value: 'pin', label: 'Pin', icon: <ui.PinIcon />, inRow: true }]}
     />
   ),
   RowList: (

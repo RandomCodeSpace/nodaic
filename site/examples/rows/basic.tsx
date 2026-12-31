@@ -54,8 +54,8 @@ export default function Threads(): ReactElement {
         onOpen={setOpen}
         empty="No threads yet."
         actions={() => [
-          { value: 'done', label: 'Done', icon: <CheckIcon /> },
-          { value: 'remove', label: 'Remove', danger: true },
+          { value: 'done', label: 'Done', icon: <CheckIcon />, inRow: true },
+          { value: 'remove', label: 'Remove', danger: true, group: true },
         ]}
         onAction={(_, id) => setRows(rows.filter((row) => row.id !== id))}
         rename={{

@@ -72,6 +72,8 @@ export interface RowSection {
   count?: string | undefined;
   /** The person can close it. */
   folds?: boolean | undefined;
+  /** Is it open before the person said something else? Without a value, it is. */
+  open?: boolean | undefined;
   /** `tray`: the rows lie on a quiet ground, for example the ones that the person pinned. */
   look?: 'tray' | undefined;
 }
@@ -154,7 +156,7 @@ export function rowPlanner(): (sections: readonly RowSection[], folds: RowFolds,
     const pieces: RowPiece[] = [];
     for (const section of sections) {
       const key = headKey(section.id);
-      const open = !folds.has(key);
+      const open = folds.has(key) !== (section.open ?? true);
       const fill = (own: RowPiece[]): void => {
         if (section.title !== '') {
           const above = own.at(-1)?.kind;

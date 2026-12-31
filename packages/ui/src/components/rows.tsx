@@ -87,14 +87,26 @@ interface RowsBase<Label extends string> extends Omit<
   /** A press on a row. A press for a new tab goes to the browser. */
   onOpen?: ((id: string) => void) | undefined;
   /**
-   * What a person can do with a row. It is asked only when somebody wants to do something. The ones with an icon are in the
+   * What a person can do with a row. It is asked only when somebody wants to do something. The ones with `inRow` are in the
    * row while the pointer or the focus is on it. All are in the menu: right click, long press, or the key for the menu.
    */
   actions?: ((id: string) => readonly ItemAction[]) | undefined;
   onAction?: ((action: string, id: string) => void) | undefined;
+  /**
+   * More facts of a row, in a tooltip. It is asked only when the tooltip opens. Without facts, the tooltip shows a text that
+   * is cut.
+   */
+  tipOf?: ((id: string) => ReactNode) | undefined;
+  /**
+   * The person wants to open or close a row or a section. With it, the list shows what their `open` says, and
+   * it keeps nothing itself.
+   */
+  onFold?: ((id: string, open: boolean, what: 'row' | 'section') => void) | undefined;
   rename?: RowsRename | undefined;
   /** A row that has rows below it is a card together with them. */
   cards?: boolean | undefined;
+  /** The list is as high as its rows, up to the `max-height` that your class gives it. */
+  fits?: boolean | undefined;
   /** A name for this list. It then keeps its place, and what is open, for the next visit. */
   memory?: string | undefined;
   /** What stands in a list without rows. */
@@ -194,8 +206,11 @@ export const Rows = withRef(function Rows<Label extends string>(
     onOpen,
     actions,
     onAction,
+    tipOf,
+    onFold,
     rename,
     cards = false,
+    fits = false,
     memory,
     empty,
     control,
@@ -208,7 +223,8 @@ export const Rows = withRef(function Rows<Label extends string>(
   useScrollMark();
   useEffect(() => watchClicks(), []);
   const [visit] = useState(() => visitOf(memory));
-  const [folds, setFolds] = useState(visit.folds);
+  const [ownFolds, setFolds] = useState(visit.folds);
+  const folds = onFold ? noFolds : ownFolds;
   const [planner] = useState(rowPlanner);
   const menu = useMenu();
   const tip = useId();
@@ -259,6 +275,12 @@ export const Rows = withRef(function Rows<Label extends string>(
   }, [inPage, stops, focused, shown]);
 
   const toggle = (key: string): void => {
+    if (onFold) {
+      const one = stops.find(({ stop: { key: own } }) => own === key)?.stop;
+      if (one?.kind === 'head') onFold(one.section.id, !one.open, 'section');
+      else if (one) onFold(one.key, !one.open, 'row');
+      return;
+    }
     const now = new Set(folds);
     if (!now.delete(key)) now.add(key);
     visit.keepFolds(now);
@@ -390,7 +412,13 @@ export const Rows = withRef(function Rows<Label extends string>(
 
   return (
     // The engine gives it the focus if the row with the focus goes away.
-    <div {...rest} ref={joined} className={cx('nd-items', className)} tabIndex={-1}>
+    <div
+      {...rest}
+      ref={joined}
+      className={cx('nd-items', className)}
+      data-fits={fits ? '' : undefined}
+      tabIndex={-1}
+    >
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- one listener for the buttons in it */}
       <ul
         ref={near.body}
@@ -415,7 +443,13 @@ export const Rows = withRef(function Rows<Label extends string>(
         {inPage.map((piece) => pieceOf(piece, now, words.rowsIn))}
       </ul>
       {pieces.length === 0 ? <div className="nd-items-empty nd">{empty}</div> : null}
-      <ListTip name={shared.tip} onlyIfCut side="right" textOf={cutText} />
+      <ListTip
+        name={shared.tip}
+        onlyIfCut={!tipOf}
+        side="right"
+        textOf={cutText}
+        factsOf={tipOf && ((row) => tipOf(row.getAttribute('data-key') ?? ''))}
+      />
       <ListTip name={shared.signTip} side="top" textOf={(sign) => sign.getAttribute('data-name') ?? ''} />
       {actions ? (
         <RowTools
@@ -430,6 +464,8 @@ export const Rows = withRef(function Rows<Label extends string>(
     </div>
   );
 });
+
+const noFolds: RowFolds = new Set();
 
 const cutText = (row: Element): string =>
   cutParts(row)

@@ -25,6 +25,12 @@ describe('the plan of a list', () => {
     },
   ];
 
+  test('a section can be closed at the start', () => {
+    const closed: RowSection[] = [{ id: 'all', title: 'All', folds: true, open: false, rows: [row('a')] }];
+    expect(names(rowPlanner()(closed, nothing, false).pieces)).toEqual([' all']);
+    expect(names(rowPlanner()(closed, new Set([' all']), false).pieces)).toEqual([' all', 'a']);
+  });
+
   test('puts a tray and cards on one ground each', () => {
     const { pieces, stops } = rowPlanner()(sections, new Set(['b']), true);
     expect(names(pieces)).toEqual([

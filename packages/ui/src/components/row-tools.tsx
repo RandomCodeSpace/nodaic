@@ -1,14 +1,14 @@
 'use client';
 
-import { useCallback, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { Fragment, useCallback, useRef, useState, type ReactElement, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { announce } from './announce.ts';
-import { IconButton } from './button.tsx';
+import { IconButton, IconLink } from './button.tsx';
 import type { Off } from './closed-types.ts';
 import { copyText } from './copy-text.ts';
 import { CheckIcon, MoreIcon } from './icons.tsx';
 import { focusCameByKey, lastInput, watchInput } from './last-input.ts';
-import { MenuItem } from './menu.tsx';
+import { MenuItem, MenuSeparator, MenuSubmenu } from './menu.tsx';
 import { SharedMenu, type MenuLink } from './shared-menu.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWords } from './words.tsx';
@@ -16,18 +16,49 @@ import { useWords } from './words.tsx';
 // A long list has one toolbar and one menu for all of its rows. The toolbar goes into the row that has the pointer or the
 // focus. A row itself costs only an attribute, and the application says what a person can do only when somebody asks.
 
-/** What a person can do with a row, a message or a step. */
-export interface ItemAction {
+interface ActionBase {
   value: string;
   label: string;
-  /** With it, the action is also in the toolbar. All actions are in the menu. */
-  icon?: ReactElement | undefined;
+  /** A line is above it in the menu. */
+  group?: boolean | undefined;
+  /** A second line in the menu, which says more. */
+  detail?: string | undefined;
+  /** Quiet words at the end in the menu, for example the keys that do the same. */
+  hint?: string | undefined;
   danger?: boolean | undefined;
   /** Why it is off now. */
   off?: string | undefined;
+}
+
+interface ActionPress {
+  items?: undefined;
   /** The action copies this text, and the list does it itself. */
   copies?: string | (() => string) | undefined;
+  /** The action is a link to this address. The browser goes there, and `onAction` does not get it. */
+  href?: string | undefined;
+  /** The action moves the focus itself, for example to a field. Then the menu does not give it back to the row first. */
+  movesFocus?: boolean | undefined;
 }
+
+/** What a person can do with a row, a message or a step. All actions are in the menu. */
+export type ItemAction = ActionBase &
+  (
+    | (ActionPress & {
+        icon: ReactElement;
+        /** It is also a small button in the row. */
+        inRow?: boolean | undefined;
+      })
+    | (ActionPress & { icon?: undefined; inRow?: false | undefined })
+    | {
+        icon?: ReactElement | undefined;
+        /** The actions of a second list, which this one opens. */
+        items: readonly ItemAction[];
+        inRow?: undefined;
+        copies?: undefined;
+        href?: undefined;
+        movesFocus?: undefined;
+      }
+  );
 
 /** The attribute of a row. Its value is the key. */
 export const rowAttribute = 'data-nd-row';
@@ -45,7 +76,7 @@ export interface RowToolsProps {
   /** A few words before the buttons, for example the time of a message. */
   noteOf?: ((key: string) => string | undefined) | undefined;
   size?: 'tiny' | 'small' | undefined;
-  /** The button of the menu. `alone`: only if no action has an icon, because the row opens the same menu. */
+  /** The button of the menu. `alone`: only if no action is in the row, because the row opens the same menu. */
   more?: 'always' | 'alone' | undefined;
   onAction: (value: string, key: string) => void;
 }
@@ -143,7 +174,7 @@ export function RowTools({
   }, [list, place, show]);
 
   const run = async (action: ItemAction, own: string, button: HTMLElement | null): Promise<void> => {
-    if (action.off !== undefined) return;
+    if (action.off !== undefined || action.href !== undefined) return;
     if (action.copies === undefined) {
       onAction(action.value, own);
       return;
@@ -156,24 +187,30 @@ export function RowTools({
     setCopied(action.value);
   };
   const note = key === undefined ? undefined : noteOf?.(key);
-  const quick = key === undefined ? [] : actionsOf(key).filter(({ icon }) => icon !== undefined);
+  const quick = key === undefined ? [] : actionsOf(key).filter(({ inRow }) => inRow);
   return (
     <>
       {place && key !== undefined
         ? createPortal(
             <>
               {note === undefined ? null : <span className="nd-row-tools-note nd">{note}</span>}
-              {quick.map((action) => (
-                <IconButton
-                  key={action.value}
-                  size={size}
-                  label={copied === action.value ? words.copied : action.label}
-                  {...offFor(action)}
-                  onClick={(event) => void run(action, key, event.currentTarget)}
-                >
-                  {copied === action.value ? <CheckIcon /> : action.icon}
-                </IconButton>
-              ))}
+              {quick.map((action) =>
+                action.href !== undefined && action.off === undefined ? (
+                  <IconLink key={action.value} size={size} label={action.label} href={action.href}>
+                    {action.icon}
+                  </IconLink>
+                ) : (
+                  <IconButton
+                    key={action.value}
+                    size={size}
+                    label={copied === action.value ? words.copied : action.label}
+                    {...offFor(action)}
+                    onClick={(event) => void run(action, key, event.currentTarget)}
+                  >
+                    {copied === action.value ? <CheckIcon /> : action.icon}
+                  </IconButton>
+                ),
+              )}
               {more === 'always' || quick.length === 0 ? (
                 <IconButton size={size} label={words.moreActions} {...menu.button(key)}>
                   <MoreIcon />
@@ -184,22 +221,37 @@ export function RowTools({
           )
         : null}
       <SharedMenu menu={menu}>
-        {(own): ReactNode =>
-          actionsOf(own).map((action) => (
-            <MenuItem
-              key={action.value}
-              icon={action.icon}
-              tone={action.danger ? 'danger' : 'neutral'}
-              {...offFor(action)}
-              onClick={() => void run(action, own, null)}
-            >
-              {action.label}
-            </MenuItem>
-          ))
-        }
+        {(own) => itemsFor(actionsOf(own), (action) => void run(action, own, null))}
       </SharedMenu>
     </>
   );
+}
+
+function itemsFor(actions: readonly ItemAction[], run: (action: ItemAction) => void): ReactElement[] {
+  return actions.map((action, at) => {
+    const { value, label, icon, detail, hint, group, danger, items, href, movesFocus } = action;
+    const look = { icon, detail, hint, ...offFor(action) };
+    return (
+      <Fragment key={value}>
+        {group && at > 0 ? <MenuSeparator /> : null}
+        {items ? (
+          <MenuSubmenu {...look} label={label}>
+            {() => itemsFor(items, run)}
+          </MenuSubmenu>
+        ) : (
+          <MenuItem
+            {...look}
+            {...(href === undefined ? undefined : { href })}
+            tone={danger ? 'danger' : 'neutral'}
+            movesFocus={movesFocus === true}
+            onClick={() => run(action)}
+          >
+            {label}
+          </MenuItem>
+        )}
+      </Fragment>
+    );
+  });
 }
 
 const offFor = ({ off }: ItemAction): Off => (off === undefined ? {} : { disabled: true, reason: off });

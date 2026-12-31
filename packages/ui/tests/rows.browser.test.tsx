@@ -126,7 +126,7 @@ test('the toolbar comes to the row, and the row keeps its height', async () => {
         rows={many(30)}
         onOpen={() => undefined}
         actions={() => [
-          { value: 'pin', label: 'Pin', icon: <PinIcon /> },
+          { value: 'pin', label: 'Pin', icon: <PinIcon />, inRow: true },
           { value: 'remove', label: 'Remove', danger: true },
         ]}
         onAction={onAction}
@@ -424,7 +424,7 @@ test('the toolbar hides the time, moves nothing, and its line of the focus is no
         label="Threads"
         rows={many(6)}
         onOpen={() => undefined}
-        actions={() => [{ value: 'done', label: 'Done', icon: <PinIcon /> }]}
+        actions={() => [{ value: 'done', label: 'Done', icon: <PinIcon />, inRow: true }]}
       />
     </Box>,
   );
@@ -501,4 +501,134 @@ test('the list takes a ref, an id and the listeners of a box, and keeps its plac
   const own = view()?.getBoundingClientRect();
   expect(last?.bottom).toBeLessThanOrEqual(own?.bottom ?? 0);
   expect(onKeyDown).toHaveBeenCalled();
+});
+
+test('the menu has groups, second lines, links and submenus, and the row only what is for it', async () => {
+  const onAction = vi.fn();
+  const control = createRef<RowsControl>();
+  await render(
+    <Box>
+      <Rows
+        label="Threads"
+        rows={many(4)}
+        control={control}
+        onOpen={() => undefined}
+        actions={() => [
+          { value: 'pin', label: 'Pin', icon: <PinIcon />, inRow: true },
+          { value: 'page', label: 'Page', icon: <CircleCrossIcon />, inRow: true, href: '#page' },
+          { value: 'name', label: 'New name', icon: <CircleCrossIcon />, hint: 'F2', movesFocus: true },
+          {
+            value: 'move',
+            label: 'Move',
+            detail: 'To another project',
+            group: true,
+            items: [
+              { value: 'move-a', label: 'Project A' },
+              { value: 'move-b', label: 'Project B', group: true },
+            ],
+          },
+        ]}
+        onAction={(action, id) => {
+          onAction(action, id);
+          if (action === 'name') control.current?.rename(id);
+        }}
+        rename={{ label: 'Name of the thread', onRename: () => undefined }}
+      />
+    </Box>,
+  );
+  await userEvent.hover(page.getByText('Row 2'));
+  await expect.element(page.getByRole('button', { name: 'Pin' })).toBeVisible();
+  await expect.element(page.getByRole('link', { name: 'Page' })).toHaveAttribute('href', '#page');
+  await expect.element(page.getByRole('button', { name: 'New name' })).not.toBeInTheDocument();
+  await userEvent.click(page.getByText('Row 2'), { button: 'right' });
+  await expect.element(page.getByRole('menuitem', { name: 'Page' })).toHaveAttribute('href', '#page');
+  expect(page.getByRole('separator').elements()).toHaveLength(1);
+  await expectNoFaults();
+  await page.getByRole('menuitem', { name: /Move/ }).click();
+  await page.getByRole('menuitem', { name: 'Project B' }).click();
+  expect(onAction.mock.calls).toEqual([['move-b', 'r2']]);
+  await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+  // The action moves the focus to the field, and the menu does not take it back.
+  await userEvent.click(page.getByText('Row 2'), { button: 'right' });
+  await page.getByRole('menuitem', { name: /New name/ }).click();
+  await expect.element(page.getByRole('textbox', { name: 'Name of the thread' })).toHaveFocus();
+  await wait(100);
+  await expect.element(page.getByRole('textbox', { name: 'Name of the thread' })).toHaveFocus();
+});
+
+test('a tooltip with facts is asked only when it opens, and describes the row for the keyboard', async () => {
+  const tipOf = vi.fn((id: string) => (id === 'r2' ? null : <b>Facts of {id}</b>));
+  await render(
+    <TooltipProvider delay={250}>
+      <Box>
+        <Rows label="Threads" rows={many(8)} onOpen={() => undefined} tipOf={tipOf} />
+      </Box>
+    </TooltipProvider>,
+  );
+  for (const at of [1, 3, 4, 5]) await userEvent.hover(page.getByText(`Row ${String(at)}`));
+  await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
+  await wait(350);
+  expect(tipOf).not.toHaveBeenCalled();
+  await userEvent.hover(page.getByText('Row 3'));
+  await expect.element(page.getByRole('tooltip')).toHaveTextContent('Facts of r3');
+  await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
+  await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  expect(press('r3')?.hasAttribute('aria-describedby')).toBe(false);
+  await userEvent.keyboard('{Tab}{ArrowDown}');
+  await expect
+    .element(page.getByRole('button', { name: /^Row 1 / }))
+    .toHaveAccessibleDescription('Facts of r1');
+  // No facts, and no text that is cut
+  await userEvent.keyboard('{ArrowDown}');
+  await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  expect(press('r1')?.hasAttribute('aria-describedby')).toBe(false);
+  expect(press('r2')?.hasAttribute('aria-describedby')).toBe(false);
+});
+
+test('with onFold, only the data opens and closes', async () => {
+  const onFold = vi.fn();
+  const folded = (open: boolean): ReactElement => (
+    <Box>
+      <Rows
+        label="Threads"
+        sections={[{ id: 'r1', title: 'All', folds: true, open, rows: [row(1, { rows: [row(2)], open })] }]}
+        onOpen={() => undefined}
+        onFold={onFold}
+      />
+    </Box>
+  );
+  const { rerender } = await render(folded(true));
+  await page.getByRole('button', { name: 'All' }).click();
+  press('r1')?.focus();
+  await userEvent.keyboard('{ArrowLeft}{ArrowRight}');
+  // The title and the row have the same id here.
+  expect(onFold.mock.calls).toEqual([
+    ['r1', false, 'section'],
+    ['r1', false, 'row'],
+  ]);
+  expect(press('r2')).not.toBeNull();
+  await rerender(folded(false));
+  expect(press('r1')).toBeNull();
+  await page.getByRole('button', { name: 'All' }).click();
+  expect(onFold).toHaveBeenLastCalledWith('r1', true, 'section');
+  expect(press('r1')).toBeNull();
+});
+
+const short = (count: number): ReactElement => (
+  <Box>
+    <Rows fits className="rows-limit" label="Threads" rows={many(count)} onOpen={() => undefined} />
+  </Box>
+);
+test('a list that fits is as high as its rows, up to its limit', async () => {
+  const { rerender } = await render(short(3));
+  await expect.poll(() => view()?.offsetHeight).toBe(3 * 52 + 14);
+  expect(view()?.scrollHeight).toBe(view()?.clientHeight);
+  await rerender(short(500));
+  await expect.poll(() => view()?.offsetHeight).toBe(300);
+  expect(view()?.scrollHeight).toBe(500 * 52 + 14);
+  await expect.poll(() => document.querySelectorAll('.nd-items-row').length).toBeLessThan(80);
+  view()?.scrollTo(0, 1e6);
+  await expect.poll(() => press('r499')).not.toBeNull();
+  await rerender(short(2));
+  await expect.poll(() => view()?.offsetHeight).toBe(2 * 52 + 14);
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useState, type ReactElement } from 'react';
+import { useContext, useState, type ReactElement, type ReactNode } from 'react';
 import { addTip, type Opener } from './tooltip-control.ts';
 import { DelayContext, Popup, type Side } from './tooltip-popup.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -11,11 +11,20 @@ interface ListTipProps {
   /** Opens only while a text in the control is cut. */
   onlyIfCut?: boolean;
   side: Side;
+  /** The name of the control says the same, so a screen reader gets nothing more. */
   textOf: (element: Element) => string;
+  /** What is only in the tooltip. It then describes the control. It is asked only while the tooltip is open. */
+  factsOf?: ((element: Element) => ReactNode) | undefined;
 }
 
-/** One tooltip for all controls of a list. Their names say the same, so a screen reader gets nothing more. */
-export function ListTip({ name, onlyIfCut = false, side, textOf }: ListTipProps): ReactElement | null {
+/** One tooltip for all controls of a list. */
+export function ListTip({
+  name,
+  onlyIfCut = false,
+  side,
+  textOf,
+  factsOf,
+}: ListTipProps): ReactElement | null {
   const delay = useContext(DelayContext);
   const [open, setOpen] = useState<{ element: Element; by: Opener } | null>(null);
   useLayoutEffect(
@@ -28,7 +37,16 @@ export function ListTip({ name, onlyIfCut = false, side, textOf }: ListTipProps)
       }),
     [name, delay, onlyIfCut],
   );
-  return open?.element.isConnected ? (
-    <Popup id={`${name}tip`} side={side} text={textOf(open.element)} control={open.element} by={open.by} />
-  ) : null;
+  const element = open?.element.isConnected ? open.element : undefined;
+  const facts = element && factsOf?.(element);
+  const describes = facts !== undefined && facts !== null && facts !== false && facts !== '';
+  const id = `${name}tip`;
+  useLayoutEffect(() => {
+    if (!element || !describes) return undefined;
+    element.setAttribute('aria-describedby', id);
+    return () => element.removeAttribute('aria-describedby');
+  }, [element, describes, id]);
+  if (!open || !element) return null;
+  const text = describes ? facts : textOf(element);
+  return text === '' ? null : <Popup id={id} side={side} text={text} control={element} by={open.by} />;
 }

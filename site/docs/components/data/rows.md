@@ -10,7 +10,7 @@ You give data, and the list does the rest: it scrolls, it has the keys, one menu
 new array with the same content draws nothing, and a change of one row draws only this row. So your application needs no
 `memo` and no list of its own.
 
-It needs a place with a height. If each row has its own elements in it, use [Row](row.md) in a `RowList`. If a person takes a
+It needs a place with a height, or [`fits`](#make-a-short-list). If each row has its own elements in it, use [Row](row.md) in a `RowList`. If a person takes a
 value from the list, use a [Choice list](choice-list.md).
 
 ## Say what a row shows
@@ -56,16 +56,34 @@ arrow of an open card comes with the pointer or the focus. A closed card, and a 
 ## Add actions
 
 `actions` is a function, and the list asks it only when somebody wants to do something. All actions are in the menu of the
-row: with a right click, a long press or the key for the menu. An action with an `icon` is also a small button in the row while
-the pointer or the focus is there. Give an icon to one or two actions only: the buttons lie over the end of the title if they
-need more room than the time.
+row: with a right click, a long press or the key for the menu. An action with an `icon` and `inRow` is also a small button in
+the row while the pointer or the focus is there. Use `inRow` for one or two actions only: the buttons lie over the end of the
+title if they need more room than the time. If no action has it, the row has a button for the menu.
 
-If no action has an icon, the row has a button for the menu.
+In the menu, `group` puts a line above an action, `detail` is a second line, and `hint` has quiet words at the end. An action
+with `items` opens a second list. With `href`, it is a link. If an action moves the focus itself, for example to a field, give
+it `movesFocus`.
+
+## Say more about a row
+
+A title that is cut has a tooltip with all of it. For more facts, give `tipOf`. The list asks it only when the tooltip opens,
+and with the keyboard, the facts describe the row for a screen reader. A finger does not get them, so do not put something there
+that a person must know.
 
 ## Give a new name
 
 With `rename`, F2 or a double click puts a field into the place of the title. `onRename` gets `''` if the person took the name
 away, so keep the old name for it, or use one of your own. To start it from the menu, call `rename` of the `control`.
+
+## Keep what is open yourself
+
+The list keeps what a person opens and closes. If your application must know it, give `onFold`. Then the list shows only what
+`open` of each row and section says, so change your data in `onFold`.
+
+## Make a short list
+
+Without a height, a list with `fits` is as high as its rows. Give it a class with a `max-block-size`, and it scrolls after that.
+So a second short list can stand below another one.
 
 ## Keep the place
 

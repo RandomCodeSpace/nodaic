@@ -2,3 +2,7 @@
   block-size: 500px;
   inline-size: 280px;
 }
+
+.rows-limit {
+  max-block-size: 300px;
+}

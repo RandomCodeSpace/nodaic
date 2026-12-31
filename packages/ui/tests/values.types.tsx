@@ -1704,3 +1704,14 @@ export const reasons = [
     <ui.CloseIcon />
   </ui.IconButton>,
 ];
+
+export const itemActions: ui.ItemAction[] = [
+  { value: 'pin', label: 'Pin', icon: <ui.PinIcon />, inRow: true },
+  { value: 'page', label: 'Page', href: '/page', hint: 'P', detail: 'In a new tab', group: true },
+  { value: 'name', label: 'New name', movesFocus: true },
+  { value: 'move', label: 'Move', items: [{ value: 'move-a', label: 'Project A' }] },
+  // @ts-expect-error A button in the row has only an icon.
+  { value: 'pin', label: 'Pin', inRow: true },
+  // @ts-expect-error An action that opens a list goes to no page.
+  { value: 'move', label: 'Move', href: '/page', items: [] },
+];
