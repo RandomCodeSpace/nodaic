@@ -323,21 +323,29 @@ test('the code has the name of the title, of the label, or "Code"', async () => 
 test.each(['ltr', 'rtl'])(
   'lines that wrap give the button room only in the first line, in a page %s',
   async (dir) => {
-    const { container } = await render(
+    const part = (code: string): ReactElement => (
       <div dir={dir}>
         <Room width={296}>
-          <CodeBlock code={'abcdefgh'.repeat(30)} wrap="anywhere" />
+          <CodeBlock code={code} wrap="anywhere" />
         </Room>
-      </div>,
+      </div>
     );
-    const text = container.querySelector('.nd-code-part');
-    const range = document.createRange();
-    range.selectNodeContents(text ?? document.body);
-    const lines = [...range.getClientRects()].filter(({ width }) => width > 20);
-    const button = container.querySelector('.nd-code-corner')?.getBoundingClientRect();
+    const { container, rerender } = await render(part('a '.repeat(120)));
+    const corner = container.querySelector('.nd-code-corner')?.getBoundingClientRect() ?? new DOMRect();
+    const linesNow = (): DOMRect[] => {
+      const range = document.createRange();
+      range.selectNodeContents(container.querySelector('.nd-code-part') ?? document.body);
+      return [...range.getClientRects()].filter(({ width }) => width > 20);
+    };
+    const lines = linesNow();
     expect(lines.length).toBeGreaterThan(3);
-    expect(lines[0]?.right).toBeLessThanOrEqual(button?.left ?? 0);
-    expect(lines[1]?.right).toBeGreaterThan((button?.left ?? Infinity) + 8);
-    expect(lines[1]?.top).toBeGreaterThanOrEqual((button?.bottom ?? Infinity) - 3);
+    expect(lines[0]?.right).toBeLessThanOrEqual(corner.left);
+    expect(lines[1]?.right).toBeGreaterThan(corner.left + 8);
+    expect(lines[1]?.top).toBeGreaterThanOrEqual(corner.bottom - 3);
+    // Firefox starts a word that is longer than a line below the button.
+    await rerender(part('abcdefgh'.repeat(30)));
+    const long = linesNow();
+    expect(long.length).toBeGreaterThan(3);
+    expect(long.filter(({ right, top }) => right > corner.left && top < corner.bottom - 3)).toEqual([]);
   },
 );
