@@ -22,7 +22,31 @@
     gap: 0.5rem;
     min-block-size: 2.75rem;
 
+    /* As a setting that asks. The first line keeps its height above the question. */
+    &[data-asks] {
+      flex-wrap: wrap;
+      row-gap: 0;
+      margin-inline: -0.75rem;
+      padding-inline: 0.75rem;
+      border-radius: var(--nd-radius-l);
+      background: var(--nd-pane-code);
+
+      & > .nd-settings-aside {
+        min-block-size: 2.75rem;
+      }
+
+      & > .nd-asks {
+        order: 2;
+        flex: 1 0 100%;
+      }
+
+      & + .nd-setting {
+        border-color: transparent;
+      }
+    }
+
     .nd-settings[data-risk] > & {
+      margin-inline: 0;
       padding-inline: calc(1rem - 1px);
 
       & > .nd-icon {
@@ -308,6 +332,14 @@
       & > .nd-icon,
       & > svg {
         margin-inline-end: -0.25rem;
+      }
+
+      &[data-asks] {
+        row-gap: 0.25rem;
+
+        & > .nd-settings-aside {
+          min-block-size: 0;
+        }
       }
     }
 

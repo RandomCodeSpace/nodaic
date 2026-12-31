@@ -58,6 +58,8 @@ where the first press was, and has the focus, so a second press does no harm. Es
 
 [Sign out](../../../examples/setting/question.tsx)
 
+A `SettingGroup` has a `question` too, for a button in its `aside` that is about all settings of the group.
+
 ## Properties
 
 [SettingProps](../../../../packages/ui/src/components/setting.tsx#SettingProps)

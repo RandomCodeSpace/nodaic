@@ -169,6 +169,38 @@ function SignsOut(): ReactElement {
   );
 }
 
+const placesInHead = (): number[] =>
+  ['.nd-settings-title', '.nd-settings-detail', '.nd-settings-aside .nd-button'].flatMap((one) => {
+    const box = all(one)[0]?.getBoundingClientRect();
+    return [box?.top, one.endsWith('button') ? box?.right : box?.left].map((side) => Math.round(side ?? -1));
+  });
+
+function RemovesAll(): ReactElement {
+  const [asks, setAsks] = useState(false);
+  return (
+    <SettingGroup
+      title="Copies"
+      detail="4, together 5 GB."
+      aside={
+        <Button size="small" onClick={() => setAsks(true)}>
+          Remove all…
+        </Button>
+      }
+      question={
+        asks
+          ? {
+              title: 'Remove 4 copies?',
+              actions: <Button size="small">Remove them</Button>,
+              onCancel: () => setAsks(false),
+            }
+          : null
+      }
+    >
+      <Setting title="Backups" help="Each night." />
+    </SettingGroup>
+  );
+}
+
 describe('Setting', () => {
   test('a save changes no height, and the help stays with each answer', async () => {
     await render(<Settings />);
@@ -425,6 +457,20 @@ describe('Setting', () => {
     await expectNoFaults();
     await userEvent.keyboard('{Escape}');
     await expect.element(button('Sign out…')).toHaveFocus();
+  });
+
+  test.each([900, 360])('a group asks about all its settings in its title line, in %s px', async (width) => {
+    await page.viewport(width, 700);
+    await render(<RemovesAll />);
+    const before = placesInHead();
+    await button('Remove all…').click();
+    const keep = button('Cancel: Remove 4 copies?');
+    await expect.element(keep).toHaveFocus();
+    expect(placesInHead()).toEqual(before);
+    await expect.element(page.getByRole('group', { name: 'Remove 4 copies?' })).toBeVisible();
+    await expectNoFaults();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(button('Remove all…')).toHaveFocus();
   });
 
   test('from right to left, the control is at the left', async () => {

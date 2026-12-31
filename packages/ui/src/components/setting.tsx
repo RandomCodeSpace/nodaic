@@ -42,6 +42,7 @@ interface SettingBase<Heading extends ReactNode> extends Omit<
 }
 
 const settingRow = '.nd-setting';
+const groupHead = '.nd-settings-head';
 
 /** Most settings are on or off. For another one, give the control as the child: it gets the title as its name. */
 type SettingControl =
@@ -242,6 +243,8 @@ export interface SettingGroupProps extends Omit<NativeProps<'div'>, 'title'> {
   detail?: ReactNode;
   /** Things at the end of the title line, for example a button or a count. Without room there, they stand below the title. */
   aside?: ReactNode;
+  /** It asks about all settings of the group in the place of the title line. The safe button takes the place of `aside`. */
+  question?: RowQuestion | null | undefined;
   /** These settings can do harm. They have a frame, so a person sees them as one thing. */
   risk?: boolean;
   /** The place of the title in the outline of the page. */
@@ -250,7 +253,18 @@ export interface SettingGroupProps extends Omit<NativeProps<'div'>, 'title'> {
 
 /** Settings that belong together. It asks for the width of its own place, and not for the one of the window. */
 export const SettingGroup = withRef(function SettingGroup(
-  { title, icon, detail, aside, risk = false, level = 2, className, children, ...rest }: SettingGroupProps,
+  {
+    title,
+    icon,
+    detail,
+    aside,
+    question,
+    risk = false,
+    level = 2,
+    className,
+    children,
+    ...rest
+  }: SettingGroupProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
@@ -265,8 +279,13 @@ export const SettingGroup = withRef(function SettingGroup(
       className={cx('nd-settings', className)}
       data-risk={risk ? '' : undefined}
     >
-      {title || given(detail) || given(aside) ? (
-        <div className="nd-settings-head nd">
+      {title || given(detail) || given(aside) || question ? (
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape is the safe answer of its buttons
+        <div
+          className="nd-settings-head nd"
+          data-asks={question ? '' : undefined}
+          onKeyDown={question ? (event) => cancelOnEscape(event, question.onCancel) : undefined}
+        >
           {icon}
           {title ? (
             <Level id={id} className="nd-settings-title nd">
@@ -274,7 +293,12 @@ export const SettingGroup = withRef(function SettingGroup(
             </Level>
           ) : null}
           <div className="nd-settings-detail nd">{detail}</div>
-          {given(aside) ? <div className="nd-settings-aside nd">{aside}</div> : null}
+          {given(aside) || question ? (
+            <div className="nd-settings-aside nd">
+              {question ? <KeepButton question={question} row={groupHead} /> : aside}
+            </div>
+          ) : null}
+          {question ? <QuestionText question={question} /> : null}
         </div>
       ) : null}
       {children}
