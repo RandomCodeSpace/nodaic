@@ -455,6 +455,11 @@
       color: var(--nd-ink);
       font-weight: var(--nd-weight-medium);
     }
+
+    .nd-items-row[data-gone] > & {
+      color: inherit;
+      font-weight: var(--nd-weight);
+    }
   }
 
   .nd-items-detail,

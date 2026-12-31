@@ -268,13 +268,13 @@
     }
   },
   "css": {
-    "chat": { "rules": 922, "selectors": 1206, "has": 38, "general": 293 },
+    "chat": { "rules": 927, "selectors": 1218, "has": 38, "general": 293 },
     "dates": { "rules": 62, "selectors": 75, "general": 15 },
     "graph": { "rules": 384, "selectors": 613, "has": 3, "general": 298 },
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 2613, "selectors": 3132, "has": 116, "general": 666 },
+    "ui": { "rules": 2614, "selectors": 3133, "has": 116, "general": 666 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }
