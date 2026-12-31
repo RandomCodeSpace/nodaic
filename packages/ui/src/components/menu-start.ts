@@ -130,6 +130,8 @@ let wish: Wish | null = null;
 let endWait: (() => void) | undefined;
 let markSoon: ReturnType<typeof setTimeout> | undefined;
 let isMarked = false;
+/** Where the area was at the press. */
+let place: DOMRect | undefined;
 /** A control says that the code did not load. */
 let hasWords = false;
 
@@ -142,6 +144,7 @@ function open(next: Wish): void {
   }
   forget();
   wish = next;
+  place = next.opening.point && next.control.getBoundingClientRect();
   endWait = onSomethingElse(forget);
   // A mark for a shorter time would only flash.
   markSoon = setTimeout(mark, 300);
@@ -173,7 +176,7 @@ async function showLater(): Promise<void> {
   if (!last) return;
   forget();
   const control = present(last.control);
-  if (!control || controlOf(control, last.attribute) !== control) return;
+  if (!control || controlOf(control, last.attribute) !== control || hasMoved(control)) return;
   if (code) {
     show({ ...last, control });
     return;
@@ -181,6 +184,16 @@ async function showLater(): Promise<void> {
   // For example without a network. The next press tries it again.
   hasWords = true;
   menus.get(nameOf(last))?.sayLost(control);
+}
+
+/**
+ * The list scrolled, or new rows came. A different row can be at the place of the press now, and a menu there would still be for
+ * the first one.
+ */
+function hasMoved(area: Element): boolean {
+  if (!place) return false;
+  const { left, top } = area.getBoundingClientRect();
+  return Math.hypot(left - place.left, top - place.top) > 4;
 }
 
 /** The name of the menu. The attribute of a control has it before the key for the items. */

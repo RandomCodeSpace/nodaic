@@ -92,6 +92,34 @@ function Rows(): ReactElement {
   );
 }
 
+/** A list with a context menu for each row. More rows can come before the first one. */
+function Threads(): ReactElement {
+  const menu = useMenu();
+  const [first, setFirst] = useState(0);
+  const names = Array.from({ length: 30 - first }, (_, at) => `Thread ${String(at + first)}`);
+  return (
+    <>
+      <div
+        className="test-threads"
+        ref={(box) => box?.setAttribute('style', 'height: 300px; overflow: auto')}
+      >
+        {names.map((name) => (
+          <div key={name} {...menu.area(name)} ref={(row) => row?.setAttribute('style', 'height: 40px')}>
+            {name}
+          </div>
+        ))}
+      </div>
+      <div className="test-beside" ref={(box) => box?.setAttribute('style', 'height: 60px; overflow: auto')}>
+        <p ref={(text) => text?.setAttribute('style', 'height: 400px')}>Beside</p>
+      </div>
+      <button type="button" className="test-more" onClick={() => setFirst(-3)}>
+        More rows
+      </button>
+      <SharedMenu menu={menu}>{(key) => <MenuItem>Remove {key}</MenuItem>}</SharedMenu>
+    </>
+  );
+}
+
 function Again(): ReactElement {
   const menu = useMenu();
   const [turn, setTurn] = useState(0);
@@ -353,6 +381,26 @@ describe('a press before the code is here', () => {
     expect(area().dataset['ndAreaOpen']).toBe('true');
     await userEvent.keyboard('{Escape}');
     expect(area().dataset['ndAreaOpen']).toBeUndefined();
+  });
+
+  test.each([
+    ['the list scrolls', () => find('.test-threads').scrollBy(0, 150), 0],
+    ['the page puts new rows before it', () => find('.test-more').click(), 0],
+    ['a different part scrolls', () => find('.test-beside').scrollBy(0, 150), 1],
+  ])('with the right button on a row: %s', async (_, move, opens) => {
+    await render(<Threads />);
+    const row = page.getByText('Thread 3', { exact: true }).element();
+    const { left, top } = row.getBoundingClientRect();
+    const at = { button: 2, clientX: left + 20, clientY: top + 20 };
+    send(row, 'pointerdown', { ...at, pointerType: 'mouse' });
+    send(row, 'contextmenu', at);
+    move();
+    await after(50);
+    expect(row.getBoundingClientRect().top === top).toBe(opens === 1);
+    await come();
+    // A different row can be below the pointer now, and the menu would still be for the first one.
+    expect(menus()).toBe(opens);
+    if (opens) await expect.element(page.getByRole('menuitem', { name: 'Remove Thread 3' })).toBeVisible();
   });
 
   test('of a second button opens only that one', async () => {
