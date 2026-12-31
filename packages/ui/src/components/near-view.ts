@@ -832,8 +832,9 @@ export function nearView(
   const place = (): NearPlace => {
     const isAtEnd = following || (view.clientHeight > 0 && toGo(view) < exact);
     if (keys.length === 0 || (canFollow() && isAtEnd)) return { end: true };
-    if (unseen) return { key: unseen.key, above: -unseen.distance };
+    // An engine that nobody saw yet has only the place where it must start.
     if (goal) return goal;
+    if (unseen) return { key: unseen.key, above: -unseen.distance };
     const index = firstInView();
     return { key: keys[index] ?? '', above: -topOf(index) };
   };

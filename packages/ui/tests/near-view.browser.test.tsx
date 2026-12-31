@@ -786,8 +786,8 @@ describe('the reader keeps', () => {
     await rest();
     control.goTo('333', { to: 'start' });
     await rest();
-    // No event came for this step yet.
-    view().scrollTop += 3000;
+    // No event came for this step yet. The items for it are in the page already.
+    view().scrollTop += 200;
     const [first, top] = [firstSeen(), topOf(firstSeen())];
     await screen.unmount();
     expect(last).toEqual({ key: String(first), above: expect.closeTo(-top, 0) });
