@@ -7,7 +7,7 @@ import { useCountText } from './count-text.ts';
 import type { DiffStatus } from './diff-parse.ts';
 import { Dot } from './dot.tsx';
 import { cutName, EdgeFolder, FileName, FullName } from './file-name.tsx';
-import { ArrowRightIcon } from './icons.tsx';
+import { ArrowRightIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
 import { oneOf } from './one-of.ts';
 import { Tag } from './tag.tsx';
 import type { Tone } from './tone.ts';
@@ -24,6 +24,7 @@ export function FileHead({
   plan: { file, added, removed },
   words,
   small,
+  isSheet,
   folded,
   statusTag,
   aside,
@@ -31,6 +32,7 @@ export function FileHead({
   plan: FilePlan;
   words: CodeFilesWords & { loading: string };
   small: boolean;
+  isSheet: boolean;
   /** Nothing if the file cannot fold. */
   folded: boolean | undefined;
   statusTag: boolean | undefined;
@@ -46,24 +48,29 @@ export function FileHead({
   // They stand directly behind the name, because they are about this file. `aside` is alone at the end.
   const counts = <Counts added={added} removed={removed} words={words} />;
   const more = aside?.(file);
+  const say = {
+    changed: words.diffChanged,
+    added: words.diffAdded,
+    removed: words.diffRemoved,
+    renamed: words.diffRenamed,
+  }[status];
+  const hasStatus = statusTag ?? status !== 'changed';
   return (
-    <div className="nd-listing-head nd">
+    <div className="nd-listing-head nd" data-nd-viewed={(isSheet && file.viewed) || undefined}>
       {folded === undefined ? null : (
         <button type="button" className="nd-listing-fold nd" aria-expanded={!folded} aria-label={path} />
       )}
-      {(statusTag ?? status !== 'changed') ? (
-        <Tag tone={tones[status]}>
-          {
-            {
-              changed: words.diffChanged,
-              added: words.diffAdded,
-              removed: words.diffRemoved,
-              renamed: words.diffRenamed,
-            }[status]
-          }
-        </Tag>
-      ) : null}
-      {small ? (
+      {hasStatus && !isSheet ? <Tag tone={tones[status]}>{say}</Tag> : null}
+      {isSheet ? (
+        <>
+          {folded === undefined ? null : folded ? <ChevronRightIcon /> : <ChevronDownIcon />}
+          <span className="nd-listing-name nd" title={path} translate="no">
+            <NameFirst path={path} oldPath={moved ? oldPath : undefined} />
+          </span>
+          {hasStatus ? <span className="nd-listing-status nd">{say}</span> : null}
+          {counts}
+        </>
+      ) : small ? (
         <span className="nd-listing-path nd" title={path} translate="no">
           <span className="nd-listing-names nd" dir="ltr">
             {moved ? (
@@ -169,5 +176,35 @@ function OneName({
         </span>
       </span>
     </span>
+  );
+}
+
+/** The name, and then its folder in quiet letters. Without room, the old name goes away first, then the end of the folder. */
+function NameFirst({ path, oldPath }: { path: string; oldPath: string | undefined }): ReactElement {
+  const { folder, start, end } = cutName(path);
+  return (
+    <>
+      {oldPath === undefined ? null : (
+        <>
+          <span className="nd-listing-from nd" dir="ltr">
+            {oldPath}
+          </span>
+          <span className="nd-listing-to nd">
+            <ArrowRightIcon />
+          </span>
+        </>
+      )}
+      {/* A screen reader and a copy would take the parts as different words. */}
+      <span className="nd-hidden nd">{path}</span>
+      <span className="nd-listing-own nd" dir="ltr" aria-hidden="true">
+        <span className="nd-cut-name-start nd">{start}</span>
+        {end === '' ? null : <span className="nd-cut-name-end nd">{end}</span>}
+      </span>
+      {folder === '' ? null : (
+        <span className="nd-listing-folder nd" dir="ltr" aria-hidden="true">
+          {folder}
+        </span>
+      )}
+    </>
   );
 }

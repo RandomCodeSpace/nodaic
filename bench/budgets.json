@@ -139,7 +139,7 @@
     "InputGroup": { "elements": 5, "listeners": 1, "pieces": 2 },
     "Kbd": { "elements": 1, "pieces": 1 },
     "Lightbox": { "elements": 1, "shared": 3, "pieces": 1, "openReads": 2 },
-    "LineRemark": { "elements": 6 },
+    "LineRemark": { "elements": 5 },
     "LineRemarkField": { "elements": 5, "listeners": 1, "pieces": 1 },
     "Link": { "elements": 3, "pieces": 1 },
     "List": { "elements": 10 },
@@ -274,7 +274,7 @@
     "Toolbar": { "elements": 3, "pieces": 2, "observers": 1, "observed": 1 },
     "Tooltip": { "elements": 1, "shared": 10, "pieces": 1, "openReads": 1 },
     "TooltipProvider": { "elements": 2, "shared": 2, "pieces": 1, "observed": 1 },
-    "Tour": { "elements": 1, "shared": 1, "pieces": 1, "openReads": 6 },
+    "Tour": { "elements": 1, "shared": 1, "pieces": 1, "openReads": 5 },
     "Translation": { "elements": 4 },
     "Tree": { "elements": 9, "listeners": 1, "shared": 2, "pieces": 3, "observers": 1, "observed": 2 },
     "TurnLine": { "elements": 15, "pieces": 4 },
@@ -283,8 +283,8 @@
     "Welcome": { "elements": 10 },
     "Workspace": {
       "elements": 35,
-      "listeners": 1.05,
-      "shared": 20.95,
+      "listeners": 1,
+      "shared": 21,
       "pieces": 15,
       "observers": 12,
       "observed": 17
@@ -297,7 +297,7 @@
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 3069, "selectors": 3648, "has": 116, "general": 696 },
+    "ui": { "rules": 3087, "selectors": 3668, "has": 112, "general": 696 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }

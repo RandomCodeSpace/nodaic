@@ -66,6 +66,8 @@ test('a change in one row draws only this row, also with new objects for all', a
   const observer = new MutationObserver((all) => {
     for (const { target } of all) {
       const element = target instanceof Element ? target : target.parentElement;
+      // A full minute can pass during the test.
+      if (element?.closest('time')) continue;
       changed.add(element?.closest('li') ?? element);
     }
   });

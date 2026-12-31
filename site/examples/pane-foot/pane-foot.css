@@ -11,3 +11,7 @@
   padding: 0.75rem;
   overflow: auto;
 }
+
+.example-foot-content:focus-visible {
+  outline-offset: -2px;
+}

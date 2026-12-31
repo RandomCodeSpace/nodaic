@@ -39,8 +39,10 @@ const english = {
   diffTable: 'Lines',
   diffUnchanged: 'The text did not change.',
   diffWhitespace: 'Only white space changed.',
+  edit: 'Edit',
   editComment: 'Edit the comment',
   removeComment: 'Remove the comment',
+  removeShort: 'Remove',
   showAllLines: (count: number): string => `Show all ${countText(count)} lines`,
 };
 

@@ -1,11 +1,10 @@
 'use client';
 
 import { useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
-import { Button, IconButton } from './button.tsx';
+import { Button } from './button.tsx';
 import type { Name } from './closed-types.ts';
 import { useCodeFilesWords } from './code-files-words.ts';
 import { cx } from './cx.ts';
-import { CloseIcon, EditIcon } from './icons.tsx';
 import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -26,19 +25,20 @@ export interface LineRemarkProps extends RemarkBase {
   onRemove?: (() => void) | undefined;
 }
 
-/** A remark on a line of `CodeFiles`. */
+const Detail = ({ children }: { children: string }): ReactElement => (
+  <p className="nd-remark-detail nd" dir="auto">
+    {children}
+  </p>
+);
+
+/** A remark on a line of `CodeFiles`. It has the ground of what the person says. */
 export const LineRemark = withRef(function LineRemark(
   { text, detail, reason, onEdit, onRemove, className, ...rest }: LineRemarkProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const words = useCodeFilesWords();
   return (
-    <div
-      {...rest}
-      ref={ref}
-      className={cx('nd-remark', className)}
-      data-nd-tools={onEdit && onRemove ? '2' : undefined}
-    >
+    <div {...rest} ref={ref} className={cx('nd-remark', className)} data-said="">
       {reason ? (
         <p className="nd-remark-reason nd" dir="auto">
           {reason}
@@ -47,24 +47,20 @@ export const LineRemark = withRef(function LineRemark(
       <p className="nd-remark-text nd" dir="auto">
         {text}
       </p>
-      {detail ? (
-        <p className="nd-remark-detail nd" dir="auto">
-          {detail}
-        </p>
-      ) : null}
-      {onEdit || onRemove ? (
-        <span className="nd-remark-tools nd">
+      {detail || onEdit || onRemove ? (
+        <div className="nd-remark-foot nd">
+          {detail ? <Detail>{detail}</Detail> : null}
           {onEdit ? (
-            <IconButton size="tiny" label={words.editComment} onClick={onEdit}>
-              <EditIcon />
-            </IconButton>
+            <Button size="tiny" variant="quiet" aria-label={words.editComment} onClick={onEdit}>
+              {words.edit}
+            </Button>
           ) : null}
           {onRemove ? (
-            <IconButton size="tiny" label={words.removeComment} onClick={onRemove}>
-              <CloseIcon />
-            </IconButton>
+            <Button size="tiny" variant="quiet" aria-label={words.removeComment} onClick={onRemove}>
+              {words.removeShort}
+            </Button>
           ) : null}
-        </span>
+        </div>
       ) : null}
     </div>
   );
@@ -82,6 +78,12 @@ export interface LineRemarkFieldProps<Label extends string = string> extends Rem
   placeholder?: string | undefined;
   /** The words of the button that adds the remark. Normally "Add". */
   addLabel?: string | undefined;
+  /** The words of the button that closes the field. Normally "Cancel". */
+  cancelLabel?: string | undefined;
+  /** More buttons before the one that adds the remark, for example "Send now". Use `size="small"`. */
+  actions?: ReactNode;
+  /** Quiet words beside the buttons, for example "Escape keeps the text". */
+  detail?: string | undefined;
   /** The application saves the remark. */
   busy?: boolean | undefined;
 }
@@ -96,6 +98,9 @@ export const LineRemarkField = withRef(function LineRemarkField<Label extends st
     onCancel,
     placeholder,
     addLabel,
+    cancelLabel,
+    actions,
+    detail,
     busy = false,
     reason,
     className,
@@ -148,11 +153,13 @@ export const LineRemarkField = withRef(function LineRemarkField<Label extends st
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
       />
-      <div className="nd-remark-send nd">
+      <div className="nd-remark-foot nd">
+        {detail ? <Detail>{detail}</Detail> : null}
         <Button size="small" variant="quiet" onClick={onCancel}>
-          {words.cancel}
+          {cancelLabel || words.cancel}
         </Button>
-        <Button size="small" variant="primary" disabled={!isReady && !busy} busy={busy} onClick={onAdd}>
+        {actions}
+        <Button size="small" disabled={!isReady && !busy} busy={busy} onClick={onAdd}>
           {addLabel || words.addComment}
         </Button>
       </div>

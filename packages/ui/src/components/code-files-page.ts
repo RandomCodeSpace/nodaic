@@ -48,9 +48,15 @@ export function mostCells({ slices }: FilePlan): number {
 }
 
 /** How many letters a row has. The numbers are the ones of the CSS. */
-export function columnsOf({ digits, isCode }: FilePlan, { width, letter }: Size): number {
+export function columnsOf({ digits, isCode }: FilePlan, { width, letter }: Size, isSheet: boolean): number {
   const number = Math.max(2, Math.min(digits, 7)) * letter;
-  const side = isCode ? number + 26 : width < phone ? number + 12 + 28 : (number + 12) * 2 + 8 + 28;
+  const side = isCode
+    ? number + 26
+    : isSheet
+      ? number + 18 + 26
+      : width < phone
+        ? number + 12 + 28
+        : (number + 12) * 2 + 8 + 28;
   return Math.max(1, Math.floor((width - 2 - side - 12) / letter));
 }
 
@@ -59,18 +65,21 @@ export function guessHeight(
   piece: CodePiece,
   file: FilePlan | undefined,
   size: Size,
-  breaks: boolean,
+  { breaks, isSheet }: { breaks: boolean; isSheet: boolean },
 ): number {
   if (piece.kind === 'room') return piece.height;
   const row = file?.isCode ? 22 : 21;
-  if (piece.kind === 'head') return piece.folded ? 60 : 66;
+  if (piece.kind === 'head') {
+    const head = isSheet ? (size.width < phone ? 48 : 32) : 60;
+    return piece.folded ? head : head + (isSheet ? 4 : 6);
+  }
   if (piece.kind === 'bar') return 28;
   if (piece.kind === 'reverted') return 32;
   if (piece.kind === 'gone') return (piece.open ? piece.lines.length : piece.last ? 1 : 0) * row;
   if (piece.kind !== 'lines') return piece.kind === 'place' ? 80 : 45;
   if (!breaks || !file) return (piece.to - piece.from) * row;
   // The next rows of a line start farther in.
-  const columns = Math.max(1, columnsOf(file, size) - 4);
+  const columns = Math.max(1, columnsOf(file, size, isSheet) - 4);
   let rows = 0;
   for (let at = piece.from; at < piece.to; at += 1) {
     const text = piece.source.text(at);

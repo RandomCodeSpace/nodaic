@@ -10,6 +10,7 @@ import {
   CodeFiles,
   CopyIcon,
   IconButton,
+  LineRemark,
   Menu,
   MenuItem,
   MoreIcon,
@@ -806,4 +807,93 @@ test('a head and the bar of a hunk have few elements', async () => {
     '"+12"',
     '"−3"',
   ]);
+});
+
+const ground = (element: Element | null | undefined): string =>
+  getComputedStyle(element ?? document.body).backgroundColor;
+const viewedBox = ({ path }: CodeFile): ReactElement => (
+  <Checkbox aria-label={`Viewed ${path}`}>Viewed</Checkbox>
+);
+const saidRemark = (): ReactElement => (
+  <LineRemark text="Why?" detail="Not sent yet" onRemove={() => undefined} />
+);
+const heads = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.nd-listing-head')];
+const leftOf = (element: Element | null | undefined): number => element?.getBoundingClientRect().left ?? -1;
+/** Where the first letter of an element is. */
+const lettersOf = (element: Element | null | undefined): DOMRect => {
+  const range = document.createRange();
+  if (element) range.selectNodeContents(element);
+  return range.getBoundingClientRect();
+};
+
+const weight = (head: HTMLElement | undefined): string =>
+  getComputedStyle(head?.querySelector('.nd-listing-own') ?? document.body).fontWeight;
+
+describe('a sheet, for a panel with many files', () => {
+  const files: CodeFile[] = [
+    { path: 'assets/theme.css', hunks: small },
+    { path: 'content/posts/2026-05-coastal-paths.md', hunks: small, viewed: true },
+    { path: 'new.ts', oldPath: 'old.ts', status: 'renamed', hunks: small },
+  ];
+  const sheet = (
+    <CodeFiles
+      label="Changes"
+      variant="sheet"
+      files={files}
+      aside={viewedBox}
+      hunkActions={() => [{ label: 'Comment', onClick: () => undefined }]}
+      places={[{ id: 'a', path: 'assets/theme.css', side: 'new', line: 11 }]}
+      renderPlace={saidRemark}
+    />
+  );
+  test('has a bar for each file: the name, its folder, and the counts at the end', async () => {
+    await page.viewport(600, 900);
+    await render(sheet);
+    const [one, two, three] = heads();
+    expect(heads().map(({ offsetHeight }) => offsetHeight)).toEqual([32, 32, 32]);
+    // The bars have the ground around the view, and the code has the lightest one.
+    expect(ground(one)).not.toBe(ground(document.querySelector('.nd-listing')));
+    const parts = ['.nd-icon', '.nd-listing-own', '.nd-listing-folder', '.nd-listing-sum', '.nd-choice'];
+    const places = parts.map((name) => leftOf(one?.querySelector(name)));
+    expect(places).toEqual(places.toSorted((a, b) => a - b));
+    // A file that a person looked at is folded, and its name is quiet.
+    expect([weight(one), weight(two)]).toEqual(['600', '400']);
+    expect(three?.querySelector('.nd-listing-status')?.textContent).toBe('Renamed');
+    await userEvent.click(page.getByRole('button', { name: 'assets/theme.css' }));
+    await expect
+      .element(page.getByRole('button', { name: 'assets/theme.css' }))
+      .toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('a line has one number, and the words of a bar and of a remark start where the code starts', async () => {
+    await page.viewport(600, 900);
+    await render(sheet);
+    const code = lettersOf(rowOf('const session')?.querySelector('.nd-listing-text')).left;
+    expect(lettersOf(document.querySelector('.nd-listing-range')).left).toBeCloseTo(code, 0);
+    expect(lettersOf(document.querySelector('.nd-remark-text')).left).toBeCloseTo(code, 0);
+    const shown = (text: string): string[] => {
+      const side = rowOf(text)?.querySelector('.nd-listing-side');
+      return side ? ['::before', '::after'].map((part) => getComputedStyle(side, part).content) : [];
+    };
+    expect(shown("\tstore: 'memory'")).toEqual(['none', '"11"']);
+    expect(shown("\tstore: 'database'")).toEqual(['none', '"11"']);
+    // The calculation has the same numbers as the CSS, so a line that has room does not get a bar.
+    expect(document.querySelector('[data-nd-mode="side"]')).toBeNull();
+  });
+
+  test('has two lines in a head on a phone, and a path keeps its order from right to left', async () => {
+    await page.viewport(390, 900);
+    document.documentElement.dir = 'rtl';
+    await render(sheet);
+    await expect.poll(() => heads()[0]?.offsetHeight).toBe(48);
+    const [own, folder] = ['own', 'folder'].map((name) =>
+      heads()[1]?.querySelector(`.nd-listing-${name}`)?.getBoundingClientRect(),
+    );
+    expect(folder?.top).toBeGreaterThanOrEqual((own?.bottom ?? 0) - 2);
+    const [start, end] = ['start', 'end'].map((name) =>
+      heads()[1]?.querySelector(`.nd-cut-name-${name}`)?.getBoundingClientRect(),
+    );
+    expect(start?.right).toBeLessThanOrEqual((end?.left ?? 0) + 1);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+  });
 });

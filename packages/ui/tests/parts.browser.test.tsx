@@ -432,6 +432,12 @@ function headLines(): number[] {
   );
 }
 
+const lastLine = (): HTMLTableRowElement => {
+  const last = [...document.querySelectorAll('tr')].at(-1);
+  if (!last) throw new Error('No line');
+  return last;
+};
+
 describe('Table', () => {
   test('hides a column that has no room and never scrolls to the side', async () => {
     await page.viewport(320, 600);
@@ -517,28 +523,23 @@ describe('Table', () => {
     const table = (rows: readonly Use[]): ReactElement => (
       <Table caption="Costs" columns={columns} rows={rows} sum={all} rowKey={(row) => row.model} />
     );
-    const line = (): HTMLTableRowElement => {
-      const last = [...document.querySelectorAll('tr')].at(-1);
-      if (!last) throw new Error('No line');
-      return last;
-    };
     await page.viewport(1000, 700);
     const screen = await render(table(models));
     await expect.element(screen.getByRole('rowheader', { name: 'All models' })).toBeVisible();
-    expect(line().textContent).toContain('1,21197');
-    for (const cell of line().cells) expect(getComputedStyle(cell).fontWeight).toBe('700');
+    expect(lastLine().textContent).toContain('1,21197');
+    for (const cell of lastLine().cells) expect(getComputedStyle(cell).fontWeight).toBe('700');
     await expectNoFaults();
 
     await page.viewport(330, 700);
     await expect.poll(isFolded).toBe(true);
-    const [name, meter, first, second] = [...line().cells];
+    const [name, meter, first, second] = [...lastLine().cells];
     const below = (first?.getBoundingClientRect().top ?? 0) - (name?.getBoundingClientRect().bottom ?? 0);
     // The empty meter takes no line between the name and the numbers.
     expect(below).toBeLessThan(12);
     expect(meter?.getBoundingClientRect().height).toBe(0);
     expect(first?.getAttribute('data-nd-name')).toBe('In');
     expect(second?.getAttribute('role')).toBe('cell');
-    expect(getComputedStyle(name ?? line()).fontWeight).toBe('700');
+    expect(getComputedStyle(name ?? lastLine()).fontWeight).toBe('700');
     await expectNoFaults();
 
     // Nothing has no sum.

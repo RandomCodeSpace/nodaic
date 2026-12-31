@@ -68,6 +68,8 @@ export interface FilePartProps {
   heads: boolean;
   folded: boolean;
   small: boolean;
+  /** The head is a bar with the name first. */
+  isSheet: boolean;
   statusTag: boolean | undefined;
   /** How long lines go on: in the next row, or to the side. Without a value, no line is too long. */
   mode: 'wrap' | 'side' | undefined;
@@ -137,6 +139,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
           plan={plan}
           words={words}
           small={small}
+          isSheet={props.isSheet}
           folded={small ? undefined : folded}
           statusTag={props.statusTag}
           aside={props.aside}

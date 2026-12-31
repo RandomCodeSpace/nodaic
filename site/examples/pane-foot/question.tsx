@@ -10,11 +10,11 @@ export default function Publish(): ReactElement {
   return (
     <Pane label="Changes" className="example-foot">
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a person without a mouse scrolls it with the keys */}
-      <div className="example-foot-content" role="group" aria-label="Pages" tabIndex={0}>
+      <section className="example-foot-content" aria-label="Pages" tabIndex={0}>
         {pages.map((page) => (
           <Text key={page}>{page}</Text>
         ))}
-      </div>
+      </section>
       <PaneFoot start={<Button>Compare</Button>} note={published ? 'Published' : '24 pages not published'}>
         <PaneQuestion
           open={open}

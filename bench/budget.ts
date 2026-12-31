@@ -54,7 +54,9 @@ export function compare(found: Budget, budget: Budget): string[] {
       const is = now[kind] ?? 0;
       const was = limit[kind] ?? 0;
       // Base UI reads one time more or less, as its timers come. It has three or more.
-      if (is === was || (kind === 'openReads' && was > 2 && Math.abs(is - was) === 1)) return [];
+      // And one of the 20 can add its listener a moment earlier or later than the others.
+      if (Math.abs(is - was) < 0.1 || (kind === 'openReads' && was > 2 && Math.abs(is - was) === 1))
+        return [];
       return is > was
         ? [`${name}: ${String(is)} ${kind}, and the budget is ${String(was)}. Make it cheaper.`]
         : [

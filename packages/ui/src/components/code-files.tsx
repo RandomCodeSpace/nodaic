@@ -128,9 +128,10 @@ interface CodeFilesBase<Label extends string> extends Omit<
   files: readonly CodeFile[];
   /**
    * The head of a file stands on the surface around it. Below it, `well` has the ground of all code. `plain` has no ground, no
-   * corners and no edge: the panel around it is its surface.
+   * corners and no edge: the panel around it is its surface. `sheet` is for a panel with many files: each head is a bar with the
+   * name first, all code is on the lightest ground, and a line has one number.
    */
-  variant?: 'well' | 'plain' | undefined;
+  variant?: 'well' | 'plain' | 'sheet' | undefined;
   /** Shows the head of each file. Leave it out only if the panel around one file has its name. */
   heads?: boolean | undefined;
   /** Shows the status as a tag. Without it, a tag shows for each status but `changed`, because that is the normal one. */
@@ -285,6 +286,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const small = size === 'small';
+  const isSheet = variant === 'sheet';
   const words = useCodeFilesWords();
   const hasStarted = useStarted();
   useScrollMark();
@@ -330,7 +332,15 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const sizeNow = hasStarted ? measured : unknownSize;
   const breaks = (width: number): boolean => wrap ?? width < narrow;
   const guess = (piece: CodePiece, width: number): number =>
-    guessHeight(piece, plan.files.get(piece.path), { width, letter: measured.letter }, breaks(width));
+    guessHeight(
+      piece,
+      plan.files.get(piece.path),
+      { width, letter: measured.letter },
+      {
+        breaks: breaks(width),
+        isSheet,
+      },
+    );
 
   const probe = useRef<HTMLSpanElement>(null);
   const startPlace = (): NearPlace | undefined => {
@@ -412,7 +422,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     near.body.current?.querySelector<HTMLElement>(
       `[data-nd-file="${CSS.escape(path)}"] > .nd-listing-head`,
     ) ?? null;
-  const headHeight = (path: string): number => (heads && !small ? (headOf(path)?.offsetHeight ?? 40) : 0);
+  const headHeight = (path: string): number =>
+    heads && !small ? (headOf(path)?.offsetHeight ?? (isSheet ? 32 : 40)) : 0;
 
   const setFold = (path: string, folded: boolean): void => {
     const file = latest.current.plan.files.get(path)?.file;
@@ -1185,9 +1196,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       role="group"
       aria-label={label}
       className={cx('nd-listing', className)}
-      data-variant={variant === 'plain' ? 'plain' : undefined}
+      data-variant={variant === 'plain' || isSheet ? variant : undefined}
       data-size={small ? 'small' : undefined}
       data-nd-phone={sizeNow.width < phone ? '' : undefined}
+      data-nd-one={isSheet || sizeNow.width < phone ? '' : undefined}
       data-nd-marks={native && search ? '' : undefined}
       // The keyboard scrolls the view.
       tabIndex={small ? undefined : 0}
@@ -1234,7 +1246,11 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
           const file = plan.files.get(part.path);
           if (!file) return part.pieces.length > 0 ? <Room key={roomKey} height={room} /> : null;
           const cells = breaks(sizeNow.width) ? 0 : mostCells(file);
-          const mode = breaks(sizeNow.width) ? 'wrap' : cells > columnsOf(file, sizeNow) ? 'side' : undefined;
+          const mode = breaks(sizeNow.width)
+            ? 'wrap'
+            : cells > columnsOf(file, sizeNow, isSheet)
+              ? 'side'
+              : undefined;
           return (
             <FilePart
               key={part.path}
@@ -1249,6 +1265,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
               heads={heads}
               folded={heads && folds.has(foldKey(file.file)) !== (file.file.viewed ?? false)}
               small={small}
+              isSheet={isSheet}
               statusTag={statusTag}
               mode={mode}
               cells={mode === 'side' ? cells : 0}

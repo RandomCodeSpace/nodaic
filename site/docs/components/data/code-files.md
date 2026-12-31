@@ -158,6 +158,12 @@ different ground sets the variable `--nd-surface`.
 
 [A change in a panel](../../../examples/code-files/panel.tsx)
 
+For a panel with many files, set `variant="sheet"`. The head of each file is then a bar of 32 px on the ground of the panel: the name
+first, then its folder, and at the end the counts and `aside`. All code is on the lightest ground, and a line has one number. A
+file with `viewed` has a quiet name.
+
+[Many files in a panel](../../../examples/code-files/sheet.tsx)
+
 With `size="small"`, it is as high as its lines and does not scroll. It shows 400 lines, and then a button that shows all.
 
 [A change in a text](../../../examples/code-files/small.tsx)
