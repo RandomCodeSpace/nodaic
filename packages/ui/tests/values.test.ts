@@ -46,6 +46,7 @@ const texts = [
   'note',
   'copyText',
   'expectedText',
+  'filterLabel',
   'limitText',
   'markText',
   'storageKey',

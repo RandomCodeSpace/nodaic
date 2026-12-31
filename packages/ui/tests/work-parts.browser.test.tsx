@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
-import { Card, ChangedFiles, Pane, TaskList, type ChangedFile, type TaskItem } from '../src/index.ts';
+import {
+  Card,
+  ChangedFiles,
+  Pane,
+  TaskList,
+  type ChangedFile,
+  type ChangedGroup,
+  type TaskItem,
+} from '../src/index.ts';
+import './column.css';
 import { expectNoFaults, setLook } from './setup.ts';
 
 afterEach(() => {
@@ -140,6 +149,9 @@ const ends = (): Record<string, string>[] =>
 const many = (count: number): ChangedFile[] =>
   Array.from({ length: count }, (_, at) => ({ path: `src/${String(at)}.ts`, added: at, removed: 0 }));
 
+const drawn = (): number => document.querySelectorAll('.nd-changed-row').length;
+const lines = (): string[] => texts('.nd-changed-list > li');
+
 describe('changed files', () => {
   const files: ChangedFile[] = [
     { path: 'src/templates/page.html', added: 1, removed: 1 },
@@ -161,7 +173,7 @@ describe('changed files', () => {
     ]);
     expect(new Set(lefts('.nd-changed-bar')).size).toBe(1);
     await userEvent.click(page.getByRole('button', { name: 'page.html src/templates/ +1 −1' }));
-    expect(open).toHaveBeenCalledExactlyOnceWith('src/templates/page.html');
+    expect(open).toHaveBeenCalledExactlyOnceWith('src/templates/page.html', undefined);
     await expect
       .element(page.getByRole('button', { name: /^theme.css/ }))
       .toHaveAttribute('aria-current', 'true');
@@ -196,21 +208,141 @@ describe('changed files', () => {
     await userEvent.hover(row);
     await userEvent.click(page.getByRole('button', { name: 'More actions' }));
     await userEvent.click(page.getByRole('menuitem', { name: 'Take it back' }));
-    expect(act).toHaveBeenCalledExactlyOnceWith('undo', 'theme.css');
+    expect(act).toHaveBeenCalledExactlyOnceWith('undo', 'theme.css', undefined);
     expect(lefts('.nd-changed-name, .nd-changed-bar')).toEqual(before);
     await userEvent.click(row, { button: 'right' });
     await expect.element(page.getByRole('menuitem', { name: 'Copy the path' })).toBeVisible();
     await userEvent.keyboard('{Escape}');
   });
 
-  test('many files have a button for the others, and a few more do not', async () => {
-    const screen = await render(<ChangedFiles label="Changes" files={many(340)} />);
-    expect(texts('.nd-changed-row')).toHaveLength(100);
-    await userEvent.click(page.getByRole('button', { name: 'Show 240 more' }));
-    expect(texts('.nd-changed-row')).toHaveLength(340);
-    await screen.unmount();
-    await render(<ChangedFiles label="Changes" files={many(105)} />);
-    expect(texts('.nd-changed-row')).toHaveLength(105);
+  test('of many files, only the ones near the view are in the page', async () => {
+    await render(
+      <div className="column-pane">
+        <ChangedFiles label="Changes" files={many(400)} onOpen={() => undefined} current="src/2.ts" />
+      </div>,
+    );
+    await expect.poll(drawn).toBeLessThan(80);
+    expect(drawn()).toBeGreaterThan(10);
+    const view = document.querySelector('.nd-changed-view');
+    expect(view?.clientHeight).toBe(320);
+    expect(view?.scrollHeight).toBe(400 * 28);
+    await userEvent.tab();
+    await expect.element(page.getByRole('button', { name: /^2\.ts/ })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    await expect.element(page.getByRole('button', { name: /^399\.ts/ })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.element(page.getByRole('button', { name: /^398\.ts/ })).toHaveFocus();
+    expect(document.querySelectorAll('.nd-changed [data-key][tabindex="0"]')).toHaveLength(1);
+    expect(drawn()).toBeLessThan(400);
+  });
+});
+
+describe('changed files in groups', () => {
+  const groups: ChangedGroup[] = [
+    {
+      id: 'open',
+      title: 'Not committed',
+      files: [
+        { path: 'assets/theme.css', added: 7, removed: 2 },
+        { path: 'docs/colors.md', added: 64, removed: 0, viewed: true },
+        { path: 'assets/theme.dark.css', added: 1, removed: 1 },
+        { path: 'readme.md', added: 1, removed: 0 },
+      ],
+    },
+    { id: 'done', title: 'Committed', files: [{ path: 'assets/theme.css', added: 3, removed: 0 }] },
+  ];
+  test('each group folds, and each folder has one line', async () => {
+    setLook('paper', 'light');
+    const open = vi.fn();
+    await render(
+      <ChangedFiles
+        label="Changes"
+        groups={groups}
+        folders
+        onOpen={open}
+        current="assets/theme.css"
+        currentGroup="open"
+      />,
+    );
+    expect(lines()).toEqual([
+      'Not committed 4',
+      'readme.md  +1',
+      'assets/',
+      'theme.css  +7 −2',
+      'theme.dark.css  +1 −1',
+      'docs/',
+      'colors.md  +64',
+      'Committed 1',
+      'assets/',
+      'theme.css  +3',
+    ]);
+    expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+    await expect.element(page.getByRole('button', { name: 'colors.md +64 Viewed' })).toBeVisible();
+    await expectNoFaults();
+    await userEvent.click(page.getByRole('button', { name: 'theme.css +3' }));
+    expect(open).toHaveBeenLastCalledWith('assets/theme.css', 'done');
+    const title = page.getByRole('button', { name: 'Not committed 4' });
+    await userEvent.click(title);
+    await expect.element(title).toHaveAttribute('aria-expanded', 'false');
+    expect(lines()).toHaveLength(4);
+  });
+
+  test.each(['ltr', 'rtl'])('the keys go through groups and files, and fold (%s)', async (dir) => {
+    document.documentElement.setAttribute('dir', dir);
+    const [on, off] = dir === 'rtl' ? ['{ArrowLeft}', '{ArrowRight}'] : ['{ArrowRight}', '{ArrowLeft}'];
+    await render(<ChangedFiles label="Changes" groups={groups} folders onOpen={() => undefined} />);
+    const title = page.getByRole('button', { name: 'Not committed 4' });
+    await userEvent.tab();
+    await expect.element(title).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await expect.element(page.getByRole('button', { name: 'theme.css +7 −2' })).toHaveFocus();
+    // From a file to its title, and then it folds.
+    await userEvent.keyboard(off);
+    await expect.element(title).toHaveFocus();
+    await userEvent.keyboard(off);
+    await expect.element(title).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.keyboard(on);
+    await expect.element(title).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('the field keeps the files with its letters, also in a group that is closed', async () => {
+    await render(
+      <ChangedFiles
+        label="Changes"
+        groups={groups.map((group) => Object.assign({}, group, { open: false }))}
+        folders
+        filterLabel="Filter by path"
+        onOpen={() => undefined}
+      />,
+    );
+    expect(lines()).toEqual(['Not committed 4', 'Committed 1']);
+    const field = page.getByRole('searchbox', { name: 'Filter by path' });
+    await userEvent.type(field, 'DARK');
+    expect(lines()).toEqual(['Not committed 1', 'assets/', 'theme.dark.css  +1 −1']);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await expect.element(page.getByRole('button', { name: /^theme.dark.css/ })).toHaveFocus();
+    await userEvent.type(field, 'x');
+    await expect.element(page.getByText('No match.')).toBeVisible();
+    await expectNoFaults();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(field).toHaveValue('');
+    expect(lines()).toEqual(['Not committed 4', 'Committed 1']);
+  });
+
+  test('an action knows the group of its file', async () => {
+    const act = vi.fn();
+    await render(
+      <ChangedFiles
+        label="Changes"
+        groups={groups}
+        onOpen={() => undefined}
+        actions={() => [{ value: 'undo', label: 'Take it back' }]}
+        onAction={act}
+      />,
+    );
+    await userEvent.click(page.getByRole('button', { name: /^theme.css.*\+3/ }), { button: 'right' });
+    await userEvent.click(page.getByRole('menuitem', { name: 'Take it back' }));
+    expect(act).toHaveBeenCalledExactlyOnceWith('undo', 'assets/theme.css', 'done');
   });
 });
 
@@ -234,22 +366,6 @@ test('a word says what happened to a file, and the numbers keep their columns', 
   );
   expect(new Set(columns).size).toBe(1);
   await expectNoFaults();
-});
-
-test('the arrow keys go through the files, and the current one is always there', async () => {
-  const long = Array.from({ length: 150 }, (_, at): ChangedFile => ({
-    path: `src/${String(at)}.ts`,
-    added: at,
-    removed: 0,
-  }));
-  await render(<ChangedFiles label="Changes" files={long} current="src/140.ts" onOpen={() => undefined} />);
-  expect(document.querySelectorAll('.nd-changed-row')).toHaveLength(101);
-  await userEvent.tab();
-  await expect.element(page.getByRole('button', { name: /^140\.ts/ })).toHaveFocus();
-  await userEvent.keyboard('{ArrowUp}');
-  await expect.element(page.getByRole('button', { name: /^99\.ts/ })).toHaveFocus();
-  await userEvent.keyboard('{End}');
-  await expect.element(page.getByRole('button', { name: 'Show 49 more' })).toHaveFocus();
 });
 
 test('from right to left, a path keeps its form and begins at the side of the page', async () => {

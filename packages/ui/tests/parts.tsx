@@ -480,7 +480,15 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   NumberInput: <ui.NumberInput aria-label="Runners" defaultValue={4} min={1} max={4} name="runners" />,
   Pane: <ui.Pane label="Facts">Three files</ui.Pane>,
   PanePage: (
-    <ui.PanePage title="Agents" onBack={nothing} tools={<ui.Button size="small">Search</ui.Button>}>
+    <ui.PanePage
+      title="Agents"
+      onBack={nothing}
+      tools={
+        <ui.IconButton size="small" label="Search">
+          <ui.SearchIcon />
+        </ui.IconButton>
+      }
+    >
       Three agents
     </ui.PanePage>
   ),

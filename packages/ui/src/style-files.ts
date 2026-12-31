@@ -13,7 +13,7 @@ export const styleFiles = {
     card: 'base flow tone',
     carousel: 'base button visually-hidden',
     'changed-bar': 'base',
-    'changed-files': 'base button changed-bar icons menu row-tools shared-menu visually-hidden',
+    'changed-files': 'base button changed-bar icons input menu row-tools shared-menu visually-hidden',
     checkbox: 'base choice',
     'checkbox-group': 'base checkbox choice field',
     choice: 'base',

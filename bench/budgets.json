@@ -13,7 +13,7 @@
     "Calendar": { "elements": 112 },
     "Card": { "elements": 5 },
     "Carousel": { "elements": 13, "listeners": 1, "pieces": 4, "observers": 1, "observed": 1 },
-    "ChangedFiles": { "elements": 18, "pieces": 4 },
+    "ChangedFiles": { "elements": 20, "listeners": 2, "shared": 2, "pieces": 5 },
     "Checkbox": { "elements": 4, "listeners": 1, "shared": 1 },
     "CheckboxGroup": { "elements": 12, "listeners": 2, "shared": 1 },
     "ChoiceCards": { "elements": 14, "listeners": 2, "shared": 1, "pieces": 1 },
@@ -60,6 +60,7 @@
     "CopyIcon": { "elements": 1 },
     "CornerNotice": { "elements": 5, "pieces": 2 },
     "Count": { "elements": 5, "pieces": 2 },
+    "CountFilter": { "elements": 5 },
     "DataTable": {
       "elements": 68,
       "listeners": 4,
@@ -161,6 +162,7 @@
     "NumberInput": { "elements": 7, "listeners": 2, "shared": 1, "pieces": 1 },
     "Pagination": { "elements": 20, "pieces": 7 },
     "Pane": { "elements": 1, "shared": 2, "pieces": 1 },
+    "PanePage": { "elements": 8, "shared": 2, "pieces": 3, "observers": 2, "observed": 2 },
     "PasswordInput": { "elements": 4, "listeners": 1, "pieces": 1 },
     "PinInput": { "elements": 8, "listeners": 1, "shared": 1, "pieces": 1 },
     "Popover": { "elements": 1, "shared": 1, "pieces": 1, "openReads": 4 },
@@ -274,7 +276,7 @@
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 2621, "selectors": 3144, "has": 116, "general": 669 },
+    "ui": { "rules": 2674, "selectors": 3203, "has": 116, "general": 669 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }

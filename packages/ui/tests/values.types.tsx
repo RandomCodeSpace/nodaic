@@ -1750,4 +1750,7 @@ export const inColumn = [
   <ui.CountFilter key="" label="Show" options={counts} defaultValue="b" />,
   // @ts-expect-error -- a number needs its word
   <ui.CountFilter key="" label="Show" options={[{ value: 'a', label: '', count: 1 }]} />,
+  <ui.ChangedFiles key="" label="Files" groups={[]} currentGroup="a" />,
+  // @ts-expect-error -- files are in groups, or not
+  <ui.ChangedFiles key="" label="Files" files={[]} groups={[]} />,
 ];
