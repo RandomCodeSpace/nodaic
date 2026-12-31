@@ -10,14 +10,24 @@
     --nd-edge-line: 0 solid transparent;
     --nd-rail: light-dark(#eae7e0, #151411);
     --nd-bar: light-dark(#eae7e0, #151411);
-    /* A column beside the page has the ground of the page, and a line between them. */
-    --nd-panel: light-dark(#f3f1ec, #1c1a17);
+    /* A column beside the page has the ground of the list on the other side, so the page between them is the brightest. */
+    --nd-panel: light-dark(#eae7e0, #151411);
     --nd-raised: light-dark(#fcfbf8, #282620);
     --nd-float: light-dark(#fcfbf8, #2b2822);
     /* A large window: a dialog that is large or complete, and a drawer */
     --nd-window: light-dark(#f3f1ec, #201e1a);
     /* A card in a large window. A card in this card has the ground of the window again. */
     --nd-window-card: light-dark(#fcfbf8, #282620);
+    /*
+     * The panes of a workspace. The one in the middle is the lightest paper, and a card in it is white: a small step, so the
+     * line around the card says where it is. The two at the sides are darker, and a card in them has the ground of the middle.
+     */
+    --nd-main: light-dark(#fcfbf8, #211f1b);
+    --nd-main-card: light-dark(#ffffff, #2b2822);
+    --nd-side-card: light-dark(#fcfbf8, #211f1b);
+    --nd-pane-edge: 0 0 0 1px light-dark(#342c1e2b, #f2eee51c);
+    /* Code is a quiet step from the light pane, and also from a darker one. */
+    --nd-pane-code: light-dark(#f3f1ec, #1a1815);
     /* A reader is a window for a text, and a card in it */
     --nd-reader: light-dark(#fcfbf8, #201e1a);
     --nd-reader-card: light-dark(#f7f5f1, #282620);
@@ -378,8 +388,8 @@
     --nd-graph-read-mark: none;
     --nd-graph-read-space: 6px;
     --nd-graph-read-card: block;
-    --nd-graph-card: var(--nd-raised);
-    --nd-graph-card-edge: var(--nd-edge-raised);
+    --nd-graph-card: initial;
+    --nd-graph-card-edge: initial;
     --nd-graph-card-selected: 0 0 0 2px var(--nd-accent);
     --nd-graph-align: start;
     --nd-graph-mark: 0.5625rem;
@@ -431,7 +441,7 @@
     --nd-chart-radius: 2px;
 
     /* A diagram that is not a graph: its boxes and lines */
-    --nd-diagram-box: var(--nd-raised);
+    --nd-diagram-box: initial;
     --nd-diagram-edge: light-dark(#3c3c4326, #f2eee52e);
     --nd-diagram-edge-width: 1px;
     --nd-diagram-shadow: drop-shadow(0 1.5px 2.5px light-dark(#0000001a, #00000066));

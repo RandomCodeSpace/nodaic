@@ -246,6 +246,8 @@ const namesIn = (pattern: string): Set<string> =>
 const changed = [
   // The colors on a surface of a different color
   'ink text dim link focus neutral-text fill fill-press surface edge-line',
+  // The grounds in a pane of a workspace, for all that is in it
+  'canvas code edge-raised raised',
   // A chosen, a filled or a faulty control
   'control-line field-fill on-check on-pressed pressed switch-off switch-on switch-thumb',
   // A chart of Mermaid has its own sizes.

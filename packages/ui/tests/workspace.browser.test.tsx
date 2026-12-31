@@ -7,6 +7,7 @@ import { render } from 'vitest-browser-react';
 import {
   BackProvider,
   Button,
+  Card,
   Menu,
   MenuItem,
   RailButton,
@@ -529,6 +530,33 @@ describe('no picture has a wrong size', () => {
     ] as const)
       expect(seen[name]).toEqual([...(normal[name] ?? []), size]);
   });
+});
+
+test('the content is the lightest pane, and a card in it has a line around it', async () => {
+  await render(
+    <App first="mail">
+      <Card>A card</Card>
+    </App>,
+  );
+  const styles = [
+    '.nd-workspace-sidebar',
+    '.nd-workspace-panel',
+    '.nd-workspace-main',
+    '.nd-workspace-main .nd-card',
+  ];
+  const [list, column, main, card] = styles.map((part) => {
+    const element = document.querySelector(part);
+    if (!element) throw new Error(`No ${part}`);
+    return getComputedStyle(element);
+  });
+  expect([list, column, main, card].map((style) => style?.backgroundColor)).toEqual([
+    'rgb(234, 231, 224)',
+    'rgb(234, 231, 224)',
+    'rgb(252, 251, 248)',
+    'rgb(255, 255, 255)',
+  ]);
+  expect(card?.boxShadow).toMatch(/0px 0px 0px 1px$/);
+  await expectNoFaults();
 });
 
 test('the server writes the normal sizes, and the page then has the size of the user', async () => {

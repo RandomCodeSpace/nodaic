@@ -25,13 +25,16 @@ const pages = [
   'panel',
   'raised',
   'float',
+  'main',
+  'main-card',
+  'side-card',
   'window',
   'window-card',
   'reader',
   'nested',
 ] as const;
 /** The page, and the card of an own message, which can have each part in it. */
-const surfaces = [...pages, 'bubble', 'code'] as const;
+const surfaces = [...pages, 'bubble', 'code', 'pane-code'] as const;
 const tones = ['neutral', 'info', 'work', 'success', 'warning', 'attention', 'danger'] as const;
 
 // Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).
@@ -64,7 +67,7 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['diff-removed-text', ['diff-removed', 'diff-removed-word']],
   ['text', ['diff-added', 'diff-removed']],
   ['dim', ['diff-added', 'diff-removed']],
-  ['line-number', [...pages, 'code', 'diff-added', 'diff-removed', 'row-selected']],
+  ['line-number', [...pages, 'code', 'pane-code', 'diff-added', 'diff-removed', 'row-selected']],
   ['added', ['diff-added']],
   ['removed', ['diff-removed']],
   // The text in a panel of a graph

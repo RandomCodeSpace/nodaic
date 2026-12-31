@@ -26,6 +26,12 @@
     --nd-window: light-dark(#ffffff, #1b1f22);
     /* A card in a large window. A card in this card has the ground of the window again. */
     --nd-window-card: var(--nd-nested);
+    /* The panes of a workspace. The one in the middle is the page, and all in them has the grounds of the page. */
+    --nd-main: var(--nd-canvas);
+    --nd-main-card: var(--nd-raised);
+    --nd-side-card: var(--nd-raised);
+    --nd-pane-edge: var(--nd-edge-raised);
+    --nd-pane-code: var(--nd-code);
     /* A reader is a window for a text, and a card in it */
     --nd-reader: var(--nd-window);
     --nd-reader-card: var(--nd-window-card);
