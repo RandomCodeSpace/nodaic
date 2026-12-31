@@ -28,6 +28,12 @@ beforeAll(async () => {
   document.documentElement.dataset['ndScheme'] = 'light';
   document.documentElement.dataset['ndMotion'] = 'less';
   document.documentElement.style.pointerEvents = 'none';
+  // The code of an open menu loads later. After this, each menu opens at once.
+  const screen = await render(parts['Menu']);
+  await vi.waitFor(() => {
+    if (!document.querySelector('.nd-menu-item')) throw new Error('No menu');
+  });
+  await screen.unmount();
 });
 afterAll(() => {
   sheet.remove();
