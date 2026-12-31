@@ -35,6 +35,37 @@ function tailOf(first: TextBlock): OwnTail {
 
 const none: TextBlock = { text: '' };
 
+/** So many letters stay cut for the next visit. */
+const mostLetters = 4_000_000;
+
+/** The complete texts of one format, with the newest one at the end. */
+class Known {
+  readonly #texts = new Map<string, Words>();
+  #letters = 0;
+
+  of(format: TextFormat, text: string): Words {
+    const known = this.#texts.get(text);
+    const words = known ?? { cut: format.cut(text, false) };
+    if (known) this.#texts.delete(text);
+    else this.#letters += text.length;
+    this.#texts.set(text, words);
+    for (const old of this.#texts.keys()) {
+      if (this.#letters <= mostLetters || old === text) break;
+      this.#texts.delete(old);
+      this.#letters -= old.length;
+    }
+    return words;
+  }
+}
+const known = new WeakMap<TextFormat, Known>();
+
+/** The parts of a complete text. All conversations share them, so a conversation that comes back needs no parser. */
+export function wordsOf(format: TextFormat, text: string): Words {
+  const texts = known.get(format) ?? new Known();
+  known.set(format, texts);
+  return texts.of(format, text);
+}
+
 export interface LiveWords {
   /** The words of an answer as the page shows them now. */
   of: (text: string | TextSource) => Words;
@@ -51,8 +82,7 @@ export interface LiveEvents {
 }
 
 export function liveWords(format: TextFormat): LiveWords {
-  /** A complete text stays cut while something keeps the text, and a source while the list has it. */
-  const texts = new Map<string, Words>();
+  /** A source stays cut while the list has it. */
   const lives = new WeakMap<TextSource, Live>();
   const stops = new Map<TextSource, () => void>();
 
@@ -73,14 +103,7 @@ export function liveWords(format: TextFormat): LiveWords {
   };
 
   return {
-    of: (text) => {
-      if (typeof text !== 'string') return cut(text).live.words;
-      const words = texts.get(text) ?? { cut: format.cut(text, false) };
-      // The newest ones are at the end of the map.
-      texts.delete(text);
-      texts.set(text, words);
-      return words;
-    },
+    of: (text) => (typeof text === 'string' ? wordsOf(format, text) : cut(text).live.words),
     watch: (sources, { changed, complete }) => {
       for (const [source, stop] of stops) {
         if (sources.has(source)) continue;

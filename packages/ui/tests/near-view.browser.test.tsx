@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import type { NearPlace } from '../src/components/near-view.ts';
+import { nearMemory, type NearPlace } from '../src/components/near-view.ts';
 import { useNearView, type NearControl, type NearListOptions } from '../src/components/use-near-view.ts';
 import './near-view.css';
 import { setLook } from './setup.ts';
@@ -17,6 +17,8 @@ const list = (from: number, to: number): Item[] =>
   Array.from({ length: to - from }, (_, at) => ({ id: from + at, height: real(from + at) }));
 
 let control: NearControl;
+/** How many items each drawing has. */
+let draws: number[] = [];
 const set = (name: string, value: number) => (element: HTMLElement | null) =>
   element?.style.setProperty(name, `${String(value)}px`);
 
@@ -37,6 +39,7 @@ function List(props: Partial<NearListOptions<Item>> & { items: readonly Item[] }
     ({ control } = near);
   });
   const { first, end } = near.range;
+  draws.push(end - first);
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a list that scrolls takes the keys
     <div className="near-view" tabIndex={0} ref={near.view}>
@@ -55,6 +58,7 @@ const view = (): HTMLElement => {
   return found;
 };
 const items = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.near-item')];
+const heightInPage = (): number => items().reduce((sum, one) => sum + one.getBoundingClientRect().height, 0);
 const item = (id: number): HTMLElement | null => document.querySelector(`[data-id="${String(id)}"]`);
 const topOf = (id: number): number =>
   (item(id)?.getBoundingClientRect().top ?? Number.NaN) - view().getBoundingClientRect().top;
@@ -137,6 +141,40 @@ describe('a long list', () => {
     await rest();
     expect(lastSeen()).toBe(4999);
     expectFull();
+  });
+
+  test('draws little more than the view at the start, and one time if it knows the heights', async () => {
+    const memory = nearMemory();
+    const all = list(0, 2000);
+    for (const visit of [1, 2]) {
+      draws = [];
+      const screen = await render(<List items={all} follow memory={memory} />);
+      await rest();
+      expectFull();
+      expect(lastSeen()).toBe(1999);
+      expect(heightInPage()).toBeGreaterThan(view().clientHeight * 1.4);
+      if (visit === 2) {
+        expect(heightInPage()).toBeLessThan(view().clientHeight * 1.5 + 220 * 2);
+        expect(draws).toHaveLength(1);
+      }
+      await screen.unmount();
+    }
+    // The first turn of the wheel brings more, before the reader comes there.
+    await render(<List items={all} follow memory={memory} />);
+    await rest();
+    await turn(-120);
+    await rest();
+    expect(heightInPage()).toBeGreaterThan(view().clientHeight * 3);
+  });
+
+  test('a list that follows its end for hours does not become longer in the page', async () => {
+    const screen = await render(<List items={list(0, 20)} follow />);
+    for (let count = 60; count <= 1000; count += 40)
+      await screen.rerender(<List items={list(0, count)} follow />);
+    await rest();
+    expectFull();
+    expect(lastSeen()).toBe(979);
+    expect(items().length).toBeLessThan(150);
   });
 
   test('a wrong guess moves nothing while a person scrolls up, and the start is exact', async () => {

@@ -12,14 +12,7 @@ import {
   type Moment,
 } from '@nodaic/ui';
 import { rowAttribute, toolsAttribute } from '@nodaic/ui/internal';
-import {
-  memo,
-  useMemo,
-  useSyncExternalStore,
-  type MouseEvent,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { memo, useSyncExternalStore, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { useChatWords, type ChatWords } from './words.tsx';
 import type {
   AskedEntry,
@@ -33,6 +26,7 @@ import type {
   UserEntry,
 } from './talk-entries.ts';
 import type { HistoryState, Piece, Tail } from './talk-plan.ts';
+import { wordsOf } from './talk-words.ts';
 import type { TextBlock, TextFormat } from './text-format.ts';
 
 // Each piece is one element with as few parts as possible. No piece has a listener: the list has one for all of them, and
@@ -159,7 +153,7 @@ const User = memo(function User({
 }: { entry: UserEntry; format: TextFormat } & Usable): ReactElement {
   const words = useChatWords();
   const { id, text, files, state, note, fix, shortened } = entry;
-  const blocks = useMemo(() => format.cut(text, false).blocks, [format, text]);
+  const blocks = wordsOf(format, text).cut.blocks;
   const drawn = blocks.map((block, at) => (
     // A block has only its place.
     // oxlint-disable-next-line react/no-array-index-key

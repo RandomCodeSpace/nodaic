@@ -84,18 +84,26 @@ export interface NearSteps {
   ahead: number;
   /** While the list rests, so much gets into the page before the reader comes there. */
   early: number;
+  /** So much is before or after the view at the start. A reader who never scrolls pays only for this. */
+  first: number;
   /** The items that are the farthest away leave the page if more than this is in it. */
   most: number;
 }
-const usual: NearSteps = { least: 0.75, ahead: 2.5, early: 0, most: 30 };
+export const usualSteps: NearSteps = { least: 0.75, ahead: 2.5, early: 0, first: 0.5, most: 30 };
 
 /** The real heights for one width. The next visit of the same list starts with them. */
 export interface NearMemory {
   width: number;
+  /** The height of the view. A list that was never in the page can have the one of a list like it. */
+  view: number;
   heights: Map<string, number>;
 }
 
-export const nearMemory = (): NearMemory => ({ width: 0, heights: new Map() });
+export const nearMemory = (like?: NearMemory): NearMemory => ({
+  width: like?.width ?? 0,
+  view: like?.view ?? 0,
+  heights: new Map(),
+});
 
 /** The list rests if nothing scrolled for so long, in milliseconds. */
 const rests = 150;
@@ -115,7 +123,7 @@ export function nearView(
   memory: NearMemory,
   { follow = false, start, steps }: NearOptions = {},
 ): NearView {
-  const { least, ahead, early, most } = { ...usual, ...steps };
+  const { least, ahead, early, first: atStart, most } = { ...usualSteps, ...steps };
   const heights = new Heights();
   /** The items of the last picture. */
   let keys: string[] = [];
@@ -142,6 +150,8 @@ export function nearView(
   let arrival: (() => void) | undefined;
   /** From the first scroll until the list rests. */
   let isMoving = false;
+  /** Nobody scrolled yet, so the page has only what is in view and a little more. */
+  let isNew = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
   let ended = false;
@@ -265,6 +275,7 @@ export function nearView(
 
   /** The next items for the page: more in the direction of the reader, and the ones that are in it already. */
   const nextRange = (): NearRange => {
+    if (isNew) return around(views(atStart));
     const next = goesBack ? around(views(ahead), views(least)) : around(views(least), views(ahead));
     // A jump. What is in the page is far away.
     if (next.first > range.end || next.end < range.first) return around(views(least));
@@ -275,8 +286,10 @@ export function nearView(
   };
 
   /** Draws more items if the reader comes near the edge of the ones in the page. */
-  const look = (atOnce = true, room = least): void => {
-    if (has(around(views(room)))) return;
+  const look = (atOnce = true, room = isNew ? 0 : least): void => {
+    // A list that follows its end for hours gets longer, and nobody scrolls.
+    const isFull = heights.before(range.end) - heights.before(range.first) > views(isNew ? most / 3 : most);
+    if (!isFull && has(around(views(room)))) return;
     const next = nextRange();
     // Without its element, the focus would go to the start of the page.
     const focus = indexOf(document.activeElement);
@@ -300,7 +313,7 @@ export function nearView(
     const index = firstInView();
     if (following) toBottom();
     else hold(index, topOf(index));
-    look(true, Math.max(least, early));
+    look(true, isNew ? 0 : Math.max(least, early));
     host.rest?.({ first: index, end: itemAt(viewHeight) + 1 });
   };
 
@@ -331,7 +344,10 @@ export function nearView(
     const top = view.scrollTop;
     const up = top < lastTop && top !== written;
     const came = rise.came();
-    if (top !== lastTop && top !== written) goesBack = top < lastTop;
+    if (top !== lastTop && top !== written) {
+      goesBack = top < lastTop;
+      isNew = false;
+    }
     lastTop = top;
     moved = performance.now();
     const wasMoving = isMoving;
@@ -350,6 +366,7 @@ export function nearView(
     const distance = topOf(index);
     const before = heights.get(own);
     viewHeight = view.clientHeight;
+    memory.view = viewHeight;
     if (body.clientWidth !== width) {
       width = body.clientWidth;
       memory.width = width;
@@ -432,6 +449,7 @@ export function nearView(
 
   if (memory.width !== width) memory.heights.clear();
   memory.width = width;
+  memory.view = viewHeight;
   const size = new ResizeObserver(resized);
   // The content box of the body has no margins, so only the items change it.
   for (const element of [view, body]) size.observe(element);

@@ -6,6 +6,7 @@ import {
   nearMemory,
   nearView,
   sameRange,
+  usualSteps,
   type NearJump,
   type NearMemory,
   type NearPlace,
@@ -29,8 +30,6 @@ export interface NearListOptions<Item> {
   steps?: Partial<NearSteps> | undefined;
   /** The real heights of the last visit. */
   memory?: NearMemory | undefined;
-  /** The number of items in the first picture. */
-  firstItems?: number | undefined;
   /** An item that stays at an end of the list and never holds the place of the reader, for example the line of a load. */
   loose?: ((key: string) => boolean) | undefined;
   /** The elements of the items, if they are not the children of the body. */
@@ -70,9 +69,46 @@ class Link {
   }
 }
 
-function firstRange(count: number, most: number, follow: boolean, at: number): NearRange {
-  if (at >= 0) return { first: Math.max(at - 2, 0), end: Math.min(at + most, count) };
-  return follow ? { first: Math.max(count - most, 0), end: count } : { first: 0, end: Math.min(most, count) };
+/** Until the list was in a page one time. The server has the same numbers. */
+const unknown = { width: 720, view: 900 };
+
+/**
+ * The items of the first picture: what fills the view, and a little more. The heights are the real ones of the last visit or
+ * guesses. So a new list draws one time, and the engine only corrects a wrong guess.
+ */
+function firstRange<Item>({
+  items,
+  keyOf,
+  guess,
+  follow = false,
+  start,
+  steps,
+  memory,
+}: NearListOptions<Item>): NearRange {
+  const width = memory?.width || unknown.width;
+  const view = memory?.view || unknown.view;
+  const more = view * (steps?.first ?? usualSteps.first);
+  const heightAt = (index: number): number => {
+    const item = items[index];
+    return item === undefined ? 0 : (memory?.heights.get(keyOf(item)) ?? guess(item, width));
+  };
+  const at = start && !start.end ? items.findIndex((item) => keyOf(item) === start.key) : -1;
+  const isAtEnd = follow && at < 0;
+  let first = isAtEnd ? items.length : Math.max(at, 0);
+  let end = first;
+  let below = 0;
+  const count = isAtEnd ? 0 : items.length;
+  while (below < view + more && end < count) {
+    below += heightAt(end);
+    end += 1;
+  }
+  // At the end of a list, the items after the place do not fill the view.
+  let above = Math.max(view - below, 0) + more;
+  while (above > 0 && first > 0) {
+    first -= 1;
+    above -= heightAt(first);
+  }
+  return { first, end };
 }
 
 function keyAt<Item>(items: readonly Item[], index: number, keyOf: (item: Item) => string): string {
@@ -86,19 +122,16 @@ export function useNearView<
   View extends HTMLElement = HTMLDivElement,
   Body extends HTMLElement = HTMLDivElement,
 >(options: NearListOptions<Item>): NearList<View, Body> {
-  const { items, keyOf, follow = false, start, firstItems = 24 } = options;
+  const { items, keyOf } = options;
   const view = useRef<View>(null);
   const body = useRef<Body>(null);
   const [link] = useState(() => new Link());
-  const [state, setState] = useState(() => {
-    const at = start && !start.end ? items.findIndex((item) => keyOf(item) === start.key) : -1;
-    return { items, range: firstRange(items.length, firstItems, follow, at) };
-  });
+  const [state, setState] = useState(() => ({ items, range: firstRange(options) }));
   let { range } = state;
   if (state.items !== items) {
     range =
       state.items.length === 0
-        ? firstRange(items.length, firstItems, follow, -1)
+        ? firstRange({ ...options, start: undefined })
         : sameRange(state.range, state.items.map(keyOf), items.map(keyOf), link.seen());
     setState({ items, range });
   }

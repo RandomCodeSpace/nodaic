@@ -32,7 +32,7 @@ import { Over } from './conversation-over.tsx';
 import { useChatWords } from './words.tsx';
 import type { Entry, OwnEntry, StepEntry } from './talk-entries.ts';
 import { drawPiece, momentText, opens, type Drawing } from './talk-views.tsx';
-import { liveWords } from './talk-words.ts';
+import { liveWords, wordsOf } from './talk-words.ts';
 import { plainText } from './plain-text.tsx';
 import {
   newerKey,
@@ -103,10 +103,14 @@ export interface ConversationProps<Item extends Entry = Entry> {
 
 /** What a conversation keeps for the next visit. */
 class Visit {
-  readonly near: NearMemory = nearMemory();
+  readonly near: NearMemory;
   #place: NearPlace = { end: true };
   #open: ReadonlySet<string> = new Set();
 
+  /** With the size of the last conversation, the first drawing is already the right one. */
+  constructor(last: Visit | undefined) {
+    this.near = nearMemory(last?.near);
+  }
   get place(): NearPlace {
     return this.#place;
   }
@@ -126,8 +130,9 @@ const visitsKept = 50;
 const visits = new Map<string, Visit>();
 
 function visitOf(name: string | undefined): Visit {
-  if (name === undefined) return new Visit();
-  const visit = visits.get(name) ?? new Visit();
+  const last = [...visits.values()].at(-1);
+  if (name === undefined) return new Visit(last);
+  const visit = visits.get(name) ?? new Visit(last);
   // The newest one is at the end of the map.
   visits.delete(name);
   visits.set(name, visit);
@@ -162,7 +167,7 @@ function guessOf<Item extends Entry>(
   const entry: Entry = piece.entry;
   if (entry.kind === 'user') {
     let height = entry.files?.length ? 74 : 34;
-    for (const block of userFormat.cut(entry.text, false).blocks)
+    for (const block of wordsOf(userFormat, entry.text).cut.blocks)
       height += userFormat.guess(block, room * cardPart);
     return height;
   }
