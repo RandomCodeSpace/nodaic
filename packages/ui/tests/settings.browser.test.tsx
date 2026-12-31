@@ -81,6 +81,12 @@ function Saves({ undo }: { undo: () => void }): ReactElement {
   );
 }
 
+const withLongHelp = (answer: Answer | null | undefined): ReactElement => (
+  <SettingGroup>
+    <Setting title="Backups" help={'It copies all files each night. '.repeat(6)} answer={answer} />
+  </SettingGroup>
+);
+
 const drawn: string[] = [];
 const Help = ({ name }: { name: string }): string => {
   drawn.push(name);
@@ -154,6 +160,17 @@ describe('Setting', () => {
       expect(reason?.top).toBeGreaterThanOrEqual(help?.getBoundingClientRect().bottom ?? Infinity);
     },
   );
+
+  test('the help has the room up to the control, also below an answer', async () => {
+    const screen = await render(withLongHelp(undefined));
+    for (const answer of [undefined, null, saved]) {
+      await screen.rerender(withLongHelp(answer));
+      const [help, control] = [...all('.nd-setting-help'), ...all('.nd-setting-control')].map((one) =>
+        one.getBoundingClientRect(),
+      );
+      expect((control?.left ?? 0) - (help?.right ?? 0)).toBeCloseTo(12, 0);
+    }
+  });
 
   test('a save moves nothing also with long words', async () => {
     await page.viewport(360, 700);

@@ -14,7 +14,8 @@ For values that a person writes, use a [Field](field.md) with `row`.
 ## Say what happened
 
 Set `answer` after a change, and `null` at rest: then the row keeps the room for it, and nothing moves below the pointer while a
-change is saved. The help stays in view. Only a reason has a line of its own below the help.
+change is saved. The answer stands on the line of the name, so the help has the complete width up to the control. The help stays in view. Only a
+reason has a line of its own below the help.
 
 [The answers to a change](../../../examples/setting/states.tsx)
 

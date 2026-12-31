@@ -1,4 +1,4 @@
-/* A row is 52 px and a line. "Saved" has a place of its own before the control, and a reason has a line below the help. */
+/* A row is 52 px and a line. "Saved" has a place of its own on the line of the name, and a reason has a line below the help. */
 @layer nodaic.parts {
   .nd-settings {
     container: nd-settings / inline-size;
@@ -131,15 +131,12 @@
       }
     }
 
+    /* On the line of the name, and not higher than it: the help below has the room up to the control. */
     & > .nd-reply,
     &::after {
-      grid-area: 1 / answer / span 2;
+      grid-area: 1 / answer;
       justify-self: end;
-    }
-
-    .nd-setting:not([data-help]) > & > .nd-reply,
-    .nd-setting:not([data-help]) > &::after {
-      grid-row: 1;
+      margin-block: -0.1875rem;
     }
 
     /* The width of the tick, "Saved" and "Undo": the words, and the space around them */
@@ -177,7 +174,7 @@
   }
 
   .nd-setting-help {
-    grid-area: 2 / name;
+    grid-area: 2 / name / auto / control;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
     color: var(--nd-dim);
@@ -304,7 +301,6 @@
 
       & > .nd-reply,
       &::after {
-        margin-block: -0.1875rem;
         margin-inline-start: auto;
       }
     }
