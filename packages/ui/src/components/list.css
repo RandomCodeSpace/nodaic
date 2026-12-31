@@ -207,6 +207,11 @@
     & > .nd-list-body {
       padding-block: var(--nd-nudge) 0;
     }
+
+    /* 28 px together with the line */
+    .nd-list[data-compact='tight'] > & {
+      padding-block: 0.25rem 0.1875rem;
+    }
   }
 
   .nd-list-item[data-off] > .nd-list-body > .nd-list-title,

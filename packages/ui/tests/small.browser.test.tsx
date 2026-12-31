@@ -1199,18 +1199,19 @@ test('a line can have a tone, and its text at the start', async () => {
   await expectNoFaultsInAnyLook();
 });
 
-test('a compact list has rows of 28 px, and of 24 px with `tight`', async () => {
-  for (const [compact, height] of [
-    [true, 28],
-    ['tight', 24],
+test('a compact list has rows of 28 px, and with `tight` of 24 px, or of 28 px with their line', async () => {
+  for (const [compact, lines, height] of [
+    [true, false, 28],
+    ['tight', false, 24],
+    ['tight', true, 28],
   ] as const) {
     const screen = await render(
-      <List compact={compact}>
+      <List compact={compact} lines={lines}>
         <ListItem title="claim.go" />
         <ListItem title="queue.go" />
       </List>,
     );
-    expect(screen.container.querySelector('.nd-list-item')?.getBoundingClientRect().height).toBe(height);
+    expect(screen.container.querySelector('.nd-list-item + *')?.getBoundingClientRect().height).toBe(height);
     await screen.unmount();
   }
 });
