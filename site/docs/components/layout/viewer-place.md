@@ -13,6 +13,16 @@ and a [diagram](../../mermaid.md) in it open there. Without it, they open a wind
 It fills its place, so give that place a height. The content scrolls in it, and keeps its place of reading while a picture is
 open. What is beside it, for example the sidebar, stays in use. On a phone, the picture covers all.
 
+## Put a conversation in it
+
+A [Conversation](../../chat/conversation-from-data.md) needs no box around it. It gets the height of the place and scrolls in itself, so only the
+entries near the view are in the page.
+
+[A conversation with pictures](../../../examples/viewer-place/conversation.tsx)
+
+A part of your own can do the same with `block-size: 100%` and `overflow: auto`. The place scrolls all other content. Put a head
+that stays in view above the `ViewerPlace`, and not in it.
+
 ## Say what the picture is
 
 `fileName`, `facts`, `original` and `download` of a picture are for the head. The size in pixels stands before the `facts`.

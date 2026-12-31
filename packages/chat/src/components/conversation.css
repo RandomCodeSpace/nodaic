@@ -6,6 +6,12 @@
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
+
+    /* In a `ViewerPlace`, which is no flex column, it also scrolls in itself. */
+    .nd-viewer-below > & {
+      block-size: 100%;
+    }
+
     /*
      * One line at each side for all: the text, the parts between the messages, the card of the user and the box of the field.
      * It is fixed, so nothing moves when a column beside the conversation opens. The marks of a rail stand outside of it.
