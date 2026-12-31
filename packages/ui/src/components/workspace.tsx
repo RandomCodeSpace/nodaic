@@ -179,6 +179,30 @@ function useSize(
   return show;
 }
 
+/**
+ * Marks the panes around an inner workspace. Its panel can cover all of the window, so these panes must not hold it.
+ * A pane can have more than one inner workspace.
+ */
+function useNested(root: RefObject<HTMLElement | null>): void {
+  useLayoutEffect(() => {
+    const panes: HTMLElement[] = [];
+    let pane = root.current?.closest<HTMLElement>('.nd-workspace-main, .nd-workspace-scroll');
+    while (pane) {
+      panes.push(pane);
+      pane = pane.parentElement?.closest<HTMLElement>('.nd-workspace-main, .nd-workspace-scroll');
+    }
+    const count = (step: number): void => {
+      for (const { dataset } of panes) {
+        const next = Number(dataset['nested'] ?? 0) + step;
+        if (next > 0) dataset['nested'] = String(next);
+        else delete dataset['nested'];
+      }
+    };
+    count(1);
+    return () => count(-1);
+  }, [root]);
+}
+
 /** Keeps a panel over the complete outer workspace. The parts between them scroll and cut, so it has a fixed place. */
 function useCover(
   element: RefObject<HTMLElement | null>,
@@ -316,6 +340,7 @@ export const Workspace = withRef(function Workspace<
     () => taken,
   );
   const outerRoot = outer?.root ?? root;
+  useNested(root);
   const around = useMemo(() => ({ root: outerRoot, taken: sidebars }), [outerRoot, sidebars]);
   const panelAt = useSyncExternalStore(
     onResize,
@@ -516,9 +541,11 @@ export const Workspace = withRef(function Workspace<
             <RailContext.Provider value={sidebar ? (alone ? inner : null) : outerRail}>
               <WorkspaceContext.Provider value={around}>
                 {/* The focus can go here from a "Skip to the content" button, or from a window that closes. */}
-                <Content ref={main} className="nd-workspace-main nd" tabIndex={outer ? undefined : -1}>
-                  {children}
-                </Content>
+                <div className="nd-workspace-frame nd">
+                  <Content ref={main} className="nd-workspace-main nd" tabIndex={outer ? undefined : -1}>
+                    {children}
+                  </Content>
+                </div>
               </WorkspaceContext.Provider>
             </RailContext.Provider>
             {bottom ? (
@@ -660,7 +687,7 @@ function leastOf(main: HTMLElement | null): number {
 function useLeastMain(main: RefObject<HTMLElement | null>, active: boolean): void {
   useEffect(() => {
     const node = main.current;
-    const column = node?.parentElement;
+    const column = node?.closest<HTMLElement>('.nd-workspace-column');
     if (!active || !node || !column) return undefined;
     let frame = 0;
     let dock: Element | null = null;
@@ -771,24 +798,26 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
     wanted.current = undefined;
   };
   return (
-    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only looks at what the person does
-    <div
-      ref={element}
-      onWheel={user}
-      onPointerDown={user}
-      onKeyDown={user}
-      id={id}
-      role={tab ? 'tabpanel' : undefined}
-      aria-labelledby={tab}
-      className="nd-workspace-scroll nd"
-      onScroll={(event) => {
-        if (event.target === event.currentTarget) moved.current = true;
-        // An event of an inner part, or of a panel that is out of view
-        if (event.target !== event.currentTarget || !shown || wanted.current !== undefined) return;
-        positions.set(id, event.currentTarget.scrollTop);
-      }}
-    >
-      {children}
+    <div className="nd-workspace-frame nd">
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only looks at what the person does */}
+      <div
+        ref={element}
+        onWheel={user}
+        onPointerDown={user}
+        onKeyDown={user}
+        id={id}
+        role={tab ? 'tabpanel' : undefined}
+        aria-labelledby={tab}
+        className="nd-workspace-scroll nd"
+        onScroll={(event) => {
+          if (event.target === event.currentTarget) moved.current = true;
+          // An event of an inner part, or of a panel that is out of view
+          if (event.target !== event.currentTarget || !shown || wanted.current !== undefined) return;
+          positions.set(id, event.currentTarget.scrollTop);
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 }

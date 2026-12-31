@@ -255,7 +255,7 @@
     "VisuallyHidden": { "elements": 1, "pieces": 1 },
     "Welcome": { "elements": 10 },
     "Workspace": {
-      "elements": 33,
+      "elements": 35,
       "listeners": 1.05,
       "shared": 10.95,
       "pieces": 15,
@@ -270,7 +270,7 @@
     "table": { "rules": 120, "selectors": 155, "has": 1, "general": 60 },
     "table, answer": { "rules": 69, "selectors": 74, "general": 8 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 2468, "selectors": 2943, "has": 118, "general": 658 },
+    "ui": { "rules": 2474, "selectors": 2950, "has": 118, "general": 658 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }

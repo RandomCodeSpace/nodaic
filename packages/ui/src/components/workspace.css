@@ -160,10 +160,7 @@
     position: absolute;
     inset-block: 0;
     inset-inline-start: 0;
-    display: flex;
-    flex-direction: column;
     inline-size: var(--nd-width);
-    padding-block: var(--nd-in-top) var(--nd-in-bottom);
     --nd-surface: var(--nd-rail);
     background: var(--nd-rail);
     outline: 0;
@@ -184,8 +181,6 @@
       inset-block: var(--nd-seen-top, 0) var(--nd-seen-bottom, 0);
       z-index: 1;
       inline-size: min(var(--nd-size, 320px) + var(--nd-safe-start), 100vw - 44px);
-      padding-block: var(--nd-safe-top) var(--nd-safe-bottom);
-      padding-inline-start: var(--nd-safe-start);
       box-shadow: var(--nd-edge-float);
     }
   }
@@ -210,13 +205,35 @@
     padding-block: var(--nd-in-top) var(--nd-in-bottom);
   }
 
-  .nd-workspace-main {
-    /* Keeps hidden text, which has an absolute position, in this part. */
+  /* The place of a pane. The pane itself is over it, because a box in a row or a column is never a layout root in Chromium. */
+  .nd-workspace-frame {
     position: relative;
-    display: flex;
     flex: 1 1 0;
-    flex-direction: column;
     min-block-size: 0;
+  }
+
+  /*
+   * A pane is a layout root: a change in it, for example a letter in a field or a word of an answer, makes the browser do the
+   * layout of this pane only, and not of the page. TRAP: a part with `position: fixed` in it stands in the pane, and not in
+   * the window. The parts of Nodaic that open above the page are not in it. A native list (`select`) in a pane ends the gain in
+   * Chromium, because the browser looks for its anchor from the page.
+   */
+  .nd-workspace-main,
+  .nd-workspace-scroll {
+    position: absolute;
+    inset: 0;
+    contain: strict;
+
+    /* The panel of an inner workspace can cover all of the window, above the panes around this one. */
+    &[data-nested] {
+      contain: none;
+    }
+  }
+
+  .nd-workspace-main {
+    display: flex;
+    flex-direction: column;
+
     /* With a closed ground, the browser moves the picture of the content and draws only the new part. */
     background: var(--nd-surface);
     overflow: hidden auto;
@@ -227,13 +244,10 @@
   .nd-workspace-bottom {
     position: relative;
     z-index: 1000000;
-    display: flex;
     flex: none;
-    flex-direction: column;
     /* A script says how much the content needs: the field for a message must stay complete. */
     block-size: clamp(120px, var(--nd-size, 40%), max(120px, 100% - var(--nd-main-least, 160px)));
     margin-block-end: calc(var(--nd-in-bottom) * -1);
-    padding-block-end: var(--nd-in-bottom);
     --nd-surface: var(--nd-panel);
     background: var(--nd-panel);
 
@@ -378,11 +392,8 @@
 
   /* The content of a sidebar or of a panel. A list in it can fill it and scroll by itself. */
   .nd-workspace-scroll {
-    position: relative;
     display: flex;
-    flex: 1 1 0;
     flex-direction: column;
-    min-block-size: 0;
     background: var(--nd-surface);
     overflow: hidden auto;
     scrollbar-width: thin;
@@ -392,6 +403,20 @@
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
     }
+  }
+
+  /* Not in the edges of the window. TRAP: with `display: flex` on the part around it, a pane is no layout root in Chromium. */
+  .nd-workspace-sidebar > .nd-workspace-scroll {
+    inset-block: var(--nd-in-top) var(--nd-in-bottom);
+
+    [data-place='modal'] > .nd-workspace-sidebar > & {
+      inset-block: var(--nd-safe-top) var(--nd-safe-bottom);
+      inset-inline-start: var(--nd-safe-start);
+    }
+  }
+
+  .nd-workspace-bottom > .nd-workspace-scroll {
+    inset-block-end: var(--nd-in-bottom);
   }
 
   .nd-workspace-panel > .nd-handle,

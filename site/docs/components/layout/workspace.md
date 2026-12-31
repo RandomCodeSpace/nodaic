@@ -72,6 +72,15 @@ focus and no Back button until you show it again. Its places of reading also sta
 The panel and the sidebar are always above the content, also above a part with a high `z-index`. A `z-index` cannot come out
 of the outer workspace. Menus, tooltips and dialogs of Nodaic are above all of it.
 
+## Use a fixed element in the content
+
+An element with `position: fixed` in the content, the sidebar or a panel keeps its place in that part, and not in the
+window. The browser can then draw a change in one part without the layout of the others. For an element that belongs to
+the window, use a portal to `body`, and put a [CornerNotice](../feedback/corner-notice.md) outside the workspace. An
+outer workspace does not hold the elements of an inner one, but the inner one does.
+
+In Chromium, a part with a [Select](../forms/select.md) in it does not have this gain.
+
 ## Know the sizes
 
 The sizes are in pixels.

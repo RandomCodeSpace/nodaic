@@ -1035,3 +1035,19 @@ test('with a BackProvider, Back closes the menu in a sheet first, and then the s
   history.back();
   await expect.element(page.getByRole('dialog', { name: 'Details' })).not.toBeInTheDocument();
 });
+
+// WHY: with it, a letter in a field or a word of an answer costs the layout of one pane, and not of the page. Chromium does
+// this only for a box that is no child of a flex or a grid box.
+test('each pane is a layout root', async () => {
+  await page.viewport(1600, 800);
+  const { container } = await render(<App first="mail" bottom={{ label: 'Output', content: 'Lines' }} />);
+  const panes = [...container.querySelectorAll('.nd-workspace-main, .nd-workspace-scroll')];
+  expect(panes).toHaveLength(4);
+  for (const pane of panes) {
+    const { contain, position } = getComputedStyle(pane);
+    expect([contain, position]).toEqual(['strict', 'absolute']);
+    expect(getComputedStyle(pane.parentElement ?? pane).display).toBe('block');
+    const { width: across, height } = pane.getBoundingClientRect();
+    expect(Math.min(across, height)).toBeGreaterThan(100);
+  }
+});

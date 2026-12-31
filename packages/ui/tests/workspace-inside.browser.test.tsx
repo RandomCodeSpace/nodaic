@@ -827,3 +827,27 @@ test.each([false, true])('20 changes leave no listener and no entry, strict: %s'
   expect(document.querySelectorAll('.nd-workspace-column[inert], .nd-workspace-side[inert]')).toHaveLength(0);
   await screen.unmount();
 });
+
+function Documents({ count }: { count: number }): ReactElement {
+  return (
+    <Workspace>
+      {names.slice(0, count).map((name) => (
+        <div key={name} className="test-document">
+          <Document name={name} />
+        </div>
+      ))}
+    </Workspace>
+  );
+}
+
+test('the content holds its parts again when no inner workspace is in it', async () => {
+  await page.viewport(1600, 800);
+  const { container, rerender } = await render(<Documents count={2} />);
+  const main = container.querySelector('main');
+  if (!main) throw new Error('No content');
+  expect(getComputedStyle(main).contain).toBe('none');
+  await rerender(<Documents count={1} />);
+  expect(getComputedStyle(main).contain).toBe('none');
+  await rerender(<Documents count={0} />);
+  expect(getComputedStyle(main).contain).toBe('strict');
+});
