@@ -204,6 +204,7 @@ The words of each entry have their own direction, so an English message in an Ar
 [ConversationProps](../../../packages/chat/src/components/talk.tsx#ConversationProps)
 
 [ConversationControl](../../../packages/chat/src/components/talk.tsx#ConversationControl)
+
 [OlderHistory](../../../packages/chat/src/components/talk-history.ts#OlderHistory)
 
 [EntryPlace](../../../packages/chat/src/components/talk-place.ts#EntryPlace)
