@@ -1,0 +1,143 @@
+---
+title: Markdown
+description: Shows the Markdown of an answer, complete or while it grows.
+order: 910
+---
+
+[An answer that grows](../../examples/markdown/growing.tsx)
+
+`Markdown` is an entry of its own. An application that does not use it does not load it.
+
+```tsx
+import { Markdown } from '@nodaic/chat/markdown';
+
+<Markdown text={answer} />;
+```
+
+It draws paragraphs, titles, lists, tasks, tables, code, quotes, footnotes and formulas, with the rules of GitHub. A quote
+that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` gets a title and a color.
+
+`Markdown` is a [Prose](../components/text/prose.md) and takes its properties, for example `size="large"` and `quiet`.
+Without `compact={false}`, it has the space of an answer.
+
+## Show a text that grows
+
+Give a source of `createTexts`, and call `append` for each piece from the server. Your component does not draw again, and the
+text draws three times a second.
+
+```tsx
+import { createTexts } from '@nodaic/ui';
+
+const texts = createTexts();
+socket.onpiece = ({ id, words }) => texts.append(id, words);
+socket.onend = ({ id }) => texts.end(id);
+
+<Markdown text={texts.of(id)} />;
+```
+
+If you have only the complete text until now, give it as `text` and set `growing`.
+
+A new piece changes only the last block. What is not complete does not jump: `**bol` is already bold, a link shows its words
+before its address is there, and the row of a table waits for its end. Code gets its colors when it is complete.
+
+A text with more than 60 blocks draws only the blocks near the view.
+
+## Open files and other things
+
+A rule says what a word of the text is. You give data, and Nodaic draws it.
+
+```tsx
+import { MarkdownProvider, type MarkdownRules } from '@nodaic/chat/markdown';
+
+const rules: MarkdownRules = {
+  // `src/app.ts:25`
+  code: (words) => (isPath(words) ? { kind: 'file', onOpen: () => openFile(words) } : undefined),
+  // [the report](out/report.html)
+  link: (address, words) =>
+    address.startsWith('out/') ? { kind: 'file', label: words, href: `/files/${address}` } : undefined,
+  // !72
+  words: [{ find: /!(\d+)/, link: ([, number]) => ({ kind: 'link', href: `/merge_requests/${number}` }) }],
+};
+
+<MarkdownProvider rules={rules}>
+  <App />
+</MarkdownProvider>;
+```
+
+- With `href`, it is a link. With `onOpen`, a normal press calls your function.
+- Without both, nobody can press it. Use this while you do not know if the file is there.
+- `label` stands in the place of the words, and `detail` is a quiet word at the end.
+
+Keep the rules outside of your component, or in `useMemo`. With a new object, all texts draw again. For one text, set
+`rules` on `Markdown`.
+
+While the text grows, no rule gets a name that is not complete.
+
+## Show pictures
+
+A picture loads something from a different server, and this server then knows the reader. So a picture is a link, and your
+application decides with `image`. It gives a safe address, or nothing.
+
+```ts
+const rules: MarkdownRules = {
+  image: (address) => (address.startsWith('/files/') ? address : undefined),
+};
+```
+
+## Draw the code of a language yourself
+
+`blocks` has a component for a language, for example for a diagram. It draws one element. `growing` says that the code is not
+complete.
+
+```tsx
+import type { MarkdownCodeBlockProps, MarkdownRules } from '@nodaic/chat/markdown';
+import { MermaidBlock } from '@nodaic/graph/mermaid';
+
+const Diagram = ({ text, growing }: MarkdownCodeBlockProps) => <MermaidBlock text={text} growing={growing} />;
+
+const rules: MarkdownRules = { blocks: { mermaid: Diagram } };
+```
+
+## Write a formula
+
+`$$x^2$$` and `\(x^2\)` stand in the line. A formula alone in its paragraph is a block, and also `\[x^2\]`. A single `$` is
+money. The browser draws the formula, so there are no fonts to load.
+
+## Show the message of a person
+
+A person presses Enter for a new line. Set `lineBreaks` in the rules to keep these lines.
+
+```tsx
+<Markdown text={message} rules={{ lineBreaks: true }} />
+```
+
+## Trust the text or not
+
+The text can come from a program that you do not trust. HTML stays a text, and a comment goes away. A link gets only `http`,
+`https`, `mailto` or an address of your site. A link to a different site opens in a new tab. A part of a text that has
+thousands of signs for the parser is drawn as a plain text, so that the page does not stop.
+
+## Give it to a list
+
+`markdown` cuts a text into blocks that draw the same alone. A list can then draw only the blocks near the view.
+`markdownWith(rules)` has rules of its own.
+
+```ts
+import { markdown } from '@nodaic/chat/markdown';
+
+const { blocks } = markdown.cut(answer, false);
+const height = markdown.guess(blocks[0], 720);
+```
+
+## Translate the texts
+
+`MarkdownTranslation` translates the titles of the notes and the names for a screen reader. See
+[Languages](../languages.md).
+
+## Properties
+
+[MarkdownProps](../../../packages/chat/src/components/markdown.tsx#MarkdownProps)
+
+[MarkdownRules](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownRules)
+
+[MarkdownLink](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownLink)

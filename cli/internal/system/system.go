@@ -71,6 +71,7 @@ func Read(folder string, pages []site.Text) (*System, error) {
 		{"@nodaic/table/cells", "table/src/cells.ts", "@nodaic/table/cells.css"},
 		{"@nodaic/dates", "dates/src/index.ts", "@nodaic/dates/styles.css"},
 		{"@nodaic/chat", "chat/src/index.ts", "@nodaic/chat/styles.css"},
+		{"@nodaic/chat/markdown", "chat/src/markdown.ts", "@nodaic/chat/styles.css"},
 	} {
 		parts, err := exports(folder, entry.file)
 		if err != nil {

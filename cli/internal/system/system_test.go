@@ -25,7 +25,7 @@ func TestAllParts(t *testing.T) {
 		"Button": "@nodaic/ui", "SearchIcon": "@nodaic/ui", "useGraphWords": "@nodaic/graph", "Graph": "@nodaic/graph",
 		"layoutGraph": "@nodaic/graph/layout", "Mermaid": "@nodaic/graph/mermaid", "FreeChart": "@nodaic/graph/charts",
 		"DataTable": "@nodaic/table", "AnswerTable": "@nodaic/table/answer", "StateCell": "@nodaic/table/cells",
-		"DateRangePicker": "@nodaic/dates", "Composer": "@nodaic/chat", "ChatTranslation": "@nodaic/chat",
+		"DateRangePicker": "@nodaic/dates", "Composer": "@nodaic/chat", "Markdown": "@nodaic/chat/markdown", "ChatTranslation": "@nodaic/chat",
 	} {
 		if pack, _, ok := s.Part(name); !ok || pack.Name != want {
 			t.Errorf("%s is in %q", name, pack.Name)

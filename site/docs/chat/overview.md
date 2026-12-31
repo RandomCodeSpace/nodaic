@@ -21,6 +21,7 @@ answer back, word by word or complete. This example makes its own answer.
 | Part | Component |
 | --- | --- |
 | The list of messages | [Conversation and Message](conversation.md) |
+| The text of an answer | [Markdown](markdown.md) |
 | Where the user writes | [Composer](composer.md) |
 | What shows before the first message | [Welcome](welcome.md) |
 | Earlier conversations | [Conversation list](conversation-list.md) |
