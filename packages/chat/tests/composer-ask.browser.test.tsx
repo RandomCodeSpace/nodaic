@@ -99,7 +99,10 @@ describe('a press for one question never answers the next one', () => {
     await expect.element(page.getByText(sign)).not.toBeInTheDocument();
     // It goes away with its question too.
     await screen.rerender(<Asks of="three" fresh={fresh} />);
-    await button('Deny').click();
+    // At once: on a slow computer, a real press can come after the wait.
+    button('Deny')
+      .element()
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     await expect.element(page.getByText(sign)).toBeVisible();
     await screen.rerender(<Asks ask={null} />);
     await expect.element(page.getByText(sign)).not.toBeInTheDocument();

@@ -103,12 +103,13 @@ async function leave(): Promise<void> {
   await expect.element(page.getByRole('button', { name: 'Open' })).toHaveFocus();
 }
 
-const withHint = (shown: boolean): ReactElement => (
+const popover = (): Element | null => document.querySelector('[data-nd-popup="popover"]');
+const withHint = (shown: boolean, unsaved = false): ReactElement => (
   <Dialog header={false} aria-label="Settings" keepMounted open={shown} onOpenChange={nothing}>
     {(close) => (
       <>
         {close}
-        <Popover aria-label="Hint" trigger={<button type="button">More</button>}>
+        <Popover aria-label="Hint" unsaved={unsaved} trigger={<button type="button">More</button>}>
           <button type="button">In the hint</button>
         </Popover>
       </>
@@ -195,18 +196,26 @@ describe.runIf(keeps)('with React 19.2', () => {
     await leave();
   });
 
-  test('a popover that was open in it is above it again', async () => {
+  test('a popover in it closes with it, and one with words that are not saved is above it again', async () => {
+    const inHint = page.getByRole('button', { name: 'In the hint' });
     const screen = await render(withHint(true));
     await page.getByRole('button', { name: 'More' }).click();
-    await expect.element(page.getByRole('button', { name: 'In the hint' })).toHaveFocus();
+    await expect.element(inHint).toHaveFocus();
     await screen.rerender(withHint(false));
     expect(document.querySelector('[data-nd-behind]')).toBeNull();
     await screen.rerender(withHint(true));
-    await expect.element(page.getByRole('button', { name: 'In the hint' })).toBeVisible();
-    expect(find('[data-nd-popup="popover"]').closest('[data-nd-behind]')).toBeNull();
-    await userEvent.click(page.getByRole('button', { name: 'In the hint' }));
+    await expect.poll(isOpen).toBe(true);
+    expect(popover()).toBeNull();
+    await screen.rerender(withHint(true, true));
+    await page.getByRole('button', { name: 'More' }).click();
+    await screen.rerender(withHint(false, true));
+    await screen.rerender(withHint(true, true));
+    await expect.element(inHint).toBeVisible();
+    expect(popover()?.closest('[data-nd-behind]')).toBeNull();
+    await inHint.click();
+    await screen.rerender(withHint(true));
     await userEvent.keyboard('{Escape}');
-    await expect.poll(() => document.querySelector('[data-nd-popup="popover"]')).toBeNull();
+    await expect.poll(popover).toBeNull();
     expect(isOpen()).toBe(true);
   });
 
