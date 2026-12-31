@@ -1,5 +1,6 @@
 'use client';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
+import { useBackButton } from './back-button.ts';
 import type { Name, OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseButton } from './close-button.tsx';
@@ -50,7 +51,9 @@ export const ActionDialog = withRef(function ActionDialog(
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   useScrollMark();
-  const state = useWindow({ open, defaultOpen, onOpenChange, onClosed });
+  const state = useWindow({ open, defaultOpen, onOpenChange, onClosed, closeOnBack: false });
+  // A large picture is a place of its own for a person, also without a `BackProvider`.
+  useBackButton(state.shown, () => void state.leave('back'));
   return (
     <Window
       kind="lightbox"

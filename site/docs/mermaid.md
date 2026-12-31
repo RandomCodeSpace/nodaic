@@ -53,6 +53,7 @@ A flowchart with 60 steps or less has a switch with three views:
 live view tries again. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
 
 In a [ViewerPlace](components/layout/viewer-place.md), the large view stands in the place of the content and not in a window.
+The Back button of the browser closes it in both.
 The code of the large view loads with its first press. If the person does something else before it is there, it does not open.
 If the code does not load, the button says it, and the next press tries again.
 

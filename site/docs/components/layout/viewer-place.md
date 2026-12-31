@@ -32,8 +32,14 @@ picture is open, so keep its text in your application.
 | Arrow keys | Show the next or the previous picture. If the picture is larger than the place, they move it |
 | Escape | Closes it, but not from a field with a text |
 
-The wheel moves a picture that is larger than the place. With Control or Command, it zooms, and two fingers do too. The Back
-button of the browser closes the picture. Then the focus goes back to what opened it.
+The wheel moves a picture that is larger than the place. With Control or Command, it zooms, and two fingers do too. After the
+closing, the focus goes back to what opened the picture.
+
+## Close it with Back
+
+The Back button of the browser closes the picture and stays at the page, also on a phone and without a `BackProvider`. All
+pictures of one visit have one entry in the history. A picture that opens in a window, without a `ViewerPlace`, does the
+same.
 
 The code of the view loads with the first press. If it does not come, the button says it.
 

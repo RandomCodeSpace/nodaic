@@ -1,6 +1,6 @@
 // The live view and the large view load their code when a person wants them. Without it, the page stays as it is.
 import '../src/styles.css';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { setLook } from '../../ui/tests/setup.ts';
@@ -132,5 +132,18 @@ describe('the large view', () => {
     await expect.element(field).toHaveValue('ab');
     await button.click();
     await expect.element(dialog).toBeVisible();
+  });
+
+  test('closes with Back, and leaves the page', async () => {
+    // The window of the last test still takes its entry away.
+    await expect.poll(() => history.state as unknown).toBeNull();
+    history.replaceState({ own: 'state' }, '');
+    onTestFinished(() => history.replaceState(null, ''));
+    await button.click();
+    await expect.element(dialog, { timeout: 5000 }).toBeVisible();
+    await expect.poll(() => 'ndSheet' in history.state).toBe(true);
+    history.back();
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(history.state).toEqual({ own: 'state' });
   });
 });

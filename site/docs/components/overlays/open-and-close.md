@@ -108,6 +108,8 @@ A part of your application can stand in the same row, for example a page that op
 
 [A page in the place of its list](../../../examples/open-and-close/place.tsx)
 
+The large view of a picture or a diagram covers the page, so it always takes Back, also without a `BackProvider`.
+
 A [Select](../forms/select.md) does not need this. Its list belongs to the browser, and the Back button of a phone
 closes it.
 

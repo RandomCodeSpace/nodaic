@@ -1,4 +1,4 @@
-import { Dialog } from '@nodaic/ui';
+import { Dialog, useBackButton } from '@nodaic/ui';
 import { useWindow, ViewerContext, type ViewerHost } from '@nodaic/ui/internal';
 import { useContext, type ReactElement, type RefObject } from 'react';
 import type { GraphWords } from '../words.ts';
@@ -22,6 +22,7 @@ interface LargeViewProps {
 export function LargeView(props: LargeViewProps): ReactElement {
   const place = useContext(ViewerContext);
   const { loaded, text, title, label, words, onClose } = props;
+  useBackButton(!place, onClose);
   const size = 'drawing' in loaded ? loaded.drawing : sizeOf(loaded.chart);
   const drawing = (
     <div className="nd-graph-picture nd-diagram nd-zoom-drawing nd">
@@ -40,6 +41,7 @@ export function LargeView(props: LargeViewProps): ReactElement {
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
+      closeOnBack={false}
       size="full"
       title={title}
     >

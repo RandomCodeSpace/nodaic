@@ -18,7 +18,8 @@ Set `defaultValue`, or keep the picture with `value` and `onValueChange`.
 ## Describe each picture
 
 Each image needs an `alt` text. `label` is the name of the button and of the dialog. The arrow keys change
-the picture, the plus and minus keys zoom, and Escape closes.
+the picture, the plus and minus keys zoom, and Escape closes. The Back button of the browser closes it too, without a
+`BackProvider`.
 
 ## Open a picture in the page
 

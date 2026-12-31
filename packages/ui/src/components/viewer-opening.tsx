@@ -3,6 +3,7 @@
 import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { focusIsNowhere, isUsable } from './alone.ts';
+import { useBackButton } from './back-button.ts';
 import { Button, ButtonLink, IconButton } from './button.tsx';
 import { CloseButton } from './close-button.tsx';
 import {
@@ -91,6 +92,8 @@ export function ViewerOpening({
   const [full, setFull] = useState<boolean>();
   if (visible && full === undefined) setFull(isPhone());
   if (!visible && full !== undefined) setFull(undefined);
+  // The place hears the button for a viewer in it, and a window over all is not in the place.
+  useBackButton(visible && full === true, () => void state.leave('back'));
   if (!visible || !code || full === undefined) return null;
 
   const picture = pictures?.[index];
