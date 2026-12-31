@@ -7,7 +7,7 @@ import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
-import { Spinner } from './spinner.tsx';
+import { Dot } from './dot.tsx';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -124,7 +124,7 @@ const Entry = memo(function Entry({ command, output, running }: EntryProps): Rea
   const words = useWords();
   return (
     <li className="nd-shell-entry nd" data-running={running ? '' : undefined}>
-      {running ? <Spinner label={words.commandRuns} className="nd-shell-dots nd" /> : null}
+      {running ? <Dot tone="work" label={words.commandRuns} className="nd-shell-run nd" /> : null}
       <pre className="nd-shell-command nd">
         <code className="nd-shell-text nd">{whole([{ text: command }])}</code>
       </pre>

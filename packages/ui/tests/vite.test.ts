@@ -43,7 +43,7 @@ test('a component brings its styles, and the ones that they need', () => {
 test('a part of the chat brings the styles of both packages', () => {
   const { code = '' } = transform('', `${folder}/chat/dist/components/step.js?v=1`) ?? {};
   expect(code).toContain("import '../css/step.css';");
-  expect(code).toContain("import '@nodaic/ui/css/spinner.css';");
+  expect(code).toContain("import '@nodaic/ui/css/dot.css';");
 });
 
 test('a style file does not bring the others again', () => {

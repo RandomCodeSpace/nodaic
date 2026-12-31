@@ -15,13 +15,15 @@ export type Piece<Item extends Entry = Entry> = {
   key: string;
   /** Steps in a step stand below it, one level deeper. */
   depth: number;
-} & (
-  | { kind: 'entry'; entry: Item | StepEntry; open: boolean }
-  | { kind: 'block'; entry: AnswerEntry; block: TextBlock; tail?: Tail | undefined }
-  | { kind: 'detail'; entry: Item | StepEntry }
-  | { kind: 'side'; side: Side; state: HistoryState }
-  | { kind: 'slot'; node: ReactNode }
-);
+} &
+  /** `live`: this is the turn that works now. */
+  (
+    | { kind: 'entry'; entry: Item | StepEntry; open: boolean; live?: boolean }
+    | { kind: 'block'; entry: AnswerEntry; block: TextBlock; tail?: Tail | undefined }
+    | { kind: 'detail'; entry: Item | StepEntry }
+    | { kind: 'side'; side: Side; state: HistoryState }
+    | { kind: 'slot'; node: ReactNode }
+  );
 
 /** An end of the history that the application can load. */
 export type Side = 'older' | 'newer';
@@ -119,6 +121,8 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
 
     if (isNode(start)) addAlone({ key: ' start', depth: 0, kind: 'slot', node: start });
     if (older) addAlone({ key: olderKey, depth: 0, kind: 'side', side: 'older', state: older });
+    // Two turns can run at the same time, and only the last one has a mark that moves.
+    const working = entries.findLast((entry) => entry.kind === 'turn' && entry.state === 'running')?.id;
     for (const entry of entries) {
       byId.set(entry.id, entry);
       const own = alone(entry);
@@ -140,7 +144,8 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
       } else if (entry.kind === 'step') addStep(entry, 0);
       else {
         const isOpen = open.has(entry.id);
-        add({ key: entry.id, depth: 0, kind: 'entry', entry, open: isOpen });
+        const live = entry.id === working ? { live: true } : {};
+        add({ key: entry.id, depth: 0, kind: 'entry', entry, open: isOpen, ...live });
         if (!isOpen) continue;
         if ('opens' in entry && entry.opens)
           add({ key: `${entry.id} detail`, depth: 0, kind: 'detail', entry });
@@ -156,7 +161,8 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
 
 function samePiece(one: Piece, two: Piece): boolean {
   if (one.depth !== two.depth) return false;
-  if (one.kind === 'entry') return two.kind === 'entry' && one.entry === two.entry && one.open === two.open;
+  if (one.kind === 'entry')
+    return two.kind === 'entry' && one.entry === two.entry && one.open === two.open && one.live === two.live;
   if (one.kind === 'block') return two.kind === 'block' && one.block === two.block && one.tail === two.tail;
   if (one.kind === 'detail') return two.kind === 'detail' && one.entry === two.entry;
   if (one.kind === 'side') return two.kind === 'side' && one.state === two.state;

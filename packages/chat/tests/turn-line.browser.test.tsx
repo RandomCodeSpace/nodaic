@@ -180,10 +180,10 @@ test('only the words and the points of a line that runs have a color', async () 
     </TurnLine>,
   );
   const live = color(page.getByText('Reads').element());
-  // Both are the color of running work. The words are a little stronger, so that a person can read them on each ground.
+  // Both are the color of running work. The words are darker, so that a person can read them on each ground.
   expect([live, color(document.querySelector('.nd-spinner'))]).toEqual([
     token('--nd-work-text'),
-    token('--nd-work'),
+    token('--nd-work-point'),
   ]);
   expect(color(document.querySelector('.nd-turn-time'))).not.toBe(live);
   expect(color(document.querySelector('.nd-turn-text'))).toBe(color(document.querySelector('.nd-turn-time')));

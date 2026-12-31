@@ -190,7 +190,7 @@
     "table": { "rules": 120, "selectors": 155, "has": 1, "general": 60 },
     "table, answer": { "rules": 69, "selectors": 74, "general": 8 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 2461, "selectors": 2931, "has": 118, "general": 656 },
+    "ui": { "rules": 2465, "selectors": 2935, "has": 118, "general": 656 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }

@@ -127,11 +127,11 @@ describe('a run', () => {
   test('nothing moves when it ends, and a screen reader hears that it runs', async () => {
     const screen = await render(<ShellBlock running entries={entries} />);
     await expect.element(page.getByRole('img', { name: 'The command runs' })).toBeVisible();
-    expect(all('.nd-shell-dots')).toHaveLength(1);
+    expect(all('.nd-shell-run')).toHaveLength(1);
     const before = all('.nd-shell-command').map((one) => JSON.stringify(one.getBoundingClientRect()));
     const { height } = find('.nd-shell-block').getBoundingClientRect();
     await screen.rerender(<ShellBlock entries={entries} />);
-    expect(all('.nd-shell-dots')).toHaveLength(0);
+    expect(all('.nd-shell-run')).toHaveLength(0);
     expect(all('.nd-shell-command').map((one) => JSON.stringify(one.getBoundingClientRect()))).toEqual(
       before,
     );

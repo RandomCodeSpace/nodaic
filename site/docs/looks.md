@@ -40,7 +40,7 @@ Read it in an external script in the page head before the browser draws the page
 ## Stop the spinner
 
 Nothing moves by itself, so a page is fast also on a remote screen. Windows and menus open at once, and a color changes at
-once. Only the [Spinner](components/feedback/spinner.md) moves, three times a second.
+once. Only the [Spinner](components/feedback/spinner.md) blinks, two times a second.
 
 It stands still if the system wants less movement. With `data-nd-motion="none"` on the `html` element, it always stands
 still, so say in words that something runs. With `full`, it moves also if the system wants less. Use it only for a choice of

@@ -6,6 +6,7 @@ import {
   FileIcon,
   ImageIcon,
   ProseImage,
+  Dot,
   Spinner,
   type MenuLink,
   type Moment,
@@ -275,7 +276,7 @@ const Step = memo(function Step({
           data-tone={tone}
           data-long={end !== undefined && end.length > 12 ? '' : undefined}
         >
-          {running ? <Spinner label={words.running} /> : null}
+          {running ? <Dot tone="work" label={words.running} /> : null}
           {end}
         </span>
       )}
@@ -319,10 +320,13 @@ const turnWords = (words: ChatWords, { state, stateLabel, text }: TurnEntry): st
 const Turn = memo(function Turn({
   entry,
   open,
+  live,
   menu,
 }: {
   entry: TurnEntry;
   open: boolean;
+  /** This is the turn that works now. Its mark is the only one that moves. */
+  live: boolean;
 } & Usable): ReactElement {
   const words = useChatWords();
   const { id, state, tone, took, since, parts, steps } = entry;
@@ -336,7 +340,7 @@ const Turn = memo(function Turn({
     : took !== undefined && <Duration value={took} short />;
   const line = (
     <>
-      {running ? <Spinner /> : null}
+      {running ? live ? <Spinner /> : <Dot tone="work" /> : null}
       {said.length > 0 || running ? (
         <span
           className="nd-talk-said nd"
@@ -500,7 +504,7 @@ export function drawPiece<Item extends Entry>(
     case 'step':
       return <Step key={key} entry={known} open={open} depth={depth} menu={menu} />;
     case 'turn':
-      return <Turn key={key} entry={known} open={open} menu={menu} />;
+      return <Turn key={key} entry={known} open={open} live={piece.live === true} menu={menu} />;
     case 'asked':
       return <Asked key={key} entry={known} open={open} />;
     case 'line':

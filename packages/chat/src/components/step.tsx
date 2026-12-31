@@ -1,7 +1,7 @@
 'use client';
 
 import { cx, FileName, toneOrNone, withRef } from '@nodaic/ui/internal';
-import { Spinner } from '@nodaic/ui';
+import { Dot } from '@nodaic/ui';
 import {
   useContext,
   useId,
@@ -163,7 +163,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           data-strong={strongResult ? '' : undefined}
           data-long={lettersOf(plain ? word : result) > 12 ? '' : undefined}
         >
-          {running ? <Spinner /> : null}
+          {running ? <Dot tone="work" /> : null}
           {plain ? word : result}
         </span>
       ) : null}{' '}

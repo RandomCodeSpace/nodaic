@@ -10,7 +10,10 @@ export interface DotProps extends Omit<NativeProps<'span'>, 'children'> {
   label?: string;
 }
 
-/** A state that stays, as a small mark. For work that runs, use `Spinner`. The color is never the only sign, so give a `label` or a text. */
+/**
+ * A state, as a small mark that always stands still. With the tone `work` it is the point of a `Spinner`, for each place where
+ * many things can run at the same time. The color is never the only sign, so give a `label` or a text.
+ */
 export const Dot = withRef(function Dot(
   { tone = 'neutral', label, className, ...rest }: DotProps,
   ref: ForwardedRef<HTMLSpanElement>,
