@@ -64,6 +64,12 @@ test('is a list of commands, and the output starts at the line of the command', 
   expect(command?.lineHeight).toBe(output?.lineHeight);
 });
 
+test('the codes of a terminal do not show', async () => {
+  const output = '\u001B[32m10 %\r\u001B[1m100 %\u001B[0m\nready\n';
+  await render(<ShellBlock entries={[{ command: 'copy', output }]} />);
+  expect(find('.nd-shell-output').textContent).toBe('100 %\nready');
+});
+
 test('a button copies its command without the `$` and without the output', async () => {
   const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   await render(<ShellBlock entries={entries} />);

@@ -2,6 +2,7 @@
 //
 // An output grows at its end, many times in a second. So the list of pieces stays the same object while only the last slice
 // gets longer: the engine then reads no list of thousands of keys for one new line.
+import { terminalText } from './terminal-text.ts';
 
 export type CommandState = 'running' | 'done' | 'failed' | 'stopped';
 
@@ -10,7 +11,10 @@ export interface CommandEntry {
   id: string;
   /** What a person types, without the `$`. It can have some lines. */
   command: string;
-  /** What the command wrote, as one text or as a list of lines. When it grows, give the longer text or a new list. */
+  /**
+   * What the command wrote, as one text or as a list of lines. When it grows, give the longer text or a new list. It can have
+   * the codes of a terminal: nobody sees them, and no copy has them.
+   */
   output?: string | readonly string[] | undefined;
   /** It is `done` if you do not set this. */
   state?: CommandState | undefined;
@@ -55,13 +59,15 @@ export interface LogPlan {
   entries: ReadonlyMap<string, EntryPlan & { entry: CommandEntry }>;
 }
 
-/** The text of a slice. The end of its last line is not in it. */
+/** The text of a slice, as a terminal shows it. The end of its last line is not in it. */
 export function textOf(output: Output, { from, to }: OutputSlice): string {
-  return typeof output === 'string' ? output.slice(from, to) : output.slice(from, to).join('\n');
+  return terminalText(
+    typeof output === 'string' ? output.slice(from, to) : output.slice(from, to).join('\n'),
+  );
 }
 
 export const wholeText = (output: Output): string =>
-  typeof output === 'string' ? output : output.join('\n');
+  terminalText(typeof output === 'string' ? output : output.join('\n'));
 
 /** All commands with their outputs, for a copy. */
 export const wholeLog = (entries: readonly CommandEntry[]): string =>

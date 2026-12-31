@@ -22,7 +22,8 @@ Words of your application are not a part of the output. `note` stands above it, 
 
 [Words above and below an output](../../../examples/command-log/words.tsx)
 
-The output is a plain text. Take the control codes of a terminal out of it, for example the ones for colors.
+The output is a plain text. If it has the codes of a terminal, for example for colors, nobody sees them and no copy has them. Of a
+line that the program writes again and again, for example a bar that grows, the log shows only the last state.
 
 `actions` are your buttons below the output of the last command. "Copy" comes after them and copies all of this output.
 
