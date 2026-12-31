@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ComponentType, type ReactElement, type ReactNode } from 'react';
+import type { PictureFile } from '@nodaic/ui/internal';
 import type { MarkdownForms } from './markdown-forms.ts';
 import { LayerHost } from './markdown-layers.tsx';
 
@@ -59,8 +60,8 @@ export type MarkdownLink = LinkLook &
       }
   );
 
-/** A picture that your application permits. */
-export interface MarkdownPicture {
+/** A picture that your application permits. The view in a `ViewerPlace` shows `fileName`, `facts` and `download` in its head. */
+export interface MarkdownPicture extends PictureFile {
   /** A safe address: the browser loads it. Without it, your application knows that the picture is not there. */
   src?: string;
   /**
@@ -70,8 +71,6 @@ export interface MarkdownPicture {
   path?: string;
   /** It loads only when the person asks for it, for example from a server that you do not know. */
   asks?: boolean;
-  /** An address for "Open original" in the window of the picture */
-  original?: string;
   /** The size in pixels. With both, its place has its form before it is there. Without them, it moves the text one time. */
   width?: number;
   height?: number;

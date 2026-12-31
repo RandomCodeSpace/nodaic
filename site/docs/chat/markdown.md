@@ -154,6 +154,8 @@ const rules: MarkdownRules = {
 
 - `asks`: it loads only after a press on "Load image", and the server gets no address of your page.
 - `original`: the window of the picture has a link "Open original".
+- `fileName`, `facts` and `download` are for the head of the view in a
+  [Viewer place](../components/layout/viewer-place.md#say-what-the-picture-is). Each picture of a text opens alone.
 - `width` and `height`: its place has its form from the start. Without them, the place has a fixed form until the picture is
   there. An icon or a badge then stays in its line, and a very high picture shows its start: see
   [Prose image](../components/text/prose-image.md#reserve-the-space).

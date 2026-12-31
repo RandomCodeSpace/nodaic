@@ -46,7 +46,7 @@ function sizeIn(given: unknown): { width: number; height: number } | undefined {
 /** A picture of the text: on request, there, or one short line if it does not load. */
 export function MarkdownPicture({ picture, again, address, alt, title }: PictureProps): ReactElement {
   const words = useMarkdownWords();
-  const { src, path = address, asks = false, original, onOpen, onSize } = picture;
+  const { src, path = address, asks = false, original, fileName, facts, download, onOpen, onSize } = picture;
   const place = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState<string>();
   const [loads, setLoads] = useState<string>();
@@ -121,6 +121,9 @@ export function MarkdownPicture({ picture, again, address, alt, title }: Picture
       {...((later?.of === picture && later.size) || sizeIn(picture))}
       {...(asks && { referrerPolicy: 'no-referrer' })}
       original={safeHref(original)}
+      fileName={fileName}
+      facts={facts}
+      download={download}
       onLoad={({ currentTarget }) => measure(currentTarget)}
       onError={() => setFailed(src)}
       onClick={(event) => {

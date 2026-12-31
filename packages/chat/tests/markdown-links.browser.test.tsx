@@ -1,5 +1,6 @@
 import './markdown.css';
 import './setup.ts';
+import { ViewerPlace } from '@nodaic/ui';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -226,6 +227,20 @@ describe('a picture', () => {
     await unmount();
     await render(<Markdown text={chart('a')} rules={rules} />);
     expect(document.querySelector('img')?.getBoundingClientRect().height).toBeCloseTo(40, 0);
+  });
+
+  test('has its name, its facts and its download in the head of the view', async () => {
+    const file = { fileName: 'sales.png', facts: '47 KB', download: '/files/sales.png' };
+    await render(
+      <ViewerPlace>
+        <Markdown text={chart('a')} rules={{ image: () => ({ src: picture, ...file }) }} />
+      </ViewerPlace>,
+    );
+    await userEvent.click(page.getByRole('button', { name: 'A chart' }));
+    await expect.element(page.getByRole('heading', { name: 'sales.png' })).toBeVisible();
+    await expect.element(page.getByText('80 × 40, 47 KB')).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'Download' })).toHaveAttribute('href', file.download);
+    await expectNoFaults();
   });
 
   test('takes the size that the rule gives back after `onSize` at once', async () => {
