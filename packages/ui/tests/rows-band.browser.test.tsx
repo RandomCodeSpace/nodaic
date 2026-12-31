@@ -1,0 +1,129 @@
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { Code, Rows, RowsBand, type RowItem, type RowsBandItem } from '../src/index.ts';
+import './rows-band.css';
+import { expectNoFaultsInAnyLook, setLook } from './setup.ts';
+
+const nothing = (): void => undefined;
+const rows: RowItem[] = Array.from({ length: 30 }, (_, at) => ({
+  id: `r${String(at)}`,
+  title: `Row ${String(at)}`,
+  tile: { text: 'A', series: 1 },
+  detail: 'gateway',
+  wide: { lines: ['Which queue may stop', 'The old one'], end: ['+4', '2 files'] },
+}));
+const next: RowsBandItem[] = [
+  {
+    id: 'check',
+    title: 'Check of the parts',
+    tile: { text: 'G', series: 2 },
+    detail: 'gateway',
+    beside: 'Thu 01:42',
+    end: 'in 15 h',
+  },
+  {
+    id: 'links',
+    title: 'Check of the links',
+    detail: 'notes',
+    beside: 'Sat 10:30',
+    end: 'in 3 days',
+    href: '#links',
+  },
+];
+
+function Page({
+  wide,
+  width,
+  onOpen = nothing,
+}: {
+  wide: number;
+  width: number;
+  onOpen?: (id: string) => void;
+}): ReactElement {
+  return (
+    <div className="rows-band-page" data-width={width} data-wide={wide}>
+      <Rows
+        label="Work"
+        rows={rows}
+        wide={wide}
+        onOpen={nothing}
+        buttonsOf={() => [{ value: 'go', label: 'Go' }]}
+      />
+      <RowsBand label="Next" rows={next} wide={wide} onOpen={onOpen} />
+    </div>
+  );
+}
+const box = (selector: string): DOMRect => {
+  const found = document.querySelector(selector);
+  if (!found) throw new Error(`No ${selector}`);
+  return found.getBoundingClientRect();
+};
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(1920, 700);
+});
+afterEach(() => {
+  document.documentElement.removeAttribute('dir');
+});
+
+test.each([
+  [1900, 320, 'ltr'],
+  [1440, 320, 'ltr'],
+  [1440, 240, 'rtl'],
+  [1280, 320, 'ltr'],
+  [1000, 240, 'ltr'],
+])('at %i px, the words stand in the columns of the list beside %i px, %s', async (width, wide, dir) => {
+  document.documentElement.dir = dir;
+  await render(<Page width={width} wide={wide} />);
+  await expect.element(page.getByText('in 15 h')).toBeVisible();
+  const side = dir === 'rtl' ? 'right' : 'left';
+  const far = dir === 'rtl' ? 'left' : 'right';
+  expect(box('.nd-band-label')[side]).toBeCloseTo(box('.nd-items-line')[side], 0);
+  expect(box('.nd-band-beside')[side]).toBeCloseTo(box('.nd-items-slot')[side], 0);
+  expect(box('.nd-band-end')[far]).toBeCloseTo(box('.nd-items-line[data-at="end"]')[far], 0);
+});
+
+test('in a narrow place, each row has two lines and nothing is cut', async () => {
+  await render(
+    <div className="rows-band-page" data-width="390">
+      <RowsBand label="Next" rows={next} wide={320} onOpen={nothing} />
+    </div>,
+  );
+  await expect.element(page.getByText('Thu 01:42')).toBeVisible();
+  expect(box('.nd-band-beside').top).toBeGreaterThanOrEqual(box('.nd-band-name').bottom - 1);
+  expect(box('.nd-band-beside').left).toBeCloseTo(box('.nd-band-name').left, 0);
+  for (const element of document.querySelectorAll('.nd-band, .nd-band-name, .nd-band-quiet, .nd-band-beside'))
+    expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
+  await expectNoFaultsInAnyLook();
+});
+
+test('each row is one press, a link can go to a new tab, and the band has a name', async () => {
+  const onOpen = vi.fn();
+  await render(<Page width={1440} wide={320} onOpen={onOpen} />);
+  const band = page.getByRole('region', { name: 'Next' });
+  await userEvent.click(band.getByRole('button', { name: 'Check of the parts gateway Thu 01:42 in 15 h' }));
+  expect(onOpen).toHaveBeenLastCalledWith('check');
+  const link = band.getByRole('link', { name: /^Check of the links/ });
+  await userEvent.click(link);
+  expect(onOpen).toHaveBeenLastCalledWith('links');
+  link.element().addEventListener('click', (event) => event.preventDefault());
+  await userEvent.click(link, { modifiers: ['ControlOrMeta'] });
+  expect(onOpen).toHaveBeenCalledTimes(2);
+  await expectNoFaultsInAnyLook();
+});
+
+test('code that is `plain` has no ground, small letters and the same line', async () => {
+  await render(
+    <p className="rows-band-line">
+      <Code plain>tools/fix-the-list</Code>
+    </p>,
+  );
+  const looks = getComputedStyle(document.querySelector('.nd-code') ?? document.body);
+  expect(looks.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  expect(looks.fontSize).toBe('12px');
+  expect(looks.paddingInlineStart).toBe('0px');
+  await expectNoFaultsInAnyLook();
+});

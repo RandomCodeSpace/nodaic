@@ -84,6 +84,17 @@ In a place with less than 912 px, for example on a phone, all words of a row tha
 buttons below them. This is a row with buttons, or with a `state` of the tone `attention`. A row with a different `state` shows its
 first line of words in the place of the state, with its marks at the end. All other rows look the same as without `wide`.
 
+## Put a band at the foot
+
+[Rows of a different kind at the foot](../../../examples/rows/band.tsx)
+
+`RowsBand` is for a few rows that are not part of the list, for example what comes next. Give it the same `wide` as the list, and put
+it beside the narrow part. Then the title, `beside` and `end` of its rows stand in the columns of the list. In a narrow place, `beside` goes
+below the title.
+
+Each row is one press: a link with an `href`, or else a button. The band has no menu, and Tab goes to each row, so use it for a few
+rows only.
+
 ## Open a part below a row
 
 [A question about a row](../../../examples/rows/question.tsx)
@@ -198,5 +209,9 @@ it. Letters go to the row that starts with them. Tab goes to the small buttons o
 [RowWords](../../../../packages/ui/src/components/rows-plan.ts#RowWords)
 
 [RowButton](../../../../packages/ui/src/components/rows-wide.tsx#RowButton)
+
+[RowsBandProps](../../../../packages/ui/src/components/rows-band.tsx#RowsBandProps)
+
+[RowsBandItem](../../../../packages/ui/src/components/rows-band.tsx#RowsBandItem)
 
 [ItemAction](../../../../packages/ui/src/components/row-tools.tsx#ItemAction)

@@ -1,0 +1,155 @@
+/*
+ * A few rows at the foot of a list with `wide`. Their words stand in the columns of that list: see `--nd-items-words`,
+ * `--nd-items-do` and `--nd-items-ends` in `rows.css`.
+ */
+@layer nodaic.parts {
+  .nd-band {
+    --nd-band-narrow: 320px;
+    container: nd-band / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    flex: none;
+    box-sizing: border-box;
+    /* The columns of the list end before its bar. With a bar that has nothing to move, they end at the same place here. */
+    overflow: hidden scroll;
+    scrollbar-width: thin;
+    padding: 0.125rem 1.5rem;
+    border-block-start: 1px solid var(--nd-line);
+    background: var(--nd-main);
+    color: var(--nd-dim);
+    font: var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
+  }
+
+  .nd-band-label {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: 7.5rem;
+    padding-block: calc((2.5rem - var(--nd-text-m-line) + var(--nd-nudge)) / 2) 0;
+    padding-inline-end: 0.75rem;
+    font-size: var(--nd-text-s);
+    overflow-wrap: anywhere;
+
+    @container nd-band (inline-size < 34rem) {
+      inline-size: 100%;
+      padding-block-start: 0.5rem;
+    }
+  }
+
+  .nd-band-list {
+    flex: 1 1 26.5rem;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nd-band-item {
+    margin: 0;
+    padding: 0;
+  }
+
+  .nd-band-press {
+    /* The list has other numbers below 80rem. A band cannot ask for the width of the list, so it adds up what it knows. */
+    --nd-band-room: (100% + 9.5rem + var(--nd-band-narrow) - 80rem) * 99;
+    display: grid;
+    grid-template-columns:
+      minmax(0, 48.75rem) clamp(11.5rem, var(--nd-band-room), 12.5rem)
+      minmax(clamp(4.5rem, var(--nd-band-room), 5.5rem), 1fr);
+    align-items: center;
+    column-gap: clamp(1rem, var(--nd-band-room), 1.5rem);
+    box-sizing: border-box;
+    inline-size: calc(100% + 1rem);
+    min-block-size: 2.5rem;
+    margin: 0 -0.5rem;
+    padding: var(--nd-nudge) 0.5rem 0;
+    border: 0;
+    border-radius: var(--nd-radius-m);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-fill);
+      }
+    }
+
+    &:active {
+      background: var(--nd-fill-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+
+    @container nd-band (inline-size < 34rem) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: center;
+      column-gap: 0.75rem;
+      min-block-size: 3.25rem;
+    }
+  }
+
+  .nd-band-words {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .nd-band-name,
+  .nd-band-quiet,
+  .nd-band-beside {
+    overflow: hidden;
+    min-inline-size: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-band-name {
+    color: var(--nd-ink);
+    font-weight: var(--nd-weight-medium);
+  }
+
+  /* The name keeps its letters longer than the words after it. */
+  .nd-band-quiet {
+    flex: 0 9 auto;
+    font-size: var(--nd-text-s);
+  }
+
+  .nd-band-beside {
+    grid-area: 1 / 2;
+    font-size: var(--nd-text-s);
+
+    @container nd-band (inline-size < 34rem) {
+      grid-area: 2 / 1;
+    }
+
+    .nd-band-press[data-tile] > & {
+      @container nd-band (inline-size < 34rem) {
+        margin-inline-start: 1.625rem;
+      }
+    }
+  }
+
+  .nd-band-end {
+    grid-area: 1 / 3;
+    font-size: var(--nd-text-s);
+    text-align: end;
+    white-space: nowrap;
+
+    @container nd-band (inline-size < 34rem) {
+      grid-area: 1 / 2;
+    }
+  }
+}

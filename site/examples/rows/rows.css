@@ -20,6 +20,15 @@
   grid-template-columns: 240px minmax(0, 1fr);
 }
 
+/* The band stands beside the narrow part. */
+.example-rows-page[data-band] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.example-rows-page[data-band] > :last-child {
+  margin-inline-start: 240px;
+}
+
 .example-rows-content {
   display: grid;
   gap: 0.75rem;
