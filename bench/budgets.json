@@ -12,15 +12,31 @@
     "ButtonLink": { "elements": 1, "pieces": 1 },
     "Calendar": { "elements": 112 },
     "Card": { "elements": 5 },
-    "Carousel": { "elements": 13, "listeners": 1, "pieces": 4, "observers": 1, "observed": 1 },
+    "Carousel": {
+      "elements": 13,
+      "listeners": 1,
+      "pieces": 4,
+      "observers": 1,
+      "observed": 1,
+      "backWrites": 1
+    },
     "ChangedFiles": { "elements": 20, "listeners": 2, "shared": 5, "pieces": 5 },
     "Checkbox": { "elements": 4, "listeners": 1, "shared": 1 },
     "CheckboxGroup": { "elements": 12, "listeners": 2, "shared": 1 },
     "ChoiceButton": { "elements": 17, "pieces": 7 },
     "ChoiceCards": { "elements": 14, "listeners": 2, "shared": 1, "pieces": 1 },
-    "ChoiceList": { "elements": 28, "shared": 5, "pieces": 6 },
+    "ChoiceList": { "elements": 28, "shared": 5, "pieces": 6, "backReads": 1 },
     "ChoiceMenu": { "elements": 1, "shared": 1, "pieces": 1, "openReads": 2 },
-    "ChoicePopup": { "elements": 20, "listeners": 5, "shared": 7, "observers": 1, "observed": 1, "reads": 2 },
+    "ChoicePopup": {
+      "elements": 20,
+      "listeners": 5,
+      "shared": 7,
+      "observers": 1,
+      "observed": 1,
+      "reads": 2,
+      "backReads": 2,
+      "backWrites": 10
+    },
     "Code": { "elements": 1 },
     "CodeBlock": { "elements": 7, "shared": 5, "pieces": 2, "observed": 2 },
     "CodeFiles": {
@@ -30,11 +46,12 @@
       "pieces": 8,
       "observers": 2,
       "observed": 4,
-      "reads": 4
+      "reads": 4,
+      "backReads": 1
     },
     "ColorChoice": { "elements": 23, "listeners": 3, "shared": 1, "pieces": 5 },
     "ColorInput": { "elements": 12, "listeners": 2, "shared": 1, "pieces": 4 },
-    "Combobox": { "elements": 4, "listeners": 2, "shared": 6, "pieces": 2, "openReads": 4 },
+    "Combobox": { "elements": 4, "listeners": 2, "shared": 6, "pieces": 2, "openReads": 3, "backWrites": 6 },
     "CommandLog": {
       "elements": 25,
       "listeners": 6,
@@ -42,7 +59,8 @@
       "pieces": 5,
       "observers": 1,
       "observed": 2,
-      "reads": 1
+      "reads": 1,
+      "backReads": 1
     },
     "CommandPalette": { "elements": 1, "listeners": 1, "shared": 5, "pieces": 1, "openReads": 2 },
     "CommandPrompt": { "elements": 2, "listeners": 1, "pieces": 1 },
@@ -55,7 +73,8 @@
       "shared": 21,
       "pieces": 10.95,
       "observers": 3,
-      "observed": 4
+      "observed": 4,
+      "backReads": 1
     },
     "ConversationList": { "elements": 20, "pieces": 2 },
     "ConversationPages": {
@@ -65,7 +84,8 @@
       "pieces": 7,
       "observers": 2,
       "observed": 3,
-      "reads": 6
+      "reads": 6,
+      "backReads": 1
     },
     "CopyButton": { "elements": 2 },
     "CopyIcon": { "elements": 1 },
@@ -81,13 +101,15 @@
       "observers": 3,
       "observed": 12,
       "reads": 8,
-      "openReads": 2
+      "openReads": 2,
+      "backReads": 8,
+      "backWrites": 58
     },
     "DatePicker": { "elements": 5, "listeners": 1, "shared": 6, "pieces": 1, "openReads": 1 },
     "DateRangePicker": { "elements": 9, "listeners": 3, "shared": 6, "pieces": 2, "openReads": 1 },
     "DescriptionList": { "elements": 7 },
     "Dialog": { "elements": 1, "shared": 5, "pieces": 1, "openReads": 1 },
-    "DialogClose": { "elements": 1, "shared": 19 },
+    "DialogClose": { "elements": 1, "shared": 19, "backReads": 1, "backWrites": 8 },
     "DiffCount": { "elements": 4, "pieces": 1 },
     "DiffMeter": { "elements": 3, "pieces": 2 },
     "Disclosure": { "elements": 5, "listeners": 1 },
@@ -104,8 +126,8 @@
     "Dot": { "elements": 1 },
     "Drawer": { "elements": 1, "shared": 5, "pieces": 1, "openReads": 1 },
     "Duration": { "elements": 1 },
-    "EarlierSteps": { "elements": 6, "pieces": 1, "observers": 1, "observed": 1 },
-    "EdgeBar": { "elements": 4, "pieces": 1, "observers": 1, "observed": 1 },
+    "EarlierSteps": { "elements": 6, "pieces": 1, "observers": 1, "observed": 1, "backWrites": 2 },
+    "EdgeBar": { "elements": 4, "pieces": 1, "observers": 1, "observed": 1, "backReads": 1, "backWrites": 1 },
     "Editable": { "elements": 3, "listeners": 1, "shared": 1, "pieces": 1 },
     "EmptyState": { "elements": 4, "pieces": 1 },
     "Field": { "elements": 3, "listeners": 1, "pieces": 1 },
@@ -135,7 +157,7 @@
       "observed": 3,
       "openReads": 3
     },
-    "InlineForm": { "elements": 5, "listeners": 1, "pieces": 3 },
+    "InlineForm": { "elements": 5, "listeners": 1, "pieces": 3, "backReads": 1 },
     "InputGroup": { "elements": 5, "listeners": 1, "pieces": 2 },
     "Kbd": { "elements": 1, "pieces": 1 },
     "Lightbox": { "elements": 1, "shared": 5, "pieces": 1, "openReads": 2 },
@@ -164,7 +186,9 @@
       "pieces": 4,
       "observers": 4,
       "observed": 5,
-      "reads": 1
+      "reads": 1,
+      "backReads": 1,
+      "backWrites": 4
     },
     "Meter": { "elements": 2, "pieces": 2 },
     "MeterColor": { "elements": 1 },
@@ -181,7 +205,14 @@
     "PanePage": { "elements": 8, "shared": 5, "pieces": 3, "observers": 2, "observed": 2 },
     "PaneQuestion": { "elements": 9, "shared": 8, "pieces": 4, "observers": 1, "observed": 1 },
     "PasswordInput": { "elements": 4, "listeners": 1, "pieces": 1 },
-    "PathField": { "elements": 8, "listeners": 1, "pieces": 4, "observers": 1, "observed": 1 },
+    "PathField": {
+      "elements": 8,
+      "listeners": 1,
+      "pieces": 4,
+      "observers": 1,
+      "observed": 1,
+      "backReads": 1
+    },
     "PinInput": { "elements": 8, "listeners": 1, "shared": 1, "pieces": 1 },
     "Popover": { "elements": 1, "shared": 1, "pieces": 1, "openReads": 1 },
     "Progress": { "elements": 2, "pieces": 2 },
@@ -190,8 +221,8 @@
     "Prose": { "elements": 4 },
     "ProseImage": { "elements": 2, "listeners": 2, "pieces": 2, "openReads": 2 },
     "ProseTable": { "elements": 6, "shared": 2, "pieces": 1, "observed": 2 },
-    "QrCode": { "elements": 4, "listeners": 1, "pieces": 2, "observers": 1, "observed": 1 },
-    "Question": { "elements": 8, "pieces": 3, "reads": 1 },
+    "QrCode": { "elements": 4, "listeners": 1, "pieces": 2, "observers": 1, "observed": 1, "backReads": 1 },
+    "Question": { "elements": 8, "pieces": 3, "reads": 1, "backReads": 1 },
     "RadioGroup": { "elements": 9, "listeners": 2, "shared": 1 },
     "RailButton": { "elements": 2, "shared": 9 },
     "RangeSlider": { "elements": 10, "listeners": 2, "shared": 2 },
@@ -202,14 +233,16 @@
       "shared": 18.95,
       "observers": 3,
       "observed": 4,
-      "reads": 5
+      "reads": 5,
+      "backReads": 6,
+      "backWrites": 17
     },
     "RelativeTime": { "elements": 1, "shared": 10, "openReads": 1 },
     "Row": { "elements": 13, "shared": 2, "pieces": 2 },
     "RowArea": { "elements": 10, "shared": 2, "pieces": 2, "observers": 1, "observed": 1 },
     "RowGround": { "elements": 4, "listeners": 1, "shared": 1, "pieces": 3 },
     "RowGroup": { "elements": 12, "shared": 2, "pieces": 2 },
-    "RowLinks": { "elements": 26, "observed": 4 },
+    "RowLinks": { "elements": 26, "observed": 4, "backReads": 1 },
     "RowList": { "elements": 25, "shared": 2, "pieces": 4, "observers": 1, "observed": 1 },
     "RowPress": { "elements": 1 },
     "Rows": {
@@ -219,7 +252,8 @@
       "pieces": 5,
       "observers": 1,
       "observed": 2,
-      "reads": 1
+      "reads": 1,
+      "backReads": 1
     },
     "ScrollArea": { "elements": 4, "shared": 5, "pieces": 2, "observers": 2, "observed": 2 },
     "SearchDialog": { "elements": 1, "shared": 5, "pieces": 1, "openReads": 2 },
@@ -244,12 +278,12 @@
     "Sources": { "elements": 12, "pieces": 4 },
     "Spacer": { "elements": 1 },
     "Spinner": { "elements": 1, "shared": 2, "observed": 1 },
-    "Splitter": { "elements": 4, "shared": 5, "pieces": 3 },
+    "Splitter": { "elements": 4, "shared": 5, "pieces": 3, "backWrites": 1 },
     "Stack": { "elements": 4, "pieces": 1 },
     "Stat": { "elements": 7, "pieces": 1 },
     "StateIcon": { "elements": 2 },
-    "Step": { "elements": 11, "pieces": 7 },
-    "StepList": { "elements": 82, "pieces": 22, "observers": 1, "observed": 1 },
+    "Step": { "elements": 11, "pieces": 7, "backWrites": 2 },
+    "StepList": { "elements": 82, "pieces": 22, "observers": 1, "observed": 1, "backWrites": 2 },
     "StepPause": { "elements": 3, "observers": 1, "observed": 1 },
     "Steps": { "elements": 20, "pieces": 4 },
     "StopTrack": { "elements": 21, "listeners": 3, "shared": 1, "pieces": 7 },
@@ -263,22 +297,39 @@
     "Text": { "elements": 1, "pieces": 1 },
     "TextArea": { "elements": 1, "listeners": 1, "pieces": 1 },
     "TextInput": { "elements": 1, "listeners": 1, "pieces": 1 },
-    "Theme": { "elements": 3, "shared": 5, "pieces": 1, "observers": 1, "observed": 1, "reads": 1 },
+    "Theme": {
+      "elements": 3,
+      "shared": 5,
+      "pieces": 1,
+      "observers": 1,
+      "observed": 1,
+      "reads": 1,
+      "backReads": 1,
+      "backWrites": 1
+    },
     "Thoughts": { "elements": 26, "listeners": 1, "pieces": 6 },
     "Tile": { "elements": 1 },
     "TimeInput": { "elements": 3, "listeners": 1, "pieces": 1 },
     "Timeline": { "elements": 12 },
     "TimelineItem": { "elements": 6 },
-    "Toaster": { "elements": 2, "shared": 2 },
+    "Toaster": { "elements": 2, "shared": 2, "backWrites": 1 },
     "ToggleButton": { "elements": 1, "pieces": 1 },
-    "Toolbar": { "elements": 3, "pieces": 2, "observers": 1, "observed": 1 },
+    "Toolbar": { "elements": 3, "pieces": 2, "observers": 1, "observed": 1, "backReads": 1 },
     "Tooltip": { "elements": 1, "shared": 10, "pieces": 1, "openReads": 1 },
     "TooltipProvider": { "elements": 2, "shared": 2, "pieces": 1, "observed": 1 },
     "Tour": { "elements": 1, "shared": 1, "pieces": 1, "openReads": 3 },
     "Translation": { "elements": 4 },
-    "Tree": { "elements": 9, "listeners": 1, "shared": 5, "pieces": 3, "observers": 1, "observed": 2 },
+    "Tree": {
+      "elements": 9,
+      "listeners": 1,
+      "shared": 5,
+      "pieces": 3,
+      "observers": 1,
+      "observed": 2,
+      "backReads": 1
+    },
     "TurnLine": { "elements": 15, "pieces": 4 },
-    "Veil": { "elements": 7, "shared": 2, "pieces": 2, "observed": 1 },
+    "Veil": { "elements": 7, "shared": 2, "pieces": 2, "observed": 1, "backWrites": 3 },
     "VisuallyHidden": { "elements": 1, "pieces": 1 },
     "Welcome": { "elements": 10 },
     "Workspace": {
@@ -287,7 +338,8 @@
       "shared": 22,
       "pieces": 15,
       "observers": 12,
-      "observed": 17
+      "observed": 17,
+      "backWrites": 11
     }
   },
   "css": {

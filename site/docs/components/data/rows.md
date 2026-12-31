@@ -40,6 +40,9 @@ time in a minute. The words of the `signs` are in one tooltip.
 `onOpen` gets the `id` of the row. With `href`, the row is a link, and a person can open it in a new tab. `current` is the row
 that is open now. If it is below a closed row, the closed one shows it.
 
+With `followCurrent`, the current row comes into view by itself, at the start and each time it changes. It is there in the first
+picture. If a person then goes away from it, the list stays where the person is.
+
 ## Open a row in its place
 
 [Checks with their result](../../../examples/rows/open.tsx)

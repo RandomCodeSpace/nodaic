@@ -100,6 +100,12 @@ has the same size. It does not show when a script moves the content, for example
 can take the bar as any other. `page.css` gives the same bar to the page and to each box of your application that
 scrolls.
 
+While a person moves the content of a box, its bar goes away for a moment, because Chromium draws the complete box again in each
+step if the bar has a design. A clear border of 8 px keeps its room, so no text moves. The box has `data-nd-scrolls="now"` in this
+time, and your styles can ignore it. The bar comes back 0.2 seconds after the last step, and at once when the pointer goes to its
+place.
+
+- A box with a border of its own, and one that a wider border would change, keeps its bar.
 - A phone keeps the bar of its system. If a person wants more contrast, the browser shows its own bar.
 - Firefox has no such mark. It shows a thin, quiet bar.
 - `scrollbar-color` on your page switches this bar off, also in the components. The browser then uses your color.

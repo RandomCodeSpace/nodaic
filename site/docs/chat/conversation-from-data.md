@@ -150,6 +150,8 @@ the same place. In a `Workspace`, the panes at the side are not on the paper.
 With a name in `memory`, the conversation keeps its place and what is open until the next visit in this page. To keep the open
 entries for longer, give `{ name, read, write }`.
 
+An application can also [keep the page itself](../start.md#keep-a-page-for-its-next-visit).
+
 ## Say news to a screen reader
 
 If a page has more than one conversation, give each one a `label`.

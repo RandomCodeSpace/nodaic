@@ -129,6 +129,27 @@ test.runIf(server.browser === 'chromium' && !version.startsWith('18'))(
         if (line && opens[index]) line['openReads'] = Math.min(reads, line['openReads'] ?? reads);
       }
     }
+    // Each part is hidden for a time and shows again, as the last pages that an application keeps in an `Activity`.
+    for (const { name, budget } of pages) budget.show(name, true);
+    for (let turn = 0; turn < 2; turn += 1) {
+      await wait(400);
+      for (const { name, budget } of pages) budget.show(name, false);
+      await wait(200);
+      const before = pages.map(({ budget }) => budget.count().forced);
+      for (const { name, budget } of pages) {
+        budget.writes();
+        budget.show(name, true);
+      }
+      await wait(300);
+      for (const [index, { name, budget }] of pages.entries()) {
+        const line = found[name];
+        if (!line) continue;
+        const reads = budget.count().forced - (before[index] ?? 0);
+        const writes = budget.writes().length;
+        line['backReads'] = Math.min(reads, line['backReads'] ?? reads);
+        line['backWrites'] = Math.min(writes, line['backWrites'] ?? writes);
+      }
+    }
     expect(work.toSorted(), 'Work at rest').toEqual([]);
     for (const { frame } of pages) frame.remove();
     if (import.meta.env['VITE_BUDGETS'] === 'write') await commands.writeBudgets(found);
