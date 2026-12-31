@@ -747,27 +747,34 @@
    * row without the rest. The other words stand in it at fixed places, because a fixed place costs no layout of the row.
    */
   .nd-items[data-wide] {
-    --nd-items-narrow: 20rem;
-    --nd-items-bar: 0rem;
+    /* `useWideWidth` writes only values that are different. */
+    --nd-items-narrow: 320px;
+    --nd-items-bar: 0px;
     /* Below 57rem, the narrow ground fills the list. A box cannot ask for its own width in a `@container`. */
     --nd-items-edge: max(var(--nd-items-narrow) - 1px, (57rem - 100%) * 99);
     container: nd-items / inline-size;
-    /* It moves with the content, so the browser still has one closed picture to move. */
-    background: linear-gradient(
-        to right,
-        var(--nd-surface) var(--nd-items-edge),
-        var(--nd-line) var(--nd-items-edge) calc(var(--nd-items-edge) + 1px),
-        var(--nd-main) calc(var(--nd-items-edge) + 1px)
-      )
-      local var(--nd-main);
+    /*
+     * The narrow ground is a column on the ground of the page, and not one gradient with two colors: that one costs 300 of
+     * 2,000 ms for 60 steps of a scroll. With `local`, the browser still has one closed picture to move.
+     */
+    background:
+      linear-gradient(var(--nd-surface) 0 0) 0 0 / var(--nd-items-edge) 100% no-repeat local,
+      linear-gradient(var(--nd-line) 0 0) var(--nd-items-edge) 0 / 1px 100% no-repeat local,
+      var(--nd-main);
 
     &:is([dir='rtl'] *) {
-      background-image: linear-gradient(
-        to left,
-        var(--nd-surface) var(--nd-items-edge),
-        var(--nd-line) var(--nd-items-edge) calc(var(--nd-items-edge) + 1px),
-        var(--nd-main) calc(var(--nd-items-edge) + 1px)
-      );
+      background-position:
+        100% 0,
+        right var(--nd-items-edge) top 0;
+    }
+  }
+
+  /* The same as in `scroll-bar.css` */
+  @supports selector(::-webkit-scrollbar) {
+    @media (hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+      .nd-items[data-wide] {
+        --nd-items-bar: 8px;
+      }
     }
   }
 

@@ -2,6 +2,7 @@ import { useRef, type ReactElement, type RefObject } from 'react';
 import { Button } from './button.tsx';
 import { SegmentMeter } from './meters.tsx';
 import type { RowItem, RowLine, RowWide, RowWords } from './rows-plan.ts';
+import { hasOwnBars } from './scroll-mark.ts';
 import { tipAttribute } from './tooltip-control.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
@@ -152,7 +153,13 @@ function SlotButtons({
   );
 }
 
-/** Gives the CSS the width of the narrow part, and the one of the scroll bar that this part has when it is alone. */
+/** What the CSS has without a script, in pixels. */
+const usual = { wide: 320, bar: 8 };
+
+/**
+ * Gives the CSS the width of the narrow part, and the one of the scroll bar that this part has when it is alone. TRAP: a value
+ * gives all rows their styles again, so a long list with the usual ones gets none.
+ */
 export function useWideWidth(
   view: RefObject<HTMLElement | null>,
   body: RefObject<HTMLElement | null>,
@@ -161,8 +168,8 @@ export function useWideWidth(
   useLayoutEffect(() => {
     const [box, content] = [view.current, body.current];
     if (!box || !content || wide === undefined) return undefined;
-    box.style.setProperty('--nd-items-narrow', `${String(wide)}px`);
-    let last = 0;
+    if (wide !== usual.wide) box.style.setProperty('--nd-items-narrow', `${String(wide)}px`);
+    let last = hasOwnBars() ? usual.bar : 0;
     // The bar comes and goes with the height of the content.
     const sizes = new ResizeObserver(() => {
       const bar = box.offsetWidth - box.clientWidth;

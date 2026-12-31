@@ -20,6 +20,9 @@ const ownBars =
 
 const hasThumb = (): boolean => CSS.supports('selector(::-webkit-scrollbar)');
 
+/** Each bar has the 8 px of `scroll-bar.css`. */
+export const hasOwnBars = (): boolean => hasThumb() && matchMedia(ownBars).matches;
+
 /**
  * Gives `--nd-own-bar` to the parent of a box with `overflow: scroll`: the room of the bar of the browser. It is 0 where
  * the bar lies over the content. The first box of the page measures it, and one with a new zoom. The CSS knows the width of
@@ -27,7 +30,7 @@ const hasThumb = (): boolean => CSS.supports('selector(::-webkit-scrollbar)');
  * without a cause.
  */
 export function giveBarWidth(box: HTMLElement | null): void {
-  if (!box || (hasThumb() && matchMedia(ownBars).matches)) return;
+  if (!box || hasOwnBars()) return;
   if (bar?.ratio !== devicePixelRatio) {
     const { offsetWidth: all, clientWidth: inside } = box;
     // A hidden box has no size.
