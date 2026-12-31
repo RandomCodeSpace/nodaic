@@ -252,17 +252,17 @@ describe('a workspace in a workspace', () => {
     expect([wide('Report', 'column'), main.scrollTop, sidebar?.scrollTop]).toEqual(before);
     // The focus was below it.
     expect(element('Report', 'panel').contains(document.activeElement)).toBe(true);
-    expect(text.closest('[inert]')).not.toBeNull();
-    expect(sidebar?.closest('[inert]')).not.toBeNull();
-    expect(document.querySelector('h1')?.closest('[inert]')).not.toBeNull();
+    expect(text.closest('[inert], [data-nd-behind]')).not.toBeNull();
+    expect(sidebar?.closest('[inert], [data-nd-behind]')).not.toBeNull();
+    expect(document.querySelector('h1')?.closest('[inert], [data-nd-behind]')).not.toBeNull();
     const top = document.elementFromPoint(20, 400);
     expect(element('Report', 'panel').contains(top)).toBe(true);
     await expectNoFaults();
     await page.viewport(1500, 800);
     await expect.poll(() => wide('Report', 'panel')).toBe(1500);
     await press(screen, 'Expand Report');
-    expect(sidebar?.closest('[inert]')).toBeNull();
-    expect(text.closest('[inert]')).toBeNull();
+    expect(sidebar?.closest('[inert], [data-nd-behind]')).toBeNull();
+    expect(text.closest('[inert], [data-nd-behind]')).toBeNull();
     expect([main.scrollTop, sidebar?.scrollTop]).toEqual([400, 200]);
   });
 
@@ -622,17 +622,18 @@ describe('Back on a phone', () => {
     const opener = screen.getByRole('button', { name: 'Open the notes' });
     await press(screen, 'Folders');
     await expect.poll(hasEntry, slow).toBe(true);
+    const button = opener.element();
     await opener.click();
     const sheet = screen.getByRole('dialog', { name: 'Notes' });
     await expect.poll(openWindows).toEqual(['Folders', 'Notes']);
     // Only the newest one is in use.
     await expect.element(sheet).toHaveFocus();
-    expect(opener.element().closest('[inert]')).not.toBeNull();
+    expect(button.closest('[inert], [data-nd-behind]')).not.toBeNull();
     await settled();
     history.back();
     await expect.poll(openWindows).toEqual(['Folders']);
     await expect.element(opener).toHaveFocus();
-    expect(screen.container.querySelector('main')?.closest('[inert]')).not.toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).not.toBeNull();
     await expect.poll(hasEntry, slow).toBe(true);
     // The Escape key has the same order.
     await opener.click();
@@ -644,9 +645,7 @@ describe('Back on a phone', () => {
     await expect.poll(openWindows).toEqual([]);
     await settled();
     expect(hasEntry()).toBe(false);
-    expect(
-      document.querySelectorAll('[inert="nd"]:not(.nd-workspace-place, .nd-workspace-sidebar)'),
-    ).toHaveLength(0);
+    expect(document.querySelectorAll('[data-nd-behind]')).toHaveLength(0);
   });
 
   test('leaves the sidebar alone if the application wants it', async () => {
@@ -670,7 +669,7 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     await settled();
     // The panel that covers all is away too.
     const sidebar = screen.container.querySelector('.nd-workspace-sidebar');
-    expect(sidebar?.closest('[inert]')).toBeNull();
+    expect(sidebar?.closest('[inert], [data-nd-behind]')).toBeNull();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     await userEvent.keyboard('{Escape}');
     expect(change).not.toHaveBeenCalled();
@@ -679,7 +678,7 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     call('Show Report');
     await settled();
     expect(wide('Report', 'panel')).toBe(1600);
-    expect(sidebar?.closest('[inert]')).not.toBeNull();
+    expect(sidebar?.closest('[inert], [data-nd-behind]')).not.toBeNull();
     // The focus is not in the panel, but a key for the open panel works again.
     expect(element('Report', 'panel').contains(document.activeElement)).toBe(false);
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -696,21 +695,21 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     await expect.poll(hasEntry, slow).toBe(true);
     call('Show Plan');
     await expect.poll(hasEntry, slow).toBe(false);
-    expect(document.querySelectorAll('[inert="nd"]:not(.nd-workspace *)')).toHaveLength(0);
-    expect(element('Plan', '').parentElement?.closest('[inert]')).toBeNull();
+    expect(document.querySelectorAll('[data-nd-behind]:not(.nd-workspace *)')).toHaveLength(0);
+    expect(element('Plan', '').parentElement?.closest('[inert], [data-nd-behind]')).toBeNull();
     const text = screen.getByRole('textbox', { name: 'Text of Plan' });
     await text.click();
     await userEvent.keyboard('{Escape}');
     await expect.element(text).toHaveFocus();
     expect(change).not.toHaveBeenCalled();
     body('Report').scrollTop = 0;
-    const show = screen.getByRole('button', { name: 'Show Report' });
-    await show.click();
+    const show = screen.getByRole('button', { name: 'Show Report' }).element();
+    await userEvent.click(show);
     await expect.element(screen.getByRole('dialog', { name: 'Details of Report' })).toBeVisible();
     await expect.poll(hasEntry, slow).toBe(true);
     const sheet = element('Report', 'place');
     expect(sheet.contains(document.activeElement)).toBe(false);
-    expect(show.element().closest('[inert]')).not.toBeNull();
+    expect(show.closest('[inert], [data-nd-behind]')).not.toBeNull();
     history.back();
     await vi.waitFor(() =>
       expect(change).toHaveBeenCalledExactlyOnceWith('Report', false, { reason: 'back' }),
@@ -815,7 +814,7 @@ test.each([false, true])('20 changes leave no listener and no entry, strict: %s'
   // One entry for all sheets of the page.
   expect(history.length - entries).toBeLessThanOrEqual(1);
   expect(hasEntry()).toBe(true);
-  expect(document.querySelectorAll('[inert="nd"]').length).toBeGreaterThan(0);
+  expect(document.querySelectorAll('[data-nd-behind]').length).toBeGreaterThan(0);
   await userEvent.keyboard('{Escape}');
   await settled();
   call('Show Report');
@@ -824,7 +823,7 @@ test.each([false, true])('20 changes leave no listener and no entry, strict: %s'
   await expect.poll(hasEntry, slow).toBe(false);
   await settled();
   expect(listeners()).toEqual(start);
-  expect(document.querySelectorAll('.nd-workspace-column[inert], .nd-workspace-side[inert]')).toHaveLength(0);
+  expect(document.querySelectorAll('[data-nd-behind]')).toHaveLength(0);
   await screen.unmount();
 });
 

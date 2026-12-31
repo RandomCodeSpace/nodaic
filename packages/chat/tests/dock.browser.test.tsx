@@ -379,7 +379,7 @@ describe('a view over the messages', () => {
     await screen.rerender(<Chat {...parts} over={files} />);
     expect(over().getBoundingClientRect()).toEqual(before);
     expect(color(over())).toBe(color(document.body));
-    expect(view().closest('[inert]')).not.toBeNull();
+    expect(view().closest('[inert], [data-nd-behind]')).not.toBeNull();
     await expect.element(page.getByRole('slider')).not.toBeInTheDocument();
     await expect
       .element(page.getByRole('button', { name: 'Go to the newest message' }))
@@ -393,7 +393,7 @@ describe('a view over the messages', () => {
     await expectNoFaults();
     await screen.rerender(<Chat {...parts} />);
     await expect.poll(() => row?.getBoundingClientRect().top).toBeCloseTo(place, 0);
-    expect(view().closest('[inert]')).toBeNull();
+    expect(view().closest('[inert], [data-nd-behind]')).toBeNull();
     await expect.element(page.getByRole('slider')).toBeVisible();
   });
 

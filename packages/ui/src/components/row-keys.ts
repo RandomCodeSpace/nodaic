@@ -3,6 +3,7 @@
 import type { KeyboardEvent } from 'react';
 import { onPage } from './page-events.ts';
 import { isRtl } from './direction.ts';
+import { isOff } from './off.ts';
 
 const row = '.nd-row-main:is(button, a)';
 const chosen = `${row}:is([aria-current], [aria-pressed="true"])`;
@@ -14,7 +15,7 @@ function rowsOf(list: Element): HTMLElement[] {
 }
 
 function usable(element: HTMLElement): boolean {
-  return !element.matches(':disabled') && !element.closest('[inert]') && element.getClientRects().length > 0;
+  return !element.matches(':disabled') && !isOff(element) && element.getClientRects().length > 0;
 }
 
 /**

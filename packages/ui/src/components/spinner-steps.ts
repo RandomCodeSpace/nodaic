@@ -1,5 +1,6 @@
 import { isDim, nextBlink, watchClock } from './clock.ts';
 import { lessMotion } from './less-motion.ts';
+import { isOff } from './off.ts';
 
 // The steps of all spinners in a page. A CSS animation makes the browser draw 60 pictures a second, also with `steps()`.
 // So a spinner has no animation: the clock of the page changes all of them together, two times each second. Nothing runs
@@ -11,7 +12,7 @@ let stop: (() => void) | undefined;
 let view: IntersectionObserver | undefined;
 
 /** A part that waits below another one is not in use, so nobody sees it. */
-const rests = (spinner: Element): boolean => lessMotion(spinner) || spinner.closest('[inert]') !== null;
+const rests = (spinner: Element): boolean => lessMotion(spinner) || isOff(spinner);
 
 function step(): void {
   planSteps();

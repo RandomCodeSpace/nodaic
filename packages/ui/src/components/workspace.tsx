@@ -32,6 +32,7 @@ import { cx } from './cx.ts';
 import { useNativePopups } from './native-popup.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
+import { isOff } from './off.ts';
 import { oneOf } from './one-of.ts';
 import { PanelContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
@@ -419,7 +420,7 @@ export const Workspace = withRef(function Workspace<
           popupIsOpen(root.current) ||
           innerPanelIsOpen(root.current, place.current) ||
           // A part of the workspace around it is above it.
-          root.current.closest('[inert]') !== null;
+          isOff(root.current);
     };
     const last = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || popup) return;
@@ -663,7 +664,7 @@ function innerPanelIsOpen(root: Element, own: Element | null): boolean {
     (place) =>
       place !== own &&
       !own?.contains(document.activeElement) &&
-      !place.closest('[inert]') &&
+      !isOff(place) &&
       place.getClientRects().length > 0,
   );
 }

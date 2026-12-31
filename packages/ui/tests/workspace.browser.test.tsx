@@ -720,11 +720,11 @@ describe('the panel', () => {
     expect(width(screen, 'panel')).toBe(1280);
     expect(width(screen, 'column')).toBe(before);
     expect(main.scrollTop).toBe(300);
-    expect(main.closest('[inert]')).not.toBeNull();
+    expect(main.closest('[inert], [data-nd-behind]')).not.toBeNull();
     expect(screen.container.querySelectorAll('.nd-workspace-panel > .nd-handle')).toHaveLength(0);
     await screen.getByRole('button', { name: 'Expand' }).click();
     expect(width(screen, 'column')).toBe(before);
-    expect(main.closest('[inert]')).toBeNull();
+    expect(main.closest('[inert], [data-nd-behind]')).toBeNull();
   });
 
   test('can be the content of a tab', async () => {
@@ -770,7 +770,7 @@ describe('a narrow window', () => {
     expect(width(screen, 'panel')).toBe(expected);
     await expectNoFaults();
     // The rest of the page is out of reach.
-    expect(screen.container.querySelector('main')?.closest('[inert]')).not.toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).not.toBeNull();
     for (let press = 0; press < 12; press++) {
       await userEvent.keyboard('{Tab}');
       const { activeElement: active } = document;
@@ -780,7 +780,7 @@ describe('a narrow window', () => {
     await userEvent.keyboard('{Escape}');
     expect(change).toHaveBeenCalledExactlyOnceWith('panel', false, { reason: 'escape' });
     await expect.element(screen.getByRole('button', { name: 'Mail' })).toHaveFocus();
-    expect(screen.container.querySelector('main')?.closest('[inert]')).toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).toBeNull();
   });
 
   test('a press outside closes the window', async () => {
@@ -808,7 +808,7 @@ describe('a narrow window', () => {
     node.scrollTop = 400;
     await page.viewport(1500, 800);
     await expect.element(screen.getByRole('complementary', { name: 'Details' })).toBeVisible();
-    expect(screen.container.querySelector('main')?.closest('[inert]')).toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).toBeNull();
     await page.viewport(1100, 800);
     await expect.element(screen.getByRole('dialog', { name: 'Details' })).toBeVisible();
     expect(body('mail')).toBe(node);
@@ -914,7 +914,7 @@ describe('the sidebar', () => {
     expect(width(screen, 'side')).toBe(48);
     // It takes no room from the content, so it has its complete width.
     expect(width(screen, 'sidebar')).toBe(320);
-    expect(screen.container.querySelector('main')?.closest('[inert]')).toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).toBeNull();
     await still();
     await userEvent.keyboard('{Escape}');
     expect(change).toHaveBeenLastCalledWith('sidebar', false, { reason: 'escape' });
@@ -938,13 +938,13 @@ describe('the sidebar', () => {
     await expect.element(drawer).toHaveFocus();
     await still();
     expect(width(screen, 'sidebar')).toBe(expected);
-    expect(screen.container.querySelector('main')?.closest('[inert]')).not.toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).not.toBeNull();
     // Nothing is new in it.
     expect(screen.container.querySelector('.nd-workspace-sidebar button:nth-of-type(2)')).toBe(inbox);
     await expectNoFaults();
     await userEvent.keyboard('{Escape}');
     await expect.element(screen.getByRole('button', { name: 'Show folders' })).toHaveFocus();
-    expect(screen.container.querySelector('main')?.closest('[inert]')).toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).toBeNull();
   });
 
   test('without a rail, it closes completely and a button in the content opens it', async () => {

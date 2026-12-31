@@ -67,14 +67,8 @@ function edges(selector: string): number[] {
   const { left, top, right, bottom } = find(selector).getBoundingClientRect();
   return [left, top, right, bottom].map(Math.round);
 }
-/** What a person sees at a place, from the top. A test of the browser leaves out what waits below a window. */
-function seenAt(left: number, top: number): Element[] {
-  const waiting = [...document.querySelectorAll('[inert]')];
-  for (const part of waiting) part.toggleAttribute('inert', false);
-  const seen = document.elementsFromPoint(left, top);
-  for (const part of waiting) part.setAttribute('inert', 'nd');
-  return seen;
-}
+/** What a person sees at a place, from the top. */
+const seenAt = (left: number, top: number): Element[] => document.elementsFromPoint(left, top);
 async function ready(selector = '.nd-modal'): Promise<void> {
   await expect.poll(() => document.querySelector(selector)?.contains(document.activeElement)).toBe(true);
 }

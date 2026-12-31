@@ -88,7 +88,8 @@ one in each row: `menu-control.ts` and `tooltip-control.ts` listen one time for 
 
 **Windows and popovers.** Use `Window` for a window above the page, and `Floating` for a panel beside something. Both
 use one engine, `layers.ts`: it knows the newest part, and gives it `Escape`, a press outside and Back. The rest of the page
-gets `inert` while a window is open. A closed part has no element and no listener. An element of the browser
+gets `aria-hidden` while a window is open, and `behind.ts` keeps the focus and the presses away from it. Do not use `inert` for
+much content: the browser gives each element in it a new style. A script asks `isOff()` if a part is out of use. A closed part has no element and no listener. An element of the browser
 (`<dialog>` or `popover`) is above all other parts, so a list or a message could not stand above it.
 
 **Popups.** A popup goes into the container from `usePortalContainer()`, so that it keeps the look of the

@@ -1,3 +1,5 @@
+import { isOff } from './off.ts';
+
 /** Where a person writes or chooses. A switch or a check box is no reason to jump over the text before it. */
 const fields = [
   'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="range"], [type="color"], [type="hidden"])',
@@ -17,9 +19,7 @@ function fieldIn(popup: HTMLElement, touch: boolean): HTMLElement | undefined {
   if (touch) return undefined;
   return [...popup.querySelectorAll<HTMLElement>(fields)].find(
     (field) =>
-      !field.matches(':disabled, [tabindex="-1"]') &&
-      !field.closest('[inert]') &&
-      field.getClientRects().length > 0,
+      !field.matches(':disabled, [tabindex="-1"]') && !isOff(field) && field.getClientRects().length > 0,
   );
 }
 

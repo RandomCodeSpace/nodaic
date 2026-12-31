@@ -2,9 +2,10 @@
 // and the page waits while a window is open. The listeners are there only while something is open. The names of other parts
 // are in template texts, because the build looks for the styles of a part in the normal texts.
 
-import { hold, standAlone } from './alone.ts';
+import { standAlone } from './alone.ts';
+import { putBehind } from './behind.ts';
 import { isGuarded, swallow } from './press-guard.ts';
-import { nothingHasFocus, tabStops } from './tab-stops.ts';
+import { focusedElement, goRound, isAfter, nextStop, nothingHasFocus, tabStops } from './tab-stops.ts';
 
 /** Why a person leaves a layer without a control of the layer itself. */
 export type Leaving = 'escape' | 'outside' | 'focus' | 'press';
@@ -35,12 +36,9 @@ let unlock: (() => void) | undefined;
 let listens = { keys: false, presses: false };
 
 export function openLayer(layer: OpenLayer): () => void {
-  const undo = layer.modal
-    ? [
-        standAlone(layer.place, document.body),
-        ...layers.filter(({ place }) => !place.contains(layer.place)).map(({ popup }) => hold(popup)),
-      ]
-    : [];
+  const { place, popup, modal } = layer;
+  const below = layers.filter((other) => !other.place.contains(place)).map((other) => other.popup);
+  const undo = modal ? [putBehind(below, popup), standAlone(place, document.body, popup)] : [];
   layers.push(layer);
   opened.set(layer, count);
   update();
@@ -135,25 +133,19 @@ function stopsOf({ popup }: OpenLayer): HTMLElement[] {
   return tabStops(popup, () => true);
 }
 
-function isBehind(element: Element, other: Element): boolean {
-  return (other.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-}
-
-/** Tab goes round in a window. In a popover, it goes on behind its control, as if the popover stood there. */
+/** Tab goes round in a window, and in a popover, it goes on behind its control, as if the popover stood there. */
 export function goOn(layer: OpenLayer, event: KeyboardEvent): void {
   const { popup, modal } = layer;
-  const { activeElement: active } = document;
-  if (event.key !== 'Tab' || event.defaultPrevented || !active || !popup.contains(active)) return;
-  const back = event.shiftKey;
-  const stops = stopsOf(layer);
-  // The browser finds the next one itself.
-  if (stops.some((stop) => stop !== active && (back ? isBehind(active, stop) : isBehind(stop, active))))
+  const active = focusedElement();
+  if (event.key !== 'Tab' || event.defaultPrevented || !active || !popup.contains(document.activeElement))
     return;
   if (modal) {
-    event.preventDefault();
-    (stops.at(back ? -1 : 0) ?? popup).focus();
+    goRound(popup, event);
     return;
   }
+  const back = event.shiftKey;
+  // The browser finds the next one itself.
+  if (nextStop(stopsOf(layer), active, back)) return;
   const control = layer.control();
   if (control instanceof HTMLElement) control.focus({ preventScroll: !back });
   if (control && document.activeElement === control) {
@@ -165,7 +157,7 @@ export function goOn(layer: OpenLayer, event: KeyboardEvent): void {
   } else if (control) {
     const others = tabStops(
       document,
-      (stop) => !layer.place.contains(stop) && isBehind(stop, control) !== back,
+      (stop) => !layer.place.contains(stop) && isAfter(stop, control) !== back,
     );
     const next = others.at(back ? -1 : 0);
     if (next) {

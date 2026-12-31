@@ -109,6 +109,6 @@ test('the first picture of an open panel in a narrow window is also its last one
   });
   // It is a window only when the browser says that it is visible.
   await expect.poll(() => panel.getAttribute('role')).toBe('dialog');
-  expect(document.querySelector('main')?.closest('[inert]')).not.toBeNull();
+  expect(document.querySelector('main')?.closest('[inert], [data-nd-behind]')).not.toBeNull();
   expect(looks()).toEqual(first);
 });
