@@ -33,6 +33,21 @@ const isCovered = (): boolean =>
   getComputedStyle(find('.nd-viewer-below')).contentVisibility === 'hidden' || find('.nd-viewer-below').inert;
 const percent = (): string => find('.nd-viewer-percent').textContent;
 const after = async (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
+/** From now on, a picture does not come, until the test calls the result. */
+function holdPictures(): () => void {
+  const late: Element[] = [];
+  const hold = (event: Event): void => {
+    if (!(event.target instanceof HTMLImageElement)) return;
+    event.stopImmediatePropagation();
+    late.push(event.target);
+  };
+  // The window does not hear it.
+  document.addEventListener('load', hold, true);
+  return () => {
+    document.removeEventListener('load', hold, true);
+    for (const image of late) image.dispatchEvent(new Event('load'));
+  };
+}
 const isOpen = async (): Promise<void> => {
   await expect.element(viewer).toBeVisible();
   await expect.poll(() => document.querySelector('[data-there]')).not.toBeNull();
@@ -324,6 +339,39 @@ describe('several pictures', () => {
     await userEvent.keyboard('{Escape}');
     await expect.element(button('Costs')).toHaveFocus();
   });
+
+  test.each([['Zoom in'], ['Zoom out'], ['Fit'], [/^\d+%$/]])(
+    'the button %s keeps the focus and the keys while the next picture loads',
+    async (name) => {
+      await render(
+        <ViewerPlace className="test-box">
+          <ImageStrip label="Charts" images={images} />
+        </ViewerPlace>,
+      );
+      await picture.click();
+      await isOpen();
+      const tool = page.getByRole('button', { name, exact: true }).element();
+      await userEvent.click(tool);
+      // Safari gives a pressed button no focus.
+      tool.focus();
+      const come = holdPictures();
+      await userEvent.keyboard('{ArrowRight}');
+      await expect.element(viewer).toHaveAccessibleName('Costs');
+      await after(100);
+      expect(document.querySelector('[data-there]')).toBeNull();
+      expect(document.activeElement).toBe(tool);
+      await userEvent.keyboard('+-0{Enter}');
+      expect(percent()).toBe('');
+      come();
+      await isOpen();
+      const first = percent();
+      await userEvent.keyboard('+');
+      expect(percent()).not.toBe(first);
+      await userEvent.keyboard('0{ArrowRight}');
+      await expect.element(viewer).toHaveAccessibleName('Sales');
+      await expect.poll(() => document.activeElement).toBe(tool);
+    },
+  );
 
   test('the arrow keys move a picture that is larger than its place', async () => {
     const change = vi.fn();

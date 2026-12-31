@@ -77,6 +77,11 @@ export function Viewer({
     if (!size) percent.current?.replaceChildren();
   }, [size]);
 
+  const move = (delta: number): void => {
+    // "Try again" goes away with the picture that failed.
+    if (document.activeElement?.closest('.nd-viewer-state')) box.current?.focus({ preventScroll: true });
+    several?.move(delta);
+  };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
     const step = steps[event.key];
@@ -84,7 +89,7 @@ export function Viewer({
     if (step) {
       if (several && step[0] !== 0 && (!inBox || zoom.isAll())) {
         const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
-        several.move((event.key === 'ArrowRight') === rtl ? -1 : 1);
+        move((event.key === 'ArrowRight') === rtl ? -1 : 1);
       } else if (inBox) zoom.move(...step);
       else return;
     } else if (event.key === '+' || event.key === '=') zoom.by(1.25);
@@ -96,6 +101,8 @@ export function Viewer({
 
   const pixels = !drawn && size ? `${String(size.width)} × ${String(size.height)}` : '';
   const quiet = { variant: 'quiet', tone: 'neutral' } as const;
+  // While the next picture loads, a button that a person pressed keeps the focus, or the keys would be for the page.
+  const zooms = { ...quiet, 'aria-disabled': !size } as const;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys do the same as the buttons in it
     <div className="nd-viewer nd" onKeyDown={onKeyDown}>
@@ -107,34 +114,33 @@ export function Viewer({
         <div className="nd-viewer-tools nd">
           {several ? (
             <>
-              <IconButton {...quiet} label={words.previous} onClick={() => several.move(-1)}>
+              <IconButton {...quiet} label={words.previous} onClick={() => move(-1)}>
                 <parts.ChevronLeftIcon className="nd-viewer-arrow nd" />
               </IconButton>
               <span className="nd-viewer-number nd" aria-live="polite">
                 {words.slidePosition(several.index + 1, several.count)}
               </span>
-              <IconButton {...quiet} label={words.next} onClick={() => several.move(1)}>
+              <IconButton {...quiet} label={words.next} onClick={() => move(1)}>
                 <parts.ChevronRightIcon className="nd-viewer-arrow nd" />
               </IconButton>
             </>
           ) : null}
-          <IconButton {...quiet} label={words.zoomOut} disabled={!size} onClick={() => zoom.by(0.8)}>
+          <IconButton {...zooms} label={words.zoomOut} onClick={() => zoom.by(0.8)}>
             <parts.MinusIcon />
           </IconButton>
           <Button
-            {...quiet}
+            {...zooms}
             className="nd-viewer-percent nd"
             title={words.actualSize}
-            disabled={!size}
             onClick={zoom.actual}
           >
             {/* TRAP: `onZoom` writes the number, so React must have no text of its own here. */}
             <span ref={percent} className="nd-part nd" />
           </Button>
-          <IconButton {...quiet} label={words.zoomIn} disabled={!size} onClick={() => zoom.by(1.25)}>
+          <IconButton {...zooms} label={words.zoomIn} onClick={() => zoom.by(1.25)}>
             <parts.PlusIcon />
           </IconButton>
-          <Button {...quiet} disabled={!size} onClick={zoom.fit}>
+          <Button {...zooms}  onClick={zoom.fit}>
             {words.fit}
           </Button>
           {original === undefined ? null : (
