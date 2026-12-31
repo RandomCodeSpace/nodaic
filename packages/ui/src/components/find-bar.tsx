@@ -214,14 +214,14 @@ export function FindBar({
           <CloseIcon />
         </IconButton>
         {missing === 'failed' && text.trim() !== '' ? (
-          <output className="nd-find-bar-lost nd" data-tone="danger">
-            {words.notAllLoaded}
+          <div className="nd-find-bar-lost nd" data-tone="danger">
+            <output>{words.notAllLoaded}</output>
             {onRetry ? (
               <Button variant="link" size="small" onClick={onRetry}>
                 {words.tryAgain}
               </Button>
             ) : null}
-          </output>
+          </div>
         ) : null}
       </search>
     </div>

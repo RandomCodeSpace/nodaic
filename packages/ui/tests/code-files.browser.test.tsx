@@ -779,6 +779,15 @@ describe('old and new side by side', () => {
     expect(old.offsetWidth).toBe(fresh.offsetWidth);
     expect(leftOf(textAt('only new', 'new'))).toBeCloseTo(leftOf(fresh), 0);
     expect(leftOf(textAt('last line', 'new'))).toBeCloseTo(leftOf(fresh), 0);
+    // Each number stands directly before its text, and the new side starts in the middle.
+    const middle = view().getBoundingClientRect().left + view().clientWidth / 2;
+    for (const text of document.querySelectorAll('[data-nd-half]')) {
+      const side = text.previousElementSibling?.getBoundingClientRect();
+      const start =
+        text.getAttribute('data-nd-half') === 'new' ? middle : view().getBoundingClientRect().left;
+      expect(side?.left, text.textContent).toBeCloseTo(start, 0);
+      expect(side?.right, text.textContent).toBeCloseTo(leftOf(text), 0);
+    }
     expect(view().scrollWidth).toBe(view().clientWidth);
     expect(document.querySelector('[data-nd-mode="side"]')).toBeNull();
     // The changed words have their mark at both sides.

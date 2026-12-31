@@ -1404,6 +1404,11 @@
       }
     }
 
+    /* The number of each side stands directly before its text. */
+    & .nd-listing-text {
+      order: 0;
+    }
+
     /* The sign takes no room from the text, and it is not a part of it. */
     & .nd-listing-text::before {
       display: inline-block;
