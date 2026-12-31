@@ -39,6 +39,9 @@ const middle = (element: Element): [number, number] => {
 const wide = (width: number) => (element: HTMLElement | null) => {
   if (element) element.style.width = `${String(width)}px`;
 };
+const tallBox = (element: HTMLElement | null) => {
+  if (element) element.style.height = '200px';
+};
 const looks = [
   ['paper', 'light'],
   ['paper', 'dark'],
@@ -251,6 +254,24 @@ describe('Setting', () => {
     expect(all('.nd-reply')[0]?.getBoundingClientRect().left).toBe(start);
     await page.viewport(360, 700);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+  });
+
+  test('the name and the help stay together at the top beside a tall control', async () => {
+    await render(
+      <SettingGroup>
+        <Setting title="Backups" help="Each night." />
+        <Setting title="Folders" help="Each of them has a copy." answer={saved}>
+          <div ref={tallBox} />
+        </Setting>
+      </SettingGroup>,
+    );
+    const [normal, tall] = all('.nd-setting').map((row) => {
+      const { top } = row.getBoundingClientRect();
+      return ['.nd-setting-title', '.nd-setting-help'].map((one) =>
+        Math.round((row.querySelector(one)?.getBoundingClientRect().top ?? 0) - top),
+      );
+    });
+    expect(tall).toEqual(normal);
   });
 
   test('a row without a help keeps its height too', async () => {

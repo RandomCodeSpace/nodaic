@@ -75,6 +75,11 @@
       grid-template-columns: 1rem [name] minmax(0, 1fr) [answer] minmax(8.5rem, auto) [control] auto;
     }
 
+    /* The help takes the room beside a tall control, and stands at its start. So it stays with the name. */
+    &[data-help] {
+      grid-template-rows: auto 1fr;
+    }
+
     /* The name has the height of the two lines, so an answer below it moves nothing. */
     &:not([data-help]) {
       grid-template-rows: minmax(2.375rem, auto);
@@ -205,6 +210,7 @@
 
   .nd-setting-help {
     grid-area: 2 / name / auto / control;
+    align-self: start;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
     color: var(--nd-dim);
