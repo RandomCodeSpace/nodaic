@@ -2,8 +2,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 16rem;
   gap: 1rem;
+}
 
-  & > aside {
-    padding: 0.75rem;
-  }
+.example-pane-content {
+  padding: 0.75rem;
 }
