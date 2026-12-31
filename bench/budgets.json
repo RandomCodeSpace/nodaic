@@ -270,7 +270,7 @@
     }
   },
   "css": {
-    "chat": { "rules": 990, "selectors": 1294, "has": 38, "general": 300 },
+    "chat": { "rules": 991, "selectors": 1295, "has": 38, "general": 300 },
     "dates": { "rules": 62, "selectors": 75, "general": 15 },
     "graph": { "rules": 384, "selectors": 613, "has": 3, "general": 298 },
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
