@@ -601,14 +601,16 @@ describe('files in groups', () => {
     await rest();
     expect(seen).toHaveBeenLastCalledWith('src/one.ts', 'new');
     expect(view().querySelectorAll('*').length).toBeLessThan(2500);
-    expect(control.current?.find('done line 2999 end')).toEqual({ at: 1, count: 1 });
-    await rest();
-    expect(inView(rowOf('done line 2999') ?? null)).toBe(true);
-    expect(seen).toHaveBeenLastCalledWith('src/one.ts', 'done');
     expect(need).not.toHaveBeenCalled();
     control.current?.goTo({ path: 'src/one.ts', group: 'more' });
     await rest();
     expect(need.mock.calls).toEqual([['src/one.ts', 'more']]);
+    expect(control.current?.find('done line 2999 end')).toEqual({ at: 1, count: 1 });
+    await rest();
+    expect(inView(rowOf('done line 2999') ?? null)).toBe(true);
+    expect(seen).toHaveBeenLastCalledWith('src/one.ts', 'done');
+    // A search asks for each file that waits too, but only one time.
+    expect(need).toHaveBeenCalledTimes(1);
   });
 
   test('Tab goes to the content of a group that is not in the page yet, and it stays while it has the focus', async () => {
