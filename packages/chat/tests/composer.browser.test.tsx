@@ -27,6 +27,14 @@ function frame(): Promise<void> {
   });
 }
 
+/** The left and the right side of each button. */
+function sidesOf(...names: string[]): number[] {
+  return names.flatMap((name) => {
+    const { left, right } = page.getByRole('button', { name, exact: true }).element().getBoundingClientRect();
+    return [left, right];
+  });
+}
+
 function find(selector: string): HTMLElement {
   const element = document.querySelector<HTMLElement>(selector);
   if (!element) throw new Error(`No ${selector}`);
@@ -108,6 +116,18 @@ describe('sending', () => {
     expect(stop).toHaveBeenCalledOnce();
     await expect.element(button('Send')).toBeDisabled();
   });
+
+  test.each([1000, 390, 320])(
+    'stop has 24 px to send, and none of them moves with the first letter: %i px',
+    async (width) => {
+      await page.viewport(width, 700);
+      await render(<Composer onSend={nothing} running onStop={nothing} sendWhileRunning onFiles={nothing} />);
+      const before = sidesOf('Stop', 'Send');
+      expect((before[2] ?? 0) - (before[1] ?? 0)).toBe(24);
+      await page.getByRole('textbox').fill('a');
+      expect(sidesOf('Stop', 'Send')).toEqual(before);
+    },
+  );
 
   test('Ctrl+Enter sends in the second way, and the menu has all of them', async () => {
     const [send, queue, later] = [vi.fn<Send>(), vi.fn<Send>(), vi.fn<Send>()];

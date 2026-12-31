@@ -508,6 +508,7 @@ export const Composer = withRef(function Composer(
               onClick={onStop}
               tone="danger"
               round
+              className="nd-composer-stop nd"
             >
               <StopIcon />
             </IconButton>

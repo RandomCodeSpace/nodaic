@@ -408,6 +408,11 @@
     overflow-clip-margin: 4px;
   }
 
+  /* A person who wants to send must not stop the work. The space is there at each width, and also while nothing can be sent. */
+  .nd-button.nd-composer-stop:not(:last-child) {
+    margin-inline-end: 1.25rem;
+  }
+
   .nd-composer-tool {
     display: flex;
     flex: none;
