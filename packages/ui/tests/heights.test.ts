@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Heights } from '../src/components/heights.ts';
+import { timeOf } from './time.ts';
 
 /** The same questions, answered in the slow and simple way. */
 const slow = (sizes: readonly number[]) => ({
@@ -54,11 +55,12 @@ describe('Heights', () => {
   test('a list of 100,000 items is fast', () => {
     const heights = new Heights();
     heights.reset(100_000, () => 30);
-    const start = performance.now();
-    for (let turn = 0; turn < 1000; turn += 1) {
-      heights.set(99_900, turn);
-      heights.at(heights.before(99_990));
-    }
-    expect(performance.now() - start).toBeLessThan(200);
+    const time = timeOf(() => {
+      for (let turn = 0; turn < 1000; turn += 1) {
+        heights.set(99_900, turn);
+        heights.at(heights.before(99_990));
+      }
+    });
+    expect(time).toBeLessThan(200);
   });
 });

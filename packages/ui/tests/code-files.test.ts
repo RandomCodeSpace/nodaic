@@ -20,6 +20,7 @@ import {
   type Slice,
 } from '../src/components/code-files-plan.ts';
 import type { DiffHunk, DiffLine } from '../src/components/diff-parse.ts';
+import { timeOf } from './time.ts';
 
 const context = (from: number, to: number): DiffLine[] =>
   Array.from({ length: to - from + 1 }, (_, at) => ({ kind: 'context', text: `line ${String(from + at)}` }));
@@ -253,9 +254,8 @@ describe('a file that changes', () => {
     const plan = codePlanner();
     const equal = Array.from({ length: 30_000 }, (): DiffLine => ({ kind: 'context', text: '' }));
     plan(input(long(...equal)));
-    const start = performance.now();
-    plan(input(long({ kind: 'added', text: 'x' }, ...equal)));
-    expect(performance.now() - start).toBeLessThan(500);
+    const next = input(long({ kind: 'added', text: 'x' }, ...equal));
+    expect(timeOf(() => void plan(next))).toBeLessThan(500);
   });
 });
 

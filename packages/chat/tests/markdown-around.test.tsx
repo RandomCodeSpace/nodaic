@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { Markdown, markdownWith, type LinkSource, type MarkdownRules } from '../src/markdown.ts';
+import { timeOf } from '../../ui/tests/time.ts';
 
 const html = (text: string, rules: MarkdownRules, growing = false): string =>
   renderToStaticMarkup(<Markdown text={text} rules={rules} growing={growing} />);
@@ -73,10 +74,11 @@ describe('what stands around the words of a rule', () => {
   });
 
   test('each rule reads a long line in a short time', () => {
-    const start = performance.now();
-    around('*a* 42 '.repeat(10_000));
-    around(`- 42 a\n`.repeat(3000));
-    expect(performance.now() - start).toBeLessThan(5000);
+    const time = timeOf(() => {
+      around('*a* 42 '.repeat(10_000));
+      around(`- 42 a\n`.repeat(3000));
+    });
+    expect(time).toBeLessThan(5000);
   });
 });
 

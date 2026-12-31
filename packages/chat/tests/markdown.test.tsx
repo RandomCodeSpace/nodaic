@@ -15,6 +15,7 @@ import {
 } from '../src/markdown.ts';
 import { definitionsIn, treeOf } from '../src/components/markdown-tree.ts';
 import { htmlText, texts, withoutTags } from './markdown-texts.ts';
+import { timeOf } from '../../ui/tests/time.ts';
 
 const html = (text: string, growing = false, rules?: MarkdownRules): string =>
   renderToStaticMarkup(<Markdown text={text} growing={growing} {...(rules && { rules })} />);
@@ -433,18 +434,18 @@ describe('a text that nobody trusts', () => {
           markdown.words?.(block);
           markdown.guess(block, 700);
         }
-    }, 1);
+    });
     // It is much less on a computer with nothing else to do.
     expect(time).toBeLessThan(2000 * slower);
   });
 
   test('a long list is drawn at once', () => {
-    expect(timeOf(() => void html('- a\n  '.repeat(4000)), 1)).toBeLessThan(1000 * slower);
+    expect(timeOf(() => void html('- a\n  '.repeat(4000)))).toBeLessThan(1000 * slower);
   });
 
   test.each(['[', '*', '|'])('100,000 times %j is drawn at once', (sign) => {
-    expect(timeOf(() => void html(sign.repeat(100_000)), 1)).toBeLessThan(2000 * slower);
-    expect(timeOf(() => void html(sign.repeat(100_000), true), 1)).toBeLessThan(2000 * slower);
+    expect(timeOf(() => void html(sign.repeat(100_000)))).toBeLessThan(2000 * slower);
+    expect(timeOf(() => void html(sign.repeat(100_000), true))).toBeLessThan(2000 * slower);
   });
 
   // With a time that grows with the square of the length, each of them would need some seconds.
@@ -477,8 +478,8 @@ describe('a text that nobody trusts', () => {
     '\\',
   ])('many times %j is drawn at once', (sign) => {
     const text = `[b]: c\n\n${sign.repeat(Math.ceil(25_000 / sign.length))}`;
-    expect(timeOf(() => void html(text), 1)).toBeLessThan(1000 * slower);
-    expect(timeOf(() => cut(text, true).blocks.forEach(treeOf), 1)).toBeLessThan(1000 * slower);
+    expect(timeOf(() => void html(text))).toBeLessThan(1000 * slower);
+    expect(timeOf(() => cut(text, true).blocks.forEach(treeOf))).toBeLessThan(1000 * slower);
   });
 
   test('very deep lists, quotes and marks draw', () => {
@@ -641,26 +642,20 @@ const long = Array.from(
     `\`\`\`ts\nconst a = ${String(at)};\n\nexport default a;\n\`\`\`\n\n| File | Lines |\n| --- | ---: |\n| a.ts | ${String(at)} |\n\n`,
 ).join('');
 
-/** The fastest one of some runs, because a different program can need the processor too. */
-function timeOf(run: (at: number) => void, count: number): number {
-  const times = Array.from({ length: count }, (_, at) => {
-    const start = performance.now();
-    run(at);
-    return performance.now() - start;
-  });
-  return Math.min(...times);
-}
+/** The fastest one of some runs, because the first ones can be slow. */
+const fastest = (run: () => void, count: number): number =>
+  Math.min(...Array.from({ length: count }, () => timeOf(run)));
 
 test('500 KB: a cut and one more piece are fast', () => {
   expect(long.length).toBeGreaterThan(500_000);
-  expect(timeOf(() => void cut(long, false), 15)).toBeLessThan(15 * slower);
+  expect(fastest(() => void cut(long, false), 15)).toBeLessThan(15 * slower);
   let text = long;
   let last = cut(text, true);
   const more = (): void => {
     text += 'word ';
     last = cut(text, true, last);
   };
-  expect(timeOf(more, 41)).toBeLessThan(slower);
+  expect(fastest(more, 41)).toBeLessThan(slower);
 });
 
 test('500 KB: only the first blocks are on the page', () => {

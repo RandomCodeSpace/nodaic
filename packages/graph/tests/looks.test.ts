@@ -4,6 +4,7 @@ import { draw } from '../src/mermaid/draw.ts';
 import { parseFlowchart } from '../src/mermaid/flowchart.ts';
 import { guessSize } from '../src/mermaid/guess.ts';
 import { kindOf } from '../src/mermaid/kind.ts';
+import { timeOf } from '../../ui/tests/time.ts';
 
 // A line that only says how something looks must never stop a drawing.
 
@@ -153,13 +154,13 @@ test('no text needs long, also if somebody wants that', () => {
       () => guessSize(text),
       () => kindOf(text),
     ].flatMap((work, at) => {
-      const start = performance.now();
-      try {
-        work();
-      } catch {
-        // A fault is a good answer too.
-      }
-      const time = performance.now() - start;
+      const time = timeOf(() => {
+        try {
+          work();
+        } catch {
+          // A fault is a good answer too.
+        }
+      });
       return time > 1000 ? [`${String(at)} ${text.slice(0, 40)}: ${String(Math.round(time))} ms`] : [];
     }),
   );

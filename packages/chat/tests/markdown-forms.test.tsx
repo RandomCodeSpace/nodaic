@@ -10,6 +10,7 @@ import {
   type MarkdownForms,
   type MarkdownWords,
 } from '../src/markdown.ts';
+import { timeOf } from '../../ui/tests/time.ts';
 
 const html = (text: string, forms?: MarkdownForms, growing = false): string =>
   renderToStaticMarkup(
@@ -605,10 +606,11 @@ test.each([
   ['spaces after a name', `**Verified:**${' '.repeat(100_000)}a\n\n- a`],
   ['signs of a line', `**Verified:**\n\n${'- '.repeat(50)}a`],
 ])('draws the forms of a text with many %s in less than two seconds', (_, text) => {
-  const start = performance.now();
-  html(text, { lead: true });
-  html(text, { lead: true }, true);
-  expect(performance.now() - start).toBeLessThan(2000);
+  const time = timeOf(() => {
+    html(text, { lead: true });
+    html(text, { lead: true }, true);
+  });
+  expect(time).toBeLessThan(2000);
 });
 
 describe('formulas', () => {

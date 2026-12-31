@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { markdown, MarkdownProvider, markdownWith, type MarkdownRules } from '../src/markdown.ts';
 import { withoutTags } from './markdown-texts.ts';
+import { timeOf } from '../../ui/tests/time.ts';
 
 const html = (node: ReactNode): string => renderToStaticMarkup(<>{node}</>);
 
@@ -75,9 +76,7 @@ describe('one line', () => {
       // The first is as long as a line can be, and the second is drawn as it is.
       for (const length of [20_000, 200_000]) {
         const text = sign.repeat(Math.floor(length / sign.length));
-        const start = performance.now();
-        html(markdown.line(text));
-        expect(performance.now() - start).toBeLessThan(1500);
+        expect(timeOf(() => void html(markdown.line(text)))).toBeLessThan(1500);
       }
     },
   );

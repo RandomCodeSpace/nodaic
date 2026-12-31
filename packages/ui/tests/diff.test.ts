@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { changedParts, hunkSource } from '../src/components/diff-lines.ts';
 import { parseDiff, type DiffLine } from '../src/index.ts';
+import { timeOf } from './time.ts';
 
 const head = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n';
 
@@ -187,9 +188,7 @@ test('compares only short lines, short runs and hunks of a normal size', () => {
 test('a patch that is made to be slow is read fast', () => {
   const tabs = '\t'.repeat(200_000);
   const patch = `--- a/one.ts${tabs}\u2028\n+++ b/one.ts${tabs}\u2028\n@@ -1 +1 @@\n-a\n+b\n`;
-  const start = performance.now();
-  const { files } = parseDiff(patch);
   // With the time of the square of the length, this takes many seconds.
-  expect(performance.now() - start).toBeLessThan(500);
-  expect(files[0]?.path).toBe('one.ts');
+  expect(timeOf(() => void parseDiff(patch))).toBeLessThan(500);
+  expect(parseDiff(patch).files[0]?.path).toBe('one.ts');
 });

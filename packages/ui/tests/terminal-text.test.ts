@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { textOf, wholeLog } from '../src/components/command-log-plan.ts';
 import { terminalText } from '../src/components/terminal-text.ts';
+import { timeOf } from './time.ts';
 
 const esc = '\u001B';
 
@@ -37,10 +38,11 @@ describe('the text of a terminal', () => {
   });
 
   test('is fast for a long line and for many lines', () => {
-    const start = performance.now();
-    terminalText('5 %\r'.repeat(200_000));
-    terminalText(`${esc}[31mline${esc}[0m\n`.repeat(100_000));
-    terminalText(`${esc}[`.repeat(200_000));
-    expect(performance.now() - start).toBeLessThan(2000);
+    const time = timeOf(() => {
+      terminalText('5 %\r'.repeat(200_000));
+      terminalText(`${esc}[31mline${esc}[0m\n`.repeat(100_000));
+      terminalText(`${esc}[`.repeat(200_000));
+    });
+    expect(time).toBeLessThan(2000);
   });
 });
