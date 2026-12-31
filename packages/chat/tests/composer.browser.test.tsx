@@ -1094,10 +1094,10 @@ describe('a question', () => {
     },
   );
 
-  test('its text scrolls in itself, in 60 % of the window', async () => {
+  test('its text scrolls in itself, in 45 % of the window', async () => {
     const question = Array.from({ length: 60 }, (_, line) => <p key={line}>A line of the command</p>);
     const screen = await render(<Asks ask={{ ...permission, question }} />);
-    expect(placeOf('above').height).toBe(360);
+    expect(placeOf('above').height).toBeCloseTo(270, 0);
     await expect.poll(() => find('.nd-composer-above').tabIndex).toBe(0);
     for (const width of [900, 390]) {
       for (const height of [844, 420]) {

@@ -367,20 +367,38 @@ test('a name of the application for the field as a container changes nothing', a
   expect(height).toBeLessThan(60);
 });
 
-describe('with `inline`, the text of a question', () => {
-  const beside = (): boolean => {
-    const [text, foot, form] = ['.nd-composer-field', '.nd-composer-foot', '.nd-composer'].map((part) =>
-      find(part).getBoundingClientRect(),
-    );
-    if (!text || !foot || !form) throw new Error('No part');
-    expect(foot.right).toBeLessThanOrEqual(form.right);
-    expect(foot.bottom).toBeLessThanOrEqual(form.bottom);
-    expect(text.width).toBeGreaterThan(190);
-    for (const part of ['.nd-live', '.nd-composer-above'])
-      expect(find(part).getBoundingClientRect().width).toBeGreaterThan(form.width - 20);
-    return foot.top < text.bottom && foot.left >= text.right;
-  };
+/** The text is in the line of the buttons. */
+const beside = (): boolean => {
+  const [text, foot, form] = ['.nd-composer-field', '.nd-composer-foot', '.nd-composer'].map((part) =>
+    find(part).getBoundingClientRect(),
+  );
+  if (!text || !foot || !form) throw new Error('No part');
+  expect(foot.right).toBeLessThanOrEqual(form.right);
+  expect(foot.bottom).toBeLessThanOrEqual(form.bottom);
+  expect(text.width).toBeGreaterThan(190);
+  for (const part of ['.nd-live', '.nd-composer-above'])
+    expect(find(part).getBoundingClientRect().width).toBeGreaterThan(form.width - 20);
+  return foot.top < text.bottom && foot.left >= text.right;
+};
 
+const Nothing = (): null => null;
+
+const partHeight = (): number => find('.nd-composer-above').getBoundingClientRect().height;
+
+const keyed = (key: string): ReactElement => <Asks ask={{ question: <div key={key}>{lines}</div> }} />;
+
+const noteWidth = async (note: string): Promise<number> => {
+  const screen = await render(<Asks ask={{ note }} />);
+  const range = document.createRange();
+  range.selectNodeContents(find('.nd-composer-note'));
+  const { width: result } = range.getBoundingClientRect();
+  await screen.unmount();
+  return result;
+};
+
+const noted = (note: string, of = 'one'): ReactElement => <Asks of={of} ask={{ note }} />;
+
+describe('with `inline`, the text of a question', () => {
   test('is beside the buttons in a low window', async () => {
     await page.viewport(844, 390);
     const screen = await render(<Asks inline ask={answers} />);
@@ -393,7 +411,7 @@ describe('with `inline`, the text of a question', () => {
     await screen.rerender(<Asks inline ask={answers} />);
     // No room for the two in one line
     await page.viewport(500, 390);
-    expect(find('.nd-composer-foot').getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    expect(find('.nd-composer-answers').getBoundingClientRect().top).toBeGreaterThanOrEqual(
       find('.nd-composer-field').getBoundingClientRect().bottom,
     );
     await page.viewport(844, 700);
@@ -418,15 +436,14 @@ describe('with `inline`, the text of a question', () => {
 });
 
 describe('the height of a high question', () => {
-  const part = (): number => find('.nd-composer-above').getBoundingClientRect().height;
   const asks = <Asks ask={{ question: lines }} />;
 
   test('is 45 % of the window, or the share of the application', async () => {
     await page.viewport(900, 800);
     await render(asks);
-    expect(part()).toBeCloseTo(360, 0);
+    expect(partHeight()).toBeCloseTo(360, 0);
     find('.nd-composer').style.setProperty('--nd-ask-share', '0.3');
-    expect(part()).toBeCloseTo(240, 0);
+    expect(partHeight()).toBeCloseTo(240, 0);
   });
 
   test('is a part of the pane, and with a keyboard of what is in view', async () => {
@@ -436,11 +453,11 @@ describe('the height of a high question', () => {
         {asks}
       </Place>,
     );
-    expect(part()).toBeCloseTo(270, 0);
+    expect(partHeight()).toBeCloseTo(270, 0);
     find('.nd-composer').style.setProperty('--nd-composer-view', '500px');
-    expect(part()).toBeCloseTo(225, 0);
+    expect(partHeight()).toBeCloseTo(225, 0);
     find('.nd-composer').style.setProperty('--nd-composer-view', '900px');
-    expect(part()).toBeCloseTo(270, 0);
+    expect(partHeight()).toBeCloseTo(270, 0);
   });
 });
 
@@ -467,8 +484,7 @@ describe('a sign that more of the question is below', () => {
 });
 
 test('a question that is all in the head has no empty strip', async () => {
-  const Nothing = (): null => null;
-  const screen = await render(<Asks ask={{ question: undefined }} />);
+  const screen = await render(<Asks ask={{ question: null }} />);
   expect(document.querySelector('.nd-composer-above')).toBeNull();
   const { height } = find('.nd-composer').getBoundingClientRect();
   await screen.rerender(<Asks ask={{ question: <Nothing /> }} />);
@@ -478,26 +494,17 @@ test('a question that is all in the head has no empty strip', async () => {
 });
 
 test('a question with a new key starts at its start', async () => {
-  const asks = (key: string): ReactElement => <Asks ask={{ question: <div key={key}>{lines}</div> }} />;
-  const screen = await render(asks('one'));
+  const screen = await render(keyed('one'));
   const above = find('.nd-composer-above');
   above.scrollTo({ top: 200 });
-  await screen.rerender(asks('one'));
+  await screen.rerender(keyed('one'));
   expect(above.scrollTop).toBe(200);
-  await screen.rerender(asks('two'));
+  await screen.rerender(keyed('two'));
   expect(find('.nd-composer-above').scrollTop).toBe(0);
 });
 
 test('a note keeps each space', async () => {
-  const width = async (note: string): Promise<number> => {
-    const screen = await render(<Asks ask={{ note }} />);
-    const range = document.createRange();
-    range.selectNodeContents(find('.nd-composer-note'));
-    const { width: result } = range.getBoundingClientRect();
-    await screen.unmount();
-    return result;
-  };
-  expect(await width('git  push')).toBeGreaterThan(await width('git push'));
+  expect(await noteWidth('git  push')).toBeGreaterThan(await noteWidth('git push'));
 });
 
 test('a question without files refuses a drop, without a button', async () => {
@@ -587,7 +594,6 @@ describe('a screen reader', () => {
     await expect.poll(said, { timeout: 4000 }).toEqual([]);
     const heard = new Set<string>();
     const look = setInterval(() => said().forEach((one) => heard.add(one)), 20);
-    const noted = (note: string, of = 'one'): ReactElement => <Asks of={of} ask={{ note }} />;
     const screen = await render(noted('0 of 6 answered'));
     await wait(1200);
     for (const count of [1, 2, 3]) {
