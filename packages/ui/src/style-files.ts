@@ -21,7 +21,7 @@ export const styleFiles = {
     'choice-button': 'base button icons tone visually-hidden',
     'choice-cards': 'base choice field radio-group',
     'choice-list': 'base icons kbd popup row row-input spinner',
-    'choice-menu': 'base button dialog icons input menu-sheet popover popup segmented switch tone window-head',
+    'choice-menu': 'base button dialog field icons input menu-sheet popover popup segmented switch tone window-head',
     'choice-popup': 'base choice-list icons kbd popup row row-input spinner',
     code: 'base',
     'code-block': 'base code-token copy-button tone',

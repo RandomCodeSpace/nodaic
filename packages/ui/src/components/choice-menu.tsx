@@ -15,6 +15,7 @@ import {
 } from 'react';
 import type { PopupAnchor } from './anchor.ts';
 import { ChoiceMenuList } from './choice-menu-list.tsx';
+import { FieldContext } from './field.tsx';
 import { ChoiceMenuSettings, type ChoiceMenuSetting } from './choice-menu-settings.tsx';
 import { ChoiceMenuSide, reasonLines, tell, type ChoiceMenuValues } from './choice-menu-values.tsx';
 import { CloseButton } from './close-button.tsx';
@@ -336,24 +337,27 @@ const Opened = withRef(function Opened(
   const content = (
     <>
       <div ref={giveRoom} className="nd-cm-body nd" data-side={hasSide && !asSheet ? '' : undefined}>
-        <ChoiceMenuList
-          id={id}
-          label={label}
-          searchLabel={searchLabel}
-          field={field}
-          query={query}
-          words={words}
-          onQueryChange={(next) => {
-            setQuery(next);
-            setMoved(null);
-          }}
-          groups={groups}
-          found={found}
-          chosen={chosenAt}
-          active={active}
-          foot={foot}
-          sets={asSheet ? sets : undefined}
-        />
+        {/* In a `Field`, its fault is not one of the search. */}
+        <FieldContext.Provider value={null}>
+          <ChoiceMenuList
+            id={id}
+            label={label}
+            searchLabel={searchLabel}
+            field={field}
+            query={query}
+            words={words}
+            onQueryChange={(next) => {
+              setQuery(next);
+              setMoved(null);
+            }}
+            groups={groups}
+            found={found}
+            chosen={chosenAt}
+            active={active}
+            foot={foot}
+            sets={asSheet ? sets : undefined}
+          />
+        </FieldContext.Provider>
         {hasSide && !asSheet ? <ChoiceMenuSide id={id} option={present} sets={sets} /> : null}
       </div>
       {settings && settings.length > 0 ? (

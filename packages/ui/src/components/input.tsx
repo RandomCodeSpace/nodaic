@@ -82,7 +82,14 @@ export const SearchInput = withRef(function SearchInput<Label extends string>(
     <span className={cx(filter ? `nd-search nd-search-filtered` : 'nd-search', className)}>
       <SearchIcon />
       {filter}
-      <input {...rest} ref={ref} type="search" aria-label={label} className="nd-input nd" />
+      <input
+        {...rest}
+        ref={ref}
+        {...useFieldControl({ ...rest, 'aria-label': label })}
+        type="search"
+        aria-label={label}
+        className="nd-input nd"
+      />
     </span>
   );
 });

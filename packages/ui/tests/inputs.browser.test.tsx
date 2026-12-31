@@ -994,3 +994,18 @@ test('a search is as high as the button in whose place it opens', async () => {
   expect(height).toBe(32);
   expect(document.querySelector('.nd-search')?.getBoundingClientRect().height).toBe(height);
 });
+
+test('a search in a field shows its fault, as the other fields', async () => {
+  await render(
+    <Field label="Folder" error="No folder has this name">
+      <SearchInput label="Search the folders" />
+    </Field>,
+  );
+  const search = page.getByRole('searchbox', { name: 'Search the folders' });
+  await expect.element(search).toHaveAttribute('aria-invalid', 'true');
+  await expect.element(search).toHaveAccessibleDescription('No folder has this name');
+  expect(getComputedStyle(search.element()).boxShadow).toContain('1.5px inset');
+  await page.getByText('Folder', { exact: true }).click();
+  await expect.element(search).toHaveFocus();
+  await expectNoFaults();
+});
