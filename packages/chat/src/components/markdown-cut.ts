@@ -32,6 +32,8 @@ export interface MarkdownBlock extends TextBlock, Readonly<Run> {
   readonly growing: boolean;
   /** An attack: the parser would need too long, so the block is a plain text. */
   readonly isPlain: boolean;
+  /** Its text has no formulas, see `withoutFormulas`. */
+  readonly noFormulas?: boolean;
   readonly defines: boolean;
   /** The labels in it that other blocks define, as the text writes them */
   readonly labels?: readonly string[];

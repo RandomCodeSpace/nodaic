@@ -75,7 +75,7 @@ export { ScrollMore } from './components/scroll-more.tsx';
 export { useScrollStop } from './components/use-scroll-stop.ts';
 export { onSomethingElse } from './components/something-else.ts';
 export { still, type Still } from './components/still.ts';
-export { SoftBreak } from './components/soft-break.tsx';
+export { SoftBreak, softBreak } from './components/soft-break.tsx';
 export { useStarted } from './components/use-started.ts';
 export { nothingHasFocus, tabStops } from './components/tab-stops.ts';
 export { withRef } from './components/with-ref.ts';

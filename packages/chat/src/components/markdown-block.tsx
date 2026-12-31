@@ -21,6 +21,7 @@ import {
   countText,
   safeHref,
   sameValue,
+  softBreak,
   still,
   useStarted,
   useWords,
@@ -79,8 +80,8 @@ import { partStart } from './markdown-parts.ts';
 import { headTone, roomOf } from './markdown-runs.ts';
 import { watchSame } from './markdown-same.ts';
 import { wordsIn } from './markdown-seen.ts';
-import { holdTree, treeOf } from './markdown-tree.ts';
-import type { AlertKind } from './markdown-shape.ts';
+import { holdTree, treeOf, withoutFormulas } from './markdown-tree.ts';
+import { mathLanguage, type AlertKind } from './markdown-shape.ts';
 import type { TextBlock } from './text-format.ts';
 import { MarkdownCode, MarkdownFormula } from './markdown-code.tsx';
 import { LateLink, outside, RuleLink } from './markdown-link.tsx';
@@ -119,6 +120,8 @@ interface Pen {
   depth: number;
   /** It is one line in a part of Nodaic. There, an element of the text needs a class for its look. */
   isLine?: boolean;
+  /** In a cell of a table, a word stays in one piece, but a long path can break after each "/". */
+  inCell?: boolean;
   /** The sentence is the report of a run. */
   isReport?: boolean;
   /** Only for the bold name of a form, which hides its sign. It is empty if no colon and no dash stand after the name. */
@@ -258,6 +261,30 @@ function drawCount(text = '', { locale }: Pen): ReactNode {
   ];
 }
 
+/** A shorter word has room in a cell, also on a phone. */
+const longWord = /\S{24,}/g;
+const pathEnd = /[/\\](?=[^/\\])/g;
+
+/**
+ * The words with a place for a new line after each "/" of a long path. A copy and a search do not see it. `start`: where the
+ * words start in their part.
+ */
+function atSlashes(text: string, start = 0): ReactNode[] {
+  if (!/[/\\]/.test(text)) return [text];
+  const found: ReactNode[] = [];
+  let from = 0;
+  for (const { 0: word, index } of text.matchAll(longWord))
+    for (const { index: at } of word.matchAll(pathEnd)) {
+      const end = index + at + 1;
+      found.push(
+        text.slice(from, end),
+        <Fragment key={`break ${String(start + end)}`}>{softBreak()}</Fragment>,
+      );
+      from = end;
+    }
+  return [...found, text.slice(from)];
+}
+
 /** Finds the names of the application and the forms in a text. */
 function drawText(node: Text, pen: Pen): ReactNode {
   const { rules, inLink } = pen;
@@ -296,6 +323,8 @@ function drawText(node: Text, pen: Pen): ReactNode {
     ]);
   const drawn = parts.flatMap((part): ReactNode[] => {
     if (!('words' in part)) return [part];
+    // A cell is one line of the text.
+    if (pen.inCell === true) return atSlashes(part.words, part.at);
     if (rules.lineBreaks !== true) return [part.words];
     return part.words.split('\n').flatMap((line, at) => (at === 0 ? [line] : [<br key={key()} />, line]));
   });
@@ -799,7 +828,7 @@ function drawTable(node: Table, key: number, pen: Pen): ReactElement {
   const cellsOf = (row: typeof head): MarkdownCell[] =>
     columns.map((_, at) => {
       const cell = row?.children[at];
-      const nodes = cell ? drawAll(cell.children, inLine(cell.children, pen)) : [];
+      const nodes = cell ? drawAll(cell.children, { ...inLine(cell.children, pen), inCell: true }) : [];
       const [only = '', more] = nodes;
       // React needs no list for one text.
       const isText = typeof only === 'string' && more === undefined;
@@ -903,18 +932,22 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
         pen.inLink || isOpen(node, pen)
           ? undefined
           : pen.rules.code?.(node.value, placeOf(pen, node, 0, node.value.length));
+      const code = pen.inCell === true ? atSlashes(node.value) : node.value;
       // In a part of Nodaic, a plain `code` is not an element of the text any more, so it needs its class.
       const inside = (
         <code key={key} className="nd-code nd">
-          {node.value}
+          {code}
         </code>
       );
-      const plain = pen.isLine === true ? inside : <code key={key}>{node.value}</code>;
+      const plain = pen.isLine === true ? inside : <code key={key}>{code}</code>;
       return targetOf(target, key, node.value, plain, pen, inside);
     }
     case 'code':
       return drawCode(node.value, node.lang, node, key, pen);
     case 'math':
+      // An application can have a component of its own for the language.
+      if (node.isCode === true && pen.rules.blocks && Object.hasOwn(pen.rules.blocks, mathLanguage))
+        return drawCode(node.value, mathLanguage, node, key, pen);
       return (
         <MarkdownFormula
           key={key}
@@ -968,6 +1001,10 @@ const penOf = (block: MarkdownBlock, base: PenBase): Pen => ({
 
 const isShown = (node: RootContent): boolean =>
   node.type !== 'definition' && node.type !== 'footnoteDefinition';
+
+/** The block as the rules want it */
+const blockFor = (block: MarkdownBlock, { forms }: MarkdownRules): MarkdownBlock =>
+  hasForm(forms, 'formulas') ? block : withoutFormulas(block);
 
 /** The footnotes of a text. Each one has links to its marks. */
 function drawNotes({ notes = [], scope = '' }: MarkdownBlock, base: PenBase): ReactElement {
@@ -1123,9 +1160,9 @@ interface BlockProps {
 /** Makes the component that draws one block. It draws again only for a new block, a new entry or new rules. */
 export function blockWith(own?: MarkdownRules): ComponentType<BlockProps> {
   return memo(function MarkdownBlock({ block: given, about }: BlockProps): ReactElement {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is always a block of the own `cut`
-    const block = given as MarkdownBlock;
     const rules = useRules(own);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is always a block of the own `cut`
+    const block = blockFor(given as MarkdownBlock, rules);
     const words = useMarkdownWords();
     const { locale } = useWords();
     const isStarted = useStarted();

@@ -21,6 +21,7 @@ import { wordsIn } from './markdown-seen.ts';
  * - `summary`: "**TL;DR:** …" as the first paragraph of the text.
  * - `points`: paragraphs that start with "**1. Title**", "**2. Title**" and so on, with the blocks below them.
  * - `log`: lines that a command printed, for example a commit in each line, stay lines.
+ * - `formulas`: "$$x$$", "\\(x\\)", "\\[x\\]" and a block of code with the language `math`. Without it, they stay a text and code.
  * - `index`: links to the titles, above a long text with four of them or more.
  * - `lead`: a first sentence in bold is a little larger, in a long text. You must switch it on.
  */
@@ -38,6 +39,7 @@ export type MarkdownForm =
   | 'summary'
   | 'points'
   | 'log'
+  | 'formulas'
   | 'index'
   | 'lead';
 

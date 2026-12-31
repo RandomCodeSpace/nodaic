@@ -11,14 +11,15 @@ import {
   type MouseEvent,
   type ReactElement,
 } from 'react';
-import { cut, cutter } from './markdown-cut.ts';
+import { cut, cutter, type MarkdownBlock } from './markdown-cut.ts';
 import { guess } from './markdown-guess.ts';
 import { seenWords } from './markdown-seen.ts';
-import type { TextFormat } from './text-format.ts';
+import type { TextBlock, TextFormat } from './text-format.ts';
 import { blockWith, goTo, hasPlace, isOwnLink } from './markdown-block.tsx';
 import { hasForm, type MarkdownForms } from './markdown-forms.ts';
 import { lineWith, lineWords } from './markdown-line.tsx';
 import type { PartsWanted } from './markdown-parts.ts';
+import { withoutFormulas } from './markdown-tree.ts';
 import { mostBlocks, useNear } from './markdown-near.ts';
 import { MarkdownProvider, useRules, type MarkdownRules } from './markdown-rules.tsx';
 
@@ -31,6 +32,10 @@ const partsOf = (forms: MarkdownForms | undefined): PartsWanted => ({
   points: hasForm(forms, 'points'),
 });
 
+const bareWords = (block: TextBlock): string =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is always a block of the own `cut`
+  seenWords(withoutFormulas(block as MarkdownBlock));
+
 /** Markdown with rules of its own, for a part that takes a `TextFormat`. Call it outside of your components. */
 export function markdownWith(rules?: MarkdownRules): MarkdownFormat {
   const Line = lineWith(rules);
@@ -39,7 +44,7 @@ export function markdownWith(rules?: MarkdownRules): MarkdownFormat {
     // A provider can still want what these rules do not say.
     cut: rules?.forms === undefined ? cut : (text, growing, last) => cut(text, growing, last, wanted),
     guess,
-    words: seenWords,
+    words: hasForm(rules?.forms, 'formulas') ? seenWords : bareWords,
     has: hasPlace,
     Block: blockWith(rules),
     line: (text, about) => <Line text={text} about={about} />,

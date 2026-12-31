@@ -16,6 +16,8 @@ declare module 'micromark-util-types' {
 export interface MathNode extends Node {
   type: 'math';
   value: string;
+  /** The text has it as a block of code. */
+  isCode?: boolean;
 }
 
 export interface InlineMathNode extends Node {

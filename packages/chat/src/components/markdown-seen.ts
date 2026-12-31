@@ -1,5 +1,6 @@
 import type { Nodes } from 'mdast';
 import type { MarkdownBlock } from './markdown-cut.ts';
+import { mathLanguage } from './markdown-shape.ts';
 import { treeOf } from './markdown-tree.ts';
 import type { TextBlock } from './text-format.ts';
 
@@ -34,14 +35,16 @@ export function wordsIn(node: Nodes): string {
 }
 
 function read(block: MarkdownBlock): string {
-  const { source, kind, notes, isPlain } = block;
+  const { source, kind, notes, isPlain, noFormulas } = block;
   if (notes) return notes.map((note) => seenWords(note.block)).join('\n');
   if (isPlain) return source;
   if (kind === 'fence' && /^ {0,3}(?:`{3}|~{3})/.test(source)) {
     const lines = source.split('\n');
     const [first = '', ...code] = lines;
     if (/^ {0,3}(?:`{3,}|~{3,})\s*$/.test(code.at(-1) ?? '')) code.pop();
-    return [/^\W*([^\s{]*)/.exec(first)?.[1] ?? '', ...code].join('\n');
+    const language = /^\W*([^\s{]*)/.exec(first)?.[1] ?? '';
+    // A formula has no line for its language.
+    return [language === mathLanguage && noFormulas !== true ? '' : language, ...code].join('\n');
   }
   if (needsTree.test(source)) return wordsIn(treeOf(block).root);
   return source

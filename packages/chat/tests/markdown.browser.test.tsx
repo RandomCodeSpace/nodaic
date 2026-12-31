@@ -280,3 +280,10 @@ test('works in strict mode, and each block is one element', async () => {
   );
   expect(prose().children).toHaveLength(markdown.cut(answer, false).blocks.length);
 });
+
+test('a block of code with the language `math` is the same formula as between `$$`', async () => {
+  await render(<Markdown text={'```math\n\\frac{a}{b}\n```\n\n$$\n\\frac{a}{b}\n$$'} />);
+  await expect.poll(() => document.querySelectorAll('math').length).toBe(2);
+  const [one, two] = document.querySelectorAll('math');
+  expect(one?.isEqualNode(two ?? null)).toBe(true);
+});

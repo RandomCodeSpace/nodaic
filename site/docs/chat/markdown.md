@@ -165,7 +165,8 @@ A picture that does not load is one short line with its name and its `path` or i
 
 When a table is complete, it shows its data. A column with only states such as "passed" gets an icon and a color. A column
 of amounts, for example "12 KB" or "40%", gets a bar below each number. With more than 7 rows, the heads have a menu for the
-sort, the filter and the groups. From 100 rows on, the table has pages of 50 rows.
+sort, the filter and the groups. From 100 rows on, the table has pages of 50 rows. A long path can
+break after each `/`, so its table needs less room on a phone.
 
 [A table of an answer](../../examples/markdown/table.tsx)
 
@@ -201,6 +202,7 @@ Assistants write the same kinds of lists again and again. These get a form that 
 | `summary` | `**TL;DR:** …` as the first paragraph, also with `Summary`, `Result`, `In short` or `Bottom line` |
 | `points` | Paragraphs that start with `**1. Title**`, `**2. Title**` and so on, with the blocks below them |
 | `log` | Lines that a command printed stay lines, for example `git log --oneline`. Each line starts with a commit, a number or a date. |
+| `formulas` | `$$x^2$$`, `\(x^2\)`, `\[x^2\]`, and a block of code with the language `math` |
 | `index` | A long text with 4 titles or more gets links to them. |
 | `lead` | A first sentence in bold is a little larger, in a long text. |
 
@@ -242,13 +244,13 @@ const rules: MarkdownRules = { blocks: { mermaid: Diagram } };
 
 ## Write a formula
 
-`$$x^2$$` and `\(x^2\)` stand in the line. A formula alone in its paragraph is a block, and also `\[x^2\]`. A single `$` is
-money. The browser draws the formula, so there are no fonts to load.
+`$$x^2$$` and `\(x^2\)` stand in the line. A formula alone in its paragraph is a block, and also `\[x^2\]` and a block of code
+with the language `math`. A single `$` is money. The browser draws the formula, so there are no fonts to load.
 
 ## Show the message of a person
 
 A person presses Enter for a new line. Set `lineBreaks` in the rules to keep these lines. The words of a person need no
-forms.
+forms. With `forms: false`, there are also no formulas, so `$$` stays `$$`.
 
 ```tsx
 <Markdown text={message} rules={{ lineBreaks: true, forms: false }} />

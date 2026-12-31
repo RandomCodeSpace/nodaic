@@ -114,3 +114,20 @@ test('an application can draw its own table', async () => {
   await render(<Markdown text={'| **A** | B |\n| --- | ---: |\n| `a` |'} rules={{ table: Own }} />);
   expect(document.querySelector('p')?.textContent).toBe('[["A","B"],1,2,[null,"end"],false]');
 });
+
+test('a long path in a cell breaks after its folders on a phone, and a copy has the path', async () => {
+  const path = 'packages/things/components/list-of-things.test.tsx';
+  await page.viewport(358, 700);
+  await render(<Markdown text={table('File | Words', [`${path} | new`, `\`${path}\` | old`])} />);
+  const box = document.querySelector('.nd-prose-table');
+  expect(box?.scrollWidth).toBeLessThanOrEqual(box?.clientWidth ?? 0);
+  const [plain, code] = [...document.querySelectorAll('tbody td:first-child')];
+  expect(plain?.getBoundingClientRect().height).toBeGreaterThan(40);
+  for (const cell of [plain, code]) {
+    document.getSelection()?.selectAllChildren(cell ?? document.body);
+    expect(document.getSelection()?.toString().trim()).toBe(path);
+  }
+  // With room, it is one line.
+  await page.viewport(900, 700);
+  expect(plain?.getBoundingClientRect().height).toBeLessThan(40);
+});

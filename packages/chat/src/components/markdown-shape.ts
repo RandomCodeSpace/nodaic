@@ -63,21 +63,26 @@ function formulaOf({ children: [only, more] }: Paragraph): RootContent | undefin
   return only?.type === 'inlineMath' && !more ? { type: 'math', value: only.value } : undefined;
 }
 
-function changed(node: RootContent, isBlock: boolean): RootContent | undefined {
+/** The language of a block of code that is a formula, as on GitHub */
+export const mathLanguage = 'math';
+
+function changed(node: RootContent, isBlock: boolean, noFormulas: boolean): RootContent | undefined {
+  if (node.type === 'code' && node.lang === mathLanguage && !noFormulas)
+    return { type: 'math', value: node.value, position: node.position, isCode: true };
   if (node.type === 'html') return htmlOf(node, isBlock);
   if (node.type === 'paragraph') return formulaOf(node) ?? node;
   if (node.type === 'blockquote') return alertOf(node) ?? node;
   return node;
 }
 
-export function shape(root: Root): void {
+export function shape(root: Root, noFormulas = false): void {
   const open: Nodes[] = [root];
   for (let parent = open.pop(); parent; parent = open.pop()) {
     if (!('children' in parent)) continue;
     const isBlock = /^(?:root|blockquote|listItem|alert|footnoteDefinition)$/.test(parent.type);
     const children: RootContent[] = [];
     for (const node of parent.children) {
-      const next = changed(node, isBlock);
+      const next = changed(node, isBlock, noFormulas);
       if (next) children.push(next);
       if (next && 'children' in next) open.push(next);
     }

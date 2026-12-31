@@ -8,6 +8,7 @@ import { isTooDense } from './markdown-structure.ts';
 import { shape } from './markdown-shape.ts';
 
 const options = { extensions: [gfm(), mathSyntax], mdastExtensions: [gfmFromMarkdown(), mathTree] };
+const withoutMath = { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] };
 
 /** For one line: no block, no HTML and no formula. These signs stay a text. */
 const lineOptions = {
@@ -60,10 +61,14 @@ const asText = (value: string): Root => ({
  * The tree of a part of a text. `labels` are the labels of addresses and footnotes that other parts define, as the text writes
  * them. The parser knows a `[label]` only with its definition, so these stand before the text.
  */
-function read(source: string, labels: readonly string[] = []): { root: Root; from: number } {
+function read(
+  source: string,
+  labels: readonly string[] = [],
+  noFormulas = false,
+): { root: Root; from: number } {
   const known = labels.length > 0 ? `${labels.map((label) => `[${label}]: x`).join('\n')}\n***\n` : '';
   try {
-    const root = fromMarkdown(known + source, options);
+    const root = fromMarkdown(known + source, noFormulas ? withoutMath : options);
     if (known)
       root.children = root.children.filter(({ position }) => (position?.start.offset ?? 0) >= known.length);
     return { root, from: known.length };
@@ -102,11 +107,36 @@ export interface BlockTree {
 }
 
 function parse(block: MarkdownBlock): BlockTree {
-  const { source, end, isPlain, kind, labels } = block;
+  const { source, end, isPlain, kind, labels, noFormulas } = block;
   if (isPlain || (kind === 'text' && !hasSigns.test(source))) return { root: asText(source), end };
-  const { root, from } = read(source, labels);
-  shape(root);
+  const { root, from } = read(source, labels, noFormulas);
+  shape(root, noFormulas);
   return { root, end: from + end };
+}
+
+/** The start of a formula in a line, of a block of it, or of code that is one */
+const formulaStart = /\$\$|\\[([]|(?:`{3}|~{3})[ \t]*math/;
+const bare = new WeakMap<MarkdownBlock, MarkdownBlock>();
+
+/** The same block as a text without formulas: "$$" stays as a person wrote it. */
+export function withoutFormulas(block: MarkdownBlock): MarkdownBlock {
+  const { source, notes } = block;
+  if (!notes && !formulaStart.test(source)) return block;
+  const made =
+    bare.get(block) ??
+    (notes
+      ? {
+          ...block,
+          notes: notes.map(({ id, number, marks, block: note }) => ({
+            id,
+            number,
+            marks,
+            block: withoutFormulas(note),
+          })),
+        }
+      : { ...block, noFormulas: true });
+  bare.set(block, made);
+  return made;
 }
 
 const trees = new WeakMap<MarkdownBlock, BlockTree>();

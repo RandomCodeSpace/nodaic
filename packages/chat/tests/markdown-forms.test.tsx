@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { cut, type MarkdownBlock, type MarkdownCut } from '../src/components/markdown-cut.ts';
+import { withoutFormulas } from '../src/components/markdown-tree.ts';
 import {
   Markdown,
   markdown,
@@ -47,6 +48,7 @@ const failedIn = (text: string): string[] =>
 
 /** The lines of a paragraph that grows */
 const linesShown = (text: string): number => (html(text, undefined, true).match(/<br\/>/g) ?? []).length + 1;
+const withoutSpaces = (text: string): string => text.replaceAll(/\s+/g, '');
 const withoutSigns = (text: string): string => text.replaceAll(/[\s*`]/g, '');
 
 const partsOf = (text: string): string[] =>
@@ -482,7 +484,7 @@ test('the text of a person has no form and no color of a count', () => {
     .blocks.map((block) => renderToStaticMarkup(<Block block={block} />))
     .join('');
   expect(markup).toContain('2 failed');
-  expect(markup).not.toMatch(/nd-markdown-(?!math)|nd-diff|data-nd-form|data-nd-below|data-tone|<svg|<del>/);
+  expect(markup).not.toMatch(/nd-markdown|nd-diff|data-nd-form|data-nd-below|data-tone|<svg|<del>/);
 });
 
 test('an application can switch each form off', () => {
@@ -498,6 +500,8 @@ test('an application can switch each form off', () => {
     ['summary', '**TL;DR:** It works.', /data-nd-form/],
     ['points', points, /data-nd-form|data-nd-below/],
     ['log', log, /<br/],
+    ['formulas', 'It is $$x$$', /nd-markdown-math/],
+    ['formulas', '```math\nx\n```', /nd-markdown-math/],
     ['changes', facts, /<del>/],
     ['lines', '`a` (+1 −2)', /nd-diff/],
     ['results', '2 passed, 1 failed', /nd-markdown-failed/],
@@ -596,6 +600,8 @@ test.each([
   ['digits of a log', `${'1'.repeat(100_000)}\n1 a`],
   ['spaces before a dash', `**a b**${' '.repeat(100_000)}— c\n- **a b**${' '.repeat(100_000)}— c`],
   ['spaces in a line of a log', `1 a\n1${' '.repeat(100_000)}`],
+  ['folders in a cell', `| a |\n| --- |\n| ${'a/'.repeat(20_000)} |`],
+  ['words in a cell', `| a |\n| --- |\n| ${'aaaaaaaaaaaaaaaaaaaaaaa '.repeat(20_000)}/ |`],
   ['spaces after a name', `**Verified:**${' '.repeat(100_000)}a\n\n- a`],
   ['signs of a line', `**Verified:**\n\n${'- '.repeat(50)}a`],
 ])('draws the forms of a text with many %s in less than two seconds', (_, text) => {
@@ -603,4 +609,85 @@ test.each([
   html(text, { lead: true });
   html(text, { lead: true }, true);
   expect(performance.now() - start).toBeLessThan(2000);
+});
+
+describe('formulas', () => {
+  const none = { forms: { formulas: false } };
+
+  test('a block of code with the language `math` is one, also in a list and while it grows', () => {
+    for (const text of ['```math\nx^2\n```', '~~~ math\nx^2\n~~~', '- a\n\n  ```math\n  x^2\n  ```']) {
+      expect(html(text)).toMatch(
+        /<div class="nd-markdown-math nd"><code class="nd-code nd">x\^2<\/code><\/div>/,
+      );
+      expect(html(text)).not.toContain('nd-code-block');
+    }
+    expect(html('```math\nx^2', undefined, true)).toContain('nd-markdown-math');
+    for (const text of ['```maths\nx\n```', '```tex\nx\n```', '```\nmath\n```'])
+      expect(html(text)).not.toContain('nd-markdown-math');
+  });
+
+  test('a component of the application for `math` stays the one that draws it', () => {
+    const own = renderToStaticMarkup(
+      <Markdown
+        text={'```math\nx\n```'}
+        rules={{ blocks: { math: ({ text }) => <pre>{`own ${text}`}</pre> } }}
+      />,
+    );
+    expect(own).toContain('<pre>own x</pre>');
+  });
+
+  test('without them, the text of a person stays as it is, with its bold words', () => {
+    const { Block, cut: cutText, words } = markdownWith({ lineBreaks: true, forms: false });
+    const draw = (text: string): string =>
+      cutText(text, false)
+        .blocks.map((block) => renderToStaticMarkup(<Block block={block} />))
+        .join('');
+    expect(draw('It costs $$ **now** and $$ later')).toBe(
+      '<p>It costs $$ <strong>now</strong> and $$ later</p>',
+    );
+    expect(draw('$$\nx\n\n- **y**\n$$')).toContain('<li><strong>y</strong>');
+    expect(draw('```math\nx\n```')).toContain('nd-code-block');
+    for (const text of [
+      'It costs $$ **now** and $$ later',
+      '$$\nx\n$$',
+      '```math\nx\n```',
+      'a[^1]\n\n[^1]: $$x$$',
+    ])
+      expect(
+        withoutSpaces(
+          cutText(text, false)
+            .blocks.map((block) => words(block))
+            .join(''),
+        ),
+      ).toBe(withoutSpaces(wordsOf(draw(text)).replaceAll(/[↩¹]/g, '')).replace(/^a1/, 'a'));
+  });
+
+  test('a long text is searched for one in a short time', () => {
+    const start = performance.now();
+    for (const sign of ['``` ', '~', '\\ ', '$ ', `~~~${' '.repeat(100)}`]) {
+      const [block] = cut(`a ${sign.repeat(50_000)}`, false).blocks;
+      if (block) expect(withoutFormulas(block)).toBe(block);
+    }
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
+  test('a provider can switch them off too', () => {
+    expect(
+      renderToStaticMarkup(<Markdown text={'A $$x$$ b\n\n[^1]\n\n[^1]: $$y$$'} rules={none} />),
+    ).not.toContain('nd-markdown-math');
+  });
+});
+
+test('a long path in a cell has a place for a new line after each folder, and its words stay', () => {
+  const path = 'src/components/things/the-name.test.tsx';
+  const cells = (cell: string): string => html(`| File | More |\n| --- | --- |\n| ${cell} | b |`);
+  for (const text of [`See ${path} now`, `\`${path}\``, `[${path}](/a)`]) {
+    const markup = cells(text);
+    expect(markup.match(/<span class="nd-break nd"><\/span>/g)).toHaveLength(3);
+    expect(markup.replaceAll('<span class="nd-break nd"></span>', '')).toContain(path);
+  }
+  for (const text of ['src/a.ts', 'and/or, now/then and here/there', 'averylongwordwithoutanyfolderinit'])
+    expect(cells(text)).not.toContain('nd-break');
+  // Out of a table, a word breaks at each place.
+  expect(html(`See ${path}`)).not.toContain('nd-break');
 });
