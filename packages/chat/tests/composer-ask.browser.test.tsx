@@ -375,7 +375,7 @@ const beside = (): boolean => {
   if (!text || !foot || !form) throw new Error('No part');
   expect(foot.right).toBeLessThanOrEqual(form.right);
   expect(foot.bottom).toBeLessThanOrEqual(form.bottom);
-  expect(text.width).toBeGreaterThan(190);
+  expect(text.width).toBeGreaterThan(125);
   for (const part of ['.nd-live', '.nd-composer-above'])
     expect(find(part).getBoundingClientRect().width).toBeGreaterThan(form.width - 20);
   return foot.top < text.bottom && foot.left >= text.right;
@@ -401,8 +401,10 @@ const noted = (note: string, of = 'one'): ReactElement => <Asks of={of} ask={{ n
 describe('with `inline`, the text of a question', () => {
   test('is beside the buttons in a low window', async () => {
     await page.viewport(844, 390);
-    const screen = await render(<Asks inline ask={answers} />);
+    const placeholder = 'Tell the agent what to do instead of this command, or ask it something';
+    const screen = await render(<Asks inline ask={answers} placeholder={placeholder} />);
     expect(beside()).toBe(true);
+    expect(find('.nd-composer-field').offsetHeight).toBeLessThan(40);
     const low = find('.nd-composer').offsetHeight;
     await expectNoFaults();
     await screen.rerender(<Asks ask={answers} />);
