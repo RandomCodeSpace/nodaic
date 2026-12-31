@@ -18,7 +18,10 @@ export function componentsIn(
 }
 
 export const fileOf = (name: string): string =>
-  name.endsWith('Icon') ? 'icons.css' : `${name.replaceAll(/(?<=[a-z])(?=[A-Z])/g, '-').toLowerCase()}.css`;
+  // `StateIcon` is a part around an icon.
+  name.endsWith('Icon') && name !== 'StateIcon'
+    ? 'icons.css'
+    : `${name.replaceAll(/(?<=[a-z])(?=[A-Z])/g, '-').toLowerCase()}.css`;
 
 /**
  * What a build tool makes of the list. Each file is there one time. A name such as `@nodaic/ui/css/button.css` is a file
