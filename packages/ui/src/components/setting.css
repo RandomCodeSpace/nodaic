@@ -432,6 +432,8 @@
 
         & > .nd-select {
           inline-size: 100%;
+          /* With large letters, its smallest width is more than a phone has. */
+          min-inline-size: 0;
           max-inline-size: none;
         }
       }

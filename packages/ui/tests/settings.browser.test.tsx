@@ -324,6 +324,26 @@ describe('Setting', () => {
     expect(select).toBeCloseTo(group ?? 0, 0);
   });
 
+  test('with letters of 200 % on a phone, a list of choices is not wider than its row', async () => {
+    await page.viewport(358, 700);
+    document.documentElement.style.fontSize = '200%';
+    onTestFinished(() => {
+      document.documentElement.style.removeProperty('font-size');
+    });
+    await render(
+      <SettingGroup title="Models">
+        <Setting icon={<AlertIcon />} title="Model" help="A project can set its own.">
+          <Select aria-label="Model" defaultValue="a" options={[{ value: 'a', label: 'The newest' }]} />
+        </Setting>
+      </SettingGroup>,
+    );
+    const [row, select] = [...all('.nd-setting'), ...all('.nd-select')].map((one) =>
+      one.getBoundingClientRect(),
+    );
+    expect(select?.right).toBeLessThanOrEqual(row?.right ?? 0);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(358);
+  });
+
   test('a row without a help keeps its height too', async () => {
     await render(<Settings help={undefined} />);
     expect(heights('.nd-setting').slice(0, 3)).toEqual([53, 53, 53]);

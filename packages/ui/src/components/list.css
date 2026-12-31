@@ -179,6 +179,8 @@
     }
 
     & > .nd-list-body {
+      /* With large letters on a phone, it stays beside the mark. */
+      flex-basis: min(10rem, 60%);
       padding-block: calc(0.125rem + var(--nd-nudge)) 0.125rem;
       line-height: var(--nd-text-m-line);
     }
@@ -541,6 +543,29 @@
       & > .nd-asks,
       & > .nd-list-answer {
         grid-area: auto / text / auto / -1;
+      }
+    }
+  }
+
+  /* Large letters on a phone: no two things have room beside each other, so all of them stand below the text. */
+  @container nd-list (inline-size < 18rem) {
+    .nd-list[data-columns] > .nd-list-item {
+      & > .nd-list-body {
+        grid-column-end: -1;
+      }
+
+      & > .nd-list-cells > .nd-list-cell,
+      & > .nd-list-cells > .nd-list-cell[data-numeric] {
+        grid-area: auto / text / auto / -1;
+        margin-inline-start: 0;
+        text-align: start;
+      }
+
+      & > .nd-list-actions {
+        grid-area: auto / text / auto / -1;
+        justify-content: flex-start;
+        margin-block: 0.375rem 0;
+        margin-inline-start: 0;
       }
     }
   }

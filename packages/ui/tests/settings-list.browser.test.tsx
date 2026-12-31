@@ -16,6 +16,13 @@ const middle = (element: Element): [number, number] => {
   return [Math.round((top + bottom) / 2), Math.round(right)];
 };
 
+const largeLetters = (): void => {
+  document.documentElement.style.fontSize = '200%';
+  onTestFinished(() => {
+    document.documentElement.style.removeProperty('font-size');
+  });
+};
+
 beforeEach(async () => {
   setLook('paper', 'light');
   await page.viewport(900, 700);
@@ -163,6 +170,23 @@ describe('a list with columns', () => {
     const [title, state] = [all('.nd-list-title')[0], all('.nd-list-cell[data-width="l"]')[0]];
     expect(state?.getBoundingClientRect().left).toBe(title?.getBoundingClientRect().left);
     await expectNoFaults();
+  });
+
+  test('with letters of 200 % on a phone, no word breaks into its letters', async () => {
+    await page.viewport(390, 700);
+    largeLetters();
+    await render(<Files />);
+    const [text] = all('.nd-list-body');
+    const left = text?.getBoundingClientRect().left;
+    for (const [selector, height] of [
+      ['.nd-list-cell[data-numeric]', 60],
+      ['.nd-button', 70],
+    ] as const) {
+      const [one] = all(selector);
+      expect(one?.offsetHeight).toBeLessThan(height);
+      expect(one?.getBoundingClientRect().left).toBe(left);
+    }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
   });
 
   test.each([736, 640, 360, 320])('a long button leaves room for the title, in %s px', async (width) => {
@@ -389,6 +413,15 @@ describe('a tight list with a text', () => {
     expect(lefts('.nd-list-text')).toEqual(lefts('.nd-list-title'));
     expect(all('.nd-list-text').every((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
     expect(heights('.nd-list-item')[1]).toBeGreaterThan(60);
+  });
+
+  test('with letters of 200 % on a phone, the title stays beside its mark', async () => {
+    await page.viewport(358, 700);
+    largeLetters();
+    await showChecks({ lines: true });
+    const mark = all('.nd-list-mark')[0]?.getBoundingClientRect();
+    expect(lefts('.nd-list-title')[0]).toBeGreaterThan(mark?.right ?? 358);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(358);
   });
 
   test('a list of titles has no line above it, and a normal weight', async () => {
