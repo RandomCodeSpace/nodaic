@@ -211,7 +211,8 @@ describe('a history in pages', () => {
 
   test('the button beside a long reason keeps its words in one line on a phone', async () => {
     await page.viewport(390, 700);
-    const error = 'The server did not answer in 30 seconds, and the page with the older messages is not there.';
+    const error =
+      'The server did not answer in 30 seconds, and the page with the older messages is not there.';
     const older = { state: 'failed', onLoad: vi.fn(), error } as const;
     await render(<Conversation entries={lines(0, 3)} older={older} />, { wrapper: Box });
     const again = page.getByRole('button', { name: 'Try again' }).element();
