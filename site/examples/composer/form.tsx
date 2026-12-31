@@ -17,6 +17,7 @@ export default function Secret(): ReactElement {
       <Composer
         live={live}
         ask={{
+          id: 'token',
           question: (
             <Field label="Token">
               <PasswordInput value={token} onChange={(event) => setToken(event.currentTarget.value)} />

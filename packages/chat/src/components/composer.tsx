@@ -39,7 +39,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Answers, AskPart, type ComposerAsk } from './composer-ask.tsx';
+import { Answers, AskPart, useAskGuard, type ComposerAsk } from './composer-ask.tsx';
 import { LiveHead, type ComposerLive } from './composer-live.tsx';
 import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
 import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
@@ -260,6 +260,7 @@ export const Composer = withRef(function Composer(
   /** The person went to a different window, and comes back to the same field. */
   const away = useRef(false);
 
+  const guard = useAskGuard(ask?.id);
   const hidden = ask?.field === false;
   const tooLong = maxLength !== undefined && text.length > maxLength;
   const written = !hidden && (text.trim() !== '' || Children.count(attachments) > 0);
@@ -276,6 +277,7 @@ export const Composer = withRef(function Composer(
   const change = (next: string): void => {
     setOwn(next);
     setTried(null);
+    guard.setEarly(false);
     onValueChange?.(next);
   };
 
@@ -318,6 +320,8 @@ export const Composer = withRef(function Composer(
     else if (strong) way = event.shiftKey ? second?.onSend : onSend;
     if (!way) return;
     event.preventDefault();
+    // A key that is held down belongs to what was here before.
+    if (ask && (guard.refuses(event.timeStamp) || event.repeat)) return;
     send(way);
   };
 
@@ -395,7 +399,7 @@ export const Composer = withRef(function Composer(
     sendButton
   );
   const numberText = useCountText();
-  const said = tried === 'send' ? why : tried === 'files' ? filesOff : null;
+  const said = guard.early ? words.newQuestion : tried === 'send' ? why : tried === 'files' ? filesOff : null;
   const count =
     maxLength !== undefined && text.length >= maxLength * 0.8 ? (
       <span className="nd-composer-count nd" aria-hidden="true" data-over={tooLong || undefined}>
@@ -470,6 +474,7 @@ export const Composer = withRef(function Composer(
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
+        if (guard.refuses(event.timeStamp)) return;
         // The application has the button that says yes, so it knows if the answer is complete.
         send(onSend, ask ? free && (canSend ?? true) : ready);
       }}
@@ -536,7 +541,7 @@ export const Composer = withRef(function Composer(
             {said}
           </output>
           {count}
-          <Answers id={id} ask={ask} />
+          <Answers id={id} ask={ask} guard={guard} />
         </AskPart>
       ) : bar !== undefined ? (
         <div className="nd-composer-own nd">

@@ -34,6 +34,8 @@ export const chatEnglish = {
   messageFailed: 'This message failed.',
   moreTools: 'More tools',
   newMessages: (count: number): string => `${countText(count)} new ${count === 1 ? 'message' : 'messages'}`,
+  /** The person pressed an answer before they could read the question. */
+  newQuestion: 'This question is new. Press again to answer it.',
   noConversations: 'No conversations yet.',
   notShown: 'This part cannot be shown.',
   notLoaded: 'The messages could not be loaded.',

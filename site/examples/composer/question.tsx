@@ -32,6 +32,7 @@ export default function Question(): ReactElement {
       live={live}
       canSend
       ask={{
+        id: 'version',
         question: (
           <RadioGroup aria-label="Version" options={versions} value={version} onValueChange={setVersion} />
         ),

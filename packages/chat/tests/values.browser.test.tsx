@@ -92,8 +92,8 @@ const values: Record<string, ReactElement> = {
         marks={() => tones.map((tone, index) => ({ from: index, to: index + 1, tone }))}
         sendOptions={[{ label: 'Later', onSend: nothing }]}
       />
-      <Composer onSend={nothing} ask={{ question: 'A question', yes: <Button>Yes</Button> }} />
-      <Composer onSend={nothing} ask={{ question: 'A question', field: false }} />
+      <Composer onSend={nothing} ask={{ id: 'a', question: 'A question', yes: <Button>Yes</Button> }} />
+      <Composer onSend={nothing} ask={{ id: 'a', question: 'A question', field: false }} />
     </>
   ),
 };

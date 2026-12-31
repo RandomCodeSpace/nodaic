@@ -58,11 +58,25 @@ export const correct: ReactElement[] = [
   />,
   <Composer onSend={nothing} canSend={running} reason="A file still loads." />,
   <Composer onSend={nothing} disabled reason="Read only" above="A quoted text" />,
-  <Composer onSend={nothing} ask={{ question: 'Which one?' }} start="More" running onStop={nothing} />,
+  <Composer
+    onSend={nothing}
+    ask={{ id: 'a', question: 'Which one?' }}
+    start="More"
+    running
+    onStop={nothing}
+  />,
   <Composer
     onSend={nothing}
     canSend
-    ask={{ question: 'May I?', field: false, note: 'In this session', no: 'No', wider: 'Always', yes: 'Yes' }}
+    ask={{
+      id: 'a',
+      question: 'May I?',
+      field: false,
+      note: 'In this session',
+      no: 'No',
+      wider: 'Always',
+      yes: 'Yes',
+    }}
     live={{ state: 'Permission', tone: 'attention', time: '3m' }}
   />,
   <Composer onSend={nothing} onFiles={nothing} filesOff="Only text" />,
@@ -196,7 +210,9 @@ export const wrong: ReactElement[] = [
   // @ts-expect-error -- a tool without a place in the menu goes away in a narrow window
   <Composer onSend={nothing} tools={[{ id: 'a', button: 'A' }]} />,
   // @ts-expect-error -- buttons without a question
-  <Composer onSend={nothing} ask={{ yes: 'Yes' }} />,
+  <Composer onSend={nothing} ask={{ id: 'a', yes: 'Yes' }} />,
+  // @ts-expect-error -- without a name, nobody knows that the question is a new one
+  <Composer onSend={nothing} ask={{ question: 'May I?', yes: 'Yes' }} />,
   // @ts-expect-error -- the time counts, or it stands still
   <Composer onSend={nothing} live={{ state: 'Working', since: 0, time: '3m' }} />,
   // @ts-expect-error -- this number of lines has no design

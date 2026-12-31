@@ -33,6 +33,7 @@ export default function Permission(): ReactElement {
           </Menu>
         }
         ask={{
+          id: 'reports',
           question: <CodeBlock code={'mkdir -p ~/reports\nmv totals.csv ~/reports'} />,
           note: 'In this session: every mkdir and mv command',
           no: <Button onClick={() => setAnswer('Denied.')}>Deny</Button>,

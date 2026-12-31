@@ -11,6 +11,7 @@ import {
 import {
   exact,
   focusCameByKey,
+  nothingHasFocus,
   toGo,
   useJoinedRef,
   useLayoutEffect,
@@ -108,19 +109,31 @@ type LiveOpens =
 /** What works now, or what waits. */
 export type ComposerLive = LiveBase & LiveTime & LiveOpens;
 
-function focusIfLost(...parts: (RefObject<HTMLElement | null> | undefined)[]): void {
-  const { activeElement, body } = document;
-  if (activeElement !== null && activeElement !== body) return;
-  parts.find((part) => part?.current)?.current?.focus({ preventScroll: true });
+/**
+ * The element with the focus went away. The person then goes on in the first of these parts, or in the text, and never at the
+ * start of the page. On a touch screen the text would open the keyboard, so there only a person who uses keys gets it, and the
+ * field itself has the focus for the others.
+ */
+export function giveFocus(
+  area: RefObject<HTMLTextAreaElement | null>,
+  first?: RefObject<HTMLElement | null>,
+): void {
+  const text = area.current;
+  const byTouch = matchMedia('(pointer: coarse)').matches && !focusCameByKey();
+  for (const next of [first?.current, byTouch ? null : text]) {
+    next?.focus({ preventScroll: true });
+    if (next && document.activeElement === next) return;
+  }
+  const form = text?.form;
+  if (!form) return;
+  form.tabIndex = -1;
+  form.addEventListener('blur', () => form.removeAttribute('tabindex'), { once: true });
+  form.focus({ preventScroll: true });
 }
 
-/**
- * The turn ends while a button of the head has the focus. The person then goes on in the text, and not at the start of the
- * page. On a touch screen the keyboard would open, so there only a person who uses keys gets it. `first` gets the focus if
- * it is still there.
- */
-export function useFocusBack<Part extends HTMLElement>(
-  area: RefObject<HTMLElement | null>,
+/** A part of the head goes away while it has the focus. `first` gets the focus if it is still there. */
+function useFocusBack<Part extends HTMLElement>(
+  area: RefObject<HTMLTextAreaElement | null>,
   first?: RefObject<HTMLElement | null>,
 ): RefObject<Part | null> {
   const part = useRef<Part>(null);
@@ -128,10 +141,9 @@ export function useFocusBack<Part extends HTMLElement>(
     const own = part.current;
     return () => {
       if (!own?.contains(document.activeElement)) return;
-      if (matchMedia('(pointer: coarse)').matches && !focusCameByKey()) return;
       // Now the part is still in the page. A different part can take the focus in the same change.
       queueMicrotask(() => {
-        focusIfLost(first, area);
+        if (nothingHasFocus()) giveFocus(area, first);
       });
     };
   }, [area, first]);
@@ -217,7 +229,7 @@ export const LiveHead = memo(function LiveHead({
 }: {
   live: ComposerLive;
   /** The text gets the focus of a part that goes away. */
-  area: RefObject<HTMLElement | null>;
+  area: RefObject<HTMLTextAreaElement | null>;
 }): ReactElement {
   const { state, text, code, since, onOpen, openLabel, progress, counts, detail, detailLabel } = live;
   const tone = tones.find((one) => one === live.tone);
@@ -320,7 +332,7 @@ function Detail({
 }: {
   id: string;
   label: string;
-  area: RefObject<HTMLElement | null>;
+  area: RefObject<HTMLTextAreaElement | null>;
   /** It gets the focus when only this part goes away. */
   button: RefObject<HTMLElement | null>;
   onLeave: () => void;
@@ -365,7 +377,7 @@ function Press({
   onBlur?: () => void;
   'aria-expanded'?: boolean | undefined;
   'aria-controls'?: string | undefined;
-  area: RefObject<HTMLElement | null>;
+  area: RefObject<HTMLTextAreaElement | null>;
   button?: RefObject<HTMLButtonElement | null>;
   onPress: () => void;
   children: ReactNode;
@@ -381,7 +393,7 @@ function Progress({
   items,
   onOpen,
   area,
-}: ComposerProgress & { area: RefObject<HTMLElement | null> }): ReactElement {
+}: ComposerProgress & { area: RefObject<HTMLTextAreaElement | null> }): ReactElement {
   const bar = { sorted: true, states, items };
   return onOpen ? (
     <Press className="nd-live-far nd" aria-label={`${label}: ${text}`} area={area} onPress={onOpen}>

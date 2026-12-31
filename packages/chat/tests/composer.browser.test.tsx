@@ -21,6 +21,8 @@ import './story.css';
 import { commands, people } from './story.tsx';
 
 const wait = (time: number): Promise<void> => new Promise((done) => void setTimeout(done, time));
+/** A new question takes no answer before this. */
+const canAnswer = (): Promise<void> => wait(520);
 const nothing = (): void => undefined;
 type Send = (text: string) => void;
 
@@ -383,6 +385,7 @@ function Question({ ask }: { ask: boolean }): ReactElement {
       ask={
         ask
           ? {
+              id: 'version',
               field: false,
               question: (
                 <label>
@@ -853,6 +856,7 @@ describe('above the text', () => {
     const screen = await render(<Question ask />);
     await expect.element(field).not.toBeInTheDocument();
     await expect.element(button('Send')).not.toBeInTheDocument();
+    await canAnswer();
     await button('Answer').click();
     await screen.rerender(<Question ask={false} />);
     await expect.element(field).toHaveValue('My draft');
@@ -860,8 +864,13 @@ describe('above the text', () => {
     const yes = <Button type="submit">Answer</Button>;
     const version = <input aria-label="Version" />;
     await screen.rerender(
-      <Composer onSend={send} defaultValue="My draft" ask={{ question: version, field: false, yes }} />,
+      <Composer
+        onSend={send}
+        defaultValue="My draft"
+        ask={{ id: 'version', question: version, field: false, yes }}
+      />,
     );
+    await canAnswer();
     await userEvent.type(page.getByRole('textbox', { name: 'Version' }), '2{Enter}');
     expect(send).toHaveBeenLastCalledWith('');
     await button('Answer').click();
@@ -1003,6 +1012,7 @@ describe('a question', () => {
     ),
   };
   const permission = {
+    id: 'build',
     question: <Text>rm -f build</Text>,
     note: 'In this session: every cat, chmod, cp, grep, mkdir, printf, rm or sed command',
     ...answers,
@@ -1141,6 +1151,7 @@ describe('a question', () => {
   test('gives its focus to the text after the answer, and a text can go out while it waits', async () => {
     const send = vi.fn<Send>();
     const screen = await render(<Asks onSend={send} />);
+    await canAnswer();
     // Nothing is written.
     await field.click();
     await userEvent.keyboard('{Enter}');
@@ -1355,6 +1366,7 @@ test.runIf(import.meta.env['VITE_SHOTS'])(
         <Composer
           onSend={nothing}
           ask={{
+            id: 'version',
             question: (
               <Text>
                 Which version do you want to release? The last one is 2.4, and two changes are open.
