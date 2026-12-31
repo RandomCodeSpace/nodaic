@@ -1,0 +1,22 @@
+// The conversation from data. It takes the place of `Conversation`, `ConversationPages`, `Message`, `Step` and `TurnLine` of the
+// main entry. Until then, both are there.
+export { Conversation } from './components/talk.tsx';
+export type { ConversationControl, ConversationProps, History } from './components/talk.tsx';
+export type {
+  AnswerEntry,
+  AnswerMark,
+  AskedEntry,
+  Entry,
+  EntryFile,
+  EntryFix,
+  LineEntry,
+  OwnEntry,
+  StepEntry,
+  StepState,
+  TurnEntry,
+  TurnPart,
+  UserEntry,
+} from './components/talk-entries.ts';
+export type { Found } from './components/use-talk-marks.ts';
+export { plainText } from './components/plain-text.tsx';
+export type { TextBlock, TextCut, TextFormat } from './components/text-format.ts';

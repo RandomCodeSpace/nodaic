@@ -2,7 +2,7 @@
 // answer, a step, the content of an open step. So the engine of the list can draw a part of a very long answer, or of an
 // agent with hundreds of steps.
 import type { ReactNode } from 'react';
-import type { AnswerEntry, Entry, StepEntry } from './entries.ts';
+import type { AnswerEntry, Entry, StepEntry } from './talk-entries.ts';
 import type { TextBlock, TextCut } from './text-format.ts';
 
 /** The last block of an answer that grows. It changes without a new plan. */

@@ -24,15 +24,23 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { Over } from '../components/conversation-over.tsx';
-import { useChatWords } from '../components/words.tsx';
-import type { Entry, OwnEntry, StepEntry } from './entries.ts';
-import { drawPiece, opens, type Drawing } from './entry-views.tsx';
-import { liveWords } from './live-words.ts';
+import { Over } from './conversation-over.tsx';
+import { useChatWords } from './words.tsx';
+import type { Entry, OwnEntry, StepEntry } from './talk-entries.ts';
+import { drawPiece, opens, type Drawing } from './talk-views.tsx';
+import { liveWords } from './talk-words.ts';
 import { plainText, guessLines } from './plain-text.tsx';
-import { newerKey, olderKey, planner, type HistoryState, type Piece, type Plan, type Side } from './plan.ts';
+import {
+  newerKey,
+  olderKey,
+  planner,
+  type HistoryState,
+  type Piece,
+  type Plan,
+  type Side,
+} from './talk-plan.ts';
 import type { TextFormat } from './text-format.ts';
-import { useMarks, type Found } from './use-marks.ts';
+import { useMarks, type Found } from './use-talk-marks.ts';
 
 export interface ConversationControl {
   toEnd: () => void;

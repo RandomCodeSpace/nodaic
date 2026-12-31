@@ -1,9 +1,9 @@
 import { useLayoutEffect, type NearRange } from '@nodaic/ui/internal';
 import { useMemo, useRef, useState, type RefObject } from 'react';
-import type { Entry } from './entries.ts';
-import type { Piece } from './plan.ts';
+import type { Entry } from './talk-entries.ts';
+import type { Piece } from './talk-plan.ts';
 import type { TextFormat } from './text-format.ts';
-import { countOf, rangeAt, rangesOf, showMarks } from './text-marks.ts';
+import { countOf, rangeAt, rangesOf, showMarks } from './talk-marks.ts';
 
 /** What "Find" found. */
 export interface Found {

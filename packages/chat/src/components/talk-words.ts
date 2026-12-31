@@ -2,7 +2,7 @@
 // is complete.
 import type { TextSource } from '@nodaic/ui';
 import { shownText, watchText } from '@nodaic/ui/internal';
-import type { Tail, Words } from './plan.ts';
+import type { Tail, Words } from './talk-plan.ts';
 import type { TextBlock, TextCut, TextFormat } from './text-format.ts';
 
 interface Live {

@@ -3,7 +3,7 @@
 import { Duration, MoreIcon, Spinner, type MenuLink, type Moment } from '@nodaic/ui';
 import { rowAttribute } from '@nodaic/ui/internal';
 import { memo, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
-import { useChatWords, type ChatWords } from '../components/words.tsx';
+import { useChatWords, type ChatWords } from './words.tsx';
 import type {
   AskedEntry,
   Entry,
@@ -13,8 +13,8 @@ import type {
   StepEntry,
   TurnEntry,
   UserEntry,
-} from './entries.ts';
-import type { HistoryState, Piece, Tail } from './plan.ts';
+} from './talk-entries.ts';
+import type { HistoryState, Piece, Tail } from './talk-plan.ts';
 import type { TextBlock, TextFormat } from './text-format.ts';
 
 // Each piece is one element with as few parts as possible. No piece has a listener: the list has one for all of them, and
