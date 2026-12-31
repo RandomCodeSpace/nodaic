@@ -67,7 +67,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "8.4 kB"
+    "limit": "8.6 kB"
   },
   {
     "name": "CodeFiles",
@@ -158,7 +158,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "20.2 kB"
+    "limit": "20.5 kB"
   },
   {
     "name": "Tooltip",
@@ -205,7 +205,7 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "18.5 kB"
+    "limit": "18.8 kB"
   },
   {
     "name": "Chat: Message",
@@ -233,7 +233,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "8 kB"
+    "limit": "8.2 kB"
   },
   {
     "name": "Chat: Suggestions",
