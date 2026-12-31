@@ -605,7 +605,7 @@
     }
   }
 
-  /* Firefox does not scroll a `math`. The room above and below is the one of the formula: `prose.css`. */
+  /* Firefox does not scroll a `math`, so this box does. It has room above and below for the reason in `prose.css`. */
   .nd-markdown-wide {
     display: block;
     margin-block: -0.5em;
@@ -613,6 +613,14 @@
     overflow: auto hidden;
     font-size: inherit;
     scrollbar-width: thin;
+
+    & > math {
+      inline-size: max-content;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+    }
   }
 }
 

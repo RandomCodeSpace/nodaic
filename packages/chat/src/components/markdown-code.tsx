@@ -1,7 +1,7 @@
 'use client';
 
 import { CodeBlock } from '@nodaic/ui';
-import { late, useLayoutEffect } from '@nodaic/ui/internal';
+import { late, useLayoutEffect, useScrollStop } from '@nodaic/ui/internal';
 import { useMemo, useRef, type ReactElement } from 'react';
 import type { MarkdownCodeBlockProps } from './markdown-rules.tsx';
 
@@ -45,17 +45,36 @@ export function MarkdownFormula({
   growing = false,
 }: FormulaProps): ReactElement {
   const loaded = formulas.use(!growing);
-  const place = useRef<HTMLDivElement & HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    if (loaded && place.current) loaded.drawFormula(place.current, text, display);
-  }, [loaded, text, display]);
   const Box = block ? 'div' : 'span';
-  // The code of the formula makes the content of the second element, so React must not know it.
-  return loaded ? (
-    <Box key="drawn" ref={place} className="nd-markdown-math nd" />
-  ) : (
-    <Box key="source" className="nd-markdown-math nd">
-      <code className="nd-code nd">{text}</code>
+  if (loaded && !display) return <Drawn key="drawn" draw={loaded.drawFormula} text={text} />;
+  return (
+    <Box key="block" className="nd-markdown-math nd">
+      {loaded ? (
+        // With a new text it is a new element, so its stop for the Tab key is the one of the new formula.
+        <Drawn key={text} draw={loaded.drawFormula} text={text} display />
+      ) : (
+        <code className="nd-code nd">{text}</code>
+      )}
     </Box>
   );
+}
+
+const noBox = { current: null };
+
+/** The code of the formula makes the content of this element, so React must not know it. */
+function Drawn({
+  draw,
+  text,
+  display = false,
+}: {
+  draw: (place: HTMLElement, formula: string, display: boolean) => void;
+  text: string;
+  display?: boolean;
+}): ReactElement {
+  const place = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (place.current) draw(place.current, text, display);
+  }, [draw, text, display]);
+  useScrollStop(display ? place : noBox);
+  return <span ref={place} className={display ? 'nd-markdown-wide nd' : 'nd-markdown-math nd'} />;
 }

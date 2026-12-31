@@ -312,6 +312,13 @@ const places = () =>
     (part) => part.getBoundingClientRect().top,
   );
 
+/** A formula in a block, and one in a line */
+const twice = (formula: string) => `$$\n${formula}\n$$\n\nText \\[${formula}\\] text`;
+
+/** The stop for the Tab key of each of them */
+const stops = () =>
+  [...document.querySelectorAll('.nd-markdown-wide')].map((each) => each.getAttribute('tabindex'));
+
 describe('a formula in a block', () => {
   test.each([
     ['a fraction', '\\frac{a}{b}'],
@@ -348,20 +355,21 @@ describe('a formula in a block', () => {
     }
   });
 
-  test('that is very wide scrolls in its own box, and not the page', async () => {
+  test('that is very wide scrolls in its own box, and not the page, and the keyboard can scroll it', async () => {
     const wide = `${'a_1 + \\frac{b}{c} + '.repeat(60)}z`;
-    await render(<Markdown size="large" text={`$$\n${wide}\n$$\n\nText \\[${wide}\\] text`} />);
-    await expect.poll(() => document.querySelectorAll('math').length).toBe(2);
-    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
-    for (const place of document.querySelectorAll('.nd-markdown-math')) {
-      const scroller = [...place.querySelectorAll('math, .nd-markdown-wide')].find((each) => {
-        each.scrollLeft = 200;
-        return each.scrollLeft === 200;
-      });
-      expect(scroller).toBeDefined();
-      expect(scroller?.getBoundingClientRect().right).toBeLessThanOrEqual(
-        document.documentElement.clientWidth,
-      );
+    const { rerender } = await render(<Markdown size="large" text={twice(wide)} />);
+    await expect.poll(stops).toEqual(['0', '0']);
+    const end = document.documentElement.clientWidth;
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(end);
+    for (const each of document.querySelectorAll('.nd-markdown-wide')) {
+      each.scrollLeft = 200;
+      expect(each.scrollLeft).toBe(200);
+      expect(each.getBoundingClientRect().right).toBeLessThanOrEqual(end);
     }
+    await expectNoFaults();
+    await rerender(<Markdown size="large" text={twice('\\sqrt{\\frac{a}{b}}')} />);
+    await expect.poll(stops).toEqual([null, null]);
+    await rerender(<Markdown size="large" text={twice(`${wide} + y`)} />);
+    await expect.poll(stops).toEqual(['0', '0']);
   });
 });
