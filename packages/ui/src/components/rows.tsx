@@ -343,6 +343,7 @@ export const Rows = withRef(function Rows<Label extends string>(
       // At its start, the next visit has the new rows in view.
       visit.keepPlace(near.control.isAtStart() ? undefined : near.control.place());
     },
+    onStop: (place, isAtStart) => visit.keepPlace(isAtStart ? undefined : place),
     staysAtStart: !inUse,
   });
   const { first, end } = near.range;
