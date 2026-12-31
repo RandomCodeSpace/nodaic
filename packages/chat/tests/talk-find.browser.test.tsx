@@ -46,6 +46,7 @@ const isInView = (element: Element | null): boolean => {
   const [box, room] = [element.getBoundingClientRect(), view().getBoundingClientRect()];
   return box.top >= room.top && box.bottom <= room.bottom;
 };
+const bar = (): DOMRect => document.querySelector('search')?.getBoundingClientRect() ?? new DOMRect();
 const field = page.getByRole('textbox', { name: 'Find in this conversation' });
 const openFind = (): Promise<void> => userEvent.keyboard('{Control>}f{/Control}');
 
@@ -126,6 +127,23 @@ describe('the search of a conversation', () => {
     control.current?.openFind();
     await expect.element(field).toHaveFocus();
     document.removeEventListener('keydown', last);
+  });
+
+  test('the bar does not cover the place in a list that cannot scroll', async () => {
+    const two = 'A queue and more words, so that the message is wide enough for the bar above it';
+    const short: Entry[] = [
+      { kind: 'user', id: 'short', text: two },
+      { kind: 'answer', id: 'answer', text: 'One queue' },
+    ];
+    await render(<Conversation entries={short} width="full" />, { wrapper: Box });
+    view().focus();
+    await openFind();
+    const { top } = bar();
+    await userEvent.keyboard('more words');
+    await expect.element(page.getByText('1 of 1')).toBeVisible();
+    await expect.poll(() => bar().top).toBeGreaterThan(top + 300);
+    await userEvent.keyboard('{Control>}a{/Control}One queue');
+    await expect.poll(() => bar().top).toBe(top);
   });
 
   test('new entries change the count, and the place stays', async () => {

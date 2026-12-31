@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon, IconButton } from '@nodaic/ui';
-import { isOff, onPage } from '@nodaic/ui/internal';
+import { isOff, onPage, useLayoutEffect } from '@nodaic/ui/internal';
 import {
   useEffect,
   useImperativeHandle,
@@ -42,6 +42,7 @@ export function TalkFind({
   keys,
   find,
   findNext,
+  place,
 }: {
   view: RefObject<HTMLElement | null>;
   control: Ref<FindControl>;
@@ -49,12 +50,15 @@ export function TalkFind({
   keys: boolean;
   find: (text: string) => Found;
   findNext: (by: 1 | -1) => Found;
+  /** Where the hit in view is. */
+  place: () => DOMRect | undefined;
 }): ReactElement | null {
   const words = useChatWords();
   const [shown, setShown] = useState(false);
   const [text, setText] = useState('');
   const [found, setFound] = useState<Found>({ count: 0, at: 0 });
   const field = useRef<HTMLInputElement>(null);
+  const bar = useRef<HTMLElement>(null);
   const before = useRef<Element | null>(null);
 
   const open = (): void => {
@@ -69,7 +73,7 @@ export function TalkFind({
     field.current?.select();
   };
   const close = (): void => {
-    const hadFocus = field.current?.closest('search')?.contains(document.activeElement) === true;
+    const hadFocus = bar.current?.contains(document.activeElement) === true;
     find('');
     setShown(false);
     if (!hadFocus) return;
@@ -80,6 +84,16 @@ export function TalkFind({
   };
   const move = (by: 1 | -1): void => setFound(findNext(by));
   useImperativeHandle(control, () => ({ open, show: setFound }));
+
+  // A list that cannot scroll more has the hit below the bar. Then the bar goes to the other end.
+  useLayoutEffect(() => {
+    const { current } = bar;
+    if (!current) return;
+    current.removeAttribute('data-low');
+    const [own, hit] = [current.getBoundingClientRect(), place()];
+    if (hit && hit.top < own.bottom && hit.bottom > own.top && hit.left < own.right && hit.right > own.left)
+      current.setAttribute('data-low', '');
+  }, [found, place]);
 
   const latest = useRef({ open, move, shown });
   useEffect(() => {
@@ -109,7 +123,7 @@ export function TalkFind({
   const isNothing = text.trim() !== '' && found.count === 0;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys of the field and of its buttons
-    <search className="nd-talk-find nd" aria-label={words.find} onKeyDown={press}>
+    <search ref={bar} className="nd-talk-find nd" aria-label={words.find} onKeyDown={press}>
       <input
         ref={field}
         type="text"

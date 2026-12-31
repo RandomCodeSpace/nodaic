@@ -48,6 +48,8 @@ export interface Marks {
   /** Looks for a text, and goes to the first hit after the start of the view. An empty text ends it. */
   find: (text: string) => Found;
   findNext: (by: 1 | -1) => Found;
+  /** Where the hit in view is, in the window. */
+  place: () => DOMRect | undefined;
   /** The mark of an answer below a point. */
   markAt: (x: number, y: number) => { entry: string; mark: string } | undefined;
 }
@@ -83,6 +85,8 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
   let latest = first;
   let search: Search | undefined;
   let claims: { entry: string; mark: string; range: Range }[] = [];
+  /** The hit in view. */
+  let shown: Range | undefined;
   const owner = {};
   const draw = (): void => {
     const { body, pieces, range, elementsOf } = latest;
@@ -111,6 +115,7 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
           (hit?.key === piece.key && hit.nth === nth ? current : found).push(place);
       }
     }
+    [shown] = current;
     showMarks(owner, 'found', found);
     showMarks(owner, 'found-current', current);
     showMarks(
@@ -198,6 +203,7 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
       if (now && now.hits.length > 0) now.at = (now.at + by + now.hits.length) % now.hits.length;
       return show();
     },
+    place: () => shown?.getBoundingClientRect(),
     markAt: (x: number, y: number) => {
       const range = rangeAt(
         claims.map((claim) => claim.range),

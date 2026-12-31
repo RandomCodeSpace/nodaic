@@ -623,6 +623,7 @@ export function Conversation<Item extends Entry = Entry>({
         keys={search === 'keys' && !covered}
         find={marks.find}
         findNext={marks.findNext}
+        place={marks.place}
       />
       {covered ? <Over view={view}>{over}</Over> : null}
       {isThere(dock) ? (

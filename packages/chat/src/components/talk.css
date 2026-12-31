@@ -835,7 +835,7 @@
     z-index: 1;
     inline-size: 22rem;
     max-inline-size: calc(100% - 2 * var(--nd-conversation-side));
-    margin-block-start: 0.75rem;
+    margin-block: 0.75rem;
     margin-inline-end: max(var(--nd-conversation-side), (100% - 45rem) / 2);
     padding: 0.25rem;
     border: 1px solid transparent;
@@ -843,6 +843,10 @@
     background: var(--nd-float);
     box-shadow: var(--nd-edge-float);
     color: var(--nd-ink);
+
+    &[data-low] {
+      align-self: end;
+    }
 
     &:has(> .nd-talk-find-field:focus-visible) {
       outline: 2px solid var(--nd-focus);
