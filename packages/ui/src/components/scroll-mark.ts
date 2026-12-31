@@ -87,14 +87,14 @@ function createFrame(): HTMLElement {
  * The mark lies over the bar in the top layer, and the browser moves it together with the content. If the script moves it, or a
  * picture in the thumb, each step draws all of the box two times: for the content, and then for the mark.
  */
-function markOf(box: Element, isPage: boolean): Moving {
+function markOf(box: Element): Moving {
   const frame = free.pop() ?? createFrame();
   let movement: Animation | undefined;
   let place = 0;
   const show = (all: DOMRectReadOnly, seen: DOMRectReadOnly): void => {
     const { clientLeft, clientTop, clientWidth, clientHeight } = box;
     // From right to left, the bar is at the left, and `clientLeft` has its width too.
-    const isLeft = !isPage && clientLeft >= wide && getComputedStyle(box).direction === 'rtl';
+    const isLeft = clientLeft >= wide && getComputedStyle(box).direction === 'rtl';
     const start = all.top + clientTop + space;
     // What is around the box can cut the bar.
     const top = Math.max(start, seen.top);
@@ -136,12 +136,7 @@ function markOf(box: Element, isPage: boolean): Moving {
   return {
     view: 0,
     at: 0,
-    put: () => {
-      if (isPage) {
-        const all = new DOMRectReadOnly(0, 0, innerWidth, innerHeight);
-        show(all, all);
-      } else watcher.observe(box);
-    },
+    put: () => watcher.observe(box),
     goTo: (next) => {
       place = next;
       if (movement && !window.ScrollTimeline) movement.currentTime = next;
@@ -153,6 +148,16 @@ function markOf(box: Element, isPage: boolean): Moving {
       free.push(frame);
     },
   };
+}
+
+const nothing = (): void => undefined;
+/** The bar of the page is above all elements of it, so its mark is a picture in the thumb, and the script moves it. */
+const markOfPage = (): Moving => ({ view: 0, at: 0, put: nothing, goTo: nothing, end: nothing });
+
+/** The mark in the thumb. A person sees it below a pointer, and in the bar of the page while it moves. */
+function setPicture(part: HTMLElement, at: number): void {
+  const next = `${String(Math.round(at * 200) / 2)}%`;
+  if (part.style.getPropertyValue('--nd-scroll-at') !== next) part.style.setProperty('--nd-scroll-at', next);
 }
 
 function follow(): (event: Event) => void {
@@ -173,8 +178,7 @@ function follow(): (event: Event) => void {
     if (timer !== undefined) return;
     for (const [part, { at }] of moving) {
       end(part);
-      // A pointer can come to the thumb now, and the mark in it is where the other one was.
-      part.style.setProperty('--nd-scroll-at', `${String(Math.round(at * 1000) / 10)}%`);
+      setPicture(part, at);
     }
   };
 
@@ -196,7 +200,7 @@ function follow(): (event: Event) => void {
       if ((isPage ? innerWidth : part.offsetWidth) - clientWidth < wide) return;
       // Their places are different now.
       for (const other of moving.keys()) if (!other.isConnected || part.contains(other)) end(other);
-      one = markOf(box, isPage);
+      one = isPage ? markOfPage() : markOf(box);
       moving.set(part, one);
       part.setAttribute('data-nd-scrolls', '');
     }
@@ -209,6 +213,7 @@ function follow(): (event: Event) => void {
     // The thumb goes through the bar with the content. In a short content it is long, and the mark goes through it too.
     const room = (view * view) / all - least;
     one.at = room > 1 ? place : 0;
+    if (isPage) setPicture(part, one.at);
     last = performance.now();
     timer ??= setTimeout(stop, rest);
   };
