@@ -10,6 +10,7 @@ const english = {
   fileRenamed: 'Renamed',
   fileComments: (count: number): string => (count === 1 ? '1 comment' : `${countText(count)} comments`),
   fileViewed: 'Viewed',
+  filesFound: (count: number): string => (count === 1 ? '1 file' : `${countText(count)} files`),
   showMore: (count: number): string => `Show ${countText(count)} more`,
   taskDone: 'Done',
   taskFailed: 'Failed',

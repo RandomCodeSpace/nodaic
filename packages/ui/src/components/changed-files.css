@@ -8,10 +8,19 @@
     min-inline-size: 0;
     min-block-size: 0;
     max-block-size: 100%;
+
+    /* In a column, its files stand below the rows of `Rows`, and its bar is at the edge of the column. */
+    .nd-pane-body > & {
+      padding-inline-start: 0.5rem;
+    }
   }
 
   .nd-changed-filter {
     flex: none;
+
+    .nd-pane-body > .nd-changed > & {
+      margin-inline-end: 0.5rem;
+    }
   }
 
   .nd-changed-view {
@@ -23,6 +32,10 @@
     overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+
+    .nd-pane-body > .nd-changed > & {
+      padding-inline-end: 0.5rem;
+    }
   }
 
   .nd-changed-list {
@@ -103,14 +116,15 @@
     padding-block-start: 0.375rem;
     padding-inline: 1.75rem 0.375rem;
     color: var(--nd-dim);
+    direction: ltr;
     font-size: var(--nd-text-xs);
     overflow: hidden;
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
-    unicode-bidi: plaintext;
 
     &:is([dir='rtl'] *) {
+      padding-inline: 0.375rem 1.75rem;
       text-align: right;
     }
   }

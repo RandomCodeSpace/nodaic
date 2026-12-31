@@ -237,6 +237,36 @@ describe('changed files', () => {
   });
 });
 
+test('a long list of files that gets short has no empty room below it', async () => {
+  await render(
+    <div className="column-pane">
+      <ChangedFiles
+        label="Changes"
+        groups={[
+          { id: 'open', title: 'Not committed', files: many(400) },
+          { id: 'done', title: 'Committed', files: [{ path: 'readme.md', added: 1, removed: 0 }] },
+        ]}
+        filterLabel="Filter by path"
+        onOpen={() => undefined}
+      />
+    </div>,
+  );
+  const view = document.querySelector('.nd-changed-view');
+  await expect.poll(drawn).toBeLessThan(80);
+  expect(view?.scrollHeight).toBeGreaterThan(400 * 28);
+  const said = vi.fn();
+  new MutationObserver((changes) => {
+    for (const { target } of changes) if (target.textContent) said(target.textContent);
+  }).observe(document.body, { childList: true, subtree: true });
+  await userEvent.type(page.getByRole('searchbox'), 'readme');
+  await expect.poll(() => view?.scrollHeight).toBeLessThan(200);
+  await expect.poll(() => said.mock.calls.flat()).toContain('1 file');
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(() => view?.scrollHeight).toBeGreaterThan(400 * 28);
+  await page.getByRole('button', { name: /^Not committed/ }).click();
+  await expect.poll(() => view?.scrollHeight).toBeLessThan(400);
+});
+
 describe('changed files in groups', () => {
   const groups: ChangedGroup[] = [
     {

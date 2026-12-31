@@ -26,6 +26,15 @@
       flex: 0 1 auto;
       block-size: auto;
     }
+
+    /* In a column with a second list, some rows stay in view. Then the column scrolls. */
+    .nd-pane-body > &[data-fits='few'] {
+      flex: none;
+    }
+
+    .nd-pane-body > &[data-fits='many'] {
+      min-block-size: 10rem;
+    }
   }
 
   .nd-items-list {
@@ -253,6 +262,10 @@
     background: var(--nd-surface);
     box-shadow: var(--nd-edge-raised);
 
+    @media (forced-colors: active) {
+      outline: 1px solid CanvasText;
+    }
+
     &[data-opened='tile'] {
       --nd-open-start: calc(2.75rem + var(--nd-items-indent));
     }
@@ -269,6 +282,7 @@
     margin-block: 0;
     background: none;
     box-shadow: none;
+    outline: 0;
   }
 
   /* The place of a row that left the list. It has the same height, so nothing below it moves. */

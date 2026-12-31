@@ -12,6 +12,7 @@ import {
   type MouseEvent,
   type ReactElement,
 } from 'react';
+import { announce } from './announce.ts';
 import { ChangedBar } from './changed-bar.tsx';
 import {
   folderOf,
@@ -169,12 +170,23 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
   // A new filter starts at the first hit.
   const { view } = near;
   const filtered = useRef(letters);
+  const found = useRef(0);
+  useEffect(() => {
+    found.current = pieces.filter(({ kind }) => kind === 'file').length;
+  }, [pieces]);
   useEffect(() => {
     // At the start it is at the top, and a look at it would cost a layout of the page.
-    if (filtered.current === letters) return;
+    if (filtered.current === letters) return undefined;
     filtered.current = letters;
-    if (view.current) view.current.scrollTop = 0;
-  }, [letters, view]);
+    const box = view.current;
+    if (box) box.scrollTop = 0;
+    if (letters === '') return undefined;
+    // A screen reader hears the result when the person rests, and not after each letter.
+    const timer = setTimeout(() => {
+      if (box) announce(box, found.current === 0 ? words.noMatch : words.filesFound(found.current));
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [letters, view, words]);
 
   const fold = (group: string): void => {
     const next = new Set(folds);

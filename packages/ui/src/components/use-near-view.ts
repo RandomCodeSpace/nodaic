@@ -169,7 +169,13 @@ export function useNearView<
   });
   useLayoutEffect(() => {
     const [box, content] = [view.current, body.current];
-    if (!box || !content || whole) return undefined;
+    if (!box || !content) return undefined;
+    if (whole) {
+      // A long list got short: the room for the items that were not in the page goes away with the engine.
+      for (const side of ['start', 'end']) content.style.removeProperty(`margin-block-${side}`);
+      box.style.removeProperty('overflow-anchor');
+      return undefined;
+    }
     const now = (): NearListOptions<Item> => latest.current;
     const own = nearView(
       box,

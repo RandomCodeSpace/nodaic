@@ -7,6 +7,12 @@
     font-size: var(--nd-text-m);
     line-height: 1.25rem;
     list-style: none;
+
+    /* In a column, its cards stand below the ones of `Rows`. */
+    .nd-pane-body > & {
+      flex: none;
+      margin: 0.375rem 0.5rem 0.5rem;
+    }
   }
 
   /* The mark, the title, and what is at the end. The detail is below the title. */
@@ -75,6 +81,10 @@
     border-radius: var(--nd-radius-m);
     background: var(--nd-surface);
     box-shadow: var(--nd-edge-raised);
+
+    @media (forced-colors: active) {
+      outline: 1px solid CanvasText;
+    }
 
     & > .nd-task {
       color: var(--nd-ink);

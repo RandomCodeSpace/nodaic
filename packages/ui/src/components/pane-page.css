@@ -40,8 +40,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* Its words can have the other direction. They stay beside the button. */
     unicode-bidi: plaintext;
-    text-align: start;
+    text-align: left;
+
+    &:is([dir='rtl'] *) {
+      text-align: right;
+    }
   }
 
   .nd-pane-body {

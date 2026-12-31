@@ -27,6 +27,9 @@ person needs no window, and what is beside the column does not move. It works in
 When the page opens, the focus goes to the button "Back". When it closes, the focus goes back to the control that opened it. If
 the page takes the place of this control, give its ref as the `opener`.
 
+`CountFilter`, `Rows`, `TaskList` and `ChangedFiles` stand directly in the page: they have the same edges there, without a box
+around them. Other content needs its own space.
+
 The column needs a height, or the page is as high as its content.
 
 ## Add a foot

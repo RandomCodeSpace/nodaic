@@ -5,6 +5,12 @@
     flex-wrap: wrap;
     margin-inline: -0.375rem;
 
+    /* In a column, the words start below the title of a row. */
+    .nd-pane-body > & {
+      flex: none;
+      margin-inline: 0.625rem;
+    }
+
     @media (pointer: coarse) {
       row-gap: 0.5rem;
     }
@@ -51,7 +57,7 @@
     }
 
     &[aria-pressed='true'] {
-      background: var(--nd-fill-hover);
+      background: var(--nd-row-selected);
       color: var(--nd-ink);
 
       @media (forced-colors: active) {

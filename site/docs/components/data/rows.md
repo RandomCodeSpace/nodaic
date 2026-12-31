@@ -51,6 +51,7 @@ One row is open at a time. With `multiple`, each row opens and closes on its own
 application does it with `opened` and `onOpenedChange`. So a link in one card can open a different row.
 
 What opens comes into view with the smallest scroll of the list. Escape closes the card, and the focus goes back to its row.
+The content goes away with the card. If a person can type in it, keep the text in your application.
 If a field in the card must keep its words, handle Escape there and call `preventDefault`. A row with `rows` below it still
 opens these, and a row with an `href` is still a link.
 
@@ -153,6 +154,9 @@ The list keeps what a person opens and closes. If your application must know it,
 Without a height, a list with `fits` is as high as its rows. Give it a class with a `max-block-size`, and it scrolls after that.
 So a second short list can stand below another one.
 
+In a [`PanePage`](../layout/pane.md) with other parts below it, it needs no class. A list with more than three rows keeps at
+least 160 px, and then the page scrolls.
+
 ## Keep the place
 
 While a person uses the list, and for ten seconds after that, the rows that are there keep their order. A new row comes in at
@@ -176,7 +180,7 @@ it. Letters go to the row that starts with them. Tab goes to the small buttons o
 
 [RowsControl](../../../../packages/ui/src/components/rows.tsx#RowsControl)
 
-[RowLeave](../../../../packages/ui/src/components/rows-left.ts#RowLeave)
+[RowLeave](../../../../packages/ui/src/components/rows-left.tsx#RowLeave)
 
 [RowSection](../../../../packages/ui/src/components/rows-plan.ts#RowSection)
 

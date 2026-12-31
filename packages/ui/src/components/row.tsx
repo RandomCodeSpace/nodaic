@@ -126,7 +126,7 @@ interface RowBase<Action extends string> {
   rename?: RowRename;
 }
 
-type Taken = 'children' | 'type' | 'aria-current' | 'aria-pressed' | 'aria-expanded';
+type Taken = 'children' | 'title' | 'type' | 'aria-current' | 'aria-pressed' | 'aria-expanded';
 
 /** Something is below the row. The arrow shows it, and the arrow keys open and close it. */
 type RowFold = {

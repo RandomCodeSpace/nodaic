@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
+  ChangedFiles,
   CheckboxGroup,
   CountFilter,
   IconButton,
@@ -13,6 +14,7 @@ import {
   RadioGroup,
   Rows,
   SearchIcon,
+  TaskList,
   type CountOption,
 } from '../src/index.ts';
 import './column.css';
@@ -33,6 +35,42 @@ beforeEach(async () => {
 afterEach(() => {
   document.documentElement.removeAttribute('dir');
 });
+
+/** All parts of a column, one below the other */
+const list = (count: number): ReactElement => (
+  <Pane label="Work" className="column-pane">
+    <PanePage title="Agents" onBack={nothing}>
+      <CountFilter label="Show only" options={[{ value: 'work', label: 'running', count: 4 }]} />
+      <Rows
+        label="Agents"
+        fits
+        rows={Array.from({ length: count }, (_, at) => ({
+          id: String(at),
+          title: `Agent ${String(at)}`,
+        }))}
+        defaultOpened="0"
+        contentOf={() => 'The task'}
+      />
+      <TaskList
+        label="Tasks"
+        tasks={Array.from({ length: 12 }, (_, at) => ({
+          id: String(at),
+          title: `Task ${String(at)}`,
+          state: 'open',
+        }))}
+        defaultOpened="0"
+        contentOf={() => 'The content'}
+      />
+      <ChangedFiles
+        label="Changes"
+        files={[{ path: 'readme.md', added: 1, removed: 0 }]}
+        filterLabel="Filter by path"
+        current="readme.md"
+        onOpen={nothing}
+      />
+    </PanePage>
+  </Pane>
+);
 
 /** The page takes the place of its opener, or stands beside it. */
 function Column({ stays = false }: { stays?: boolean }): ReactElement {
@@ -116,6 +154,27 @@ describe('a page in a column', () => {
     document.querySelector('.nd-items')?.scrollTo(0, 2000);
     await expect.poll(() => document.querySelector('.nd-pane-head')?.hasAttribute('data-edge')).toBe(true);
     expect(boxOf('.nd-pane-head').top).toBe(top);
+  });
+
+  test('all parts in it have the same edges, and a long list leaves room for the next one', async () => {
+    const screen = await render(list(30));
+    const start = boxOf('.nd-pane-body').left;
+    for (const part of [
+      '.nd-items-row[data-opened]',
+      '.nd-task-card',
+      '.nd-changed-filter',
+      '.nd-changed-row',
+    ])
+      expect(boxOf(part).left - start, part).toBeCloseTo(8, 0);
+    expect(boxOf('.nd-count-number').left - start).toBeCloseTo(16, 0);
+    expect(boxOf('.nd-items-name').left - start).toBeCloseTo(16, 0);
+    expect(boxOf('.nd-items').height).toBe(160);
+    const body = pageBody();
+    expect(body?.scrollHeight).toBeGreaterThan(body?.clientHeight ?? 0);
+    // A short list has the height of its rows.
+    await screen.rerender(list(2));
+    const items = document.querySelector('.nd-items');
+    expect(items?.scrollHeight).toBe(items?.clientHeight);
   });
 
   test('a long text without a control is a stop of the Tab key, so that the keys scroll it', async () => {
