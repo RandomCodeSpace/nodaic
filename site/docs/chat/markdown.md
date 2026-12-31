@@ -149,11 +149,15 @@ const rules: MarkdownRules = {
 - `asks`: it loads only after a press on "Load image", and the server gets no address of your page.
 - `original`: the window of the picture has a link "Open original".
 - `width` and `height`: its place has its form from the start.
+- `onSize` gets the natural size when the picture is there. Keep it and give it back as `width` and `height`, so that a list
+  that draws the picture again knows its height.
+- `path` stands in the place of the address if the picture is not there, for example `docs/a.png`. Without `src`, your
+  application says that the picture is not there, and nothing loads.
 - `onOpen`: a press calls your function in the place of the window, with the button of the picture.
 
 `image` can also give a link as the other rules do. Then nothing loads, and the name of the picture opens it.
 
-A picture that does not load is one short line with its address.
+A picture that does not load is one short line with its name and its `path` or its address.
 
 [Pictures of a text](../../examples/markdown/pictures.tsx)
 

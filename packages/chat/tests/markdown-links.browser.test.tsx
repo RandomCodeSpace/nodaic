@@ -169,6 +169,8 @@ test('a mark in the place of a word is as high as the text, and the word is ther
 
 const chart = (address: string): string => `![A chart](${address})`;
 
+const lines = (): (string | null)[] => [...document.querySelectorAll('p')].map((one) => one.textContent);
+
 describe('a picture', () => {
   test('of an unknown server loads when a person asks, and stays', async () => {
     const rules: MarkdownRules = { image: (_, alt) => ({ src: `${picture}#${alt}`, asks: true }) };
@@ -190,6 +192,40 @@ describe('a picture', () => {
     await expect.poll(() => document.querySelector('p')?.textContent).toBe('A chart docs/a.png is not there');
     expect(document.querySelector('p')?.getBoundingClientRect().height).toBeLessThan(30);
     await expectNoFaults();
+  });
+
+  test('that is not there says the path of the application, also without a try to load it', async () => {
+    const rules: MarkdownRules = {
+      image: (address) =>
+        address.endsWith('a.png') ? { path: 'docs/a.png' } : { src: 'data:,', path: 'docs/b.png' },
+    };
+    await render(
+      <>
+        <Markdown text={chart('file:///home/a/docs/a.png')} rules={rules} />
+        <Markdown text={chart('/home/a/docs/b.png')} rules={rules} />
+        <Markdown text={`[See ${chart('a.png')}](/c)`} rules={rules} />
+      </>,
+    );
+    expect(lines()[0]).toBe('A chart docs/a.png is not there');
+    await expect.poll(() => lines()[1]).toBe('A chart docs/b.png is not there');
+    expect(lines()[2]).toBe('See A chart');
+    expect(document.querySelector('img')).toBeNull();
+    await expectNoFaults();
+  });
+
+  test('says its natural size one time, and with it the next drawing has its height from the start', async () => {
+    const sizes = new Map<string, { width: number; height: number }>();
+    const onSize = vi.fn<(size: { width: number; height: number }) => void>((size) => {
+      sizes.set(picture, size);
+    });
+    const rules: MarkdownRules = { image: () => ({ src: picture, ...sizes.get(picture), onSize }) };
+    const { rerender, unmount } = await render(<Markdown text={chart('a')} rules={rules} />);
+    await expect.poll(() => onSize.mock.calls).toEqual([[{ width: 80, height: 40 }]]);
+    await rerender(<Markdown text={chart('a')} rules={rules} />);
+    expect(onSize).toHaveBeenCalledOnce();
+    await unmount();
+    await render(<Markdown text={chart('a')} rules={rules} />);
+    expect(document.querySelector('img')?.getBoundingClientRect().height).toBeCloseTo(40, 0);
   });
 
   test('opens the original from its window, or what the application opens', async () => {

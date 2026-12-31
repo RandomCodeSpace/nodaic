@@ -36,24 +36,36 @@ interface PictureProps {
 /** A picture of the text: on request, there, or one short line if it does not load. */
 export function MarkdownPicture({ picture, address, alt, title }: PictureProps): ReactElement {
   const words = useMarkdownWords();
-  const { src, asks = false, original, width, height, onOpen } = picture;
+  const { src, path = address, asks = false, original, width, height, onOpen, onSize } = picture;
   const place = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState<string>();
   const [loads, setLoads] = useState<string>();
-  // In the HTML of a server, a picture can fail before the page starts.
+  const measured = useRef<string>(undefined);
+  const measure = ({ naturalWidth, naturalHeight }: HTMLImageElement): void => {
+    if (measured.current === src || naturalWidth === 0) return;
+    measured.current = src;
+    onSize?.({ width: naturalWidth, height: naturalHeight });
+  };
+  const measureNow = useRef(measure);
+  useEffect(() => {
+    measureNow.current = measure;
+  });
+  // In the HTML of a server, a picture can be there or fail before the page starts.
   useEffect(() => {
     const image = place.current?.querySelector('img');
-    if (image?.complete && image.naturalWidth === 0) setFailed(src);
+    if (!image?.complete) return;
+    if (image.naturalWidth === 0) setFailed(src);
+    else measureNow.current(image);
   }, [src]);
   const name = alt || words.picture;
-  if (failed === src)
+  if (src === undefined || failed === src)
     return (
       <span className="nd-markdown-picture nd" title={title}>
         <Tag>
           <ImageMissingIcon />
           {name}
         </Tag>{' '}
-        <span className="nd-markdown-detail nd">{address}</span>
+        <span className="nd-markdown-detail nd">{path}</span>
         <span className="nd-hidden nd"> {words.pictureMissing}</span>
       </span>
     );
@@ -95,6 +107,7 @@ export function MarkdownPicture({ picture, address, alt, title }: PictureProps):
       {...(width !== undefined && height !== undefined && { width, height })}
       {...(asks && { referrerPolicy: 'no-referrer' })}
       original={safeHref(original)}
+      onLoad={({ currentTarget }) => measure(currentTarget)}
       onError={() => setFailed(src)}
       onClick={(event) => {
         if (!onOpen) return;

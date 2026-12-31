@@ -354,13 +354,17 @@ function drawImage(
   const words = alt || address;
   const given = pen.rules.image?.(address, alt, placeOf(pen, node, 0, alt.length));
   // In a link, nothing else is a link.
-  if (typeof given === 'object' && !('src' in given))
+  if (typeof given === 'object' && ('kind' in given || 'read' in given))
     return pen.inLink ? words : targetOf(given, key, words, words, pen);
   // A picture is higher than a line.
   const picture = pen.isLine === true ? undefined : typeof given === 'string' ? { src: given } : given;
   // A picture in a link cannot be a button.
   if (picture && pen.inLink)
-    return picture.asks ? words : <img key={key} src={picture.src} alt={alt} title={title ?? undefined} />;
+    return picture.asks || picture.src === undefined ? (
+      words
+    ) : (
+      <img key={key} src={picture.src} alt={alt} title={title ?? undefined} />
+    );
   if (picture)
     return (
       <MarkdownPicture key={key} picture={picture} address={address} alt={alt} title={title ?? undefined} />

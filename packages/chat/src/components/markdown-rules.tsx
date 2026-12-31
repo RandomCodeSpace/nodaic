@@ -61,8 +61,13 @@ export type MarkdownLink = LinkLook &
 
 /** A picture that your application permits. */
 export interface MarkdownPicture {
-  /** A safe address: the browser loads it. */
-  src: string;
+  /** A safe address: the browser loads it. Without it, your application knows that the picture is not there. */
+  src?: string;
+  /**
+   * What stands beside the name of a picture that is not there, for example its path in the project. Without it, it is the
+   * address of the text.
+   */
+  path?: string;
   /** It loads only when the person asks for it, for example from a server that you do not know. */
   asks?: boolean;
   /** An address for "Open original" in the window of the picture */
@@ -70,6 +75,11 @@ export interface MarkdownPicture {
   /** The size in pixels. With both, its place has its form before it is there. */
   width?: number;
   height?: number;
+  /**
+   * The picture is there, and this is its natural size in pixels. Give it back as `width` and `height` the next time: then a
+   * list that draws the picture again knows its height.
+   */
+  onSize?: (size: { width: number; height: number }) => void;
   /** For a press, in the place of the window. `from` is the button of the picture. */
   onOpen?: (from: HTMLElement) => void;
 }
