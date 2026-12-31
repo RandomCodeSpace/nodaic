@@ -104,16 +104,36 @@ const words: Readonly<Record<string, State>> = {
 };
 const signLead = /^([✅✔✓☑❌✖✗✘❎⚠⏭])\uFE0F?(?=\s|$)/u;
 /** "failed: …", and in bold also "High — …" */
-const wordLead = /^([a-z]{2,8}|p[0-3]):(?=\s|$)/i;
-const boldLead = /^([a-z]{2,8}|p[0-3])(?::(?=\s|$)|\s[—–](?=\s))/i;
+const wordLead = /^(\p{L}[\p{L}\p{M}' -]{0,23}|p[0-3])\s?:(?=\s|$)/iu;
+const boldLead = /^(\p{L}[\p{L}\p{M}' -]{0,23}|p[0-3])(?:\s?:(?=\s|$)|\s[—–](?=\s))/iu;
 /** A date or a time is an event, and not the name of a fact. */
 const startsWithTime = /^\d{1,4}[-:]\d\d/;
 const longestName = 40;
 
-const stateOf = (word: string | undefined): State | undefined => {
-  const name = word?.toLowerCase() ?? '';
-  return Object.hasOwn(words, name) ? words[name] : undefined;
-};
+type StateWords = Readonly<Record<State, string>>;
+type Known = ReadonlyMap<string, State>;
+const known = new WeakMap<StateWords, Known>();
+
+/** The English words, and the ones of the translation */
+function knownIn(names: StateWords): Known {
+  const all =
+    known.get(names) ??
+    new Map([
+      ...Object.entries(words),
+      ...states.map((state) => [names[state].toLowerCase(), state] as const),
+    ]);
+  known.set(names, all);
+  return all;
+}
+
+const stateOf = (word: string | undefined, all: Known): State | undefined =>
+  word === undefined ? undefined : all.get(word.trim().toLowerCase());
+
+/** "high" beside "passed" is not a severity. A warning can be both. */
+const severities: ReadonlySet<State> = new Set(['critical', 'high', 'medium', 'low', 'warning']);
+const results: ReadonlySet<State> = new Set(['failed', 'warning', 'skipped', 'passed']);
+const areOneKind = (leads: readonly (Lead | undefined)[]): boolean =>
+  [severities, results].some((kind) => leads.every((lead) => !lead?.state || kind.has(lead.state)));
 
 /** The state at the start of a point, and how many letters of its first text say it. Without a state, it is a letter or a number. */
 export interface Lead {
@@ -140,23 +160,23 @@ const textOf = (item: ListItem): readonly PhrasingContent[] => {
   return first?.type === 'paragraph' ? first.children : [];
 };
 
-function leadOf(item: ListItem): Lead | undefined {
+function leadOf(item: ListItem, all: Known): Lead | undefined {
   const [first, next] = textOf(item);
   if (first?.type === 'text') {
     const [sign, mark = ''] = signLead.exec(first.value) ?? [];
     const signed = signs[mark];
     if (sign !== undefined && signed) return { state: signed, isSign: true, letters: sign.length };
     const [word, name] = wordLead.exec(first.value) ?? [];
-    const state = stateOf(name);
+    const state = stateOf(name, all);
     return word !== undefined && state ? { state, isSign: false, letters: word.length } : undefined;
   }
   const only = first?.type === 'strong' ? first.children[0] : undefined;
   if (first?.type !== 'strong' || only?.type !== 'text') return undefined;
   const [word, name] = boldLead.exec(only.value) ?? [];
-  const state = stateOf(name);
+  const state = stateOf(name, all);
   if (word !== undefined && state) return { state, isSign: false, letters: word.length };
   // "**High**: …"
-  const alone = first.children.length === 1 ? stateOf(only.value) : undefined;
+  const alone = first.children.length === 1 ? stateOf(only.value, all) : undefined;
   const isNamed = next?.type === 'text' && next.value.startsWith(':');
   return alone && isNamed ? { state: alone, isSign: false, letters: only.value.length } : undefined;
 }
@@ -272,23 +292,25 @@ const isFileStart = (item: ListItem): boolean => {
 
 const digitsOf = (value: number): number => Math.min(5, Math.max(2, String(value).length));
 
-/** `isOpen`: the last point is not complete yet, so it cannot say that the list has no form. */
-export function formOf(list: List, isOpen: boolean): ListForm | undefined {
+/** `isOpen`: the last point is not complete yet, so it cannot say that the list has no form. `names`: the words for the states */
+export function formOf(list: List, isOpen: boolean, names: StateWords): ListForm | undefined {
   const items = list.children;
   if (items.length < 2 || items.some(({ checked }) => typeof checked === 'boolean')) return undefined;
-  const known = isOpen ? items.slice(0, -1) : items;
+  const complete = isOpen ? items.slice(0, -1) : items;
   const last = items.at(-1);
   if (list.ordered) {
-    const isSteps = (list.start ?? 1) === 1 && known.every(startsBold);
+    const isSteps = (list.start ?? 1) === 1 && complete.every(startsBold);
     return isSteps && (!isOpen || (last && (startsBold(last) || textOf(last).length === 0)))
       ? { kind: 'steps' }
       : undefined;
   }
-  const leads = items.map(leadOf);
+  const stateWords = knownIn(names);
+  const leads = items.map((item) => leadOf(item, stateWords));
   const [first] = leads;
-  if (first && leads.every((lead, at) => (lead ? lead.isSign === first.isSign : at >= known.length)))
+  const isAlike = leads.every((lead, at) => (lead ? lead.isSign === first?.isSign : at >= complete.length));
+  if (first && isAlike && (first.isSign || areOneKind(leads)))
     return { kind: 'marks', leads, isSign: first.isSign };
-  if (known.every(startsWithFile) && (!isOpen || (last && isFileStart(last)))) {
+  if (complete.every(startsWithFile) && (!isOpen || (last && isFileStart(last)))) {
     const lines = items.map(fileLines);
     const most = (read: (one: FileLines) => number): number =>
       lines.reduce((all, one) => Math.max(all, one ? read(one) : 0), 0);
@@ -301,10 +323,10 @@ export function formOf(list: List, isOpen: boolean): ListForm | undefined {
   }
   const letters = items.map(letterOf);
   const isRun = letters.every((lead, at) =>
-    lead ? boldTextOf(textOf(items[at] ?? none)).startsWith('ABCDEFGH'[at] ?? '?') : at >= known.length,
+    lead ? boldTextOf(textOf(items[at] ?? none)).startsWith('ABCDEFGH'[at] ?? '?') : at >= complete.length,
   );
   if (letters[0] && isRun && items.length <= 8) return { kind: 'letters', leads: letters };
-  const isTable = known.every(isFact) && (!isOpen || (last && startsBold(last)));
+  const isTable = complete.every(isFact) && (!isOpen || (last && startsBold(last)));
   return isTable ? { kind: 'facts' } : undefined;
 }
 

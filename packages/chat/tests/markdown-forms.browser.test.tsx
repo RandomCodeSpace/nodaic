@@ -1,9 +1,11 @@
 import './markdown.css';
 import './setup.ts';
+import { Translation } from '@nodaic/ui';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { cut } from '../src/components/markdown-cut.ts';
+import { seenText } from '../src/components/talk-marks.ts';
 import { Markdown, markdown } from '../src/markdown.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -115,6 +117,67 @@ test('a copy has the signs and no count', async () => {
     .toBeVisible();
 });
 
+const lineOf = (text: string): DOMRect =>
+  page.getByText(text, { exact: true }).element().getBoundingClientRect();
+const separators = (): (string | null)[] =>
+  [...document.querySelectorAll('.nd-markdown-separator')].map((one) => one.getAttribute('data-text'));
+const withoutSpaces = (text: string): string => text.replaceAll(/\s+/g, '');
+
+test('nobody sees the sign after a name, and a copy and the search have it', async () => {
+  const text = [
+    runs[0],
+    lists.words,
+    lists.files,
+    lists.facts,
+    '- [x] ready\n- [ ] open',
+    ...runs.slice(1).filter((run) => run.startsWith('**')),
+  ].join('\n\nText\n\n');
+  await render(<Markdown text={text} size="large" />);
+  const gone = [...document.querySelectorAll<HTMLElement>('.nd-markdown-gone')];
+  // The summary, five words, two files, three facts, five pairs and two titles
+  expect(gone.map((one) => one.textContent.trim()).join('')).toBe('::—::::—'.padEnd(18, ':'));
+  for (const one of gone) expect(one.getBoundingClientRect().width).toBe(0);
+  document.getSelection()?.selectAllChildren(document.querySelector('.nd-prose') ?? document.body);
+  const copy = withoutSpaces(document.getSelection()?.toString() ?? '');
+  for (const part of [
+    'High:akey',
+    'Medium—Slow',
+    'Low:aword',
+    'State:14MB',
+    'Verified:One',
+    '(+1204−3):therun',
+  ])
+    expect(copy).toContain(part);
+  const drawn = [...(document.querySelector('.nd-prose')?.children ?? [])];
+  const blocks = cut(text, false).blocks;
+  expect(drawn).toHaveLength(blocks.length);
+  for (const [at, block] of blocks.entries())
+    expect(withoutSpaces(seenText(drawn[at] ?? document.body).text)).toBe(
+      withoutSpaces(markdown.words?.(block) ?? ''),
+    );
+});
+
+test('the mark of a task is a picture and no control', async () => {
+  await render(<Markdown text={'- [x] ready\n- [ ] open\n\n1. [ ] later'} size="large" />);
+  expect(document.querySelector('input')).toBeNull();
+  await expect.element(page.getByRole('img', { name: 'Done', exact: true })).toBeVisible();
+  expect(page.getByRole('img', { name: 'Not done' }).elements()).toHaveLength(2);
+  const [one = NaN, two = NaN] = [...document.querySelectorAll('ul > li')].map((point) => {
+    const range = document.createRange();
+    if (point.lastChild) range.selectNodeContents(point.lastChild);
+    return range.getBoundingClientRect().left;
+  });
+  expect(one).toBeCloseTo(two, 0);
+  await expectNoFaults();
+});
+
+test('the words below the title of a point are as near as its next line', async () => {
+  await render(<Markdown text={runs[5] ?? ''} size="large" />);
+  const [first, second] = boxes('p[data-nd-form=point]');
+  expect(first?.height).toBeCloseTo(50, 0);
+  expect(lineOf('More').top).toBeCloseTo(second?.bottom ?? 0, 0);
+});
+
 test.each([
   ['paper', 'light'],
   ['paper', 'dark'],
@@ -137,6 +200,21 @@ test.each([
 
 describe('the files of a list', () => {
   const text = lists.files;
+
+  test('a large number has separators in the language of the page, and a copy has none', async () => {
+    const { rerender } = await render(<Markdown text={text} />);
+    expect(separators()).toEqual([',']);
+    expect(document.querySelector('.nd-diff-plus')?.textContent).toBe('+1204');
+    await rerender(
+      <Translation words={{ locale: 'de' }}>
+        <Markdown text={`${text}\n\nAll of it (+1234567 −12).`} />
+      </Translation>,
+    );
+    expect(separators()).toEqual(['.', '.', '.']);
+    const [number] = boxes('.nd-diff-plus');
+    const [room] = boxes('.nd-diff-minus');
+    expect(number?.right).toBeLessThanOrEqual(room?.left ?? 0);
+  });
 
   test.each(['ltr', 'rtl'])('have their numbers and bars in columns: %s', async (dir) => {
     await render(

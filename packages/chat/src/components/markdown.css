@@ -3,10 +3,9 @@
 
 /* Only what a `Prose` does not have. The text rules are in the layer of its text, so they are weak there too. */
 @layer nodaic.text {
-  /* The box takes the place of the point. */
+  /* The mark of a task takes the place of the point. */
   li[data-nd-task] {
-    /* With the box and a space, the first line starts where the next ones start. */
-    padding-inline-start: 0.375rem;
+    padding-inline-start: 0.5rem;
     list-style: none;
   }
 
@@ -119,9 +118,17 @@
     }
   }
 
-  /* What is below the title of a point starts where its title does. */
+  /* What is below the title of a point starts where its title does. Words directly below it are as near as its next line. */
   [data-nd-below] {
     margin-inline-start: 1.75rem;
+  }
+
+  p[data-nd-form='point'] {
+    margin-block-end: 0;
+  }
+
+  p[data-nd-below='first'] {
+    margin-block-start: 0;
   }
 
   /* The rooms of the numbers are as wide as the longest one of the list. */
@@ -144,7 +151,7 @@
     }
 
     &[data-nd-added='4'] {
-      --nd-row-added: 2.5rem;
+      --nd-row-added: 2.875rem;
     }
 
     &[data-nd-added='5'] {
@@ -156,7 +163,7 @@
     }
 
     &[data-nd-removed='4'] {
-      --nd-row-removed: 2.5rem;
+      --nd-row-removed: 2.875rem;
     }
 
     &[data-nd-removed='5'] {
@@ -318,12 +325,22 @@
 }
 
 @layer nodaic.parts {
-  .nd-prose .nd-box:disabled {
-    display: inline-grid;
-    margin-inline: calc(-0.375rem - var(--nd-prose-ul)) calc(var(--nd-prose-ul) - 0.6875rem - 0.25em);
-    vertical-align: -0.1875rem;
-    /* It is the content of the text, and not a control that is off. */
-    opacity: 1;
+  /* The mark of a todo before the first line. With the space after it, the first line starts where the next ones start. */
+  .nd-prose .nd-markdown-task {
+    display: inline-block;
+    margin-block: 0;
+    margin-inline: calc(-0.5rem - var(--nd-prose-ul)) calc(var(--nd-prose-ul) - 0.75rem);
+    vertical-align: -0.125rem;
+
+    &[data-state='open'] {
+      margin-inline: calc(-0.375rem - var(--nd-prose-ul)) calc(var(--nd-prose-ul) - 0.625rem);
+      vertical-align: -0.0625rem;
+    }
+  }
+
+  .nd-markdown-gone {
+    font-size: 0;
+    line-height: 0;
   }
 
   .nd-markdown-icon > svg,
@@ -357,6 +374,7 @@
 
   /* A part of a sentence looks like the text around it. */
   .nd-markdown-number,
+  .nd-markdown-separator,
   .nd-markdown-failed,
   .nd-markdown-sign {
     font: inherit;
@@ -439,7 +457,8 @@
     }
   }
 
-  .nd-markdown-difference::before {
+  .nd-markdown-difference::before,
+  .nd-markdown-separator::before {
     content: attr(data-text);
   }
 

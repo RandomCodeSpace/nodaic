@@ -16,7 +16,16 @@ import {
   SkipIcon,
   type Tone,
 } from '@nodaic/ui';
-import { ChangedBar, safeHref, sameValue, still, useStarted, type Still } from '@nodaic/ui/internal';
+import {
+  ChangedBar,
+  countText,
+  safeHref,
+  sameValue,
+  still,
+  useStarted,
+  useWords,
+  type Still,
+} from '@nodaic/ui/internal';
 import type { List, ListItem, Nodes, Paragraph, PhrasingContent, RootContent, Strong, Table } from 'mdast';
 import {
   cloneElement,
@@ -80,6 +89,8 @@ interface Pen {
   end: number;
   rules: MarkdownRules;
   words: MarkdownWords;
+  /** The language of the numbers */
+  locale: string;
   place: MarkdownPlace;
   /** Takes what the sources say, for a drawing that React does not know. Without it, each one is a part of React. */
   answers?: Answer[] | undefined;
@@ -92,6 +103,8 @@ interface Pen {
   isLine?: boolean;
   /** The sentence is the report of a run. */
   isReport?: boolean;
+  /** Only for the bold name of a form, which hides its colon. It is empty if the colon does not stand after the name. */
+  colon?: string;
 }
 
 /** What a source said for the drawing of a block. */
@@ -106,7 +119,7 @@ const mostDepth = 100;
 const alerts: Readonly<Record<AlertKind, readonly [Tone, ReactElement]>> = {
   note: ['info', <InfoIcon key="icon" />],
   tip: ['success', <LightbulbIcon key="icon" />],
-  important: ['attention', <CircleAlertIcon key="icon" />],
+  important: ['info', <CircleAlertIcon key="icon" />],
   warning: ['warning', <AlertIcon key="icon" />],
   caution: ['danger', <CircleCrossIcon key="icon" />],
   question: ['info', <CircleQuestionIcon key="icon" />],
@@ -184,6 +197,26 @@ function drawPlaces(
   });
 }
 
+/** "+1204" as "+1,204". The separators are no words, so a copy and a search have the number of the text. */
+function drawCount(text = '', { locale }: Pen): ReactNode {
+  const digits = text.slice(1);
+  if (digits.length < 4) return text;
+  const parts = countText(Number(digits), locale).split(/(\D+)/);
+  // Some languages have other digits, and a number can start with a zero.
+  if (parts.filter((part) => /^\d/.test(part)).join('') !== digits) return text;
+  return [
+    text.slice(0, 1),
+    ...parts.map((part, at) =>
+      /^\d/.test(part) ? (
+        part
+      ) : (
+        // oxlint-disable-next-line react/no-array-index-key -- a separator is identified by its place
+        <span key={at} className="nd-markdown-separator nd" data-text={part} />
+      ),
+    ),
+  ];
+}
+
 /** Finds the names of the application and the forms in a text. */
 function drawText(text: string, isLast: boolean, pen: Pen): ReactNode {
   const { rules, place, inLink } = pen;
@@ -203,11 +236,11 @@ function drawText(text: string, isLast: boolean, pen: Pen): ReactNode {
     parts = drawPlaces(parts, lineCounts, ([, added, space = '', removed]) => [
       '(',
       <span key={key()} className="nd-markdown-number nd-diff-plus nd">
-        {added}
+        {drawCount(added, pen)}
       </span>,
       space,
       <span key={key()} className="nd-markdown-number nd-diff-minus nd">
-        {removed}
+        {drawCount(removed, pen)}
       </span>,
       ')',
     ]);
@@ -350,6 +383,36 @@ const signIcons: Readonly<Partial<Record<State, string>>> = {
   passed: CheckIcon.glyph,
 };
 
+/** A sign that the place of a name says too. It stays for a copy, a search and a screen reader. */
+const drawSign = (sign: string): ReactNode =>
+  sign === '' ? null : (
+    <span key="sign" className="nd-markdown-gone nd">
+      {sign}
+    </span>
+  );
+
+/** Bold words without the colon at their end. `after` is a colon that stands after them. */
+function drawNamed(nodes: readonly Nodes[], after: string, pen: Pen): ReactNode[] {
+  const last = nodes.at(-1);
+  const colon =
+    last?.type === 'text' && last.value.endsWith(':')
+      ? last.value.slice(last.value.slice(0, -1).trimEnd().length)
+      : '';
+  const words =
+    last?.type === 'text' && colon !== ''
+      ? [...nodes.slice(0, -1), { ...last, value: last.value.slice(0, -colon.length) }]
+      : nodes;
+  return [...drawAll(words, pen), drawSign(colon + after)];
+}
+
+/** Takes the colon after the bold words from the start of the next ones. */
+function withoutColon(nodes: readonly Nodes[]): readonly [colon: string, nodes: readonly Nodes[]] {
+  const [next, ...others] = nodes;
+  return next?.type === 'text' && next.value.startsWith(':')
+    ? [':', [{ ...next, value: next.value.slice(1) }, ...others]]
+    : ['', nodes];
+}
+
 /** The first words of a point of `marks`, with the color of their state. A text that grows gets it at its end. */
 function drawLead(nodes: readonly Nodes[], { state, isSign, letters, shows }: Lead, pen: Pen): ReactNode[] {
   const [first, ...others] = nodes;
@@ -361,8 +424,14 @@ function drawLead(nodes: readonly Nodes[], { state, isSign, letters, shows }: Le
   const own = first?.type === 'strong' ? first.children : nodes;
   const [text] = own;
   if (text?.type !== 'text') return drawAll(nodes, pen);
-  const lead = text.value.slice(0, letters);
+  const all = text.value.slice(0, letters);
   const rest = text.value.slice(letters);
+  const [colon, after] =
+    state && !isSign && first?.type === 'strong' && rest === '' && own.length === 1
+      ? withoutColon(others)
+      : (['', others] as const);
+  const sign = state && !isSign ? (/\s?[:—–]$/.exec(all)?.[0] ?? '') : '';
+  const lead = [all.slice(0, all.length - sign.length), drawSign(sign + colon)];
   const mark = (
     <span key="lead" className={name} {...looks}>
       {lead}
@@ -383,7 +452,7 @@ function drawLead(nodes: readonly Nodes[], { state, isSign, letters, shows }: Le
       <strong key="lead" className={name} {...looks}>
         {lead}
       </strong>,
-      ...drawAll(others, pen),
+      ...drawAll(after, pen),
     ];
   return [
     mark,
@@ -392,19 +461,26 @@ function drawLead(nodes: readonly Nodes[], { state, isSign, letters, shows }: Le
   ];
 }
 
-/** The value of a pair. "48 s → 12 s" shows which one is true now. */
-function drawValue(nodes: readonly Nodes[], pen: Pen): ReactNode[] {
-  const [name, value, more] = nodes;
+/** A pair. "48 s → 12 s" shows which one is true now. Without a place of its own for the name, the colon divides the two. */
+function drawPair(nodes: readonly Nodes[], pen: Pen, isApart = true): ReactNode[] {
+  const [first, ...others] = nodes;
+  if (first?.type !== 'strong') return drawAll(nodes, pen);
+  const [colon, values] = withoutColon(others);
+  const [value, more] = values;
+  const name = isApart
+    ? draw(first, 0, { ...pen, colon })
+    : [<Fragment key="name">{draw(first, 0, pen)}</Fragment>, colon];
   const change =
     value?.type === 'text' && !more && !isOpen(value, pen) && hasForm(pen.rules.forms, 'changes')
-      ? changeIn(value.value.replace(/^:/, ''))
+      ? changeIn(value.value)
       : undefined;
-  if (!name || value?.type !== 'text' || !change) return drawAll(nodes, pen);
+  if (value?.type !== 'text' || !change)
+    return [name, <Fragment key="value">{drawAll(values, pen)}</Fragment>];
   const [from, arrow, to] = change;
   const start = value.value.length - from.length - arrow.length - to.length;
   const difference = differenceOf(from, to);
   return [
-    ...drawAll([name], pen),
+    name,
     value.value.slice(0, start) + /^\s*/.exec(from)?.[0],
     <del key="from">{from.trimStart()}</del>,
     arrow,
@@ -452,23 +528,24 @@ function drawForm(node: Paragraph, key: number, pen: Pen): ReactElement | undefi
         data-nd-form="pair"
         data-nd-names={names ?? roomOf(lines.map(([name]) => (name ? wordsIn(name) : '')))}
       >
-        {drawLines(lines, (line) => drawValue(line, pen))}
+        {drawLines(lines, (line) => drawPair(line, pen))}
       </p>
     );
   if (form === 'pair' && hasForm(forms, 'pairs'))
     return (
       <p key={key} data-nd-form="pair" data-nd-names={names}>
-        {drawValue(node.children, pen)}
+        {drawPair(node.children, pen)}
       </p>
     );
   if (form === 'summary' && hasForm(forms, 'summary'))
     return (
       <p key={key} data-nd-form="summary">
-        {drawAll(node.children, pen)}
+        {drawPair(node.children, pen)}
       </p>
     );
   if (form === 'head' && hasForm(forms, 'heads')) {
     const tone = headTone(block.source) ?? 'warning';
+    const [colon, after] = withoutColon(others);
     return (
       <p key={key}>
         <strong
@@ -476,9 +553,9 @@ function drawForm(node: Paragraph, key: number, pen: Pen): ReactElement | undefi
           data-tone={tone}
           data-icon={signIcons[tone === 'success' ? 'passed' : 'warning']}
         >
-          {drawAll(first.children, pen)}
+          {drawNamed(first.children, colon, pen)}
         </strong>
-        {drawAll(others, pen)}
+        {drawAll(after, pen)}
       </p>
     );
   }
@@ -496,6 +573,9 @@ function drawForm(node: Paragraph, key: number, pen: Pen): ReactElement | undefi
   return undefined;
 }
 
+/** The sign between a path and the words about it */
+const fileSign = /^\s*[:—–-](?=\s|$)/;
+
 /** A path, and at the end of its line how much changed. The brackets stay in the text for a copy. */
 function drawFile(
   nodes: readonly Nodes[],
@@ -504,7 +584,16 @@ function drawFile(
   pen: Pen,
 ): ReactNode[] {
   const [path, text, ...others] = nodes;
-  if (!path || text?.type !== 'text' || !lines) return drawAll(nodes, pen);
+  if (!path || text?.type !== 'text') return drawAll(nodes, pen);
+  const about = text.value.slice(lines?.letters ?? 0);
+  const sign = fileSign.exec(about)?.[0] ?? '';
+  const words = [
+    drawSign(sign),
+    <Fragment key="words">
+      {drawAll([{ ...text, value: about.slice(sign.length) }, ...others], pen)}
+    </Fragment>,
+  ];
+  if (!lines) return [...drawAll([path], pen), ...words];
   const { added, removed, letters } = lines;
   const [, open, plus, between, minus, close] =
     /^(\s*\()(\+\d+)([ ,/]+)(.*)(\))$/.exec(text.value.slice(0, letters)) ?? [];
@@ -513,11 +602,11 @@ function drawFile(
     <span key="lines" className="nd-markdown-lines nd">
       {open}
       <span className="nd-markdown-number nd-diff-plus nd" data-nd-zero={added === 0 ? '' : undefined}>
-        {plus}
+        {drawCount(plus, pen)}
       </span>
       {between}
       <span className="nd-markdown-number nd-diff-minus nd" data-nd-zero={removed === 0 ? '' : undefined}>
-        {minus}
+        {drawCount(minus, pen)}
       </span>
       {close}
       <ChangedBar
@@ -526,9 +615,7 @@ function drawFile(
         largest={largest}
       />
     </span>,
-    <Fragment key="note">
-      {drawAll([{ ...text, value: text.value.slice(letters) }, ...others], pen)}
-    </Fragment>,
+    ...words,
   ];
 }
 
@@ -546,17 +633,20 @@ function drawItem(item: ListItem, isLoose: boolean, key: number, outer: Pen, for
       : lead
         ? drawLead(nodes, lead, pen)
         : form?.kind === 'facts'
-          ? drawValue(nodes, pen)
+          ? drawPair(nodes, pen, !isLoose)
           : drawAll(nodes, pen);
   const box =
     typeof item.checked === 'boolean' ? (
-      <input
+      <span
         key="box"
-        type="checkbox"
-        className="nd-box nd"
-        checked={item.checked}
-        disabled
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the CSS draws it, and it has no address
+        role="img"
         aria-label={item.checked ? pen.words.taskDone : pen.words.taskOpen}
+        className={
+          item.checked ? 'nd-markdown-task nd-task-check nd-icon nd' : 'nd-markdown-task nd-task-mark nd'
+        }
+        data-state={item.checked ? 'done' : 'open'}
+        data-icon={item.checked ? CheckIcon.glyph : undefined}
       />
     ) : null;
   const [first, ...rest] = item.children;
@@ -599,7 +689,7 @@ function drawList(node: List, key: number, pen: Pen): ReactElement {
   // After a space at its end, the last point can still get its words.
   const isGrowing =
     pen.block.growing && pen.block.source.slice(node.position?.end.offset ?? Infinity).trim() === '';
-  const found = pen.rules.forms === false ? undefined : formOf(node, isGrowing);
+  const found = pen.rules.forms === false ? undefined : formOf(node, isGrowing, pen.words.states);
   const form = found && hasForm(pen.rules.forms, found.kind) ? found : undefined;
   const list = createElement(
     node.ordered ? 'ol' : 'ul',
@@ -714,14 +804,17 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
         drawAll(node.children, pen),
       );
     case 'strong': {
+      const { colon, ...inner } = pen;
+      const drawInside = (one: Pen): ReactNode[] =>
+        colon === undefined ? drawAll(node.children, one) : drawNamed(node.children, colon, one);
       const asks = pen.rules.bold !== undefined && !pen.inLink && !isOpen(node, pen);
       const words = asks ? wordsIn(node) : '';
       const target = asks ? pen.rules.bold?.(words, pen.place) : undefined;
       const own = pen.isLine === true ? 'nd-markdown-strong nd' : undefined;
-      const plain = createElement('strong', { key, className: own }, drawAll(node.children, pen));
+      const plain = createElement('strong', { key, className: own }, drawInside(inner));
       if (!target) return plain;
       const inside = (
-        <strong className="nd-markdown-strong nd">{drawAll(node.children, { ...pen, inLink: true })}</strong>
+        <strong className="nd-markdown-strong nd">{drawInside({ ...inner, inLink: true })}</strong>
       );
       return targetOf(target, key, words, plain, pen, inside);
     }
@@ -801,7 +894,7 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
   }
 }
 
-export type PenBase = Pick<Pen, 'rules' | 'words' | 'place' | 'answers'>;
+export type PenBase = Pick<Pen, 'rules' | 'words' | 'locale' | 'place' | 'answers'>;
 
 const penOf = (block: MarkdownBlock, base: PenBase): Pen => ({
   ...base,
@@ -891,19 +984,19 @@ export function drawBlock(block: MarkdownBlock, base: PenBase): ReactElement {
   if (block.kind === 'index' && block.source === '') return <div hidden />;
   const nodes = treeOf(block).root.children.filter(isShown);
   const [only, more] = drawAll(nodes, penOf(block, base));
-  const isBelow = block.point === 'below' && hasForm(base.rules.forms, 'points');
+  const isBelow = (block.point === 'below' || block.point === 'first') && hasForm(base.rules.forms, 'points');
   // The list around it counts on one element.
   if (isValidElement<Record<string, unknown>>(only) && more === undefined) {
     if (!isBelow) return only;
     // A component does not take an attribute, so it gets an element around it.
     return typeof only.type === 'string' ? (
-      cloneElement(only, { 'data-nd-below': '' })
+      cloneElement(only, { 'data-nd-below': block.point })
     ) : (
-      <div data-nd-below="">{only}</div>
+      <div data-nd-below={block.point}>{only}</div>
     );
   }
   return isBelow ? (
-    <div data-nd-below="">{drawAll(nodes, penOf(block, base))}</div>
+    <div data-nd-below={block.point}>{drawAll(nodes, penOf(block, base))}</div>
   ) : (
     <div>{drawAll(nodes, penOf(block, base))}</div>
   );
@@ -937,7 +1030,10 @@ function makeStill(block: MarkdownBlock, base: PenBase, answers: Answer[]): Stil
 }
 
 const isSame = (one: PenBase, two: PenBase): boolean =>
-  one.rules === two.rules && one.words === two.words && one.place.entry === two.place.entry;
+  one.rules === two.rules &&
+  one.words === two.words &&
+  one.locale === two.locale &&
+  one.place.entry === two.place.entry;
 const isStillTrue = ({ source, link }: Answer): boolean => sameValue(source.read(), link);
 
 /** The same elements as from React. They stay with the text, so the next drawing needs no parser. */
@@ -969,10 +1065,11 @@ export function blockWith(own?: MarkdownRules): ComponentType<BlockProps> {
     const block = given as MarkdownBlock;
     const rules = useRules(own);
     const words = useMarkdownWords();
+    const { locale } = useWords();
     const isStarted = useStarted();
     // HTML of a server, and a block that grew, stay as they are until they leave the page. So a selected text stays too.
     const [isLive, setLive] = useState(block.growing || !isStarted);
-    const base = { rules, words, place: { entry: about } };
+    const base = { rules, words, locale, place: { entry: about } };
     const made = isLive ? undefined : stillOf(block, base);
     const answers = made?.answers;
     useEffect(() => {

@@ -182,8 +182,10 @@ Assistants write the same kinds of lists again and again. These get a form that 
 
 [Forms in an answer](../../examples/markdown/forms.tsx)
 
-The words of the text do not change, so a copy and a search find the same as before. The words for a state are English. A
-text in a different language looks normal. While a text grows, a list has its places, and the colors come at its end. A form
+The words of the text do not change, so a copy and a search find the same as before. A name in a place of its own does not
+show the colon or the dash after it, but a copy and a screen reader have it. The separators of a large number are also only
+for the eye. The words for a state are English. Give `MarkdownTranslation` your `states`, and a list with these words gets its
+form too. A word such as `High:` is a severity only if all points of the list start with one. While a text grows, a list has its places, and the colors come at its end. A form
 of a paragraph comes when the paragraph is complete, and nothing above it moves. A text that grew on the page gets no index
 and no numbered points, because its words would move.
 

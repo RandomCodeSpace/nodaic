@@ -28,6 +28,10 @@ function plain(markup: string): string {
     markup
       .replaceAll(/<link [^>]*>/g, '')
       .replaceAll(/<h2 class="sr-only"[^>]*>.*?<\/h2>/g, '')
+      // The mark of a task is no control here.
+      .replaceAll(/<span role="img"[^>]* data-state="(done|open)"[^>]*><\/span>/g, (_, state: string) =>
+        state === 'done' ? '<input type="checkbox" checked=""/>' : '<input type="checkbox"/>',
+      )
       // The line with the name of the language and the button for the copy
       .replaceAll(/<figcaption.*?<\/figcaption>|<div class="nd-code-corner.*?<\/button><\/div>/gs, '')
       .replaceAll(/<\/?(?:figure|div|span)\b[^>]*>/g, '')

@@ -2,6 +2,7 @@
 export { announce } from './components/announce.ts';
 export { createWords } from './components/create-words.tsx';
 export { countText, useCountText } from './components/count-text.ts';
+export { useWords } from './components/words.tsx';
 export { copyText } from './components/copy-text.ts';
 export { cx } from './components/cx.ts';
 export {

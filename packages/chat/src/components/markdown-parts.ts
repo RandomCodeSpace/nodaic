@@ -57,8 +57,10 @@ export function withPoints(blocks: readonly MarkdownBlock[]): readonly MarkdownB
     const [first, second] = titles;
     const last = titles.at(-1);
     if (first !== undefined && second !== undefined && last !== undefined)
-      for (const [at, block] of blocks.slice(first, last + 1).entries())
-        marks.set(block, { point: titles.includes(first + at) ? 'title' : 'below' });
+      for (const [at, block] of blocks.slice(first, last + 1).entries()) {
+        const below = titles.includes(first + at - 1) ? 'first' : 'below';
+        marks.set(block, { point: titles.includes(first + at) ? 'title' : below });
+      }
     titles = [];
   };
   for (const [at, block] of blocks.entries()) {

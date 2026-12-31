@@ -1,5 +1,6 @@
 'use client';
 
+import { useWords } from '@nodaic/ui/internal';
 import { memo, useMemo, type ComponentType, type ReactElement } from 'react';
 import { drawLine } from './markdown-block.tsx';
 import { useRules, type MarkdownRules } from './markdown-rules.tsx';
@@ -20,7 +21,8 @@ export function lineWith(own?: MarkdownRules): ComponentType<LineProps> {
   return memo(function MarkdownLine({ text, about }: LineProps): ReactElement {
     const rules = useRules(own);
     const words = useMarkdownWords();
+    const { locale } = useWords();
     const nodes = useMemo(() => lineOf(text), [text]);
-    return <>{drawLine(nodes, { rules, words, place: { entry: about } })}</>;
+    return <>{drawLine(nodes, { rules, words, locale, place: { entry: about } })}</>;
   });
 }

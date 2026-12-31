@@ -1,7 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { cut, type MarkdownBlock, type MarkdownCut } from '../src/components/markdown-cut.ts';
-import { Markdown, markdown, markdownWith, type MarkdownForms } from '../src/markdown.ts';
+import {
+  Markdown,
+  markdown,
+  MarkdownTranslation,
+  markdownWith,
+  type MarkdownForms,
+  type MarkdownWords,
+} from '../src/markdown.ts';
 
 const html = (text: string, forms?: MarkdownForms, growing = false): string =>
   renderToStaticMarkup(
@@ -56,6 +63,7 @@ describe('the form of a list', () => {
     ['marks', '- ✓ One\n- ✗ Two'],
     ['words', levels],
     ['words', '- passed: the first\n- Failed: the second'],
+    ['words', '- Critical: the first\n- Warning: the second\n- Low: the third'],
     ['facts', facts],
     ['files', files],
     ['files', '- `go.mod`\n- `src/app.ts:12-20` is long\n- `docs/`'],
@@ -96,8 +104,48 @@ describe('the form of a list', () => {
     ],
     ['a different language', '- fehlgeschlagen: eins\n- bestanden: zwei'],
     ['a name of an object', '- constructor: one\n- valueOf: two'],
+    ['a severity beside a different word', '- High: the water\n- Color: blue'],
+    ['a severity beside a result', '- High: the water\n- Passed: the wind'],
   ])('no form for %s', (_, text) => {
     expect(formIn(text)).toBeUndefined();
+  });
+
+  test('a severity is only a name if the others are none', () => {
+    const text = '- **High:** the water\n- **Color:** blue';
+    expect(formIn(text)).toBe('facts');
+    expect(html(text)).not.toContain('data-tone');
+  });
+
+  test('a name without a place of its own keeps its colon', () => {
+    const markup = html('- **Time:** 48 s → 12 s\n\n- **Branch**: main');
+    expect(markup).toMatch(/<strong>Time:<\/strong> <del>48 s.*<strong>Branch<\/strong>: main/s);
+    expect(markup).not.toContain('nd-markdown-gone');
+  });
+
+  test('the words for a state are also the ones of the translation', () => {
+    const states: MarkdownWords['states'] = {
+      failed: 'Fehlgeschlagen',
+      critical: 'kritisch',
+      high: 'hoch',
+      warning: 'Warnung',
+      medium: 'mittel',
+      low: 'niedrig',
+      skipped: 'nicht ausgeführt',
+      passed: 'bestanden',
+    };
+    const german = (text: string): string =>
+      renderToStaticMarkup(
+        <MarkdownTranslation words={{ states }}>
+          <Markdown text={text} />
+        </MarkdownTranslation>,
+      );
+    const results = german('- fehlgeschlagen: eins\n- **Nicht ausgeführt:** zwei\n- **Bestanden** — drei');
+    expect(results).not.toContain('data-nd-form');
+    expect(german('- fehlgeschlagen: eins\n- **Nicht ausgeführt:** zwei\n- **Bestanden**: drei')).toMatch(
+      /data-tone="danger">fehlgeschlagen<.*data-tone="neutral">Nicht ausgeführt<.*data-tone="success">Bestanden</s,
+    );
+    // French has a space before the colon. The English words are always there.
+    expect(german('- Hoch : eins\n- Low: zwei')).toMatch(/data-tone="danger">Hoch<.*>Low</s);
   });
 
   test('the count names what needs a look first, from five points on', () => {
@@ -243,7 +291,7 @@ describe('a form over more than one block', () => {
 
   test('titles that say if something is proven', () => {
     expect(html(heads)).toMatch(
-      /nd-markdown-head nd" data-tone="success"[^>]*>Verified:<.*data-tone="warning"[^>]*>Not tested</s,
+      /nd-markdown-head nd" data-tone="success"[^>]*>Verified<.*data-tone="warning"[^>]*>Not tested</s,
     );
     for (const text of [
       '**Verified:**\n\nA text',
@@ -272,7 +320,11 @@ describe('a form over more than one block', () => {
   test('numbered points have the blocks below them, also the ones that React draws', () => {
     const markup = html(points);
     expect(markup.match(/data-nd-form="point"/g)).toHaveLength(3);
-    expect(markup.match(/data-nd-below=""/g)).toHaveLength(3);
+    expect([...markup.matchAll(/data-nd-below="(\w+)"/g)].map(([, place]) => place)).toEqual([
+      'first',
+      'below',
+      'first',
+    ]);
     expect(markup).toMatch(/data-text="01">1\.<\/span> Read it<\/strong><br\/>/);
     expect(markup).toMatch(/<p>The end<\/p><\/div>$/);
     for (const text of [
@@ -409,6 +461,7 @@ test('an application can switch each form off', () => {
 test('an unknown sign of a note stays a text, and a question and a blocker have a title', () => {
   expect(html('> [!QUESTION]\n> Which one?')).toMatch(/data-tone="info".*Question.*Which one\?/s);
   expect(html('> [!blocker]\n> No room.')).toMatch(/data-tone="attention".*Blocker.*No room\./s);
+  expect(html('> [!IMPORTANT]\n> Read this.')).toMatch(/data-tone="info".*Important/s);
   expect(html('> [!OTHER]\n> Text')).toContain('[!OTHER]');
 });
 

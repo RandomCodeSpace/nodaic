@@ -45,8 +45,8 @@ export interface MarkdownBlock extends TextBlock, Readonly<Run> {
   readonly parts?: readonly MarkdownPart[];
   /** The id of a title that the index names */
   readonly part?: string;
-  /** "**1. Title**" with more of them after it, or a block below one of them */
-  readonly point?: 'title' | 'below';
+  /** "**1. Title**" with more of them after it, or a block below one of them. `first` is directly below it. */
+  readonly point?: 'title' | 'first' | 'below';
   /** The first words of a long text, in bold */
   readonly isLead?: boolean;
 }
