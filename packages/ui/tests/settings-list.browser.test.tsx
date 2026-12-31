@@ -84,6 +84,38 @@ function Files({ remove }: { remove?: () => void }): ReactElement {
   );
 }
 
+/** An application that puts a row at the end when it comes back. */
+function Moves({ onPress }: { onPress: (name: string) => void }): ReactElement {
+  const [order, setOrder] = useState(() => Array.from({ length: 40 }, (_, at) => String(at)));
+  const [gone, setGone] = useState<string>();
+  const undo = (name: string): void => {
+    setOrder([...order.filter((one) => one !== name), name]);
+    setGone(undefined);
+  };
+  return (
+    <List columns aria-label="Files">
+      {order.map((name) => (
+        <ListItem
+          key={name}
+          title={`File ${name}`}
+          actions={
+            <Button
+              size="small"
+              onClick={() => {
+                onPress(name);
+                setGone(name);
+              }}
+            >
+              Remove {name}
+            </Button>
+          }
+          gone={gone === name ? { text: 'Removed', onUndo: () => undo(name) } : null}
+        />
+      ))}
+    </List>
+  );
+}
+
 describe('a list with columns', () => {
   test('its columns stand below each other, also the buttons', async () => {
     await render(<Files />);
@@ -194,6 +226,20 @@ describe('a list with columns', () => {
     await expectNoFaults();
     await undo.click();
     await expect.element(button('Remove all of it: two')).toHaveFocus();
+  });
+
+  test('a row that comes back at a different place comes into view, and a second click presses nothing', async () => {
+    const pressed = vi.fn<(name: string) => void>();
+    await render(<Moves onPress={pressed} />);
+    await button('Remove 2').click();
+    await button('Undo: Removed').dblClick();
+    const back = button('Remove 2');
+    await expect.element(back).toHaveFocus();
+    const { top, bottom } = back.element().getBoundingClientRect();
+    expect([top >= 0, bottom <= window.innerHeight]).toEqual([true, true]);
+    expect(back.element().closest('.nd-list-item')?.hasAttribute('data-nd-flash')).toBe(true);
+    expect(pressed.mock.calls).toEqual([['2']]);
+    await expectNoFaults();
   });
 
   test('it goes after 8 seconds, but not below the pointer', async () => {

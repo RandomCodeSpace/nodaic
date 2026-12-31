@@ -3,8 +3,11 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { announce } from './announce.ts';
 import { Button } from './button.tsx';
+import { flash } from './flash.ts';
 import { lastInput, watchInput } from './last-input.ts';
+import { watchClicks } from './press-guard.ts';
 import { useFocusInPlace } from './question.tsx';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWords } from './words.tsx';
 
 /** What an item says that a person took out of a list. `RowsControl.leave` is the same for `Rows`. */
@@ -26,6 +29,21 @@ export function UndoInPlace({ gone }: { gone: ItemGone }): ReactElement {
   const words = useWords();
   const button = useRef<HTMLButtonElement>(null);
   useFocusInPlace(button, '.nd-list-item');
+  // A second click must not press the control that comes below the pointer.
+  useEffect(() => watchClicks(), []);
+  /** Where the item was on the screen when the person took it back. */
+  const top = useRef<number>(undefined);
+  useLayoutEffect(() => {
+    const item = button.current?.closest('.nd-list-item');
+    // The item can come back at a different place, also out of view. It has the focus then, from the line above.
+    return () =>
+      queueMicrotask(() => {
+        if (top.current === undefined || !item?.isConnected) return;
+        if (Math.abs(item.getBoundingClientRect().top - top.current) < 1) return;
+        item.scrollIntoView({ block: 'nearest' });
+        flash(item);
+      });
+  }, []);
   const latest = useRef(gone);
   useEffect(() => {
     latest.current = gone;
@@ -71,7 +89,15 @@ export function UndoInPlace({ gone }: { gone: ItemGone }): ReactElement {
     };
   }, []);
   return (
-    <Button ref={button} size="small" aria-label={`${words.undo}: ${gone.text}`} onClick={gone.onUndo}>
+    <Button
+      ref={button}
+      size="small"
+      aria-label={`${words.undo}: ${gone.text}`}
+      onClick={({ currentTarget }) => {
+        top.current = currentTarget.closest('.nd-list-item')?.getBoundingClientRect().top;
+        gone.onUndo();
+      }}
+    >
       {words.undo}
     </Button>
   );

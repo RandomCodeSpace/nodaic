@@ -60,6 +60,7 @@ the control keep their places.
 ### Keep the place of a row that is gone
 
 Set `gone` after an action that a person can take back. The row says what happened and has "Undo". Nothing comes below the pointer.
+If it comes back at a different place of the list, the page scrolls to it and lights it.
 After 8 seconds, and not while the pointer or the keyboard is there, `onEnd` runs: then take the item out of the list. In
 [Rows](rows.md), `leave` does the same.
 
