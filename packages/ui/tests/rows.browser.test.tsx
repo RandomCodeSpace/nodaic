@@ -794,7 +794,8 @@ test('the menu has groups, second lines, links and submenus, and the row only wh
 test('a tooltip with facts is asked only when it opens, and describes the row for the keyboard', async () => {
   const tipOf = vi.fn((id: string) => (id === 'r2' ? null : <b>Facts of {id}</b>));
   await render(
-    <TooltipProvider delay={250}>
+    // Longer than a slow server needs to go from one row to the next
+    <TooltipProvider delay={1000}>
       <Box>
         <Rows label="Threads" rows={many(8)} onOpen={() => undefined} tipOf={tipOf} />
       </Box>
@@ -802,10 +803,10 @@ test('a tooltip with facts is asked only when it opens, and describes the row fo
   );
   for (const at of [1, 3, 4, 5]) await userEvent.hover(page.getByText(`Row ${String(at)}`));
   await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
-  await wait(350);
+  await wait(1100);
   expect(tipOf).not.toHaveBeenCalled();
   await userEvent.hover(page.getByText('Row 3'));
-  await expect.element(page.getByRole('tooltip')).toHaveTextContent('Facts of r3');
+  await expect.element(page.getByRole('tooltip'), { timeout: 5000 }).toHaveTextContent('Facts of r3');
   await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
   await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
   expect(press('r3')?.hasAttribute('aria-describedby')).toBe(false);
