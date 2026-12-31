@@ -544,10 +544,6 @@
   .nd-composer-yes {
     display: grid;
     flex: none;
-    /* An application can give two buttons for one place. */
-    grid-auto-columns: minmax(0, auto);
-    grid-auto-flow: column;
-    gap: 0.5rem;
 
     @container (inline-size < 36rem) {
       min-block-size: 2.75rem;

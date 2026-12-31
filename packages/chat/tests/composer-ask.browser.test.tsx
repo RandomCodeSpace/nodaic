@@ -544,23 +544,6 @@ test('the stop button says what it stops, that it stops now, and why it is off',
   await expectNoFaults();
 });
 
-test.each([900, 390])('two buttons in one place stand side by side, %i px', async (width) => {
-  await page.viewport(width, 700);
-  const wider = (
-    <>
-      <Button>In this session</Button>
-      <Button>In this project</Button>
-    </>
-  );
-  await render(<Asks ask={{ ...answers, wider }} />);
-  const [first, second, form] = [button('In this session'), button('In this project')]
-    .map((one) => one.element().getBoundingClientRect())
-    .concat(find('.nd-composer').getBoundingClientRect());
-  expect(second?.top).toBe(first?.top);
-  expect(second?.left).toBeCloseTo((first?.right ?? 0) + 8, 0);
-  expect(second?.right).toBeLessThan(form?.right ?? 0);
-});
-
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
 
 test('a line stands above the buttons only while a question without a text scrolls', async () => {
