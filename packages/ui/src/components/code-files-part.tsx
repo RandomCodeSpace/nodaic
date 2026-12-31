@@ -222,14 +222,14 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
                     ref={ownDirection}
                     data-nd-place={piece.place.id}
                   >
-                    {props.renderPlace?.(piece.place, piece.lost)}
+                    <div className="nd-listing-said nd">{props.renderPlace?.(piece.place, piece.lost)}</div>
                   </div>
                 </div>
               );
             if (piece.kind === 'note')
               return (
                 <div key={piece.key} role="listitem" className="nd-listing-notes nd" {...place}>
-                  <div className="nd-listing-inner nd" translate="yes" ref={ownDirection}>
+                  <div className="nd-listing-inner nd-listing-said nd" translate="yes" ref={ownDirection}>
                     <FileNote
                       note={piece.note}
                       file={file}
@@ -359,7 +359,9 @@ function Reverted({
   return (
     <div role="listitem" className="nd-listing-bar nd" translate="yes" data-nd-reverted="" {...place}>
       <UndoIcon />
-      <span id={id}>{words.codeReverted}</span>
+      <span id={id} className="nd-listing-said nd">
+        {words.codeReverted}
+      </span>
       <Counts added={reverted.added} removed={reverted.removed} words={words} />
       <Button variant="link" size="small" aria-describedby={id} onClick={() => onUndo(reverted)}>
         {words.undo}

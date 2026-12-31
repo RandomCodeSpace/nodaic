@@ -3,13 +3,6 @@
  * ends with a class, and only a line that scrolls to the side has a part that stays.
  */
 
-/* As a length, it has the letters of the code also in a part with a different font, for example a remark. */
-@property --nd-listing-gutter {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-
 @layer nodaic.parts {
   .nd-listing {
     position: relative;
@@ -933,9 +926,16 @@
 
   /* What stands between two lines stays in view while the lines scroll to the side. */
   .nd-listing-inner {
-    font: var(--nd-weight) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
     text-align: start;
     white-space: normal;
+  }
+
+  /*
+   * TRAP: the box around it keeps the font of the code, because the room of the numbers has the width of these letters. A
+   * registered variable would do it too, but Firefox does not calculate it again when the font comes.
+   */
+  .nd-listing-said {
+    font: var(--nd-weight) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
   }
 
   .nd-listing-box[data-nd-mode='side'] .nd-listing-inner,
@@ -1009,7 +1009,11 @@
       padding-inline-start: calc(var(--nd-listing-gutter) - 1.5rem);
       background: var(--nd-neutral-wash);
       color: var(--nd-text);
-      font: var(--nd-weight) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
+
+      & > .nd-listing-said {
+        font-size: var(--nd-text-s);
+        line-height: var(--nd-text-s-line);
+      }
 
       & > .nd-icon {
         flex: none;

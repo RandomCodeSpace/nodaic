@@ -844,6 +844,8 @@ describe('a sheet, for a panel with many files', () => {
       hunkActions={() => [{ label: 'Comment', onClick: () => undefined }]}
       places={[{ id: 'a', path: 'assets/theme.css', side: 'new', line: 11 }]}
       renderPlace={saidRemark}
+      reverted={[{ id: 'b', path: 'assets/theme.css', line: 60, added: 2, removed: 2 }]}
+      onUndoRevert={() => undefined}
     />
   );
   test('has a bar for each file: the name, its folder, and the counts at the end', async () => {
@@ -871,6 +873,7 @@ describe('a sheet, for a panel with many files', () => {
     const code = lettersOf(rowOf('const session')?.querySelector('.nd-listing-text')).left;
     expect(lettersOf(document.querySelector('.nd-listing-range')).left).toBeCloseTo(code, 0);
     expect(lettersOf(document.querySelector('.nd-remark-text')).left).toBeCloseTo(code, 0);
+    expect(lettersOf(page.getByText('You reverted this part').element()).left).toBeCloseTo(code, 0);
     const shown = (text: string): string[] => {
       const side = rowOf(text)?.querySelector('.nd-listing-side');
       return side ? ['::before', '::after'].map((part) => getComputedStyle(side, part).content) : [];
