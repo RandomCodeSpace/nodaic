@@ -298,7 +298,9 @@
     display: flex;
     flex: none;
     order: 4;
-    margin-inline-start: 0.25rem;
+    /* Each button of 28 px has an area of 44 px, and the next one must not take a part of it. */
+    gap: 1rem;
+    margin-inline: 0.5rem;
   }
 
   /* A button that looks as a text. */
