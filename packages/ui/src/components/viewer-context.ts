@@ -38,6 +38,8 @@ export interface OpenViewer {
 
 export interface ViewerHost {
   join: (viewer: OpenViewer) => () => void;
+  /** Gives the focus to the content, if what opened a viewer is gone. */
+  focus: () => void;
   /** These come with the place, so a page without one does not load them. */
   Opening: ComponentType<OpeningProps>;
   Lightbox: ComponentType<LightboxProps & { noButton?: boolean; ref?: Ref<HTMLButtonElement> }>;

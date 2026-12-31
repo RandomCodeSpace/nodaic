@@ -175,7 +175,7 @@ function InPlace({ state, opener, finalFocus, box, children }: InPlaceProps): Re
         else place?.focus();
       });
     },
-    [opener, isGone],
+    [opener, isGone, place],
   );
   return host
     ? createPortal(

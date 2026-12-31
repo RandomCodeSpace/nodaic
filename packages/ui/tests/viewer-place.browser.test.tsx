@@ -98,6 +98,13 @@ function App({ foot = true, onSide = nothing }: { foot?: boolean; onSide?: () =>
   );
 }
 
+const MayGo = ({ there }: { there: boolean }): ReactElement => (
+  <ViewerPlace className="test-box">
+    <p>Text</p>
+    {there ? <ProseImage src={drawing(640, 400)} alt="Sales" /> : null}
+  </ViewerPlace>
+);
+
 beforeEach(async () => {
   setLook('paper', 'light');
   await page.viewport(1440, 900);
@@ -291,6 +298,15 @@ describe('the content below a picture', () => {
     expect(height).toBeGreaterThan(1000);
     await isOpen();
     expect(find('.nd-viewer-place').getBoundingClientRect().height).toBeCloseTo(height, 0);
+  });
+
+  test('gives the focus to the place if what opened the picture is gone', async () => {
+    const screen = await render(<MayGo there />);
+    await picture.click();
+    await isOpen();
+    await screen.rerender(<MayGo there={false} />);
+    await expect.element(viewer).not.toBeInTheDocument();
+    await expect.poll(() => document.activeElement).toBe(find('.nd-viewer-below'));
   });
 
   test('costs nothing in a drag: no size is asked for, and no text changes', async () => {

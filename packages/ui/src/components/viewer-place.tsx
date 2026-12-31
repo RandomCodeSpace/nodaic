@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { focusIsNowhere, popupIsOpen, useInert, useShown } from './alone.ts';
 import { useBackButton } from './back-button.ts';
+import { focusOn } from './behind.ts';
 import { cx } from './cx.ts';
 import { holdsText } from './holds-text.ts';
 import { LightboxInPlace } from './lightbox-in-place.tsx';
@@ -78,6 +79,9 @@ export const ViewerPlace = withRef(function ViewerPlace(
           viewers.current.delete(viewer);
           look();
         };
+      },
+      focus: () => {
+        if (below.current) focusOn(below.current);
       },
       Opening: ViewerOpening,
       Lightbox: LightboxInPlace,
