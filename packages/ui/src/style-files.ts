@@ -122,7 +122,7 @@ export const styleFiles = {
     'search-filter': 'base icons',
     segmented: 'base radio-group',
     select: 'base field',
-    separator: 'base',
+    separator: 'base tone',
     setting: 'base answer button choice dot field flow icons question visually-hidden',
     'shared-menu': 'base button dialog icons menu menu-sheet popup say scroll-body tone',
     shell: 'base button icons',
