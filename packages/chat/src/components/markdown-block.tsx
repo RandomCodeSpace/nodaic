@@ -637,17 +637,22 @@ function drawItem(item: ListItem, isLoose: boolean, key: number, outer: Pen, for
           : drawAll(nodes, pen);
   const box =
     typeof item.checked === 'boolean' ? (
-      <span
-        key="box"
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the CSS draws it, and it has no address
-        role="img"
-        aria-label={item.checked ? pen.words.taskDone : pen.words.taskOpen}
-        className={
-          item.checked ? 'nd-markdown-task nd-task-check nd-icon nd' : 'nd-markdown-task nd-task-mark nd'
-        }
-        data-state={item.checked ? 'done' : 'open'}
-        data-icon={item.checked ? CheckIcon.glyph : undefined}
-      />
+      <Fragment key="box">
+        {/* Only for a copy */}
+        <span className="nd-markdown-gone nd" aria-hidden="true">
+          {item.checked ? '[x]' : '[ ]'}
+        </span>
+        <span
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the CSS draws it, and it has no address
+          role="img"
+          aria-label={item.checked ? pen.words.taskDone : pen.words.taskOpen}
+          className={
+            item.checked ? 'nd-markdown-task nd-task-check nd-icon nd' : 'nd-markdown-task nd-task-mark nd'
+          }
+          data-state={item.checked ? 'done' : 'open'}
+          data-icon={item.checked ? CheckIcon.glyph : undefined}
+        />
+      </Fragment>
     ) : null;
   const [first, ...rest] = item.children;
   const text =

@@ -251,7 +251,11 @@ export function isPair([name, next, ...others]: readonly PhrasingContent[], hasM
   if (name?.type !== 'strong') return false;
   const label = wordsIn(name);
   if (label.length > longestName || label.trim().length < 2 || startsWithTime.test(label)) return false;
-  const hasValue = hasMore || (next !== undefined && (next.type !== 'text' || next.value.trim() !== ''));
+  // The value can start with code after a space.
+  const hasValue =
+    hasMore ||
+    others.length > 0 ||
+    (next !== undefined && (next.type !== 'text' || next.value.trim() !== ''));
   if (label.endsWith(':')) return hasValue;
   if (next?.type !== 'text' || !next.value.startsWith(':')) return false;
   return next.value.trim() !== ':' || others.length > 0;

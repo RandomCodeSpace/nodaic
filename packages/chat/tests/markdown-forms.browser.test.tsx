@@ -117,6 +117,13 @@ test('a copy has the signs and no count', async () => {
     .toBeVisible();
 });
 
+test('a copy says which tasks are done', async () => {
+  await render(<Markdown text={'- [x] Read the parser\n- [ ] Write the test'} />);
+  document.getSelection()?.selectAllChildren(document.querySelector('.nd-prose') ?? document.body);
+  expect(document.getSelection()?.toString()).toMatch(/\[x\] Read the parser\s+\[ \] Write the test/);
+  await expect.element(page.getByRole('img', { name: 'Not done' })).toBeVisible();
+});
+
 const lineOf = (text: string): DOMRect =>
   page.getByText(text, { exact: true }).element().getBoundingClientRect();
 const separators = (): (string | null)[] =>
@@ -135,7 +142,9 @@ test('nobody sees the sign after a name, and a copy and the search have it', asy
   await render(<Markdown text={text} size="large" />);
   const gone = [...document.querySelectorAll<HTMLElement>('.nd-markdown-gone')];
   // The summary, five words, two files, three facts, five pairs and two titles
-  expect(gone.map((one) => one.textContent.trim()).join('')).toBe('::—::::—'.padEnd(18, ':'));
+  const signs = gone.map((one) => one.textContent.trim());
+  expect(signs.filter((sign) => !sign.startsWith('[')).join('')).toBe('::—::::—'.padEnd(18, ':'));
+  expect(signs.filter((sign) => sign.startsWith('['))).toEqual(['[x]', '[ ]']);
   for (const one of gone) expect(one.getBoundingClientRect().width).toBe(0);
   document.getSelection()?.selectAllChildren(document.querySelector('.nd-prose') ?? document.body);
   const copy = withoutSpaces(document.getSelection()?.toString() ?? '');

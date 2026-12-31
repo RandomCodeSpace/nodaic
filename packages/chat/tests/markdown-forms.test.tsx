@@ -270,6 +270,10 @@ describe('a form over more than one block', () => {
     expect(html(pairs).match(/data-nd-form="pair"/g)).toHaveLength(3);
     expect(html(pairs)).toContain('data-text="−2"');
     expect(html(pairLines)).toMatch(/<p data-nd-form="pair" data-nd-names="short">.*<br\/>/);
+    // A value can start with code.
+    expect(html('**Branch:** `feat/cache`\n**State:** `open` since May\n**Owner:** the group')).toContain(
+      'data-nd-form="pair"',
+    );
     // The two first names decide the room for all.
     expect(
       html('**Next release of it:** a\n\n**B2:** b\n\n**C2:** c').match(/data-nd-names="long"/g),
