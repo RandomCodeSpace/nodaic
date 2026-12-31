@@ -80,8 +80,6 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
   label?: string;
   placeholder?: string;
   onValueChange?: (value: string) => void;
-  /** Gets the text. A composer without `value` then removes its text. */
-  onSend: (text: string) => void;
   /** More ways to send, in a menu beside the button. Ctrl+Enter or Cmd+Enter does the first one. */
   sendOptions?: readonly SendOption[];
   /** The message is on its way. The button keeps its width, and nothing more goes out. */
@@ -138,6 +136,9 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
 /** The line below the text. */
 type Line =
   | {
+      field?: true | undefined;
+      /** Gets the text. A composer without `value` then removes its text. */
+      onSend: (text: string) => void;
       bar?: undefined;
       /** What is at the start of the line below the text. It gets narrower if the line has no room. */
       start?: ReactNode;
@@ -149,11 +150,28 @@ type Line =
       sendLabel?: string;
     }
   | {
+      field?: true | undefined;
+      onSend: (text: string) => void;
       /**
        * Your own line below the text, in place of all buttons of the composer. A button with `type="submit"` in it sends.
        * Enter, a drop and a paste work as before.
        */
       bar: ReactNode;
+      start?: undefined;
+      tools?: undefined;
+      end?: undefined;
+      sendLabel?: undefined;
+    }
+  | {
+      /**
+       * There is no field for a text, for example below a conversation that takes no message. `bar` is then the line of the
+       * composer, and `above` and `live` stand above it. A draft stays.
+       */
+      field: false;
+      /** Your own line. It has the complete width. */
+      bar: ReactNode;
+      /** Only for a button with `type="submit"` in `bar`. It gets an empty text. */
+      onSend?: ((text: string) => void) | undefined;
       start?: undefined;
       tools?: undefined;
       end?: undefined;
@@ -239,6 +257,7 @@ export const Composer = withRef(function Composer(
     value,
     defaultValue = '',
     onValueChange,
+    field: hasField = true,
     onSend,
     sendLabel,
     sendOptions,
@@ -298,11 +317,15 @@ export const Composer = withRef(function Composer(
   const question = useSame(ask?.question);
   useSaidQuestion(ask, live, area);
   useSaidNote(ask, area);
-  const { room, keepRoom, sentRoom, checkRoom } = useLiveRoom(area, text, inline && !ask && !live);
+  const { room, keepRoom, sentRoom, checkRoom } = useLiveRoom(
+    area,
+    text,
+    inline && hasField && !ask && !live,
+  );
   const name = useMemo(() => [`${id}state`, `${id}text`] as const, [id]);
-  const hidden = ask?.field === false;
-  const tooLong = maxLength !== undefined && text.length > maxLength;
-  const written = !hidden && (text.trim() !== '' || Children.count(attachments) > 0);
+  const hidden = !hasField || ask?.field === false;
+  const tooLong = !hidden && maxLength !== undefined && text.length > maxLength;
+  const written = !hasField || (!hidden && (text.trim() !== '' || Children.count(attachments) > 0));
   // A question waits for its answer, also while the work goes on.
   const stopped = running && !sendWhileRunning && !ask;
   // While the application sends, the field can be off for a moment. The complete card must not go grey for that.
@@ -510,12 +533,13 @@ export const Composer = withRef(function Composer(
       data-invalid={tooLong || undefined}
       data-ask={ask && (ask.wider ? 'wider' : '')}
       data-hide={hidden ? '' : undefined}
+      data-line={hasField || ask ? undefined : ''}
       data-rows={rowCounts.find((one) => one === rows)}
       data-raised={raised ? '' : undefined}
       data-off={looksOff ? '' : undefined}
       data-by-key={byKey ? '' : undefined}
       data-beside={inline && ask && !hidden ? '' : undefined}
-      data-inline={inline && !ask ? (live || room !== undefined ? 'live' : '') : undefined}
+      data-inline={inline && hasField && !ask ? (live || room !== undefined ? 'live' : '') : undefined}
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();

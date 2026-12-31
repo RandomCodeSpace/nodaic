@@ -211,6 +211,11 @@ composer still says why a message cannot go out.
 
 [A line with its own buttons](../../examples/composer/bar.tsx)
 
+Set `field={false}` for a place that takes no message, for example a conversation that only shows. The text goes away, and `bar` is
+the line: 44 px high, and 56 px for a finger. `above` has the words above it, and `live` still says what works now.
+
+[A line without a text](../../examples/composer/line.tsx)
+
 ## Suggest the next text
 
 An empty field shows `ghostText`, in two lines or less. The right arrow key or End takes the complete text, and so does a
