@@ -20,8 +20,9 @@ import { ListTip } from './list-tip.tsx';
 import { ago, day, hour, minutesTo, nextChange } from './ago.ts';
 import { useClock, type ClockText } from './clock.ts';
 import type { Name } from './closed-types.ts';
+import { Button } from './button.tsx';
 import { cx } from './cx.ts';
-import { ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
 import { SegmentMeter } from './meters.tsx';
 import { timeOf, type Moment } from './moment.ts';
 import type { NativeProps } from './native-props.ts';
@@ -30,6 +31,7 @@ import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
 import { watchClicks } from './press-guard.ts';
 import { RowInput, type RowRename } from './row-input.tsx';
 import { RowTools, rowAttribute, type ItemAction } from './row-tools.tsx';
+import { LeftRow, withLeft, type Left, type RowLeave } from './rows-left.ts';
 import {
   headKey,
   rowByLetters,
@@ -53,6 +55,7 @@ import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useNearView } from './use-near-view.ts';
 import { useRowFocus } from './use-row-focus.ts';
+import { useRowsLeft } from './use-rows-left.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
@@ -63,6 +66,12 @@ export interface RowsControl {
   goTo: (id: string) => boolean;
   /** Puts the field for a new name into a row, for example from its menu. `false`: this row gets none now. */
   rename: (id: string) => boolean;
+  /**
+   * Call it when an action takes a row away. The row keeps its place and its height, with its name, your words and "Undo",
+   * so no other row comes under the pointer. It goes after 8 seconds, but not while the pointer is in the list. Give the list
+   * its new rows as always. `false`: the row is not in the list.
+   */
+  leave: (id: string, how: RowLeave) => boolean;
 }
 
 /** A new name for a row, in its place. F2 or a double click starts it. */
@@ -235,12 +244,14 @@ export const Rows = withRef(function Rows<Label extends string>(
   const [inUse, setInUse] = useState(false);
   const given = sections ?? rows;
   const [kept, setKept] = useState(() => ({ given, inUse, sections: sectionsOf(sections, rows) }));
-  let list = kept.sections;
+  let known = kept.sections;
   if (kept.given !== given || kept.inUse !== inUse) {
     const next = sectionsOf(sections, rows);
-    list = keepSections(kept.sections, inUse ? holdSections(kept.sections, next) : next);
-    setKept({ given, inUse, sections: list });
+    known = keepSections(kept.sections, inUse ? holdSections(kept.sections, next) : next);
+    setKept({ given, inUse, sections: known });
   }
+  const [lefts, setLefts] = useState(noneLeft);
+  const list = useMemo(() => withLeft(known, lefts), [known, lefts]);
   const { pieces, stops } = useMemo(() => planner(list, folds, cards), [planner, list, folds, cards]);
 
   const near = useNearView<RowPiece, HTMLDivElement, HTMLUListElement>({
@@ -310,6 +321,16 @@ export const Rows = withRef(function Rows<Label extends string>(
     own?.scrollIntoView({ block: 'nearest' });
   };
 
+  // Its focus comes before the one of the next line: that one looks for a different row.
+  const { leave, undo } = useRowsLeft(near.view, {
+    lefts,
+    setLefts,
+    given: known,
+    shown: list,
+    hasLines,
+    rowOf,
+    controlOf,
+  });
   const rowKeys = useMemo(
     () => stops.flatMap(({ stop: one }) => (one.kind === 'row' ? [one.key] : [])),
     [stops],
@@ -321,8 +342,10 @@ export const Rows = withRef(function Rows<Label extends string>(
 
   const [renames, setRenames] = useState<string>();
   const startRename = (id: string): boolean => {
-    const known = stops.some(({ stop: one }) => one.kind === 'row' && one.key === id);
-    if (!rename || !known || rename.can?.(id) === false) return false;
+    const isThere = stops.some(
+      ({ stop: one }) => one.kind === 'row' && one.key === id && !(one.row instanceof LeftRow),
+    );
+    if (!rename || !isThere || rename.can?.(id) === false) return false;
     goTo(id);
     setRenames(id);
     return true;
@@ -357,7 +380,7 @@ export const Rows = withRef(function Rows<Label extends string>(
           },
         }
       : undefined;
-  useImperativeHandle(control, () => ({ goTo, rename: startRename }));
+  useImperativeHandle(control, () => ({ goTo, rename: startRename, leave }));
 
   const letters = useRef({ text: '', at: -Infinity });
   /** The row that starts with the letters, or `undefined` if the key is no letter. */
@@ -406,6 +429,10 @@ export const Rows = withRef(function Rows<Label extends string>(
     const id = part.dataset['key'] ?? part.dataset['fold'] ?? '';
     if (part.dataset['act'] === 'fold') {
       toggle(id);
+      return;
+    }
+    if (part.dataset['act'] === 'undo') {
+      undo(id);
       return;
     }
     if (part instanceof HTMLAnchorElement && (event.ctrlKey || event.metaKey || event.shiftKey)) return;
@@ -482,10 +509,11 @@ export const Rows = withRef(function Rows<Label extends string>(
 });
 
 const noFolds: RowFolds = new Set();
+const noneLeft: readonly Left[] = [];
 
 /** The row of an element, also of a button of the toolbar in it. */
 const rowOf = (element: Element): string | undefined =>
-  element.closest('.nd-items-row')?.querySelector<HTMLElement>('.nd-items-press')?.dataset['key'];
+  element.closest('.nd-items-row')?.querySelector<HTMLElement>('[data-key]')?.dataset['key'];
 
 const cutText = (row: Element): string =>
   cutParts(row)
@@ -558,13 +586,17 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
       />
     );
   if (piece.kind !== 'row') return <Ground key={piece.key} piece={piece} now={now} rowsIn={rowsIn} />;
-  const { key, row, level, open } = piece;
+  const { key, row, open } = piece;
+  const isChild = inCard && piece.level > 0;
+  const level = Math.min(inCard ? Math.max(piece.level - 1, 0) : piece.level, 6);
+  if (row instanceof LeftRow)
+    return <Gone key={key} row={row} isChild={isChild} level={level} stop={key === now.stop} />;
   return (
     <Row
       key={key}
       row={row}
-      isChild={inCard && level > 0}
-      level={Math.min(inCard ? Math.max(level - 1, 0) : level, 6)}
+      isChild={isChild}
+      level={level}
       foldsAt={open === undefined ? undefined : inCard ? 'end' : 'start'}
       open={open}
       current={key !== now.current ? undefined : now.holds ? 'location' : 'true'}
@@ -753,6 +785,46 @@ const Row = memo(function Row({
           <FoldIcon />
         </span>
       )}
+    </li>
+  );
+});
+
+/** The place of a row that left the list. */
+const Gone = memo(function Gone({
+  row: { id, title, detail, leave },
+  isChild,
+  level,
+  stop,
+}: {
+  row: LeftRow;
+  isChild: boolean;
+  level: number;
+  stop: boolean;
+}): ReactElement {
+  const words = useWords();
+  return (
+    <li
+      className="nd-items-row nd"
+      data-child={isChild ? '' : undefined}
+      data-level={level || undefined}
+      data-gone={detail !== undefined && !isChild ? 'lines' : ''}
+    >
+      {leave.icon ?? <CheckIcon />}
+      <span className="nd-items-name nd" dir="auto">
+        {title}
+      </span>{' '}
+      <span className="nd-items-detail nd" dir="auto">
+        {leave.text}
+      </span>
+      <Button
+        size="small"
+        data-act="undo"
+        data-key={id}
+        aria-label={`${words.undo}: ${title}, ${leave.text}`}
+        tabIndex={stop ? 0 : -1}
+      >
+        {words.undo}
+      </Button>
     </li>
   );
 });

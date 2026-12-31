@@ -7,6 +7,7 @@ import {
   type RowPiece,
   type RowSection,
 } from '../src/components/rows-plan.ts';
+import { isBack, LeftRow, placeOf, withLeft, type Left } from '../src/components/rows-left.ts';
 import { holdOrder, holdRows } from '../src/components/steady-order.ts';
 
 const row = (id: string, rows?: RowItem[]): RowItem => ({ id, title: id, rows });
@@ -103,5 +104,73 @@ describe('the order while a person uses the list', () => {
     const [held, now] = [[row('a', [row('b'), row('c')])], [row('a', [row('c'), row('b')])]];
     expect(ids(holdRows(held, now)[0]?.rows ?? [])).toBe('bc');
     expect(holdRows(held, held)).toBe(held);
+  });
+});
+
+const tree = (sections: readonly RowSection[]): unknown[] => {
+  const read = (rows: readonly RowItem[]): unknown[] =>
+    rows.map(({ id, rows: below }) => (below ? [id, ...read(below)] : id));
+  return sections.map((section) => [section.id, ...read(section.rows)]);
+};
+
+describe('a row that left the list', () => {
+  const how = { text: 'Settled', onUndo: (): void => undefined };
+  const whole: RowSection[] = [
+    { id: 'pins', title: 'Pinned', rows: [row('p')] },
+    { id: 'all', title: 'All', rows: [row('a', [row('b'), row('c')]), row('d'), row('e')] },
+  ];
+  const leaves = (from: readonly RowSection[], id: string, undone = false): Left => {
+    const place = placeOf(from, id);
+    if (!place) throw new Error(`No ${id}`);
+    return { ...place, inPlace: new LeftRow(place.row, false, how), until: 0, undone };
+  };
+  const [pins, rest] = whole;
+  if (!pins || !rest) throw new Error('No sections');
+  const without = (id: string): RowSection[] => [
+    pins,
+    { ...rest, rows: rest.rows.filter((one) => one.id !== id) },
+  ];
+
+  test('takes the place of the row, before and after the data has the change', () => {
+    const left = leaves(whole, 'd');
+    const shown = [
+      ['pins', 'p'],
+      ['all', ['a', 'b', 'c'], ' left d', 'e'],
+    ];
+    expect(tree(withLeft(whole, [left]))).toEqual(shown);
+    expect(tree(withLeft(without('d'), [left]))).toEqual(shown);
+    expect(withLeft(whole, [])).toBe(whole);
+  });
+
+  test('stands below its row, in an empty section, and after others that left', () => {
+    expect(tree(withLeft([pins, { ...rest, rows: [row('a')] }], [leaves(whole, 'c')]))).toEqual([
+      ['pins', 'p'],
+      ['all', ['a', ' left c']],
+    ]);
+    expect(tree(withLeft([rest], [leaves(whole, 'p')]))[0]).toEqual(['pins', ' left p']);
+    const first = leaves(whole, 'd');
+    const second = leaves(withLeft(whole, [first]), 'e');
+    expect(tree(withLeft(without('d'), [first, second]))[1]).toEqual([
+      'all',
+      ['a', 'b', 'c'],
+      ' left d',
+      ' left e',
+    ]);
+  });
+
+  test('is a normal row again as soon as the data has it at its place', () => {
+    const left = leaves(whole, 'd', true);
+    expect(isBack(without('d'), left)).toBe(false);
+    expect(
+      isBack(
+        [
+          { ...pins, rows: [row('p'), row('d')] },
+          { ...rest, rows: [] },
+        ],
+        left,
+      ),
+    ).toBe(false);
+    expect(isBack(whole, left)).toBe(true);
+    expect(withLeft(whole, [left])).toBe(whole);
   });
 });

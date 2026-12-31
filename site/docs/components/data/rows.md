@@ -64,6 +64,17 @@ In the menu, `group` puts a line above an action, `detail` is a second line, and
 with `items` opens a second list. With `href`, it is a link. If an action moves the focus itself, for example to a field, give
 it `movesFocus`. If a row with the focus goes away, also through one of its own actions, the next row gets the focus.
 
+## Take a row away, with Undo
+
+[A row that leaves](../../../examples/rows/leave.tsx)
+
+When an action takes a row away, call `leave` of the `control` with a word for what happened, before the row goes. The row then keeps its place
+and its height, with its name and "Undo". So no other row comes under the pointer, and a second click cannot hit the wrong one.
+Give the list its new rows as always, at once or when the server answers.
+
+The place goes away after 8 seconds, but not while the pointer is in the list or while the keyboard is on "Undo". `onUndo`
+brings the row back in your data. The focus goes to "Undo", and after it to the row.
+
 ## Say more about a row
 
 A title that is cut has a tooltip with all of it. For more facts, give `tipOf`. The list asks it only when the tooltip opens,
@@ -107,6 +118,8 @@ a row. Letters go to the row that starts with them. Tab goes to the small button
 [RowsRename](../../../../packages/ui/src/components/rows.tsx#RowsRename)
 
 [RowsControl](../../../../packages/ui/src/components/rows.tsx#RowsControl)
+
+[RowLeave](../../../../packages/ui/src/components/rows-left.ts#RowLeave)
 
 [RowSection](../../../../packages/ui/src/components/rows-plan.ts#RowSection)
 

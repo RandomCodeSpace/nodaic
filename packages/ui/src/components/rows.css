@@ -241,6 +241,51 @@
     }
   }
 
+  /* The place of a row that left the list. It has the same height, so nothing below it moves. */
+  .nd-items-row[data-gone] {
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
+    column-gap: 0.75rem;
+    align-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    block-size: 2rem;
+    padding-inline: calc(0.5rem + var(--nd-items-indent)) 0.5rem;
+    background: var(--nd-fill);
+    color: var(--nd-dim);
+    white-space: nowrap;
+
+    /* The words are below the name, and the button is beside both. */
+    &[data-gone='lines'] {
+      grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+      block-size: 3.25rem;
+
+      & > .nd-icon,
+      & > svg,
+      & > .nd-button {
+        grid-row: 1 / span 2;
+      }
+
+      & > .nd-items-detail {
+        grid-area: 2 / 2;
+      }
+
+      & > .nd-button {
+        grid-column: 3;
+      }
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+
+    & > .nd-icon,
+    & > svg {
+      justify-self: center;
+      color: var(--nd-success-text);
+      font-size: 1.125rem;
+    }
+  }
+
   .nd-items-press {
     --nd-items-start: 0rem;
     --nd-items-side: 0rem;
