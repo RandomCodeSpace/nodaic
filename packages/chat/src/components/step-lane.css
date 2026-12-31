@@ -30,7 +30,7 @@
       margin-inline-end: var(--nd-lane-end, 2.75rem);
     }
 
-    @container (inline-size >= 35rem) {
+    @container (inline-size >= 44rem) {
       inline-size: 11rem;
       /* A distance that stays when the auto margin has no room. The bar and the lines start after it. */
       border-inline-start: 0.625rem solid transparent;
@@ -45,7 +45,7 @@
     &::before {
       --nd-lane-start: clamp(0%, var(--nd-lane-at, none) / var(--nd-lane-length, none) * 100%, 100% - 3px);
 
-      @container (inline-size >= 35rem) {
+      @container (inline-size >= 44rem) {
         content: '';
       }
 
@@ -101,7 +101,19 @@
     line-height: 1.25rem;
     white-space: nowrap;
 
-    @container (inline-size >= 35rem) {
+    /* It says what the bars and the times mean, so it stays while the list above the message field scrolls. */
+    .nd-live-detail & {
+      position: sticky;
+      inset-block-start: 0;
+      /* Above a control in a step */
+      z-index: 2;
+      background: var(--nd-surface);
+      /* To the edges of the sheet, so that no line of a focus shows beside it */
+      margin-inline: calc(0px - var(--nd-conversation-inset, 0.9375rem));
+      padding-inline: var(--nd-conversation-inset, 0.9375rem);
+    }
+
+    @container (inline-size >= 44rem) {
       grid-template-columns: minmax(0, 1fr) 5.5rem 5.5rem var(--nd-lane-end, 2.75rem);
     }
   }
@@ -112,10 +124,16 @@
     overflow: hidden;
     color: var(--nd-ink);
     font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-strong);
     text-overflow: ellipsis;
     unicode-bidi: plaintext;
     justify-self: start;
     max-inline-size: 100%;
+  }
+
+  .nd-lane-failed {
+    color: var(--nd-danger-text);
+    font-weight: 400;
   }
 
   .nd-lane-from,
@@ -123,7 +141,7 @@
     display: none;
     grid-row: 1;
 
-    @container (inline-size >= 35rem) {
+    @container (inline-size >= 44rem) {
       display: block;
     }
   }

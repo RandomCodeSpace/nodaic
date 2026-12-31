@@ -12,7 +12,7 @@ const entries: Entry[] = [
     took: 660 * second,
     open: true,
     scale: { length: 660 * second },
-    head: { text: '4 steps, 1 failed', from: '14:01', to: '14:12', total: '11m' },
+    head: { text: '4 steps', failed: '1 failed', from: '14:01', to: '14:12', total: '11m' },
     steps: [
       {
         kind: 'step',

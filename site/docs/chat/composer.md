@@ -60,12 +60,16 @@ line, on the same sheet. The line keeps its place if the field is at the lower e
 
 [The steps above the field](../../examples/composer/steps.tsx)
 
-The area takes up to 55 % of the window and scrolls. It starts at its end and stays there while new steps come. A person who
-went up keeps the place. Escape in the area closes it, and the focus goes back to the line. Closed, it has no elements, and with a
+The area takes up to 55 % of the window, or 60 % on a touch screen, and scrolls. It starts at its end and stays there while new
+steps come. A person who went up keeps the place. The `head` of a list stays at its upper edge. If a person opens a step whose
+content is below the lower edge, the area scrolls until this content is there. Escape in the area closes it, and the focus goes back to the line. Closed, it has no elements, and with a
 function in `detail`, your application also does no work for it.
 
+A screen reader says the state, the text and the time as the name of the line. Give the area a short name in `detailLabel`, for
+example "Steps of the turn".
+
 Set `defaultOpen`, or `open` with `onOpenChange` to control it. If the press shows something at a different place, use
-`onOpen` in place of `detail`, and set `open` to say if it is open now.
+`onOpen` in place of `detail`, say in `openLabel` what the press does, and set `open` to say if it is open now.
 
 ## Give a second way to send
 

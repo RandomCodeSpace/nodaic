@@ -12,7 +12,8 @@ on a path, use [Thoughts](thoughts.md).
 ## Say who, and what came out
 
 `subject` is a name before the title, for example of a person or of an agent. `result` is directly after the title. A long
-result is cut first, so the title stays. With `strongResult`, the result has the color of the title, for example the answer to
+result is cut first, so the title stays. In a list with a `scale`, a result with the tone `danger` is cut last, because it says why
+the step failed. With `strongResult`, the result has the color of the title, for example the answer to
 a question. For a number of lines, use [Diff count](../components/data/code-files.md#show-only-the-numbers).
 
 ## Join the steps with a line
@@ -30,7 +31,7 @@ the clock is a component that writes the time, set `clocks="long"`.
 
 Set `scale` to the length of the complete work, in milliseconds. Give each step `at`, its time from the start of the work, and
 `took`. Each row then has one bar, so a person sees what took long and what ran at the same time. `head` is a line above
-the rows, with the ends of the scale above the bars.
+the rows, with the ends of the scale above the bars. Give the number of the steps in `text` and the failures in `failed`.
 
 [Steps with their time](../../examples/step-list/scale.tsx)
 
@@ -38,7 +39,7 @@ The state gives the bar its color. Set `barTone` for a different one, for exampl
 Without `took`, a step that runs or waits goes to the end of the scale.
 
 The list has no clock. While the work runs, give it a new `length`, for example each second. Keep the elements of the steps
-with `useMemo`, and then only the bars move: no step draws again. A list below 35rem, for example on a phone, has no bars.
+with `useMemo`, and then only the bars move: no step draws again. A list below 44rem, for example on a phone, has no bars.
 
 The column of the time has room for one unit, so use `short` for a [Duration](../components/data/duration.md) in it. To show the
 list above the message field while the work runs, see [Composer](composer.md#open-the-steps-above-the-field).
@@ -46,7 +47,7 @@ list above the message field while the work runs, see [Composer](composer.md#ope
 ## Show the state
 
 Set `state`: `waiting`, `running`, `done`, `failed` or `lost`. A `lost` step ended without a result. A screen reader
-says the state as a word. A line keeps its height when its state changes. While a step runs, give its time as
+says the state as a word, but not two times: "Running the tests" has it already. A line keeps its height when its state changes. While a step runs, give its time as
 [Duration](../components/data/duration.md) with `since`.
 
 [Steps that run](../../examples/step-list/live.tsx)

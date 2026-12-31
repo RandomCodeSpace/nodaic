@@ -33,7 +33,7 @@
   .nd-live-detail {
     max-block-size: min(
       var(--nd-composer-view, 100dvh) * var(--nd-live-part, 0.55),
-      var(--nd-composer-view, 100dvh) - 13rem
+      var(--nd-composer-view, 100dvh) - var(--nd-live-rest, 13rem)
     );
     overflow: hidden auto;
     overscroll-behavior: contain;
@@ -41,6 +41,8 @@
     border-radius: inherit;
     background: var(--nd-surface);
     scrollbar-width: thin;
+    /* The height of the head of a list, which lies over the upper edge. A step that gets the focus stops below it. */
+    scroll-padding-block-start: 1.75rem;
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
@@ -50,6 +52,16 @@
     /* A question or files are there too. */
     .nd-live:has(+ .nd-composer-above) > & {
       --nd-live-part: 0.3;
+
+      /* Each step has the height of a finger, so the other part gives its room, see `composer.css`. */
+      @media (pointer: coarse) {
+        --nd-live-part: 0.6;
+        --nd-live-rest: 20rem;
+      }
+    }
+
+    @media (pointer: coarse) {
+      --nd-live-part: 0.6;
     }
   }
 

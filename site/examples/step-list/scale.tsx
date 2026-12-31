@@ -7,7 +7,7 @@ export default function Scale(): ReactElement {
     <StepList
       label="Work on the report"
       scale={{ length: 90_000 }}
-      head={{ text: '5 steps, 1 failed', from: '14:01', to: 'now', total: '1m' }}
+      head={{ text: '5 steps', failed: '1 failed', from: '14:01', to: 'now', total: '1m' }}
     >
       <Step
         icon={<FileIcon />}

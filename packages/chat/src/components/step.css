@@ -596,7 +596,7 @@
       display: none;
     }
 
-    @container nd-work-list (inline-size >= 35rem) {
+    @container nd-work-list (inline-size >= 44rem) {
       & > .nd-dot {
         display: none;
       }
@@ -610,6 +610,21 @@
     margin-inline-start: 0;
     padding-inline-start: 0.25rem;
     text-align: end;
+  }
+
+  /*
+   * The title gives way first, until it has two fifths of the list. The start size is the text, and the width is only for the
+   * smallest size: the browser takes the smaller one of the width and the text, so a short title keeps no free room.
+   */
+  .nd-work-line[data-fails] > :is(.nd-work-title, .nd-work-press) {
+    flex: 0 9999 max-content;
+    inline-size: 40cqi;
+    min-inline-size: auto;
+    overflow: clip;
+  }
+
+  .nd-work-line[data-fails] .nd-work-result[data-long]:not([data-strong]) {
+    flex-shrink: 1;
   }
 
   /*

@@ -1,8 +1,9 @@
-import { createRef, useRef, useState, type ComponentProps, type ReactElement } from 'react';
+import { createRef, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text, TextInput } from '@nodaic/ui';
 import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { finger } from '../../ui/tests/finger.ts';
 import {
   Composer,
   Conversation,
@@ -19,6 +20,7 @@ import { expectNoFaults, setLook } from './setup.ts';
 import './story.css';
 import { commands, people } from './story.tsx';
 
+const wait = (time: number): Promise<void> => new Promise((done) => void setTimeout(done, time));
 const nothing = (): void => undefined;
 type Send = (text: string) => void;
 
@@ -425,14 +427,9 @@ describe('what works now', () => {
     );
     expect(find('.nd-live-row').getBoundingClientRect().height).toBe(36);
     expect(document.querySelectorAll('.nd-spinner')).toHaveLength(1);
-    // The time is not in the name, because it changes each second.
     const steps = page.getByRole('button', {
-      name: 'Thinking Check the contrast of the colors Show the steps',
-      exact: true,
+      name: /^Thinking Check the contrast of the colors \d+s Show the steps$/,
     });
-    expect(steps.element().textContent).toMatch(
-      /^Thinking Check the contrast of the colors\d+s Show the steps$/,
-    );
     await steps.click();
     expect(live.onOpen).toHaveBeenCalledOnce();
     await page.getByRole('button', { name: 'Todos: 1 of 3' }).click();
@@ -541,10 +538,26 @@ describe('what works now', () => {
     expect(reads.mock.calls.length).toBe(before);
   });
 
+  test('its name has the time, and does not change while it has the focus', async () => {
+    const since = Date.now() - 5000;
+    await render(<Page width={700} live={{ state: 'Working', text: 'A test', since, onOpen: nothing }} />);
+    const line = page.getByRole('button', { name: /^Working A test \d+s$/ });
+    line.element().focus();
+    await expect.element(line).toHaveAttribute('aria-label', expect.stringMatching(/^Working A test \d+s$/));
+    const name = line.element().getAttribute('aria-label');
+    const time = find('.nd-live-time');
+    const before = time.textContent;
+    await expect.poll(() => time.textContent, { timeout: 3000 }).not.toBe(before);
+    expect(line.element().getAttribute('aria-label')).toBe(name);
+    area().focus();
+    await expect.element(line).not.toHaveAttribute('aria-label');
+  });
+
   test('the line says if what it shows at a different place is open', async () => {
     const work = { state: 'Working', openLabel: 'Show the steps', onOpen: () => undefined };
     const screen = await render(<Composer onSend={() => undefined} live={work} />);
-    const line = page.getByRole('button', { name: 'Working Show the steps' });
+    const line = page.getByRole('button', { name: /^Working/ });
+    await expect.element(line).toHaveAccessibleName('Working Show the steps');
     const arrow = (): string | undefined =>
       line.element().querySelector<SVGElement>('[data-icon]')?.dataset['icon'];
     await expect.element(line).not.toHaveAttribute('aria-expanded');
@@ -554,13 +567,17 @@ describe('what works now', () => {
     expect(arrow()).toBe(closed);
     await screen.rerender(<Composer onSend={() => undefined} live={{ ...work, open: true }} />);
     await expect.element(line).toHaveAttribute('aria-expanded', 'true');
+    await expect.element(line).toHaveAccessibleName('Working');
     expect(closed).toBeTruthy();
     expect(arrow()).not.toBe(closed);
   });
 });
 
 const rowsOf = (count: number): ReactElement => (
-  <StepList scale={{ length: count * 1000 }}>
+  <StepList
+    scale={{ length: count * 1000 }}
+    head={{ text: `${String(count)} steps`, failed: '2 failed', from: '14:01', to: 'now', total: '11m' }}
+  >
     {Array.from({ length: count }, (_, at) => (
       <Step key={at} title={`Step ${String(at)}`} at={at * 1000} took={1000} detail="One line of output" />
     ))}
@@ -574,7 +591,11 @@ const topOf = (row: number): number => {
   return top ?? Number.NaN;
 };
 
-const Working = ({ count = 40, ...live }: { count?: number } & Partial<ComposerLive>): ReactElement => (
+const Working = ({
+  count = 40,
+  above,
+  ...live
+}: { count?: number; above?: ReactNode } & Partial<ComposerLive>): ReactElement => (
   <div
     ref={(element) => {
       // At the lower end of the window, as in a conversation.
@@ -584,9 +605,9 @@ const Working = ({ count = 40, ...live }: { count?: number } & Partial<ComposerL
   >
     <Composer
       onSend={nothing}
+      above={above}
       live={{
         state: 'Working',
-        openLabel: 'Show the steps',
         detail: () => rowsOf(count),
         ...(live as object),
       }}
@@ -595,8 +616,15 @@ const Working = ({ count = 40, ...live }: { count?: number } & Partial<ComposerL
 );
 const toGo = (): number => steps().scrollHeight - steps().scrollTop - steps().clientHeight;
 
+/** The complete detail of the open step is in the area. */
+const seen = (): boolean => {
+  const detail = find('.nd-work-detail').getBoundingClientRect();
+  const box = steps().getBoundingClientRect();
+  return detail.top >= box.top && detail.bottom <= box.bottom + 0.5;
+};
+
 describe('the area above what works now', () => {
-  const arrow = page.getByRole('button', { name: 'Working Show the steps' });
+  const arrow = page.getByRole('button', { name: 'Working', exact: true });
 
   beforeEach(async () => {
     setLook('paper', 'light');
@@ -651,24 +679,113 @@ describe('the area above what works now', () => {
       .toBeGreaterThan(4);
     const before = topOf(30);
     await screen.rerender(<Working defaultOpen count={55} />);
-    await new Promise((done) => void setTimeout(done, 100));
+    await wait(100);
     expect(topOf(30)).toBeCloseTo(before, 0);
     // At the end again, it follows again.
     steps().scrollTo({ top: steps().scrollHeight, behavior: 'instant' });
     await expect.poll(toGo).toBeLessThan(2);
-    await new Promise((done) => void setTimeout(done, 100));
+    await wait(100);
     await screen.rerender(<Working defaultOpen count={60} />);
     await expect.poll(() => document.querySelectorAll('.nd-live-detail .nd-work').length).toBe(60);
     await expect.poll(toGo).toBeLessThan(2);
   });
 
-  test('a step that opens at the end keeps its place', async () => {
+  test.each(['mouse', 'key'])('the last step that a person opens comes into view, with a %s', async (way) => {
     await render(<Working defaultOpen />);
     await expect.poll(toGo).toBeLessThan(2);
-    const before = topOf(38);
-    await page.getByRole('button', { name: /^Step 38/ }).click();
-    await new Promise((done) => void setTimeout(done, 100));
-    expect(topOf(38)).toBeCloseTo(before, 0);
+    const line = find('.nd-live-row').getBoundingClientRect();
+    const last = page.getByRole('button', { name: /^Step 39/ });
+    if (way === 'mouse') await last.click();
+    else {
+      last.element().focus();
+      await userEvent.keyboard('{Enter}');
+    }
+    await expect.poll(seen).toBe(true);
+    // Only the area scrolls.
+    expect(find('.nd-live-row').getBoundingClientRect()).toEqual(line);
+    expect(window.scrollY).toBe(0);
+  });
+
+  test('a step with its content in view keeps its place, and a high one shows its start', async () => {
+    const many = Array.from({ length: 40 }, (_, at) => `Inner ${String(at)}`);
+    const list = (extra: boolean): ReactElement => (
+      <StepList scale={{ length: 1000 }} head={{ text: '20 steps', total: '1s' }}>
+        {Array.from({ length: 20 }, (_, at) => (
+          <Step
+            key={at}
+            title={`Step ${String(at)}`}
+            {...(at === 12
+              ? { steps: many.map((line) => <Step key={line} title={line} />) }
+              : { detail: 'One line' })}
+          />
+        ))}
+        {extra ? <Step title="One more" /> : null}
+      </StepList>
+    );
+    const screen = await render(<Working defaultOpen detail={list(false)} />);
+    await expect.poll(toGo).toBeLessThan(2);
+    const before = topOf(14);
+    await page.getByRole('button', { name: /^Step 14/ }).click();
+    await wait(100);
+    expect(seen()).toBe(true);
+    expect(topOf(14)).toBeCloseTo(before, 0);
+    // The group is higher than the area, so its first line stands below the head of the list.
+    await page.getByRole('button', { name: /^Step 12/ }).click();
+    await expect
+      .poll(() => Math.abs(topOf(12) - find('.nd-lane-head').getBoundingClientRect().bottom))
+      .toBeLessThan(2);
+    // What nobody opened moves nothing.
+    await wait(300);
+    const place = steps().scrollTop;
+    await screen.rerender(<Working defaultOpen detail={list(true)} />);
+    await wait(100);
+    expect(steps().scrollTop).toBe(place);
+  });
+
+  test('the head of the list stays at the upper edge, with a ground', async () => {
+    await render(<Working defaultOpen />);
+    await expect.poll(toGo).toBeLessThan(2);
+    const head = find('.nd-lane-head');
+    const [box, place] = [steps(), head].map((part) => part.getBoundingClientRect());
+    expect(place?.top).toBeCloseTo(box?.top ?? 0, 0);
+    expect(place?.left).toBeCloseTo(box?.left ?? 0, 0);
+    expect(getComputedStyle(head).backgroundColor).toBe(getComputedStyle(steps()).backgroundColor);
+    // A row lies behind it.
+    expect(document.elementFromPoint((place?.left ?? 0) + 60, (place?.top ?? 0) + 10)?.closest('li')).toBe(
+      head,
+    );
+    expect(head.textContent).toMatch(/^40 steps, 2 failed /);
+    // A step that gets the focus does not stop behind it.
+    page
+      .getByRole('button', { name: /^Step 5\b/ })
+      .element()
+      .focus();
+    await expect.poll(() => topOf(5)).toBeGreaterThanOrEqual((place?.bottom ?? 0) - 0.5);
+  });
+
+  test('has a short name of its own', async () => {
+    const screen = await render(<Working defaultOpen />);
+    await expect.element(page.getByRole('group', { name: 'Steps', exact: true })).toBeVisible();
+    await screen.rerender(<Working defaultOpen detailLabel="Steps of the turn" />);
+    await expect.element(page.getByRole('group', { name: 'Steps of the turn' })).toBeVisible();
+  });
+
+  test.runIf(server.browser === 'chromium')('takes more of the window on a phone', async () => {
+    await page.viewport(390, 844);
+    await finger(true);
+    try {
+      const screen = await render(<Working defaultOpen />);
+      expect(steps().offsetHeight).toBeCloseTo(844 * 0.6, 0);
+      const high = Array.from({ length: 40 }, (_, at) => <p key={at}>A message that waits</p>);
+      await screen.rerender(<Working defaultOpen above={high} />);
+      expect(steps().offsetHeight).toBeCloseTo(844 * 0.6, 0);
+      expect(find('.nd-composer').getBoundingClientRect().top).toBeGreaterThan(0);
+      // The keyboard is open.
+      find('.nd-composer').style.setProperty('--nd-composer-view', '500px');
+      expect(find('.nd-composer').offsetHeight).toBeLessThan(500);
+    } finally {
+      await finger(false);
+    }
   });
 
   test('Escape closes only the area, and the focus goes back to the arrow', async () => {

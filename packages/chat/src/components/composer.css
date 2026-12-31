@@ -94,6 +94,13 @@
       max-block-size: calc(var(--nd-composer-view, 100dvh) * 0.6);
     }
 
+    /* The person reads the steps now, see `composer-live.css`. */
+    @media (pointer: coarse) {
+      .nd-live[data-open] + & {
+        max-block-size: 6rem;
+      }
+    }
+
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;

@@ -2,6 +2,7 @@
 
 import { toneOrNone, useLayoutEffect } from '@nodaic/ui/internal';
 import { useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { given } from './step-content.ts';
 import type { Tone } from '@nodaic/ui';
 
 /** The time that the lanes of a list show. */
@@ -12,8 +13,10 @@ export interface StepScale {
 
 /** The line above the rows of a list with a scale. */
 export interface StepHead {
-  /** What the list has, for example "12 steps, 2 failed". */
+  /** What the list has, for example "12 steps". */
   text: ReactNode;
+  /** What did not work, for example "2 failed". It stands after the text, in the color of a failure. */
+  failed?: ReactNode;
   /** The start of the scale, for example "14:01". */
   from?: ReactNode;
   /** The end of the scale, for example "now". */
@@ -91,12 +94,20 @@ export function StepLane({
 }
 
 /** The parts of the head. The list gives the element around them. */
-export function headParts({ text, from, to, total }: StepHead): ReactElement {
+export function headParts({ text, failed, from, to, total }: StepHead): ReactElement {
   return (
     <>
       {/* The spaces are for a screen reader: without them, it reads two parts as one word. */}
-      <span className="nd-lane-text nd">{text}</span> <span className="nd-lane-from nd">{from}</span>{' '}
-      <span className="nd-lane-to nd">{to}</span> <span className="nd-lane-total nd">{total}</span>
+      <span className="nd-lane-text nd">
+        {text}
+        {given(failed) ? (
+          <>
+            , <span className="nd-lane-failed nd">{failed}</span>
+          </>
+        ) : null}
+      </span>{' '}
+      <span className="nd-lane-from nd">{from}</span> <span className="nd-lane-to nd">{to}</span>{' '}
+      <span className="nd-lane-total nd">{total}</span>
     </>
   );
 }

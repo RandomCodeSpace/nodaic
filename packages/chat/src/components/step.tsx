@@ -13,7 +13,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { contentOf, given, lettersOf, type Filled, type Fold, type StepContent } from './step-content.ts';
+import { contentOf, given, textOf, type Filled, type Fold, type StepContent } from './step-content.ts';
 import { placeOf, StepContext } from './step-context.ts';
 import { headParts, StepLane, useScale, type StepHead, type StepScale } from './step-lane.tsx';
 import { useChatWords, type ChatWords } from './words.tsx';
@@ -148,8 +148,16 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   const plain = !given(result) && state !== 'done' && state !== 'running';
   const running = state === 'running';
   const resultTone = toneOrNone(tone) ?? (plain && state === 'failed' ? 'danger' : undefined);
+  const long = textOf(plain ? word : result).length > 12;
   const scaled = list?.scaled === true;
+  /** Why it failed is more important than its name, so there the title gives way first. */
+  const fails = scaled && long && resultTone === 'danger' ? '' : undefined;
   const hasClock = list?.clocks === true || clock !== undefined;
+
+  // "Running the tests" says the state already.
+  const said = textOf(given(subject) ? subject : title)
+    .toLowerCase()
+    .startsWith(word.toLowerCase());
 
   const about = given(subject) ? '' : undefined;
   const name = given(subject) ? (
@@ -175,7 +183,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           <span className="nd-work-words nd">{name}</span> <FileName path={file} />
         </span>
       )}{' '}
-      {plain ? null : <span className="nd-hidden nd">{word}</span>}
+      {plain || said ? null : <span className="nd-hidden nd">{word}</span>}
     </>
   );
   const end = (
@@ -185,7 +193,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           className="nd-work-result nd"
           data-tone={resultTone}
           data-strong={strongResult ? '' : undefined}
-          data-long={lettersOf(plain ? word : result) > 12 ? '' : undefined}
+          data-long={long ? '' : undefined}
         >
           {running ? <Dot tone="work" /> : null}
           {plain ? word : result}
@@ -220,6 +228,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
         <div
           className="nd-work-line nd"
           data-control=""
+          data-fails={fails}
           data-folds={folds ? '' : undefined}
           data-open={shown ? '' : undefined}
         >
@@ -243,12 +252,12 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           </span>
         </div>
       ) : folds ? (
-        <button type="button" {...press} className="nd-work-line nd" data-folds="">
+        <button type="button" {...press} className="nd-work-line nd" data-folds="" data-fails={fails}>
           {start}
           {end}
         </button>
       ) : (
-        <div className="nd-work-line nd">
+        <div className="nd-work-line nd" data-fails={fails}>
           {start}
           {end}
         </div>
@@ -274,7 +283,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   );
   const values = {
     'data-state': state,
-    'data-clock': hasClock ? (lettersOf(clock) > 5 ? 'long' : '') : undefined,
+    'data-clock': hasClock ? (textOf(clock).length > 5 ? 'long' : '') : undefined,
     'data-scaled': scaled ? '' : undefined,
     'data-wrap': wrap ? '' : undefined,
     'data-actions': given(actions) ? '' : undefined,

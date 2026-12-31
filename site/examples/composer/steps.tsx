@@ -54,7 +54,7 @@ export default function StepsAbove(): ReactElement {
       since: start + 42_000,
       detail: <Steps start={start} />,
       defaultOpen: true,
-      openLabel: 'Show the steps',
+      detailLabel: 'Steps of the turn',
     }),
     [start],
   );

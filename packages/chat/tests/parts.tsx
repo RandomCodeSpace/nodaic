@@ -84,7 +84,7 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
         state: 'Thinking',
         text: 'Check the contrast of the colors',
         since: Date.now() - 18_000,
-        openLabel: 'Show the steps',
+        detailLabel: 'Steps of the turn',
         detail: <p>The steps</p>,
         defaultOpen: true,
         progress: {

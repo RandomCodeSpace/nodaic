@@ -27,6 +27,7 @@ import {
   type RefObject,
 } from 'react';
 import { contentOf, given, type StepContent } from './step-content.ts';
+import { useChatWords } from './words.tsx';
 
 /** How far the work is, as one small bar with its words. */
 export interface ComposerProgress {
@@ -53,8 +54,6 @@ interface LiveBase {
   code?: boolean | undefined;
   /** The start. The time then counts. */
   since?: Moment | undefined;
-  /** What a press on the line does, for a screen reader, for example "Show the steps". */
-  openLabel?: string | undefined;
   progress?: ComposerProgress | undefined;
   /** A second line, for facts that no other part of the page shows now, for example on a phone: "3 agents, 1 failed". */
   counts?: ReactNode;
@@ -68,7 +67,10 @@ type LiveOpens =
        * there while the end is in view. Closed, it has no elements.
        */
       detail: StepContent;
+      /** A short name for what opens, for a screen reader. Without it, "Steps". */
+      detailLabel?: string | undefined;
       onOpen?: undefined;
+      openLabel?: undefined;
     } & (
       | {
           open?: undefined;
@@ -79,8 +81,11 @@ type LiveOpens =
     ))
   | {
       detail?: undefined;
+      detailLabel?: undefined;
       /** The press shows something at a different place, for example in a panel. */
       onOpen?: (() => void) | undefined;
+      /** What the press does, for a screen reader, for example "Show the steps". While it is open, nobody hears it. */
+      openLabel?: string | undefined;
       /** What the press shows is open now. The arrow and a screen reader say it. */
       open?: boolean | undefined;
       defaultOpen?: undefined;
@@ -123,9 +128,29 @@ function useFocusBack<Part extends HTMLElement>(
 /** After a press in the box, for so long, in milliseconds, a new height is from this press. */
 const ownPress = 300;
 
+/** The space below what a press opened, in pixels. After the last step, this is the end of the box. */
+const below = 8;
+
 /**
- * The box starts at its end, and stays there while new rows come. A reader who went up keeps the place, and so does a row
- * that a press opens. The order `column-reverse` needs no script, but then an old Safari without scroll anchoring moves the
+ * Shows what the press on this button opened, by the smallest scroll of the box. The page never moves, and the button
+ * stays in view, below the head of a list.
+ */
+function showOpened(view: HTMLElement, button: Element): void {
+  const seen = view.getBoundingClientRect();
+  let end = -Infinity;
+  for (const id of (button.getAttribute('aria-controls') ?? '').split(' ')) {
+    const part = document.getElementById(id);
+    if (part && view.contains(part)) end = Math.max(end, part.getBoundingClientRect().bottom);
+  }
+  const head = Number.parseFloat(getComputedStyle(view).scrollPaddingBlockStart) || 0;
+  const room = button.getBoundingClientRect().top - seen.top - head;
+  const step = Math.min(end + below - seen.bottom, room);
+  if (step > 0) view.scrollBy({ top: step, behavior: 'instant' });
+}
+
+/**
+ * The box starts at its end, and stays there while new rows come. A reader who went up keeps the place. What a press opens
+ * comes into view. The order `column-reverse` needs no script, but then an old Safari without scroll anchoring moves the
  * text of a reader who went up, and a row at the end goes up when it opens.
  */
 function useEnd(box: RefObject<HTMLElement | null>): void {
@@ -136,9 +161,13 @@ function useEnd(box: RefObject<HTMLElement | null>): void {
     let atEnd = true;
     let last = 0;
     let pressed = -ownPress;
+    /** The button of the last press, if it opens something. */
+    let opener: Element | null = null;
     const follow = (): void => {
-      if (performance.now() - pressed < ownPress) atEnd = toGo(view) < exact;
-      else if (atEnd) view.scrollTo({ top: view.scrollHeight, behavior: 'instant' });
+      if (performance.now() - pressed < ownPress) {
+        if (opener?.getAttribute('aria-expanded') === 'true') showOpened(view, opener);
+        atEnd = toGo(view) < exact;
+      } else if (atEnd) view.scrollTo({ top: view.scrollHeight, behavior: 'instant' });
       last = view.scrollTop;
     };
     const scrolled = (): void => {
@@ -147,8 +176,10 @@ function useEnd(box: RefObject<HTMLElement | null>): void {
       else if (view.scrollTop < last) atEnd = false;
       last = view.scrollTop;
     };
-    const press = (): void => {
+    const press = ({ target }: MouseEvent): void => {
       pressed = performance.now();
+      // React did not hear this press, so the button still says how it was.
+      opener = target instanceof Element ? target.closest('[aria-expanded="false"]') : null;
     };
     follow();
     const sizes = new ResizeObserver(follow);
@@ -173,10 +204,16 @@ export const LiveHead = memo(function LiveHead({
   /** The text gets the focus of a part that goes away. */
   area: RefObject<HTMLElement | null>;
 }): ReactElement {
-  const { state, tone, text, code, since, onOpen, openLabel, progress, counts, detail } = live;
+  const { state, tone, text, code, since, onOpen, openLabel, progress, counts, detail, detailLabel } = live;
+  const words = useChatWords();
   const id = useId();
   const [own, setOwn] = useState(live.defaultOpen ?? false);
   const button = useRef<HTMLButtonElement>(null);
+  const time = useRef<HTMLTimeElement>(null);
+  // A browser leaves a timer out of the name of a button.
+  useLayoutEffect(() => time.current?.removeAttribute('role'));
+  /** The time when the button got the focus. A screen reader says each new name of the button that has the focus. */
+  const [heard, setHeard] = useState<string>();
   const folds = given(detail);
   const shown = folds && (live.open ?? own);
   const open = folds ? shown : live.open;
@@ -186,6 +223,7 @@ export const LiveHead = memo(function LiveHead({
         live.onOpenChange?.(!shown);
       }
     : onOpen;
+  const does = open ? undefined : openLabel;
   const line = (
     <>
       {tone === 'attention' ? <Dot tone="attention" /> : <Spinner />}
@@ -204,19 +242,21 @@ export const LiveHead = memo(function LiveHead({
           {text}
         </span>
       ) : null}
-      {/* A screen reader would say each change of the name of a button. */}
-      {since === undefined ? null : (
-        <Duration since={since} short aria-hidden={press ? true : undefined} className="nd-live-time nd" />
-      )}
+      {text ? ' ' : null}
+      {since === undefined ? null : <Duration ref={time} since={since} short className="nd-live-time nd" />}
     </>
   );
   return (
-    <div className="nd-live nd" data-tone={tone === 'attention' ? tone : undefined}>
+    <div
+      className="nd-live nd"
+      data-tone={tone === 'attention' ? tone : undefined}
+      data-open={shown ? '' : undefined}
+    >
       {/* It is before the line, because it stands above it. */}
       {shown ? (
         <Detail
           id={`${id}d`}
-          labelledBy={`${id}l`}
+          label={detailLabel ?? words.steps}
           area={area}
           button={button}
           onLeave={() => {
@@ -230,16 +270,18 @@ export const LiveHead = memo(function LiveHead({
       <div className="nd-live-row nd">
         {press ? (
           <Press
-            id={`${id}l`}
             className="nd-live-line nd"
             area={area}
             button={button}
             onPress={press}
+            aria-label={heard && [state, text, heard, does].filter(Boolean).join(' ')}
+            onFocus={() => setHeard(time.current?.textContent ?? undefined)}
+            onBlur={() => setHeard(undefined)}
             aria-expanded={open}
             aria-controls={shown ? `${id}d` : undefined}
           >
             {line}
-            {openLabel ? <span className="nd-hidden nd"> {openLabel}</span> : null}
+            {does ? <span className="nd-hidden nd"> {does}</span> : null}
             {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
           </Press>
         ) : (
@@ -254,14 +296,14 @@ export const LiveHead = memo(function LiveHead({
 
 function Detail({
   id,
-  labelledBy,
+  label,
   area,
   button,
   onLeave,
   children,
 }: {
   id: string;
-  labelledBy: string;
+  label: string;
   area: RefObject<HTMLElement | null>;
   /** It gets the focus when only this part goes away. */
   button: RefObject<HTMLElement | null>;
@@ -279,7 +321,7 @@ function Detail({
       id={id}
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- it is no part of the form
       role="group"
-      aria-labelledby={labelledBy}
+      aria-label={label}
       className="nd-live-detail nd"
       onKeyDown={(event: KeyboardEvent) => {
         // A menu in it, or the letters that a person puts together, take the key first.
@@ -301,9 +343,10 @@ function Press({
   onPress,
   ...rest
 }: {
-  id?: string;
   className: string;
-  'aria-label'?: string;
+  'aria-label'?: string | undefined;
+  onFocus?: () => void;
+  onBlur?: () => void;
   'aria-expanded'?: boolean | undefined;
   'aria-controls'?: string | undefined;
   area: RefObject<HTMLElement | null>;
