@@ -13,8 +13,9 @@ import { SharedMenu, type MenuLink } from './shared-menu.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWords } from './words.tsx';
 
-// A long list has one toolbar and one menu for all of its rows. The toolbar goes into the row that has the pointer or the
-// focus. A row itself costs only an attribute, and the application says what a person can do only when somebody asks.
+// A long list has one toolbar and one menu for all of its rows. The toolbar goes into the row where the pointer rests, or
+// into the row that has the focus. A row itself costs only an attribute, and the application says what a person can do only
+// when somebody asks.
 
 interface ActionBase {
   value: string;
@@ -91,6 +92,8 @@ const row = (target: EventTarget | null): HTMLElement | null =>
 
 /** A list that scrolls below a pointer that rests brings no toolbar to each row on its way. */
 const still = 120;
+/** A pointer that only goes past changes nothing in the page. It gets the toolbar after this time in the same row. */
+const rests = 60;
 
 export function RowTools({
   list,
@@ -148,6 +151,29 @@ export function RowTools({
     if (!element || !place) return undefined;
     watchInput();
     let scrolled = -Infinity;
+    /** The row that gets the toolbar soon. */
+    let next: HTMLElement | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const showNow = (used: HTMLElement | null): void => {
+      clearTimeout(timer);
+      next = null;
+      show(used);
+    };
+    const showNext = (): void => {
+      if (next?.isConnected && !holdsFocus()) showNow(next);
+    };
+    const showSoon = (used: HTMLElement | null): void => {
+      if (used && used === next) return;
+      if (used === owner.current) {
+        showNow(used);
+        return;
+      }
+      showNow(null);
+      next = used;
+      if (used) timer = setTimeout(showNext, rests);
+    };
+    // A toolbar that comes between the two halves of a press takes the press from the row.
+    const press = (): void => clearTimeout(timer);
     /** A person uses it with the keyboard. After a press with the pointer, it follows the pointer. */
     const holdsFocus = (): boolean => place.querySelector(':focus-visible') !== null;
     const over = (event: PointerEvent): void => {
@@ -158,14 +184,14 @@ export function RowTools({
         element.addEventListener('pointermove', over, { passive: true, once: true });
         return;
       }
-      show(row(event.target));
+      showSoon(row(event.target));
     };
     const leave = (): void => {
-      if (!holdsFocus()) show(null);
+      if (!holdsFocus()) showNow(null);
     };
     const focus = (event: FocusEvent): void => {
       if (!focusCameByKey()) return;
-      show(row(event.target));
+      showNow(row(event.target));
       const { target } = event;
       if (!(target instanceof HTMLElement) || !target.hasAttribute(wayAttribute)) return;
       way.current ??= { element: target };
@@ -175,7 +201,7 @@ export function RowTools({
     const blur = (event: FocusEvent): void => {
       const stays = event.relatedTarget instanceof Node && element.contains(event.relatedTarget);
       // A copy without the clipboard of the browser takes the focus for a moment.
-      if (!stays && owner.current?.matches(':hover') !== true) show(null);
+      if (!stays && owner.current?.matches(':hover') !== true) showNow(null);
     };
     const scroll = (): void => {
       scrolled = performance.now();
@@ -183,13 +209,20 @@ export function RowTools({
     const passive = { passive: true };
     element.addEventListener('pointerover', over, passive);
     element.addEventListener('pointerleave', leave, passive);
+    element.addEventListener('pointerdown', press, passive);
+    element.addEventListener('click', showNext, passive);
+    element.addEventListener('contextmenu', showNext, passive);
     element.addEventListener('focusin', focus);
     element.addEventListener('focusout', blur);
     element.ownerDocument.addEventListener('scroll', scroll, { capture: true, passive: true });
     return () => {
+      clearTimeout(timer);
       element.removeEventListener('pointerover', over);
       element.removeEventListener('pointermove', over);
       element.removeEventListener('pointerleave', leave);
+      element.removeEventListener('pointerdown', press);
+      element.removeEventListener('click', showNext);
+      element.removeEventListener('contextmenu', showNext);
       element.removeEventListener('focusin', focus);
       element.removeEventListener('focusout', blur);
       element.ownerDocument.removeEventListener('scroll', scroll, { capture: true });

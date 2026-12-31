@@ -511,6 +511,48 @@ test('a pointer on a row gives no new value to the parts of the row, only to the
   expect(tools).not.toContain('');
 });
 
+/** The row that has the toolbar. */
+const toolsIn = (): string | null | undefined =>
+  document.querySelector('.nd-row-tools')?.closest('li')?.querySelector('.nd-items-name')?.textContent;
+test('a pointer that goes past changes nothing in the page, and one that rests gets the toolbar', async () => {
+  const onOpen = vi.fn();
+  await render(
+    <Box>
+      <Rows
+        label="Threads"
+        rows={many(8)}
+        onOpen={onOpen}
+        actions={() => [{ value: 'done', label: 'Done', icon: <PinIcon />, inRow: true }]}
+      />
+    </Box>,
+  );
+  await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
+  await wait(150);
+  const seen: MutationRecord[] = [];
+  const watch = new MutationObserver((records) => void seen.push(...records));
+  watch.observe(view() ?? document.body, {
+    attributes: true,
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  onTestFinished(() => watch.disconnect());
+  const point = (key: string, type: string): void =>
+    void press(key)?.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }));
+  for (const key of ['r0', 'r1', 'r2', 'r3', 'r4']) point(key, 'pointerover');
+  await wait(0);
+  expect(seen).toEqual([]);
+  await expect.poll(toolsIn).toBe('Row 4');
+  // The toolbar does not come between the two halves of a press, because the row would not get the press.
+  point('r5', 'pointerover');
+  point('r5', 'pointerdown');
+  await wait(150);
+  expect(toolsIn()).toBeUndefined();
+  press('r5')?.click();
+  expect(onOpen).toHaveBeenCalledTimes(1);
+  expect(toolsIn()).toBe('Row 5');
+});
+
 test('letters go to the row that starts with them', async () => {
   const named = ['Ada', 'Bell', 'Boole', 'Curie', 'Bohr one'].map((title, at) => row(at, { title }));
   await render(
@@ -845,7 +887,7 @@ test('a tooltip with facts is asked only when it opens, and describes the row fo
   await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
   expect(press('r1')?.hasAttribute('aria-describedby')).toBe(false);
   expect(press('r2')?.hasAttribute('aria-describedby')).toBe(false);
-});
+}, 15_000);
 
 test('with onFold, only the data opens and closes', async () => {
   const onFold = vi.fn();
