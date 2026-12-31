@@ -206,7 +206,10 @@ export function nearView(
   let wantsEnd = false;
   /** The item of the last press. Until then, it stays in its place. */
   let press: { key: string; until: number } | undefined;
-  /** The item of the last jump, or of the start. It stays in its place until the list rests, also if an item above it gets its real height. */
+  /**
+   * The item of the last jump, or of the start. It stays in its place until the list rests, also if an item above it gets its
+   * real height.
+   */
   let aim: string | undefined;
   /** Where the list starts, until it is there. */
   let goal = start?.end ? undefined : start;
