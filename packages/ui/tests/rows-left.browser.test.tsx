@@ -80,6 +80,22 @@ beforeEach(async () => {
 });
 
 describe('a row that leaves the list', () => {
+  // It must be the first test, because the part stays in the page.
+  test('has its place also if its part of the code is not here yet', async () => {
+    const control = createRef<RowsControl>();
+    const list = (rows: readonly RowItem[]): ReactElement => (
+      <div className="rows-box">
+        <Rows label="Threads" rows={rows} control={control} />
+      </div>
+    );
+    const screen = await render(list(many(4)));
+    expect(control.current?.leave('no row', { text: 'Settled', onUndo: () => undefined })).toBe(false);
+    expect(control.current?.leave('r2', { text: 'Settled', onUndo: () => undefined })).toBe(true);
+    await screen.rerender(list(many(4).filter(({ id }) => id !== 'r2')));
+    await expect.poll(names).toEqual(['Row 0', 'Row 1', 'Row 2', 'Row 3']);
+    expect(isGone('Row 2')).toBe(true);
+  });
+
   test('keeps its place and its height, and Undo brings it back with the focus', async () => {
     await render(<Threads />);
     const before = names().map((name) => topOf(name ?? ''));

@@ -17,6 +17,7 @@ import {
   watchInput,
   type NearMemory,
   type NearPlace,
+  late,
 } from '@nodaic/ui/internal';
 import {
   Fragment,
@@ -34,7 +35,6 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { Over } from './conversation-over.tsx';
-import { late } from './late.ts';
 import type { ConversationRail } from './talk-rail.tsx';
 import { useChatWords } from './words.tsx';
 import type { Entry, InnerEntry, OwnEntry } from './talk-entries.ts';

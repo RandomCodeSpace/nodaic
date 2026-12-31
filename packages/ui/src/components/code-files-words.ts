@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { countText } from './count-text.ts';
+import { countEnglish } from './diff-count-words.ts';
 import { useWords, type BaseWords } from './words.tsx';
 
 /** The texts of `CodeFiles` and of a remark on a line. They are not in `words.tsx`, because each component with a text loads that file. */
 const english = {
+  ...countEnglish,
   addComment: 'Add',
   codeCut: 'This file is too large. Only its first part is here.',
   codeEmpty: 'This file is empty.',
@@ -26,8 +28,6 @@ const english = {
   diffFailed: 'The lines did not load.',
   diffLines: (from: number, to: number): string =>
     from === to ? `Line ${String(from)}` : `Lines ${String(from)}–${String(to)}`,
-  diffLinesAdded: (count: number): string => `${countText(count)} added`,
-  diffLinesRemoved: (count: number): string => `${countText(count)} removed`,
   diffMore: (count: number): string =>
     count === 1 ? 'Show 1 more line' : `Show ${countText(count)} more lines`,
   diffNoNewline: 'No line end at the end of the file',

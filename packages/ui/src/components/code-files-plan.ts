@@ -70,7 +70,10 @@ export interface CodeLines extends DiffPlace {
   from?: DiffPlace | undefined;
 }
 
-/** Something of the application below a line, for example a remark. */
+/**
+ * Something of the application below a line, for example a remark. With `line: 0` it has no line any more, and it stands at the
+ * start of its file.
+ */
 export interface CodePlace extends CodeLines {
   id: string;
 }
@@ -228,6 +231,8 @@ export const placeOfLine = (line: Line | undefined): DiffPlace | undefined =>
 
 /** The place of a line in all lines of the file. */
 export function findLine({ slices }: FilePlan, { side, line }: DiffPlace): number | undefined {
+  // Inside, a line that is not on this side has the number 0.
+  if (line < 1) return undefined;
   // The slices are in the order of both numbers. The last one that starts at the line or before it can have it.
   let [low, high] = [0, slices.length - 1];
   while (low < high) {

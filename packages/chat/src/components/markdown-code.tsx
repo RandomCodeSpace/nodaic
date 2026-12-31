@@ -1,9 +1,8 @@
 'use client';
 
 import { CodeBlock } from '@nodaic/ui';
-import { useLayoutEffect } from '@nodaic/ui/internal';
+import { late, useLayoutEffect } from '@nodaic/ui/internal';
 import { useMemo, useRef, type ReactElement } from 'react';
-import { late } from './late.ts';
 import type { MarkdownCodeBlockProps } from './markdown-rules.tsx';
 
 const colors = late(() => import('./markdown-colors.ts'));

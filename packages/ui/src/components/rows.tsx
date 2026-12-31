@@ -20,9 +20,8 @@ import { ListTip } from './list-tip.tsx';
 import { ago, day, hour, minutesTo, nextChange } from './ago.ts';
 import { useClock, type ClockText } from './clock.ts';
 import type { Name } from './closed-types.ts';
-import { Button } from './button.tsx';
 import { cx } from './cx.ts';
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
+import { ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
 import { SegmentMeter } from './meters.tsx';
 import { timeOf, type Moment } from './moment.ts';
 import type { NativeProps } from './native-props.ts';
@@ -39,7 +38,8 @@ import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
 import { watchClicks } from './press-guard.ts';
 import { RowInput, type RowRename } from './row-input.tsx';
 import { RowTools, rowAttribute, type ItemAction } from './row-tools.tsx';
-import { LeftRow, withLeft, type Left, type RowLeave } from './rows-left.ts';
+import type { Left, LeftList } from './rows-gone.tsx';
+import { goneRows, hasRow, type RowLeave } from './rows-left.ts';
 import { useMarks } from './rows-marks.ts';
 import {
   headKey,
@@ -54,6 +54,7 @@ import {
   type RowState,
   type RowStop,
 } from './rows-plan.ts';
+import { visitsOf } from './visits.ts';
 import { useWideWidth, WideSlot, WideWords, type RowButtons } from './rows-wide.tsx';
 import { safeHref } from './safe-href.ts';
 import { sameValue } from './same-value.ts';
@@ -65,7 +66,6 @@ import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useNearView } from './use-near-view.ts';
 import { useRowFocus } from './use-row-focus.ts';
-import { useRowsLeft } from './use-rows-left.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
@@ -200,12 +200,7 @@ class Visit {
   }
 }
 
-const visits = new Map<string, Visit>();
-function visitOf(name: string | undefined): Visit {
-  const visit = (name !== undefined && visits.get(name)) || new Visit();
-  if (name !== undefined) visits.set(name, visit);
-  return visit;
-}
+const visitOf = visitsOf(() => new Visit());
 
 const hasLines = ({ detail, state, wide }: RowItem): boolean =>
   detail !== undefined || state !== undefined || wide !== undefined;
@@ -262,6 +257,7 @@ interface Now {
   onClose: (id: string) => void;
   openerOf: (id: string) => HTMLElement | null;
   buttonsOf: ((id: string) => RowButtons) | undefined;
+  gone: ReturnType<typeof goneRows.now>;
 }
 
 /** The letters of a person who looks for a row belong together for so long, in milliseconds. */
@@ -327,7 +323,8 @@ export const Rows = withRef(function Rows<Label extends string>(
     setKept({ given, inUse, sections: known });
   }
   const [lefts, setLefts] = useState(noneLeft);
-  const list = useMemo(() => withLeft(known, lefts), [known, lefts]);
+  const gone = goneRows.use(Boolean(control));
+  const list = useMemo(() => gone?.withLeft(known, lefts) ?? known, [gone, known, lefts]);
   const { pieces, stops } = useMemo(() => planner(list, folds, cards), [planner, list, folds, cards]);
 
   const near = useNearView<RowPiece, HTMLDivElement, HTMLUListElement>({
@@ -433,8 +430,10 @@ export const Rows = withRef(function Rows<Label extends string>(
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the functions of the drawing that has the new row
   }, [openIds]);
 
-  // Its focus comes before the one of the next line: that one looks for a different row.
-  const { leave, undo } = useRowsLeft(near.view, {
+  const nextLeft = useRef<string>(undefined);
+  const left: LeftList = {
+    view: near.view,
+    next: nextLeft,
     lefts,
     setLefts,
     given: known,
@@ -442,7 +441,14 @@ export const Rows = withRef(function Rows<Label extends string>(
     hasLines,
     rowOf,
     controlOf,
-  });
+  };
+  const leave = (id: string, how: RowLeave): boolean => {
+    if (!list.some(({ rows: own }) => hasRow(own, id))) return false;
+    if (gone) gone.startLeave(left, id, how);
+    // A very fast person. The row goes away for a moment, and then its place is there.
+    else void goneRows.load().then((module) => module?.startLeave(left, id, how));
+    return true;
+  };
   const rowKeys = useMemo(
     () => stops.flatMap(({ stop: one }) => (one.kind === 'row' ? [one.key] : [])),
     [stops],
@@ -455,7 +461,7 @@ export const Rows = withRef(function Rows<Label extends string>(
   const [renames, setRenames] = useState<string>();
   const startRename = (id: string): boolean => {
     const isThere = stops.some(
-      ({ stop: one }) => one.kind === 'row' && one.key === id && !(one.row instanceof LeftRow),
+      ({ stop: one }) => one.kind === 'row' && one.key === id && !(gone && one.row instanceof gone.LeftRow),
     );
     if (!rename || !isThere || rename.can?.(id) === false) return false;
     goTo(id);
@@ -550,7 +556,7 @@ export const Rows = withRef(function Rows<Label extends string>(
       return;
     }
     if (part.dataset['act'] === 'undo') {
-      undo(id);
+      gone?.startUndo(left, id);
       return;
     }
     if (part.dataset['act'] === 'card') {
@@ -596,6 +602,7 @@ export const Rows = withRef(function Rows<Label extends string>(
     onClose: toggleCard,
     openerOf,
     buttonsOf: isWide ? buttonsOf : undefined,
+    gone,
   };
 
   return (
@@ -609,6 +616,8 @@ export const Rows = withRef(function Rows<Label extends string>(
       data-marks={isMarked ? '' : undefined}
       tabIndex={-1}
     >
+      {/* It is the first child, so its focus comes before the one of `useRowFocus`: that one looks for a different row. */}
+      {gone && lefts.length > 0 ? <gone.LeftWatch list={left} /> : null}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- one listener for the buttons in it */}
       <ul
         ref={near.body}
@@ -736,9 +745,9 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
   const { key, row, open } = piece;
   const isChild = inCard && piece.level > 0;
   const level = Math.min(inCard ? Math.max(piece.level - 1, 0) : piece.level, 6);
-  if (row instanceof LeftRow)
+  if (now.gone && row instanceof now.gone.LeftRow)
     return (
-      <Gone
+      <now.gone.Gone
         key={key}
         row={row}
         isChild={isChild}
@@ -978,50 +987,6 @@ const Row = memo(function Row({
     </li>
   );
 }, sameValue);
-
-/** The place of a row that left the list. */
-const Gone = memo(function Gone({
-  row: { id, title, detail, wide: words, leave },
-  isChild,
-  level,
-  stop,
-  wide,
-}: {
-  row: LeftRow;
-  isChild: boolean;
-  level: number;
-  stop: boolean;
-  wide: boolean;
-}): ReactElement {
-  const { undo } = useWords();
-  return (
-    <li
-      className="nd-items-row nd"
-      data-child={isChild ? '' : undefined}
-      data-level={level || undefined}
-      data-gone={detail !== undefined && !isChild ? 'lines' : ''}
-      data-wide={wide ? '' : undefined}
-    >
-      {leave.icon ?? <CheckIcon />}
-      <span className="nd-items-name nd" dir="auto">
-        {title}
-      </span>{' '}
-      <span className="nd-items-detail nd" dir="auto">
-        {leave.text}
-      </span>
-      {wide ? <WideWords wide={words} isChild={isChild} /> : null}
-      <Button
-        size="small"
-        data-act="undo"
-        data-key={id}
-        aria-label={`${undo}: ${title}, ${leave.text}`}
-        tabIndex={stop ? 0 : -1}
-      >
-        {undo}
-      </Button>
-    </li>
-  );
-});
 
 const stateTones = ['work', 'attention', 'danger', 'success'] as const;
 

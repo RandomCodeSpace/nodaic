@@ -5,32 +5,35 @@ interface Late<Module> {
   use: (wanted: boolean) => Module | undefined;
   /** The last try found nothing, for example without a network. */
   useLost: () => boolean;
+  /** The module, if it is here. */
+  now: () => Module | undefined;
+  /** For an event that cannot wait for the next drawing. `undefined`: the module did not load. */
+  load: () => Promise<Module | undefined>;
 }
 
-/** Code that a page loads only when a text needs it. */
+/** Code that a page loads only when a part needs it. */
 export function late<Module>(load: () => Promise<Module>): Late<Module> {
   let module: Module | undefined;
-  let loading = false;
+  let loading: Promise<Module | undefined> | undefined;
   let lost = false;
   const parts = new Set<() => void>();
   const watch = (change: () => void): (() => void) => {
     parts.add(change);
     return () => void parts.delete(change);
   };
-  const start = async (): Promise<void> => {
-    if (loading || module) return;
-    loading = true;
+  const ask = async (): Promise<Module | undefined> => {
     try {
       module = await load();
       lost = false;
     } catch {
-      // The text is readable without it. The next part tries again.
+      // The page is readable without it. The next part tries again.
       lost = true;
-    } finally {
-      loading = false;
-      for (const change of parts) change();
     }
+    loading = undefined;
+    for (const change of parts) change();
+    return module;
   };
+  const start = async (): Promise<Module | undefined> => module ?? (loading ??= ask());
   return {
     useLost: () =>
       useSyncExternalStore(
@@ -49,5 +52,7 @@ export function late<Module>(load: () => Promise<Module>): Late<Module> {
       );
       return wanted ? now : undefined;
     },
+    now: () => module,
+    load: start,
   };
 }

@@ -3,9 +3,10 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
-import { useCodeFilesWords } from './code-files-words.ts';
+import { useCountWords } from './diff-count-words.ts';
 import type { NativeProps } from './native-props.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface DiffCountProps extends Omit<NativeProps<'span'>, 'children'> {
   /** The number of added lines. At 0, this side does not show. */
@@ -19,25 +20,20 @@ export const DiffCount = withRef(function DiffCount(
   { added, removed, className, ...rest }: DiffCountProps,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
-  const words = useCodeFilesWords();
+  const { locale } = useWords();
+  const say = useCountWords();
   const [plus, minus] = [added > 0, removed > 0];
   return (
     <span {...rest} ref={ref} className={cx('nd-diff-count', className)}>
-      {plus || minus ? (
-        <span className="nd-hidden nd">
-          {[plus && words.diffLinesAdded(added), minus && words.diffLinesRemoved(removed)]
-            .filter(Boolean)
-            .join(', ')}
-        </span>
-      ) : null}
+      {plus || minus ? <span className="nd-hidden nd">{say(added, removed)}</span> : null}
       {plus ? (
         <span className="nd-diff-plus nd" dir="ltr" aria-hidden="true">
-          +{countText(added, words.locale)}
+          +{countText(added, locale)}
         </span>
       ) : null}
       {minus ? (
         <span className="nd-diff-minus nd" dir="ltr" aria-hidden="true">
-          −{countText(removed, words.locale)}
+          −{countText(removed, locale)}
         </span>
       ) : null}
     </span>

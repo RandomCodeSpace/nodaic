@@ -1,9 +1,8 @@
 'use client';
 
 import { ProseTable } from '@nodaic/ui';
-import { useLayoutEffect } from '@nodaic/ui/internal';
+import { late, useLayoutEffect } from '@nodaic/ui/internal';
 import { useMemo, useRef, type ReactElement, type RefObject } from 'react';
-import { late } from './late.ts';
 import type { MarkdownCell, MarkdownTableProps } from './markdown-rules.tsx';
 
 const tables = late(() => import('./markdown-data.tsx'));

@@ -80,6 +80,7 @@ import { nextStop, nothingHasFocus, tabStops } from './tab-stops.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useNearView } from './use-near-view.ts';
+import { visitsOf } from './visits.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
@@ -219,12 +220,7 @@ class Visit {
   }
 }
 
-const visits = new Map<string, Visit>();
-function visitOf(name: string | undefined): Visit {
-  const visit = (name !== undefined && visits.get(name)) || new Visit();
-  if (name !== undefined) visits.set(name, visit);
-  return visit;
-}
+const visitOf = visitsOf(() => new Visit());
 
 const noPlaces: readonly CodePlace[] = [];
 const noReverted: readonly CodeReverted[] = [];
