@@ -4,12 +4,15 @@ import { CopyIcon, EditIcon, FileIcon, SystemIcon, type ItemAction } from '@noda
 import type { ReactElement } from 'react';
 import './conversation-data.css';
 
+const answer =
+  'The sum counted the **credit notes** two times. I corrected `sum.ts`, and all tests pass:\n\n- March is now 41,200\n- February does not change';
+
 const entries: Entry[] = [
   { kind: 'user', id: 'question', text: 'Why is the report for March wrong?' },
   {
     kind: 'answer',
     id: 'answer',
-    text: 'The sum counted the **credit notes** two times. I corrected `sum.ts`, and all tests pass:\n\n- March is now 41,200\n- February does not change',
+    text: answer,
   },
   {
     kind: 'turn',
@@ -43,12 +46,10 @@ const entries: Entry[] = [
 
 // Outside of the component, so that they are always the same functions.
 const detail = (): ReactElement => <pre>14 tests passed in 8 seconds</pre>;
-const actions = (entry: { kind: string; text?: string | { read: () => string } }): ItemAction[] => {
-  const { kind, text } = entry;
-  if (text === undefined || (kind !== 'user' && kind !== 'answer')) return [];
-  const copies = typeof text === 'string' ? text : text.read();
-  return [{ value: 'copy', label: 'Copy', icon: <CopyIcon />, inRow: true, copies }];
-};
+const actions = ({ kind }: Pick<Entry, 'kind'>): ItemAction[] =>
+  kind === 'turn'
+    ? [{ value: 'copy', label: 'Copy the answer', icon: <CopyIcon />, inRow: true, copies: answer }]
+    : [];
 
 export default function Basic(): ReactElement {
   return (

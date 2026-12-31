@@ -69,6 +69,9 @@ the view, so load the content there. If `own` or `detail` has a fault, only this
 `icon` and `inRow` is a small button at the entry, and all of them are in its menu: with a right click, a long press or the key
 for the menu.
 
+The buttons for an answer stand in the line of its `turn`, and come when the pointer is on the answer. So give the actions of the
+answer, for example "Copy", to the `turn`.
+
 `onAction` gets all presses:
 
 | Press | First value |
