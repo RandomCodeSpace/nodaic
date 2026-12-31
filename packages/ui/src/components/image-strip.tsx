@@ -1,14 +1,14 @@
 'use client';
 
-import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, type ForwardedRef, type ReactElement } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { LightboxDialog } from './lightbox-dialog.tsx';
 import type { PictureFile } from './lightbox.tsx';
 import type { NativeProps } from './native-props.ts';
 import { PictureButton, type PictureAttributes } from './picture-button.tsx';
 import { useScrollRow } from './scroll-row.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
+import { useLargeView } from './use-large-view.tsx';
 import { withRef } from './with-ref.ts';
 
 export interface StripImage<Alt extends string = string> extends PictureAttributes, PictureFile {
@@ -36,18 +36,15 @@ export const ImageStrip = withRef(function ImageStrip<Label extends string, Alt 
 ): ReactElement {
   const list = useRef<HTMLUListElement>(null);
   const joined = useJoinedRef(list, ref);
-  /** The thumbnail of the picture in the large view. It gets the focus at the end. */
-  const back = useRef<HTMLElement | null>(null);
-  const [shown, setShown] = useState<number | null>(null);
-  const [open, setOpen] = useState(false);
   // For a browser that cannot move a soft edge with the scroll position.
   useScrollRow(list, true, '[data-shown]');
   // Inside, a text is only a text.
   const pictures: readonly StripImage[] = images;
-  const go = (index: number): void => {
-    setShown(index);
-    back.current = list.current?.children[index]?.querySelector('button') ?? list.current;
-  };
+  const { shown, show, view } = useLargeView(
+    label,
+    pictures,
+    (index) => list.current?.children[index]?.querySelector('button') ?? list.current,
+  );
   return (
     <>
       <ul
@@ -65,30 +62,11 @@ export const ImageStrip = withRef(function ImageStrip<Label extends string, Alt 
             className="nd-image-strip-item nd"
             data-shown={index === shown ? '' : undefined}
           >
-            <PictureButton
-              picture={picture}
-              size="strip"
-              onClick={() => {
-                go(index);
-                setOpen(true);
-              }}
-            />
+            <PictureButton picture={picture} size="strip" onClick={() => show(index)} />
           </li>
         ))}
       </ul>
-      {shown === null ? null : (
-        <LightboxDialog
-          noButton
-          label={label}
-          images={pictures}
-          value={shown}
-          onValueChange={go}
-          open={open}
-          onOpenChange={setOpen}
-          onClosed={() => setShown(null)}
-          finalFocus={back}
-        />
-      )}
+      {view}
     </>
   );
 });

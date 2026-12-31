@@ -38,6 +38,14 @@ Each entry has a `kind` and an `id`. The `id` stays the same for the same entry 
 The words of an answer get their form from `format`, for example [`markdown`](markdown.md). Without it, they are plain words.
 `userFormat` is the same for the words of a person. Give an object that stays the same, and not a new one for each drawing.
 
+## Show the pictures of a message
+
+A file with `picture` shows this address as a small picture. A press shows it large, with the other pictures of the message before
+and after it. In a [Viewer place](../components/layout/viewer-place.md), the head has the `name` and the `detail` of the file.
+`fileName` and `facts` are for other words there, and `original` and `download` add their links.
+
+With `opens`, a press is an action with the `id` of the file, and your application shows the picture.
+
 ## Let an answer grow
 
 Give the text of a growing answer as a source of `createTexts`. A new word then draws only the last paragraph, and not your

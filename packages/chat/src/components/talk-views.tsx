@@ -19,6 +19,7 @@ import {
   RowButtons,
   rowAttribute,
   toolsAttribute,
+  useLargeView,
   useLayoutEffect,
   wayAttribute,
 } from '@nodaic/ui/internal';
@@ -288,16 +289,29 @@ export function Answer({
   );
 }
 
-/** The pictures of a message, then its other files. */
-function Files({ id, files }: { id: string; files: readonly EntryFile[] }): ReactElement {
-  const pictures = files.filter(({ picture }) => picture !== undefined);
-  const others = files.filter(({ picture }) => picture === undefined);
-  const alone = pictures.length === 1;
+/** The pictures of a message. A press shows one large, and the others are before and after it. */
+function Pictures({ id, files }: { id: string; files: readonly EntryFile[] }): ReactElement {
+  const group = useRef<HTMLDivElement>(null);
+  const series = files.filter(({ opens: own }) => !own);
+  const { show, view } = useLargeView(
+    undefined,
+    series.map(({ name, detail, picture = '', fileName = name, facts = detail, original, download }) => ({
+      src: picture,
+      alt: name,
+      fileName,
+      facts,
+      original,
+      download,
+    })),
+    (index) => group.current?.querySelectorAll<HTMLElement>('button:not([data-do])')[index],
+  );
+  const alone = files.length === 1;
   return (
-    <div className="nd-talk-files nd">
-      {pictures.length > 0 ? (
-        <div className="nd-talk-group nd">
-          {pictures.map(({ id: act, name, picture = '', width, height, opens: own }) => (
+    <>
+      <div ref={group} className="nd-talk-group nd">
+        {files.map((file) => {
+          const { id: act, name, picture = '', width, height, opens: own } = file;
+          return (
             <ProseImage
               key={act}
               className={alone ? 'nd-talk-picture nd' : undefined}
@@ -305,11 +319,28 @@ function Files({ id, files }: { id: string; files: readonly EntryFile[] }): Reac
               src={picture}
               alt={name}
               {...(width !== undefined && height !== undefined && { width, height })}
-              {...(own && { 'data-do': act, 'data-id': id, onClick: preventOwn })}
+              {...(own && { 'data-do': act, 'data-id': id })}
+              onClick={(event) => {
+                // It has no large view of its own: the application shows the picture, or the message does.
+                event.preventDefault();
+                if (!own) show(series.indexOf(file));
+              }}
             />
-          ))}
-        </div>
-      ) : null}
+          );
+        })}
+      </div>
+      {view}
+    </>
+  );
+}
+
+/** The pictures of a message, then its other files. */
+function Files({ id, files }: { id: string; files: readonly EntryFile[] }): ReactElement {
+  const pictures = files.filter(({ picture }) => picture !== undefined);
+  const others = files.filter(({ picture }) => picture === undefined);
+  return (
+    <div className="nd-talk-files nd">
+      {pictures.length > 0 ? <Pictures id={id} files={pictures} /> : null}
       {others.length > 0 ? (
         <div className="nd-talk-group nd">
           {others.map(({ id: act, name, detail, tone, href }) => {
@@ -344,9 +375,6 @@ function Files({ id, files }: { id: string; files: readonly EntryFile[] }): Reac
     </div>
   );
 }
-
-/** The application shows the picture itself. */
-const preventOwn = (event: MouseEvent): void => event.preventDefault();
 
 const isPicture = (name: string): boolean => /\.(?:avif|bmp|gif|heic|jpe?g|png|svg|webp)$/i.test(name);
 

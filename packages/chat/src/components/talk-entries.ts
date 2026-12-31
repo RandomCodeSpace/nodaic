@@ -1,4 +1,5 @@
 import type { Moment, TextSource, Tone } from '@nodaic/ui';
+import type { PictureFile } from '@nodaic/ui/internal';
 import type { ReactElement } from 'react';
 import type { StepHead, StepScale } from './step-lane.tsx';
 
@@ -21,7 +22,11 @@ export interface EntryFix {
   label: string;
 }
 
-export interface EntryFile {
+/**
+ * A file of a message. The view in a `ViewerPlace` shows `fileName`, `facts`, `original` and `download` of a picture in its head.
+ * Without them, it has the `name` and the `detail`.
+ */
+export interface EntryFile extends PictureFile {
   id: string;
   name: string;
   /** For example the size. */
@@ -36,7 +41,10 @@ export interface EntryFile {
   /** The size of the picture in pixels. With both, it has its form before it is there. */
   width?: number | undefined;
   height?: number | undefined;
-  /** A press on the picture is an action with the id of the file. Without it, the conversation shows the picture large. */
+  /**
+   * A press on the picture is an action with the id of the file. Without it, the conversation shows the picture large, with the
+   * other ones of the message before and after it.
+   */
   opens?: boolean | undefined;
   /** The color of `detail`, for example `warning` for "Too large to read". */
   tone?: Tone | undefined;
