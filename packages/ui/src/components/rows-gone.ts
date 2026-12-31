@@ -217,6 +217,8 @@ export function LeftWatch({ list }: { list: LeftList }): null {
     const element = view.current;
     if (!element) return undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** The button that goes away can lose the focus, and then this looks again before the new list is here. */
+    const ended = new Set<Left>();
     // A finger leaves the state of the pointer on what it touched.
     let over = matchMedia('(hover: hover)').matches && element.matches(':hover');
     const look = (): void => {
@@ -225,9 +227,12 @@ export function LeftWatch({ list }: { list: LeftList }): null {
       const focused = lastInput.byKey ? document.activeElement : null;
       const stays = ({ until, undone, inPlace }: Left): boolean =>
         now < until || (!undone && (over || (focused !== null && focused === latest.current(inPlace.id))));
-      const ended = lefts.filter((left) => !stays(left));
-      if (ended.length > 0) setLefts((all) => all.filter((left) => !ended.includes(left)));
-      for (const { undone, inPlace } of ended) if (!undone) inPlace.leave.onEnd?.();
+      for (const left of lefts) {
+        if (ended.has(left) || stays(left)) continue;
+        ended.add(left);
+        setLefts((all) => all.filter((one) => one !== left));
+        if (!left.undone) left.inPlace.leave.onEnd?.();
+      }
       const soon = Math.min(...lefts.map(({ until }) => until).filter((until) => until > now));
       if (Number.isFinite(soon)) timer = setTimeout(look, soon - now);
     };
