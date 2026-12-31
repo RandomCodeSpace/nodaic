@@ -1,5 +1,5 @@
 import { StrictMode, useState, type ReactElement, type ReactNode } from 'react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Conversation } from '../src/components/talk.tsx';
@@ -220,6 +220,57 @@ describe('a history in pages', () => {
     range.selectNodeContents(again);
     expect(range.getClientRects()).toHaveLength(1);
   });
+
+  test('the button to the newest message covers nothing of an end that failed', async () => {
+    await page.viewport(390, 700);
+    const error =
+      'The server did not answer in 30 seconds, and the page with the newer messages is not there.';
+    const newer = { state: 'failed', onLoad: vi.fn(), error } as const;
+    onTestFinished(() => void document.documentElement.style.removeProperty('font-size'));
+    for (const size of ['100%', '200%']) {
+      document.documentElement.style.setProperty('font-size', size);
+      const screen = await render(<Conversation entries={turns(0, 5)} newer={newer} />, { wrapper: Box });
+      view().scrollTop = view().scrollHeight;
+      await rest();
+      const again = page.getByRole('button', { name: 'Try again' }).element().getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector('[data-side="newer"]') ?? document.body);
+      const jump = latest().element().getBoundingClientRect();
+      expect(again.right, size).toBeLessThanOrEqual(jump.left);
+      expect(range.getBoundingClientRect().right, size).toBeLessThanOrEqual(jump.left);
+      expect(again.left, size).toBeGreaterThan(0);
+      await screen.unmount();
+    }
+  });
+
+  test.each([10, 20, 60, 400])(
+    'without onLatest, End stays at the end of what was loaded, and the next page comes below: %s ms',
+    async (time) => {
+      const onLoad = vi.fn();
+      const talk = (to: number): ReactElement => (
+        <Conversation entries={turns(0, to)} newer={to < 60 ? { state: 'more', onLoad } : undefined} />
+      );
+      const screen = await render(talk(20), { wrapper: Box });
+      await rest();
+      view().scrollTop = 600;
+      await rest();
+      view().focus();
+      await userEvent.keyboard('{End}');
+      await expect.poll(() => onLoad.mock.calls.length).toBeGreaterThan(0);
+      await wait(time);
+      await screen.rerender(talk(40));
+      await wait(700);
+      // The end of the last answer is in view, and near the end of the view.
+      const place = topOf('u19');
+      const end = topOf('u20');
+      expect(end).toBeLessThan(view().clientHeight + 40);
+      expect(end).toBeGreaterThan(view().clientHeight - 100);
+      expect(toGo()).toBeGreaterThan(500);
+      await screen.rerender(talk(60));
+      await wait(300);
+      expect(Math.abs(topOf('u19') - place)).toBeLessThan(2);
+    },
+  );
 
   test('Home, End and the button go to the true ends of the history', async () => {
     const onStart = vi.fn();

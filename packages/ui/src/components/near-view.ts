@@ -204,6 +204,8 @@ export function nearView(
   let written = -1;
   /** The End key was the last input. The browser goes to the end that it knows, and the last items can move the real one away. */
   let wantsEnd = false;
+  /** More items came while the browser went to that end. The reader still wants the end of this item, with the room below it. */
+  let oldEnd: { key: string; below: number } | undefined;
   /** The item of the last press. Until then, it stays in its place. */
   let press: { key: string; until: number } | undefined;
   /**
@@ -483,6 +485,9 @@ export function nearView(
     aim = undefined;
     if (follows()) toBottom();
     else hold(index, topOf(index));
+    const last = oldEnd ? keys.indexOf(oldEnd.key, range.first) : -1;
+    if (oldEnd && inPage(last)) hold(last, viewHeight - oldEnd.below - heights.get(last));
+    oldEnd = undefined;
     if (wantsEnd) {
       wantsEnd = false;
       // This is a scroll again, so the list rests a second time.
@@ -657,6 +662,7 @@ export function nearView(
   const act = (event: Event): void => {
     input = performance.now();
     aim = undefined;
+    oldEnd = undefined;
     wantsEnd = event instanceof KeyboardEvent && event.key === 'End' && !isField(event.target);
     if (event.type === 'click') {
       // In a list that follows its end, an item can grow by itself just after a press on its text.
@@ -704,6 +710,7 @@ export function nearView(
   const jump = (index: number, arrive: () => void): void => {
     following = false;
     wantsEnd = false;
+    oldEnd = undefined;
     aim = undefined;
     rise.stop();
     const place = heights.before(index);
@@ -849,6 +856,11 @@ export function nearView(
       if (changed || keys.length === 0) {
         if (started && keys.length > 0) host.replaced?.(readerNow);
         if (!canFollow()) following = false;
+        if (follow && hadOpenEnd && wantsEnd) {
+          const last = keys.findLastIndex((key) => !host.loose?.(key));
+          wantsEnd = false;
+          oldEnd = { key: keys[last] ?? '', below: after + heights.total - heights.before(last + 1) };
+        }
         const old = keys;
         const [from, end] = [index, range.end];
         const tops = Array.from({ length: Math.max(end - from, 0) }, (_, at) => topOf(from + at));
