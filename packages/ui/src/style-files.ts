@@ -94,6 +94,7 @@ export const styleFiles = {
     row: 'base button icons tooltip',
     'row-ground': 'base',
     'row-links': 'base list tone',
+    'row-tools': 'base',
     say: 'base',
     'scroll-area': 'base icons scroll-more',
     'scroll-body': 'base',

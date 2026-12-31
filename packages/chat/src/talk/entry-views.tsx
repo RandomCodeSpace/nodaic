@@ -1,9 +1,8 @@
 'use client';
 
-import { Duration, Spinner, type MenuLink, type Moment } from '@nodaic/ui';
+import { Duration, MoreIcon, Spinner, type MenuLink, type Moment } from '@nodaic/ui';
 import { rowAttribute } from '@nodaic/ui/internal';
 import { memo, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
-import { MoreIcon } from '../components/icons.tsx';
 import { useChatWords, type ChatWords } from '../components/words.tsx';
 import type {
   AskedEntry,

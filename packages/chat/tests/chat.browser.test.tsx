@@ -792,10 +792,15 @@ describe('Message', () => {
     const screen = await render(<MessageActions onValueChange={change} />);
     const good = screen.getByRole('button', { name: 'Good answer' });
     const bad = screen.getByRole('button', { name: 'Bad answer' });
+    const mark = () => good.element().querySelector('.nd-icon')?.getAttribute('data-icon');
+    const outline = mark();
+    expect(outline).toBeTruthy();
     await good.click();
     await expect.element(good).toHaveAttribute('aria-pressed', 'true');
+    expect(mark()).not.toBe(outline);
     await bad.click();
     await expect.element(good).toHaveAttribute('aria-pressed', 'false');
+    expect(mark()).toBe(outline);
     await bad.click();
     expect(change.mock.calls.map(([value]) => value)).toEqual(['good', 'bad', null]);
   });

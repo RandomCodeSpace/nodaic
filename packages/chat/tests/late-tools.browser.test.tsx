@@ -108,7 +108,7 @@ describe.each(Object.entries(bars))('the hidden buttons of %s', (_, draw) => {
         getComputedStyle(button).position,
         getComputedStyle(button, '::after').display,
         getComputedStyle(button).visibility,
-        getComputedStyle(button.querySelector('svg') ?? button).visibility,
+        getComputedStyle(button.querySelector('.nd-icon') ?? button).visibility,
       ]);
     expect(new Set(parts())).toEqual(new Set(['static', 'none', 'visible', 'hidden']));
     // The time stays for a screen reader and for a copy, but a selection must not show it.
@@ -120,7 +120,7 @@ describe.each(Object.entries(bars))('the hidden buttons of %s', (_, draw) => {
     await expect.element(button).toBeInTheDocument();
     // With the pointer on its row, and then with the focus
     const shown = (): boolean =>
-      getComputedStyle(button.element().querySelector('svg') ?? bar).visibility === 'visible';
+      getComputedStyle(button.element().querySelector('.nd-icon') ?? bar).visibility === 'visible';
     await userEvent.hover(all(rowOf)[0] ?? bar, { position: { x: 20, y: 10 } });
     await expect.poll(shown).toBe(true);
     await userEvent.hover(document.documentElement, { position: { x: 890, y: 490 } });
@@ -150,7 +150,7 @@ test('a bar with a menu that is open stays', async () => {
       A question
     </Message>,
   );
-  expect(getComputedStyle(all('.nd-late svg')[0] ?? document.body).visibility).toBe('visible');
+  expect(getComputedStyle(all('.nd-late .nd-icon')[0] ?? document.body).visibility).toBe('visible');
 });
 
 const copyWith = (icon: ReactElement): ReactElement => (
@@ -160,11 +160,11 @@ const copyWith = (icon: ReactElement): ReactElement => (
 test('a new icon that comes while nobody looks does not show, for example after a copy', async () => {
   const screen = await render(copyWith(<EditIcon />));
   await screen.rerender(copyWith(<CheckIcon />));
-  expect(getComputedStyle(all('.nd-late svg')[0] ?? document.body).visibility).toBe('hidden');
+  expect(getComputedStyle(all('.nd-late .nd-icon')[0] ?? document.body).visibility).toBe('hidden');
 });
 
 const shows = (name: string): boolean =>
-  getComputedStyle(page.getByRole('button', { name }).element().querySelector('svg') ?? document.body)
+  getComputedStyle(page.getByRole('button', { name }).element().querySelector('.nd-icon') ?? document.body)
     .visibility === 'visible';
 const tool = (label: string): ReactElement => (
   <IconButton label={label} size="small">

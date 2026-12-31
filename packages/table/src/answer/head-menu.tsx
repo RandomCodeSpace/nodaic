@@ -2,6 +2,7 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   CopyIcon,
+  GroupIcon,
   MenuCheckboxItem,
   MenuContent,
   MenuGroup,
@@ -14,7 +15,6 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import { isNumeric } from '../values.ts';
 import type { TableWords } from '../words.tsx';
 import { choicesOf, filterFor, type Filter, type Lane, type ViewState } from './core.ts';
-import { GroupIcon } from './head.tsx';
 import type { AnswerWords } from './words.ts';
 
 interface HeadMenuProps {

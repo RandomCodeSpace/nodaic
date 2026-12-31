@@ -710,16 +710,17 @@ describe('the last control of the head', () => {
         </div>,
       );
       const last = document.querySelector('.nd-diff-aside > :last-child');
-      const mark = last?.querySelector('path');
+      const mark = last?.querySelector('.nd-icon');
       const words = document.createRange();
       words.selectNodeContents(last?.querySelector('.nd-choice-text') ?? last ?? document.body);
       const isQuiet = last?.getAttribute('data-variant') === 'quiet';
-      // The mark of the icon has a line of 1.3 px or more around its path.
       const seen = mark
         ? mark.getBoundingClientRect()
         : (last?.matches('.nd-button') && !isQuiet ? last : words).getBoundingClientRect();
       const card = boxOf('card');
-      const space = dir === 'ltr' ? card.right - seen.right : seen.left - card.left;
+      // The two outer dots of More end 2.25 units from the edge of the 16-unit square.
+      const inset = mark ? (seen.width * 2.25) / 16 : 0;
+      const space = inset + (dir === 'ltr' ? card.right - seen.right : seen.left - card.left);
       expect(space).toBeGreaterThanOrEqual(-0.5);
       expect(space).toBeLessThanOrEqual(1.5);
       await screen.unmount();

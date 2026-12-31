@@ -248,6 +248,10 @@
     margin-inline: var(--nd-work-in) 0.5rem;
     color: var(--nd-dim);
 
+    & > .nd-icon {
+      font-size: 0.9375rem;
+    }
+
     & > svg {
       flex: none;
       inline-size: 0.9375rem;
@@ -287,6 +291,7 @@
   }
 
   /* The line stops at a mark, which has the page behind it. */
+  .nd-work-list[data-joined] .nd-work-mark > .nd-icon,
   .nd-work-list[data-joined] .nd-work-mark > svg {
     background: var(--nd-surface);
     box-shadow: 0 0 0 1px var(--nd-surface);

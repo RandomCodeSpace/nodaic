@@ -16,6 +16,10 @@
     /* In a narrow place, two words are two lines. Only one word that is longer than its place is cut. */
     overflow: clip;
 
+    & > .nd-icon {
+      font-size: 0.875rem;
+    }
+
     & > svg {
       flex: none;
       inline-size: 0.875rem;

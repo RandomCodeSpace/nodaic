@@ -8,11 +8,13 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
+    "ignore": ["*.woff2"],
     "limit": "38.4 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
+    "ignore": ["*.woff2"],
     "limit": "12.3 kB"
   },
   {
@@ -24,6 +26,20 @@
     "name": "Transit",
     "path": "packages/ui/dist/transit.css",
     "limit": "3 kB"
+  },
+  {
+    "name": "Shared icon font",
+    "path": "packages/ui/dist/fonts/icons.woff2",
+    "disablePlugins": ["@size-limit/esbuild"],
+    "brotli": false,
+    "limit": "15 kB"
+  },
+  {
+    "name": "One icon",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ CheckIcon }",
+    "ignore": ["react", "react-dom"],
+    "limit": "500 B"
   },
   {
     "name": "One component without Base UI",

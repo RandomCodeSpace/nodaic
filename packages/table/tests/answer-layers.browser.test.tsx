@@ -16,7 +16,7 @@ const table = (columns: string[]): ReactElement => (
   </Prose>
 );
 const icon = (at: number): string =>
-  getComputedStyle(document.querySelectorAll('.nd-answer-mark svg')[at] ?? document.body).visibility;
+  getComputedStyle(document.querySelectorAll('.nd-answer-mark .nd-icon')[at] ?? document.body).visibility;
 
 /** How many groups the browser makes for the page: a part with `opacity`, `z-index` and so on. */
 async function groups(): Promise<number> {

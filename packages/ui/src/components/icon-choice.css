@@ -103,9 +103,8 @@
       block-size: 1.25rem;
     }
 
-    /* At this size, the line of our icons would be heavier than beside a word. */
     & > .nd-icon {
-      stroke-width: calc(var(--nd-icon-line) * 0.85);
+      font-size: 1.25rem;
     }
 
     &[data-text='letters'] {

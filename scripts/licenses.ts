@@ -73,6 +73,14 @@ export async function licenses(stage: string, targets: typeof systems): Promise<
   const fonts = join(root, 'packages/ui/node_modules/@fontsource-variable');
   for (const file of readdirSync(join(cwd, 'internal/assets/files/site'))) {
     if (!file.endsWith('.woff2')) continue;
+    // The icon font is part of this project and has its license.
+    if (
+      file === 'icons.woff2' &&
+      readFileSync(join(cwd, 'internal/assets/files/site', file)).equals(
+        readFileSync(join(root, 'packages/ui/src/styles', file)),
+      )
+    )
+      continue;
     const name = readdirSync(fonts).find((font) => existsSync(join(fonts, font, 'files', file)));
     if (!name) throw new Error(`Unknown font: ${file}`);
     const license = readFileSync(join(fonts, name, 'LICENSE'), 'utf8');

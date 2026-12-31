@@ -26,7 +26,18 @@ export {
 export { FileName } from './components/file-name.tsx';
 export { useFieldControl } from './components/field.tsx';
 export { shownText, watchText } from './components/growing-text.ts';
-export { icon } from './components/icon.tsx';
+export {
+  DecisionIcon,
+  DatabaseIcon,
+  TerminatorIcon,
+  CircleIcon,
+  DoubleCircleIcon,
+  DocumentIcon,
+  DataIcon,
+  SubroutineIcon,
+  PreparationIcon,
+  ManualIcon,
+} from './components/icons.tsx';
 export { useInProse } from './components/in-prose.ts';
 export { areNumbers, useTableBox } from './components/table-box.ts';
 export { toneOrNone } from './components/tone.ts';

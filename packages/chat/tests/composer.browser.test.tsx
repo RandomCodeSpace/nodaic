@@ -886,7 +886,7 @@ test('a file in the field is small and flat, and keeps its height with a bar', a
   }
   // An icon stands in the tile, because the name already ends with the letters.
   const tiles = flat.map((card) => card.querySelector('.nd-file-card-kind'));
-  expect(tiles.map((tile) => [tile?.textContent, tile?.querySelectorAll('svg').length])).toEqual(
+  expect(tiles.map((tile) => [tile?.textContent, tile?.querySelectorAll('.nd-icon').length])).toEqual(
     flat.map(() => ['', 1]),
   );
   expect(new Set(tiles.map((tile) => tile?.getBoundingClientRect().width))).toEqual(new Set([36]));

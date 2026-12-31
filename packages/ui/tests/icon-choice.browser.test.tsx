@@ -153,7 +153,7 @@ test('an icon of any library has 20 px, and an option 40 px', async () => {
       ]}
     />,
   );
-  expect(boxes('.nd-icon-mark > svg').map(({ width, height }) => [width, height])).toEqual([
+  expect(boxes('.nd-icon-mark > :is(svg, .nd-icon)').map(({ width, height }) => [width, height])).toEqual([
     [20, 20],
     [20, 20],
   ]);

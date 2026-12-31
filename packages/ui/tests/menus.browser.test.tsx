@@ -205,7 +205,7 @@ describe('an item', () => {
     if (!detail) throw new Error('no detail');
     expect(box(detail).width).toBeLessThanOrEqual(256);
     expect(box(detail).width).toBeGreaterThan(150);
-    expect(document.querySelector('.nd-menu-icon svg')).not.toBeNull();
+    expect(document.querySelector('.nd-menu-icon .nd-icon')).not.toBeNull();
     expect(item('Copy').element().textContent).toMatch(/Copies all files.*Ctrl C/);
     expect(item('Move').element().textContent).toContain('Move12');
     await expectNoFaults();

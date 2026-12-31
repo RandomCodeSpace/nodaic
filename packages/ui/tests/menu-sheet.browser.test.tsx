@@ -428,7 +428,7 @@ describe('a submenu', () => {
     expect(box('.nd-modal-close').left).toBeLessThan(40);
     await page.getByRole('menuitem', { name: 'Older models' }).click();
     expect(box('.nd-menu-back').right).toBeGreaterThan(350);
-    expect(getComputedStyle(find('.nd-menu-back > svg')).scale).toBe('-1 1');
+    expect(getComputedStyle(find('.nd-menu-back > .nd-icon')).scale).toBe('-1 1');
     await expectNoFaults();
   });
 });

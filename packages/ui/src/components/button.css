@@ -33,10 +33,18 @@
     }
 
     /* An icon of a different library */
-    & > svg:not(.nd-icon) {
+    & > svg {
       flex: none;
       inline-size: 1rem;
       block-size: 1rem;
+    }
+
+    &[data-size='tiny'] > .nd-icon {
+      font-size: 0.875rem;
+
+      @media (pointer: coarse) {
+        font-size: 1rem;
+      }
     }
 
     &[data-size='tiny'] > svg {
@@ -48,6 +56,11 @@
         inline-size: 1rem;
         block-size: 1rem;
       }
+    }
+
+    &[data-variant='link'] > .nd-icon {
+      font-size: 0.875em;
+      vertical-align: -0.0625em;
     }
 
     &[data-variant='link'] > svg {

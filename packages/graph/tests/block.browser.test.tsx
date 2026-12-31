@@ -382,7 +382,7 @@ describe('the live flowchart', () => {
     expect(Number.parseFloat(card('Start').borderRadius)).toBeGreaterThan(100);
     expect(Number.parseFloat(card('Sure?').borderRadius)).toBeLessThan(30);
     expect(card('Go').backgroundColor).not.toBe(card('Sure?').backgroundColor);
-    expect(nodeOf(screen.container, 'Sure?').querySelector('.nd-graph-mark svg')).not.toBeNull();
+    expect(nodeOf(screen.container, 'Sure?').querySelector('.nd-graph-mark .nd-icon')).not.toBeNull();
   });
 
   test('has the direction of its place, and keeps the view of the person', async () => {

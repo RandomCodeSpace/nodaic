@@ -210,6 +210,10 @@
         margin: 0;
       }
 
+      & > .nd-icon {
+        font-size: 1.125rem;
+      }
+
       & > svg {
         inline-size: 1.125rem;
         block-size: 1.125rem;

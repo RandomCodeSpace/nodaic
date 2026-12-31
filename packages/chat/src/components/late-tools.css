@@ -84,6 +84,7 @@
       display: var(--nd-late-area, revert-layer);
     }
 
+    & > .nd-icon,
     & > svg {
       visibility: var(--nd-late, inherit);
     }
@@ -99,7 +100,7 @@
     }
 
     /* A count or a key in a button has a ground of its own. */
-    &:not([aria-busy]) > :is(span, kbd, img):not(.nd-hidden) {
+    &:not([aria-busy]) > :is(span, kbd, img):not(.nd-hidden, .nd-icon) {
       opacity: var(--nd-late-ground, 1);
     }
   }

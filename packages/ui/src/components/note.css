@@ -65,17 +65,25 @@
     color: var(--nd-tone-text);
     font-weight: var(--nd-weight-strong);
 
-    &:has(> svg) {
+    &:has(> svg, > .nd-icon) {
       display: flex;
       gap: 0.4375rem;
     }
 
     /* In the middle of the first line */
+    & > .nd-icon {
+      margin-block-start: calc((var(--nd-text-s-line) - 1rem) / 2 - var(--nd-nudge));
+    }
+
+    & > svg {
+      margin-block-start: calc((1lh - 1rem) / 2 - var(--nd-nudge));
+    }
+
+    & > .nd-icon,
     & > svg {
       flex: none;
       inline-size: 1rem;
       block-size: 1rem;
-      margin-block-start: calc((1lh - 1rem) / 2 - var(--nd-nudge));
       color: var(--nd-tone);
     }
   }

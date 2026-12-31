@@ -55,8 +55,7 @@
     font-weight: var(--nd-weight-medium);
 
     & > .nd-icon {
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
+      font-size: 0.875rem;
     }
 
     & > span:last-child {

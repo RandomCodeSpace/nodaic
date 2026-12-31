@@ -69,6 +69,10 @@
       --nd-tile-ink: var(--nd-series-8-text);
     }
 
+    & > .nd-icon {
+      font-size: calc(var(--nd-tile) * 0.66);
+    }
+
     & > svg {
       inline-size: 66%;
       block-size: 66%;

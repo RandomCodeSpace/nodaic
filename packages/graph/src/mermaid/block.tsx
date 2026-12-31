@@ -1,7 +1,7 @@
 'use client';
 
-import { CopyButton, IconButton, Segmented, type NativeProps } from '@nodaic/ui';
-import { cx, icon, useJoinedRef, withRef } from '@nodaic/ui/internal';
+import { ExpandIcon, CopyButton, IconButton, Segmented, type NativeProps } from '@nodaic/ui';
+import { cx, useJoinedRef, withRef } from '@nodaic/ui/internal';
 import {
   lazy,
   Suspense,
@@ -23,8 +23,6 @@ import { useDrawing, useFlow, useRoom, useReserved, useWidth } from './use-drawi
 
 const LiveFlow = lazy(async () => ({ default: (await import('./live-flow.tsx')).LiveFlow }));
 const LargeView = lazy(async () => ({ default: (await import('./large-view.tsx')).LargeView }));
-
-const LargeIcon = icon('LargeIcon', 'M9.5 2H14v4.5M6.5 14H2V9.5M14 2L9.3 6.7M2 14l4.7-4.7');
 
 /**
  * `live`: a flowchart that the user can move and zoom. `picture`: a drawing. `source`: the text. Only a flowchart with 60
@@ -203,7 +201,7 @@ export const MermaidBlock = withRef(function MermaidBlock(
               setLarge(true);
             }}
           >
-            <LargeIcon />
+            <ExpandIcon />
           </IconButton>
           <CopyButton size="small" text={text} label={words.copySource} />
         </span>

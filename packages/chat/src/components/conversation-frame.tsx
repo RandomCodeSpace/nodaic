@@ -1,7 +1,7 @@
 'use client';
 
 import { cx, focusCameByKey, useEdge, useLayoutEffect, watchInput, useScrollMark } from '@nodaic/ui/internal';
-import type { NativeProps } from '@nodaic/ui';
+import { ArrowDownIcon, type NativeProps } from '@nodaic/ui';
 import {
   useEffect,
   useMemo,
@@ -19,7 +19,6 @@ import {
   type RailValue,
 } from './conversation-context.ts';
 import { Over } from './conversation-over.tsx';
-import { ArrowDownIcon } from './icons.tsx';
 import { showTurnTools } from './turn-tools.ts';
 import { useChatWords } from './words.tsx';
 

@@ -2,9 +2,8 @@ import { createRef, type ReactElement } from 'react';
 import { afterEach, describe, expect, test, vi, onTestFinished } from 'vitest';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, IconButton, ImageStrip, Prose, ProseImage } from '@nodaic/ui';
+import { Button, IconButton, ImageStrip, Prose, ProseImage, RefreshIcon } from '@nodaic/ui';
 import { finger, small } from '../../ui/tests/finger.ts';
-import { AgainIcon } from '../src/components/icons.tsx';
 import {
   Composer,
   Conversation,
@@ -64,7 +63,7 @@ const withActions = (count: number): ReactElement => (
       <MessageActions copy="A">
         {Array.from({ length: count - 1 }, (_, index) => (
           <IconButton key={index} label={`Action ${String(index)}`}>
-            <AgainIcon />
+            <RefreshIcon />
           </IconButton>
         ))}
       </MessageActions>
@@ -567,7 +566,7 @@ const message = (state?: 'sending'): ReactElement => (
 /** A person sees the buttons. */
 const shows = (from: string): boolean => {
   const actions = find(`[data-from="${from}"] .nd-message-actions`);
-  const icon = actions.querySelector('svg') ?? actions;
+  const icon = actions.querySelector('.nd-icon') ?? actions;
   return getComputedStyle(actions).opacity === '1' && getComputedStyle(icon).visibility === 'visible';
 };
 
@@ -1190,8 +1189,8 @@ test.each([
     const letters = document.createRange();
     letters.selectNodeContents(find('.nd-file-card-kind', card));
     const start = letters.getBoundingClientRect();
-    const end = find('.nd-button svg, .nd-progress, .nd-file-card-detail', card);
-    const last = (card.querySelector('.nd-button svg, .nd-progress') ?? end).getBoundingClientRect();
+    const end = find('.nd-button .nd-icon, .nd-progress, .nd-file-card-detail', card);
+    const last = (card.querySelector('.nd-button .nd-icon, .nd-progress') ?? end).getBoundingClientRect();
     const sides = [
       start.left - box.left,
       box.right - start.right,

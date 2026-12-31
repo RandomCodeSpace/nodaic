@@ -180,7 +180,7 @@ describe('a row', () => {
   ])('with an arrow at its end, all stand beside the middle of the text: %s', async (_, bar, second) => {
     await render(group(bar, second));
     await userEvent.hover(document.querySelector('.nd-row') ?? document.body);
-    const parts = ['.nd-row-line', '.nd-row-mark', '.nd-row-toggle svg', '.nd-row-actions button'];
+    const parts = ['.nd-row-line', '.nd-row-mark', '.nd-row-toggle .nd-icon', '.nd-row-actions button'];
     const middles = parts.map((part) => middle(boxOf(part)));
     expect(Math.max(...middles) - Math.min(...middles), middles.join(' ')).toBeLessThanOrEqual(1.5);
     if (bar) {

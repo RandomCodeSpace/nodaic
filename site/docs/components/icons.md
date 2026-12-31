@@ -15,7 +15,7 @@ there is room.
 
 ## Change the size
 
-An icon is `1rem` wide and takes the color of the text. Change the size with a class of your own.
+An icon is `1rem` wide and takes the color of the text. Set `--nd-icon-size` in your class to change the size.
 
 [A large icon](../../examples/icons/size.tsx)
 
@@ -26,4 +26,5 @@ An icon is decoration: a screen reader does not say it. The control that holds i
 
 ## Properties
 
-All icons have the same properties: the attributes of an `svg`, without `children`.
+Each icon takes the attributes of a `span`, except `children`. It uses the font from the style sheet.
+Keep the `fonts` folder beside `styles.css` if you copy the files yourself. A bundler does this for you.

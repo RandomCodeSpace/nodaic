@@ -48,9 +48,7 @@
     outline-offset: -2px;
 
     & > .nd-icon {
-      flex: none;
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
+      font-size: 0.875rem;
     }
 
     @media (hover: hover) {

@@ -1,9 +1,17 @@
 'use client';
 
 import { announce, copyText, cx, withRef } from '@nodaic/ui/internal';
-import { CheckIcon, CopyIcon, IconButton } from '@nodaic/ui';
+import {
+  RefreshIcon,
+  BadIcon,
+  BadFilledIcon,
+  GoodIcon,
+  GoodFilledIcon,
+  CheckIcon,
+  CopyIcon,
+  IconButton,
+} from '@nodaic/ui';
 import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
-import { AgainIcon, BadIcon, GoodIcon } from './icons.tsx';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
 
@@ -89,7 +97,7 @@ export const MessageActions = withRef(function MessageActions(
               rate('good');
             }}
           >
-            <GoodIcon />
+            {opinion === 'good' ? <GoodFilledIcon /> : <GoodIcon />}
           </IconButton>
           <IconButton
             label={words.bad}
@@ -98,13 +106,13 @@ export const MessageActions = withRef(function MessageActions(
               rate('bad');
             }}
           >
-            <BadIcon />
+            {opinion === 'bad' ? <BadFilledIcon /> : <BadIcon />}
           </IconButton>
         </>
       ) : null}
       {onAgain ? (
         <IconButton label={words.again} onClick={onAgain}>
-          <AgainIcon />
+          <RefreshIcon />
         </IconButton>
       ) : null}
       {children}

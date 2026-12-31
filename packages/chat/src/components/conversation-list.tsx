@@ -1,7 +1,7 @@
 'use client';
 
 import { cx, ownKeys, safeHref, useBack, withRef } from '@nodaic/ui/internal';
-import { Dot, type Tone } from '@nodaic/ui';
+import { MoreIcon, Dot, type Tone } from '@nodaic/ui';
 import {
   useEffect,
   useId,
@@ -13,7 +13,6 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { MoreIcon } from './icons.tsx';
 import { useChatWords, chatEnglish, type ChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
 

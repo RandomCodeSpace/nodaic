@@ -860,7 +860,7 @@ describe('ConfirmDialog', () => {
     expect(buttons).toHaveLength(3);
     expect(new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1);
     // The window grows a little while it opens.
-    await expect.poll(() => find('.nd-modal-extra svg').getBoundingClientRect().width).toBe(16);
+    await expect.poll(() => find('.nd-modal-extra .nd-icon').getBoundingClientRect().width).toBe(16);
   });
 
   test('stands below its control, in a small form, without a dim, and is modal', async () => {
@@ -1639,7 +1639,7 @@ describe('Dialog with a search', () => {
     expect(document.querySelectorAll('.nd-dialog-search > .nd-button, .nd-modal-close')).toHaveLength(1);
     // The field can have a cross that clears it, so this one is a word.
     expect(button.textContent).toBe('Close');
-    expect(button.querySelector('svg')).toBeNull();
+    expect(button.querySelector('.nd-icon')).toBeNull();
   });
 });
 

@@ -42,7 +42,7 @@
   .nd-talk-words {
     padding-block-end: 0.5rem;
 
-    & > :where(:not(figure, .nd-prose-card, .nd-prose-table)) {
+    & > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) {
       max-inline-size: var(--nd-talk-widest);
     }
   }

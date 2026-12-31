@@ -1,7 +1,6 @@
 'use client';
 
-import { MinusIcon, PlusIcon } from '@nodaic/ui';
-import { icon } from '@nodaic/ui/internal';
+import { ResetIcon, MinusIcon, PlusIcon } from '@nodaic/ui';
 import {
   EdgeLabelRenderer,
   Handle,
@@ -241,8 +240,6 @@ function NewLine({
   return <EdgeView edge={open} shapes={{ [form]: shape }} />;
 }
 const open = { open: true };
-
-const BackIcon = icon('BackIcon', 'M3 3v3.5h3.5M3.3 6.2A5.2 5.2 0 1 1 2.8 9');
 
 const nodeTypes = { node: NodeBox, panel: PanelBox };
 const edgeTypes = { edge: EdgeLine };
@@ -958,7 +955,7 @@ function LiveGraph(props: LiveProps): ReactElement {
                 go(view);
               }}
             >
-              <BackIcon />
+              <ResetIcon />
             </button>
           </div>
         )}

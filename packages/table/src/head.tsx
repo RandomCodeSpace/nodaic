@@ -1,5 +1,5 @@
+import { ArrowDownIcon, ArrowUpIcon } from '@nodaic/ui';
 import { useId, useRef, type ReactElement } from 'react';
-import { DownIcon, UpIcon } from './icons.tsx';
 import { headButton, moveInHeads } from './head-keys.ts';
 import type { TableWords } from './words.tsx';
 import { nameOf, type DataColumn, type SortedColumn } from './types.ts';
@@ -73,7 +73,7 @@ export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
           </span>
           {direction ? (
             <span className="nd-data-direction nd" aria-hidden="true">
-              {direction === 'ascending' ? <UpIcon /> : <DownIcon />}
+              {direction === 'ascending' ? <ArrowUpIcon /> : <ArrowDownIcon />}
               {sort.length > 1 ? new Intl.NumberFormat(locale).format(place + 1) : null}
             </span>
           ) : null}

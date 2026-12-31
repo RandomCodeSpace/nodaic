@@ -44,10 +44,6 @@
     /* A full icon shows the selected opinion, so the color is not the only sign. */
     & > .nd-button[aria-pressed='true'] {
       color: var(--nd-ink);
-
-      & > .nd-icon {
-        fill: currentColor;
-      }
     }
   }
 }

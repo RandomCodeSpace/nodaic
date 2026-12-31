@@ -11,6 +11,8 @@ import {
   useScrollMark,
 } from '@nodaic/ui/internal';
 import {
+  SendIcon,
+  StopIcon,
   Button,
   ButtonGroup,
   ChevronDownIcon,
@@ -38,7 +40,6 @@ import {
 import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
 import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
 import { FilesContext } from './files-context.ts';
-import { SendIcon, StopIcon } from './icons.tsx';
 import { insertText } from './insert-text.ts';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
@@ -507,7 +508,6 @@ export const Composer = withRef(function Composer(
               onClick={onStop}
               tone="danger"
               round
-              className="nd-composer-stop nd"
             >
               <StopIcon />
             </IconButton>

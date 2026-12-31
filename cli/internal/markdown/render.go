@@ -148,8 +148,7 @@ func (b *box) place(p *page) func() int {
 	}
 }
 
-const chevron = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="nd-icon nd">` +
-	`<path d="M6 4l4 4-4 4"></path></svg>`
+const chevron = `<span class="nd-icon nd" aria-hidden="true" data-icon="&#xe007;"></span>`
 
 func (w *writer) block(b *box) {
 	if w.dropped != "" && b.kind != partBox && b.kind != textBox {

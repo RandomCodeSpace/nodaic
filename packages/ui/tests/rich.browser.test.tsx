@@ -754,7 +754,7 @@ describe('FileLink', () => {
         for (const link of document.querySelectorAll('.nd-file-link')) {
           const number = link.querySelector('.nd-file-link-lines')?.getBoundingClientRect() ?? new DOMRect();
           // More of the name stands before it in the same line.
-          const starts = [...link.querySelectorAll('svg, .nd-file-link-piece, .nd-file-link-name')]
+          const starts = [...link.querySelectorAll('.nd-icon, .nd-file-link-piece, .nd-file-link-name')]
             .flatMap((each) => Array.from(each.getClientRects()))
             .filter(({ top, bottom }) => top < number.bottom - 4 && bottom > number.top + 4)
             .map(({ left }) => left);
@@ -1290,7 +1290,7 @@ describe('the blocks of a text', () => {
           </p>
         </Prose>,
       );
-      const icon = screen.container.querySelector('.nd-file-link svg')?.getBoundingClientRect();
+      const icon = screen.container.querySelector('.nd-file-link .nd-icon')?.getBoundingClientRect();
       const range = document.createRange();
       const text = screen.container.querySelector('.nd-file-link-piece')?.lastChild;
       if (!icon || !text) throw new Error('No link');

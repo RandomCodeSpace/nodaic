@@ -18,21 +18,21 @@
       opacity: 0;
       cursor: pointer;
     }
-  }
 
-  .nd-time-icon {
-    display: none;
-    position: absolute;
-    inset-block-start: calc((100% - 1rem) / 2);
-    inset-inline-end: 0.6875rem;
-    color: var(--nd-dim);
-    pointer-events: none;
+    & > .nd-icon {
+      display: none;
+      position: absolute;
+      inset-block-start: calc((100% - 1rem) / 2);
+      inset-inline-end: 0.6875rem;
+      color: var(--nd-dim);
+      pointer-events: none;
 
-    @supports selector(::-webkit-calendar-picker-indicator) {
-      display: block;
+      @supports selector(::-webkit-calendar-picker-indicator) {
+        display: block;
+      }
     }
 
-    :disabled ~ & {
+    & > :disabled ~ .nd-icon {
       color: var(--nd-off);
     }
   }
@@ -383,7 +383,6 @@
 
 /* Protect the parts without a class, including the focus guards of open menus. */
 @layer nodaic.guard {
-  :is(.nd-calendar, .nd-date, .nd-date-layer) .nd-icon path,
   .nd-calendar > div,
   .nd-date-range > div,
   .nd-date-popup > div,
@@ -394,10 +393,5 @@
   .nd-date-shortcuts > li,
   .nd-date input[type='hidden'] {
     all: revert;
-  }
-
-  :is(.nd-calendar, .nd-date, .nd-date-layer) .nd-icon path {
-    fill: inherit;
-    stroke: inherit;
   }
 }

@@ -394,7 +394,7 @@ describe('the button in a head', () => {
     await render(<Files />);
     const before = boxes();
     const icon = (): string =>
-      getComputedStyle(mark('Size').element().querySelector('svg') ?? document.body).visibility;
+      getComputedStyle(mark('Size').element().querySelector('.nd-icon') ?? document.body).visibility;
     expect(icon()).toBe('hidden');
     await page.getByRole('columnheader', { name: 'Size' }).hover();
     await expect.poll(icon).toBe('visible');
@@ -828,7 +828,7 @@ test('a state has a word and an icon, and a path breaks only after a "/"', async
   await page.viewport(390, 800);
   await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));
   await expect.element(page.getByText('Failed')).toBeVisible();
-  expect(document.querySelectorAll('.nd-cell-state svg')).toHaveLength(4);
+  expect(document.querySelectorAll('.nd-cell-state .nd-icon')).toHaveLength(4);
   for (const piece of document.querySelectorAll('.nd-cell-piece'))
     expect(piece.getClientRects()).toHaveLength(1);
 });

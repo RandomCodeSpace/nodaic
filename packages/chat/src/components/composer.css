@@ -455,12 +455,6 @@
     color: color-mix(in srgb, var(--nd-on-accent) 80%, transparent);
   }
 
-  /* A full square of 10 px */
-  .nd-composer-stop > .nd-icon {
-    fill: currentColor;
-    stroke: none;
-  }
-
   .nd-button.nd-composer-options {
     inline-size: 1.625rem;
     min-inline-size: 0;

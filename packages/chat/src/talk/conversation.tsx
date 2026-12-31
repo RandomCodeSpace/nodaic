@@ -1,6 +1,6 @@
 'use client';
 
-import { useMenu, type RowAction, type TextSource } from '@nodaic/ui';
+import { ArrowDownIcon, useMenu, type RowAction, type TextSource } from '@nodaic/ui';
 import {
   announce,
   nearMemory,
@@ -24,7 +24,6 @@ import {
   type Ref,
 } from 'react';
 import { Over } from '../components/conversation-over.tsx';
-import { ArrowDownIcon } from '../components/icons.tsx';
 import { useChatWords } from '../components/words.tsx';
 import { keepSame, type Entry, type OwnEntry, type StepEntry } from './entries.ts';
 import { drawPiece, opens, type Drawing } from './entry-views.tsx';
@@ -175,7 +174,7 @@ function drawPieces<Item extends Entry>(
       if (holder === 'none') inMessage.push(...inBox);
       else if (holder === 'words')
         inMessage.push(
-          <div key={box} className="nd-talk-words nd-prose nd-flow" data-compact="" data-talk-box="">
+          <div key={box} className="nd-talk-words nd-prose nd-flow nd" data-compact="" data-talk-box="">
             {inBox}
           </div>,
         );

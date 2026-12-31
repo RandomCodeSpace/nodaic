@@ -334,6 +334,8 @@ describe('words without room', () => {
     await page.viewport(480, 700);
     const rows = people.slice(0, 2);
     const screen = await render(<DataTable {...base} rows={rows} pageSize={10} />);
+    // The table sets its initial widths again when the fonts are ready.
+    await document.fonts.ready;
     const before = widths();
     await screen.rerender(<DataTable {...base} rows={people.slice(2)} pageSize={10} />);
     expect(widths()).toEqual(before);

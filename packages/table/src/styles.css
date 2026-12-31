@@ -360,8 +360,7 @@
     font-variant-numeric: tabular-nums;
 
     & > .nd-icon {
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
+      font-size: 0.875rem;
       margin-block-start: calc(var(--nd-nudge) * -1);
     }
   }
@@ -606,7 +605,6 @@
   .nd-data-box .nd-table > div,
   .nd-data-box :is(table, colgroup, col, thead, tbody, tr, th, td),
   .nd-data-progress > svg,
-  :is(.nd-data-table, .nd-data-layer) .nd-icon path,
   .nd-data-bone :is(svg, rect),
   .nd-data-more > dl,
   .nd-data-more > dl > div,
@@ -615,11 +613,6 @@
   .nd-data-foot > output,
   :is(.nd-data-layer, .nd-data-tools, .nd-data-table) > span {
     all: revert;
-  }
-
-  :is(.nd-data-table, .nd-data-layer) .nd-icon path {
-    fill: inherit;
-    stroke: inherit;
   }
 
   .nd-data-progress > svg,

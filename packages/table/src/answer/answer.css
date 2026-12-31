@@ -81,9 +81,7 @@
     -webkit-tap-highlight-color: transparent;
 
     & > .nd-icon {
-      inline-size: 0.75rem;
-      block-size: 0.75rem;
-      stroke-width: calc(var(--nd-icon-line) * 1.3);
+      font-size: 0.75rem;
       /* The icon alone, and no `opacity: 0` on the button: the browser would make a group for each head of each table. */
       visibility: hidden;
     }
@@ -191,8 +189,7 @@
     -webkit-tap-highlight-color: transparent;
 
     & > .nd-icon {
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
+      font-size: 0.875rem;
       margin-block-start: calc(var(--nd-nudge) * -1);
     }
 
@@ -283,8 +280,7 @@
 
     & > .nd-icon {
       align-self: center;
-      inline-size: 0.875em;
-      block-size: 0.875em;
+      font-size: 0.875em;
       color: var(--nd-dim);
 
       [dir='rtl'] & {

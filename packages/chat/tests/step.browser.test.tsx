@@ -623,7 +623,7 @@ test.runIf(server.browser === 'chromium')(
     try {
       const actions = (
         <IconButton label="Copy">
-          <FileIcon name="a.ts" />
+          <FileIcon />
         </IconButton>
       );
       await render(

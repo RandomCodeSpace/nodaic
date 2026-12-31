@@ -3,7 +3,7 @@
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { icon } from './icon.tsx';
+import { BanIcon } from './icons.tsx';
 import { MarkChoice } from './mark-choice.tsx';
 import type { ChoiceGroupBase } from './radio-group.tsx';
 import { withRef } from './with-ref.ts';
@@ -51,7 +51,6 @@ export type IconChoiceProps<Value extends string = string, Label extends string 
 > &
   Valued<NoInfer<Value>>;
 
-const NoIcon = icon('NoIcon', 'M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM4.1 4.1l7.8 7.8');
 const emoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 
 /** One icon from a few given ones, as round marks in a grid. It is the partner of `ColorChoice`. */
@@ -78,7 +77,7 @@ export const IconChoice = withRef(function IconChoice<Value extends string, Labe
             aria-hidden="true"
             data-text={text === undefined ? undefined : emoji.test(text) ? 'emoji' : 'letters'}
           >
-            {drawing ?? text ?? <NoIcon />}
+            {drawing ?? text ?? <BanIcon />}
           </span>
         ),
       }))}

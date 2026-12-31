@@ -99,6 +99,7 @@
       block-size: 1rem;
     }
 
+    &[data-tone] > .nd-icon,
     &[data-tone] > svg {
       color: var(--nd-tone-text);
     }

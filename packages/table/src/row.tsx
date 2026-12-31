@@ -1,6 +1,5 @@
-import { Checkbox, ChevronRightIcon, IconButton } from '@nodaic/ui';
+import { MoreIcon, Checkbox, ChevronRightIcon, IconButton } from '@nodaic/ui';
 import { memo, useRef, type ReactElement, type ReactNode } from 'react';
-import { MoreIcon } from './icons.tsx';
 import type { Place } from './long-body.tsx';
 import type { OpenMenu } from './row-menu.tsx';
 import { Bar, CurrentButton, isBlank } from './cell-parts.tsx';
