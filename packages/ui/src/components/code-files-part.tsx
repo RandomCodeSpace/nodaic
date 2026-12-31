@@ -150,7 +150,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
       data-nd-gap={isLast || props.cutEnd ? undefined : ''}
     >
       {props.back ? (
-        <RevertedHead reverted={props.back} words={words} onUndo={host.undo} />
+        <RevertedHead reverted={props.back} words={words} onUndo={(taken) => host.undo(taken)} />
       ) : heads ? (
         <FileHead
           plan={plan}
@@ -225,7 +225,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
                 <Reverted
                   key={piece.key}
                   reverted={piece.reverted}
-                  onUndo={host.undo}
+                  onUndo={(taken) => host.undo(taken)}
                   isChange={plan.isCode}
                   words={words}
                   place={place}

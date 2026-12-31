@@ -2088,6 +2088,25 @@ describe('a file that a person takes back', () => {
     },
   );
 
+  test('comes into view with the focus also at a different place of the list', async () => {
+    const own = [...files, fileOf('four', 60), fileOf('five', 60)];
+    const back: CodeReverted = { id: 'a', path: 'src/one.ts', added: 12, removed: 6 };
+    const undone = vi.fn();
+    const show = (list: readonly CodeFile[], reverted: readonly CodeReverted[]): ReactElement => (
+      <View files={list} reverted={reverted} onUndoRevert={undone} />
+    );
+    const screen = await render(show(own.slice(1), [back]));
+    await rest();
+    find('button', backLine()).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(undone).toHaveBeenCalledOnce();
+    await screen.rerender(show([...own.slice(1), fileOf('one', 60)], []));
+    await expect
+      .poll(() => document.activeElement?.closest('[data-nd-file]')?.getAttribute('data-nd-file'))
+      .toBe('src/one.ts');
+    expect(inView(headOf('src/one.ts'))).toBe(true);
+  });
+
   test('does not fold, and does not take the focus of a person who is at a different place', async () => {
     const back: CodeReverted = { id: 'a', path: 'src/two.ts', after: 'src/one.ts', added: 12, removed: 6 };
     const screen = await render(<View files={files} />);
