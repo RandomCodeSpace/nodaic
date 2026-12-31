@@ -746,7 +746,9 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   MeterColor: <ui.MeterColor part={2} tone="neutral" />,
   ViewerPlace: (
     <ui.ViewerPlace foot="Message">
-      <ui.Lightbox label="Pictures" images={[{ src: '/a.png', alt: 'A chart' }]} />
+      <ui.Stack padding="s">
+        <ui.Lightbox label="Pictures" images={[{ src: '/a.png', alt: 'A chart' }]} />
+      </ui.Stack>
     </ui.ViewerPlace>
   ),
   PathField: (

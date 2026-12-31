@@ -346,13 +346,14 @@ describe('lines and messages', () => {
     const entries: Entry[] = [
       { kind: 'asked', id: 'asked', question: 'Which one?', answer: 'The new one' },
       step('clock', { since, clock: true }),
+      step('today', { since: new Date().setHours(1, 5, 9), clock: true }),
     ];
     await render(<Conversation entries={entries} />, { wrapper: Box });
     expect(byId('asked').textContent).toContain('Which one? Answer: The new one');
     expect(byId('clock').querySelector('time')?.title).toContain('2026');
     expect(byId('clock').querySelector('time')?.title).toMatch(/:05:09/);
-    // All words start at the same place, also after a short time.
-    expect(byId('clock').querySelector('time')?.offsetWidth).toBe(68);
+    // All words start at the same place, also after a short time. Only a different day needs more room.
+    expect(byId('today').querySelector('time')?.offsetWidth).toBe(68);
   });
 
   test('a question after the steps of a turn is not a part of the turn', async () => {
