@@ -46,7 +46,7 @@ declare const state: MessageState | undefined;
 export const correct: ReactElement[] = [
   <Composer onSend={nothing} />,
   <Composer onSend={nothing} value="a" onValueChange={nothing} />,
-  <Composer onSend={nothing} bar="Send" inline aboveScroll={false} />,
+  <Composer onSend={nothing} bar="Send" inline rows={4} />,
   // @ts-expect-error -- the own line has all buttons
   <Composer onSend={nothing} bar="Send" sendLabel="Answer" />,
   <Composer onSend={nothing} defaultValue="a" onFiles={nothing} accept="image/*" />,
@@ -57,7 +57,14 @@ export const correct: ReactElement[] = [
     sendOptions={[{ label: 'Later', onSend: (text) => text.length }]}
   />,
   <Composer onSend={nothing} canSend={running} reason="A file still loads." />,
-  <Composer onSend={nothing} disabled reason="Read only" hide="text" above="A question" />,
+  <Composer onSend={nothing} disabled reason="Read only" above="A quoted text" />,
+  <Composer onSend={nothing} ask={{ question: 'Which one?' }} start="More" running onStop={nothing} />,
+  <Composer
+    onSend={nothing}
+    canSend
+    ask={{ question: 'May I?', field: false, note: 'In this session', no: 'No', wider: 'Always', yes: 'Yes' }}
+    live={{ state: 'Permission', tone: 'attention', time: '3m' }}
+  />,
   <Composer onSend={nothing} onFiles={nothing} filesOff="Only text" />,
   <Composer
     onSend={nothing}
@@ -188,8 +195,12 @@ export const wrong: ReactElement[] = [
   <Composer onSend={nothing} textArea={{ 'aria-label': 'a' }} />,
   // @ts-expect-error -- a tool without a place in the menu goes away in a narrow window
   <Composer onSend={nothing} tools={[{ id: 'a', button: 'A' }]} />,
-  // @ts-expect-error -- this part does not exist
-  <Composer onSend={nothing} hide="files" />,
+  // @ts-expect-error -- buttons without a question
+  <Composer onSend={nothing} ask={{ yes: 'Yes' }} />,
+  // @ts-expect-error -- the time counts, or it stands still
+  <Composer onSend={nothing} live={{ state: 'Working', since: 0, time: '3m' }} />,
+  // @ts-expect-error -- this number of lines has no design
+  <Composer onSend={nothing} rows={9} />,
   // @ts-expect-error -- this tone does not exist
   <Composer onSend={nothing} marks={() => [{ from: 0, to: 1, tone: 'red' }]} />,
   // @ts-expect-error -- this conversation is not in the list

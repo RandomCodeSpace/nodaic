@@ -44,20 +44,33 @@ export interface ComposerProgress {
 }
 
 interface LiveBase {
-  /** One word for what runs, for example "Thinking". */
+  /** One word for what runs or waits, for example "Thinking" or "Question". */
   state: string;
-  /** `attention` waits for the person: its point stands still, and the line has the color of what needs a person. */
-  tone?: 'work' | 'attention' | undefined;
+  /**
+   * Only `work` has the mark that moves. `attention` waits for the person, and `danger` did not work: their point stands
+   * still. `neutral` has no point, for example for something that the person does.
+   */
+  tone?: 'work' | 'attention' | 'neutral' | 'danger' | undefined;
   /** What it works on now. */
   text?: string | undefined;
   /** The text is a command or a path. */
   code?: boolean | undefined;
-  /** The start. The time then counts. */
-  since?: Moment | undefined;
   progress?: ComposerProgress | undefined;
   /** A second line, for facts that no other part of the page shows now, for example on a phone: "3 agents, 1 failed". */
   counts?: ReactNode;
 }
+
+type LiveTime =
+  | {
+      /** The start. The time then counts. */
+      since?: Moment | undefined;
+      time?: undefined;
+    }
+  | {
+      since?: undefined;
+      /** A time that stands still, for example "3m". */
+      time: string;
+    };
 
 /** What a press on the line opens. */
 type LiveOpens =
@@ -92,8 +105,8 @@ type LiveOpens =
       onOpenChange?: undefined;
     };
 
-/** What works now. */
-export type ComposerLive = LiveBase & LiveOpens;
+/** What works now, or what waits. */
+export type ComposerLive = LiveBase & LiveTime & LiveOpens;
 
 function focusIfLost(...parts: (RefObject<HTMLElement | null> | undefined)[]): void {
   const { activeElement, body } = document;
@@ -106,7 +119,7 @@ function focusIfLost(...parts: (RefObject<HTMLElement | null> | undefined)[]): v
  * page. On a touch screen the keyboard would open, so there only a person who uses keys gets it. `first` gets the focus if
  * it is still there.
  */
-function useFocusBack<Part extends HTMLElement>(
+export function useFocusBack<Part extends HTMLElement>(
   area: RefObject<HTMLElement | null>,
   first?: RefObject<HTMLElement | null>,
 ): RefObject<Part | null> {
@@ -195,7 +208,9 @@ function useEnd(box: RefObject<HTMLElement | null>): void {
   }, [box]);
 }
 
-/** The top edge of the field while something works. It has the one mark in the page that moves. */
+const tones = ['attention', 'neutral', 'danger'] as const;
+
+/** The top edge of the field while something works or waits. It has the one mark in the page that moves. */
 export const LiveHead = memo(function LiveHead({
   live,
   area,
@@ -204,7 +219,8 @@ export const LiveHead = memo(function LiveHead({
   /** The text gets the focus of a part that goes away. */
   area: RefObject<HTMLElement | null>;
 }): ReactElement {
-  const { state, tone, text, code, since, onOpen, openLabel, progress, counts, detail, detailLabel } = live;
+  const { state, text, code, since, onOpen, openLabel, progress, counts, detail, detailLabel } = live;
+  const tone = tones.find((one) => one === live.tone);
   const words = useChatWords();
   const id = useId();
   const [own, setOwn] = useState(live.defaultOpen ?? false);
@@ -226,7 +242,7 @@ export const LiveHead = memo(function LiveHead({
   const does = open ? undefined : openLabel;
   const line = (
     <>
-      {tone === 'attention' ? <Dot tone="attention" /> : <Spinner />}
+      {tone === undefined ? <Spinner /> : tone === 'neutral' ? null : <Dot tone={tone} />}
       {/* The spaces are for a screen reader: without them, it reads two parts as one word. */}
       <b className="nd-live-state nd" dir="auto">
         {state}
@@ -243,15 +259,15 @@ export const LiveHead = memo(function LiveHead({
         </span>
       ) : null}
       {text ? ' ' : null}
-      {since === undefined ? null : <Duration ref={time} since={since} short className="nd-live-time nd" />}
+      {live.time ? (
+        <span className="nd-live-time nd">{live.time}</span>
+      ) : since === undefined ? null : (
+        <Duration ref={time} since={since} short className="nd-live-time nd" />
+      )}
     </>
   );
   return (
-    <div
-      className="nd-live nd"
-      data-tone={tone === 'attention' ? tone : undefined}
-      data-open={shown ? '' : undefined}
-    >
+    <div className="nd-live nd" data-tone={tone} data-open={shown ? '' : undefined}>
       {/* It is before the line, because it stands above it. */}
       {shown ? (
         <Detail

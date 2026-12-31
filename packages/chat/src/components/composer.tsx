@@ -27,6 +27,7 @@ import {
 import {
   Children,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -38,6 +39,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { Answers, AskPart, type ComposerAsk } from './composer-ask.tsx';
 import { LiveHead, type ComposerLive } from './composer-live.tsx';
 import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
 import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
@@ -46,6 +48,7 @@ import { insertText } from './insert-text.ts';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
 
+export type { ComposerAsk } from './composer-ask.tsx';
 export type { ComposerMark, ComposerTextArea } from './composer-field.tsx';
 export type { ComposerLive, ComposerProgress } from './composer-live.tsx';
 export type { ComposerTool } from './composer-tools.tsx';
@@ -56,6 +59,8 @@ export interface SendOption {
   /** Gets the text, as `onSend`. */
   onSend: (text: string) => void;
 }
+
+const rowCounts = [1, 2, 3, 4] as const;
 
 interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultValue' | 'onSubmit'> {
   /** The name of the text area. A placeholder is not a name, because it goes away. */
@@ -89,13 +94,14 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
    * the conversation needs no line for the turn that runs. Keep the same object while nothing changes.
    */
   live?: ComposerLive | undefined;
-  /** What is above the text, for example a quoted text or a question. It scrolls if it is high. */
-  above?: ReactNode;
   /**
-   * With `false`, a part in `above` scrolls, for example only the options of a question. Such a part gets the room that is
-   * left if it can become smaller, as a `ScrollArea` can.
+   * A question that waits for the person: a permission, a choice, a form, a password or a plan. While it is there, its buttons
+   * take the place of `tools`, `end`, `bar` and the send button, and `start` and the stop button are at the start. Say in
+   * `live` who asks and for what.
    */
-  aboveScroll?: boolean;
+  ask?: ComposerAsk | undefined;
+  /** What is above the text, for example a quoted text. It scrolls if it is high. For a question, use `ask`. */
+  above?: ReactNode;
   /** It lies over the page, for example over a conversation, so it has a larger shadow. */
   raised?: boolean;
   /**
@@ -103,15 +109,12 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
    * alone on a page.
    */
   size?: 'medium' | 'large';
-  /** The text and the line below it share one row while there is room, for a short answer. */
+  /** How many lines the empty field has, for example 4 on a page for a new message. It grows with the text. */
+  rows?: (typeof rowCounts)[number] | undefined;
+  /** The text and the buttons are in one line of 44 px, for example in a panel. A question never has this form. */
   inline?: boolean;
   /** The files that wait, for example `FileCard`, which is small and flat here. With a file, an empty text can be sent. */
   attachments?: ReactNode;
-  /**
-   * Leaves out the text area, or all below `above`, for example while a question waits. The draft stays. Without the
-   * text area, only `canSend` permits to send, and `onSend` gets an empty text.
-   */
-  hide?: 'text' | 'all' | undefined;
 }
 
 /** The line below the text. */
@@ -222,13 +225,13 @@ export const Composer = withRef(function Composer(
     accept,
     filesOff,
     live,
+    ask,
     above,
-    aboveScroll = true,
     raised = false,
     size,
+    rows,
     inline = false,
     attachments,
-    hide,
     bar,
     start,
     tools,
@@ -240,6 +243,7 @@ export const Composer = withRef(function Composer(
 ): ReactElement {
   useScrollMark();
   const words = useChatWords();
+  const id = useId();
   const [own, setOwn] = useState(defaultValue);
   const [drop, setDrop] = useState(false);
   // The user tried something that is off now. The line below the text says why, until the text changes.
@@ -256,13 +260,15 @@ export const Composer = withRef(function Composer(
   /** The person went to a different window, and comes back to the same field. */
   const away = useRef(false);
 
-  const hidden = hide === 'text' || hide === 'all';
+  const hidden = ask?.field === false;
   const tooLong = maxLength !== undefined && text.length > maxLength;
   const written = !hidden && (text.trim() !== '' || Children.count(attachments) > 0);
-  const stopped = running && !sendWhileRunning;
+  // A question waits for its answer, also while the work goes on.
+  const stopped = running && !sendWhileRunning && !ask;
   // While the application sends, the field can be off for a moment. The complete card must not go grey for that.
   const looksOff = disabled && !busy;
-  const ready = !disabled && !busy && !stopped && !tooLong && (canSend ?? written);
+  const free = !disabled && !busy && !stopped && !tooLong;
+  const ready = free && (canSend ?? written);
   const why = !disabled && (canSend ?? true) ? undefined : reason;
   const ghost = text === '' && ghostText && !disabled && !field.readOnly ? ghostText : undefined;
   const options = sendOptions ?? [];
@@ -273,8 +279,8 @@ export const Composer = withRef(function Composer(
     onValueChange?.(next);
   };
 
-  const send = (way: ((text: string) => void) | undefined): void => {
-    if (!ready) {
+  const send = (way: ((text: string) => void) | undefined, may = ready): void => {
+    if (!may) {
       setTried('send');
       return;
     }
@@ -407,6 +413,45 @@ export const Composer = withRef(function Composer(
     </IconButton>
   );
 
+  const files = onFiles ? (
+    <>
+      <input
+        ref={picker}
+        className="nd-part nd"
+        type="file"
+        hidden
+        multiple
+        accept={accept}
+        disabled={disabled}
+        onChange={(event) => {
+          attach(event.currentTarget.files);
+          // The same file can be selected a second time.
+          event.currentTarget.value = '';
+        }}
+      />
+      {filesOff ? (
+        <Tooltip text={filesOff} openOnPress>
+          {filesButton}
+        </Tooltip>
+      ) : (
+        filesButton
+      )}
+    </>
+  ) : null;
+  const stopButton = running ? (
+    <IconButton
+      variant="secondary"
+      label={words.stop}
+      disabled={!onStop}
+      onClick={onStop}
+      tone="danger"
+      round
+      className="nd-composer-stop nd"
+    >
+      <StopIcon />
+    </IconButton>
+  ) : null;
+
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a drop of files has no keyboard form, and the button does the same
     <form
@@ -415,23 +460,31 @@ export const Composer = withRef(function Composer(
       className={cx('nd-composer nd-chat', className)}
       data-drop={drop || undefined}
       data-invalid={tooLong || undefined}
-      data-hide={hidden ? hide : undefined}
+      data-ask={ask && (ask.wider ? 'wider' : '')}
+      data-hide={hidden ? '' : undefined}
+      data-rows={rowCounts.find((one) => one === rows)}
       data-raised={raised ? '' : undefined}
       data-off={looksOff ? '' : undefined}
       data-by-key={byKey ? '' : undefined}
-      data-inline={inline ? '' : undefined}
+      data-inline={inline && !ask ? '' : undefined}
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        send(onSend);
+        // The application has the button that says yes, so it knows if the answer is complete.
+        send(onSend, ask ? free && (canSend ?? true) : ready);
       }}
       onDragOver={over}
       onDragLeave={leave}
       onDrop={dropped}
     >
       {live ? <LiveHead live={live} area={area} /> : null}
-      {above || attachments ? (
-        <Above scrolls={aboveScroll}>
+      {ask || above || attachments ? (
+        <Above>
+          {ask ? (
+            <AskPart className="nd-part nd-flow nd" area={area}>
+              {ask.question}
+            </AskPart>
+          ) : null}
           {above}
           {attachments ? (
             <FilesContext.Provider value="compact">
@@ -470,7 +523,22 @@ export const Composer = withRef(function Composer(
         onKeyDown={key}
         onPaste={paste}
       />
-      {hide === 'all' ? null : bar !== undefined ? (
+      {ask ? (
+        <AskPart className="nd-composer-foot nd" area={area}>
+          {start || files || stopButton ? (
+            <div className="nd-composer-side nd">
+              {start}
+              {files}
+              {stopButton}
+            </div>
+          ) : null}
+          <output className="nd-composer-why nd" data-own="">
+            {said}
+          </output>
+          {count}
+          <Answers id={id} ask={ask} />
+        </AskPart>
+      ) : bar !== undefined ? (
         <div className="nd-composer-own nd">
           <output className="nd-composer-why nd" data-own="">
             {said}
@@ -480,49 +548,13 @@ export const Composer = withRef(function Composer(
         </div>
       ) : (
         <div className="nd-composer-bar nd">
-          {onFiles ? (
-            <>
-              <input
-                ref={picker}
-                className="nd-part nd"
-                type="file"
-                hidden
-                multiple
-                accept={accept}
-                disabled={disabled}
-                onChange={(event) => {
-                  attach(event.currentTarget.files);
-                  // The same file can be selected a second time.
-                  event.currentTarget.value = '';
-                }}
-              />
-              {filesOff ? (
-                <Tooltip text={filesOff} openOnPress>
-                  {filesButton}
-                </Tooltip>
-              ) : (
-                filesButton
-              )}
-            </>
-          ) : null}
+          {files}
           {start ? <div className="nd-composer-start nd">{start}</div> : null}
           {tools?.length ? <ComposerTools tools={tools} /> : null}
           <output className="nd-composer-why nd">{said}</output>
           {count}
           {end}
-          {running ? (
-            <IconButton
-              variant="secondary"
-              label={words.stop}
-              disabled={!onStop}
-              onClick={onStop}
-              tone="danger"
-              round
-              className="nd-composer-stop nd"
-            >
-              <StopIcon />
-            </IconButton>
-          ) : null}
+          {stopButton}
           {stopped ? null : options.length > 0 ? (
             <ButtonGroup label={sendLabel ?? words.send}>
               {sendPart}
@@ -575,12 +607,12 @@ function keys(sendOnEnter: boolean): string {
   return [mac ? '⌘' : 'Ctrl', ...(sendOnEnter ? [] : ['Shift']), 'Enter'].join(' ');
 }
 
-function Above({ scrolls, children }: { scrolls: boolean; children: ReactNode }): ReactElement {
+function Above({ children }: { children: ReactNode }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   // The keyboard must be able to scroll it.
   useScrollStop(box);
   return (
-    <div ref={box} className="nd-composer-above nd" data-free={scrolls ? undefined : ''}>
+    <div ref={box} className="nd-composer-above nd">
       <div className="nd-composer-over nd">{children}</div>
     </div>
   );

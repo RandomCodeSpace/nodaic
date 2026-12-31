@@ -1,5 +1,5 @@
 import { createRef, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
-import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text, TextInput } from '@nodaic/ui';
+import { Button, IconButton, MenuItem, SearchIcon, Text, TextInput } from '@nodaic/ui';
 import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -79,6 +79,9 @@ function area(): HTMLTextAreaElement {
 const placeOf = (name: string): DOMRect => find(`.nd-composer-${name}`).getBoundingClientRect();
 const field = page.getByRole('textbox', { name: 'Message' });
 const button = (name: string): ReturnType<typeof page.getByRole> => page.getByRole('button', { name });
+
+const spot = (name: string): DOMRect => button(name).element().getBoundingClientRect();
+const middle = ({ top, bottom }: DOMRect): number => (top + bottom) / 2;
 
 /** Files as a drag or the clipboard gives them. Firefox leaves out the data of an event that a script makes. */
 function withFiles(type: string, text?: string): Event {
@@ -371,18 +374,25 @@ describe('marks in the text', () => {
   });
 });
 
-function Question({ hide }: { hide?: ComposerProps['hide'] }): ReactElement {
+function Question({ ask }: { ask: boolean }): ReactElement {
   const [answer, setAnswer] = useState('');
   return (
     <Composer
       onSend={nothing}
       defaultValue="My draft"
-      hide={hide}
-      above={
-        <label>
-          Which version?
-          <input value={answer} onChange={(event) => setAnswer(event.currentTarget.value)} />
-        </label>
+      ask={
+        ask
+          ? {
+              field: false,
+              question: (
+                <label>
+                  Which version?
+                  <input value={answer} onChange={(event) => setAnswer(event.currentTarget.value)} />
+                </label>
+              ),
+              yes: <Button type="submit">Answer</Button>,
+            }
+          : undefined
       }
     />
   );
@@ -840,31 +850,22 @@ describe('above the text', () => {
 
   test('a question can take the place of the field, and the draft stays', async () => {
     const send = vi.fn<Send>();
-    const screen = await render(<Question hide="text" />);
+    const screen = await render(<Question ask />);
     await expect.element(field).not.toBeInTheDocument();
-    await expect.element(button('Send')).toBeDisabled();
-    await screen.rerender(<Question hide="all" />);
     await expect.element(button('Send')).not.toBeInTheDocument();
-    await screen.rerender(<Question />);
+    await button('Answer').click();
+    await screen.rerender(<Question ask={false} />);
     await expect.element(field).toHaveValue('My draft');
-    // Enter in a question must not send the draft that nobody sees.
+    // A press on yes or Enter in the question sends no draft that nobody sees.
+    const yes = <Button type="submit">Answer</Button>;
+    const version = <input aria-label="Version" />;
     await screen.rerender(
-      <Composer onSend={send} defaultValue="My draft" hide="text" above={<input aria-label="Version" />} />,
+      <Composer onSend={send} defaultValue="My draft" ask={{ question: version, field: false, yes }} />,
     );
     await userEvent.type(page.getByRole('textbox', { name: 'Version' }), '2{Enter}');
-    expect(send).not.toHaveBeenCalled();
-    await screen.rerender(
-      <Composer
-        onSend={send}
-        defaultValue="My draft"
-        hide="text"
-        canSend
-        sendLabel="Answer"
-        above={<input aria-label="Version" />}
-      />,
-    );
+    expect(send).toHaveBeenLastCalledWith('');
     await button('Answer').click();
-    expect(send).toHaveBeenCalledExactlyOnceWith('');
+    expect(send).toHaveBeenCalledTimes(2);
     await screen.rerender(<Composer onSend={send} />);
     await expect.element(field).toHaveValue('My draft');
   });
@@ -893,28 +894,46 @@ describe('the line of the application', () => {
     await expectNoFaults();
   });
 
-  test('shares one row with a short text, and goes below it without room', async () => {
-    const bar = (
-      <>
-        <Button>Skip</Button> <Button type="submit">Answer</Button>
-      </>
-    );
+  test.each(['paper', 'transit'])('the field and its button are one line of 44 px: %s', async (look) => {
+    setLook(look, 'light');
     await page.viewport(600, 600);
-    const screen = await render(
-      <Composer onSend={nothing} inline above={<Text>Which one?</Text>} bar={bar} />,
-    );
-    expect(placeOf('own').left).toBeGreaterThan(placeOf('field').left + 192);
-    expect(placeOf('own').bottom).toBeCloseTo(placeOf('field').bottom, 0);
-    expect(placeOf('field').top).toBeGreaterThanOrEqual(placeOf('above').bottom);
-    expect(placeOf('field').height).toBeLessThan(36);
+    const screen = await render(<Composer onSend={nothing} inline />);
+    const height = matchMedia('(pointer: coarse)').matches ? 56 : 44;
+    for (const width of [600, 260]) {
+      await page.viewport(width, 600);
+      expect(find('.nd-composer').offsetHeight).toBe(height);
+      expect(middle(placeOf('bar'))).toBeCloseTo(middle(placeOf('field')), 0);
+      expect(placeOf('field').right).toBeLessThanOrEqual(placeOf('bar').left);
+    }
     await userEvent.type(field, 'One{Shift>}{Enter}{Enter}{/Shift}two');
     expect(placeOf('field').height).toBeGreaterThan(60);
-    expect(placeOf('own').bottom).toBeCloseTo(placeOf('field').bottom, 0);
-    await page.viewport(260, 600);
-    expect(placeOf('own').top).toBeGreaterThanOrEqual(placeOf('field').bottom);
-    await screen.rerender(<Composer onSend={nothing} inline />);
-    await page.viewport(600, 600);
+    expect(placeOf('bar').bottom).toBeCloseTo(placeOf('field').bottom, 0);
     await expectNoFaults();
+    // What is above the text has lines of its own.
+    const live: ComposerLive = { state: 'Working', since: 0 };
+    await screen.rerender(
+      <Composer onSend={nothing} inline live={live} above={<Text>A quoted line</Text>} />,
+    );
+    const [head, card] = ['.nd-live', '.nd-composer'].map((part) => find(part).getBoundingClientRect());
+    for (const side of ['top', 'left', 'right'] as const)
+      expect(head?.[side], side).toBeCloseTo(card?.[side] ?? 0, 0);
+    expect(placeOf('above').top).toBeGreaterThanOrEqual(head?.bottom ?? 0);
+    expect(placeOf('field').top).toBeGreaterThanOrEqual(placeOf('above').bottom);
+  });
+
+  test('starts with a number of lines, and grows with the text', async () => {
+    const screen = await render(<Composer onSend={nothing} />);
+    const line = Number.parseFloat(getComputedStyle(area()).lineHeight);
+    const usual = placeOf('field').height;
+    for (const rows of [1, 2, 3, 4] as const) {
+      await screen.rerender(<Composer onSend={nothing} rows={rows} />);
+      const more = placeOf('field').height - usual;
+      expect(Math.abs(more - (rows - 2) * line), String(rows)).toBeLessThan(2);
+      // The complete field takes the press.
+      expect(area().offsetHeight).toBe(find('.nd-composer-sheet').offsetHeight);
+    }
+    await userEvent.type(field, `1${'{Shift>}{Enter}{/Shift}2'.repeat(5)}`);
+    expect(Math.abs(placeOf('field').height - usual - 4 * line)).toBeLessThan(2);
   });
 
   test('raised keeps its surface with the focus, and an empty part above takes no room', async () => {
@@ -971,32 +990,182 @@ describe('the line of the application', () => {
     expect(calm()).toBe(true);
     await expectNoFaults(find('.nd-composer'));
   });
+});
 
-  test('a part above the text can scroll alone', async () => {
-    await page.viewport(600, 600);
-    await render(
-      <Composer
-        onSend={nothing}
-        aboveScroll={false}
-        above={
-          <>
-            <Text>Which one?</Text>
-            <ScrollArea label="Options" className="story-high">
-              {Array.from({ length: 60 }, (_, index) => (
-                <Text key={index}>An option</Text>
-              ))}
-            </ScrollArea>
-          </>
-        }
+describe('a question', () => {
+  const answers = {
+    no: <Button>Deny</Button>,
+    wider: <Button>Allow in this session</Button>,
+    yes: (
+      <Button type="submit" variant="primary">
+        Allow once
+      </Button>
+    ),
+  };
+  const permission = {
+    question: <Text>rm -f build</Text>,
+    note: 'In this session: every cat, chmod, cp, grep, mkdir, printf, rm or sed command',
+    ...answers,
+  };
+  const waits: ComposerLive = {
+    state: 'Permission',
+    text: 'Run a shell command',
+    time: '3m',
+    tone: 'attention',
+  };
+  const more = (
+    <IconButton label="More">
+      <SearchIcon />
+    </IconButton>
+  );
+  const Asks = (props: Partial<ComposerProps>): ReactElement => (
+    <Composer
+      onSend={nothing}
+      running
+      onStop={nothing}
+      live={waits}
+      start={more}
+      ask={permission}
+      {...(props as object)}
+    />
+  );
+
+  beforeEach(async () => {
+    setLook('paper', 'light');
+    await page.viewport(900, 600);
+  });
+
+  test('has its answers at the end and Stop at the start, in one line', async () => {
+    const screen = await render(<Asks />);
+    await expect.element(button('Send')).not.toBeInTheDocument();
+    const names = ['More', 'Stop', 'Deny', 'Allow in this session', 'Allow once'];
+    const places = names.map(spot);
+    for (const [index, place] of places.entries()) {
+      expect(place.height).toBe(32);
+      expect(place.top).toBeCloseTo(places[0]?.top ?? 0, 0);
+      if (index > 0) expect(place.left, names[index]).toBeGreaterThan(places[index - 1]?.right ?? 0);
+    }
+    expect(spot('Allow in this session').left - spot('Deny').right).toBeCloseTo(24, 0);
+    // The words belong to the button that they are about.
+    await expect.element(page.getByRole('group', { name: /^In this session: every cat/ })).toBeVisible();
+    const yes = spot('Allow once');
+    // No and yes have the same place without the wider yes.
+    await screen.rerender(<Asks ask={{ ...permission, wider: undefined, note: undefined }} />);
+    expect(spot('Allow once')).toEqual(yes);
+    await expectNoFaults();
+    setLook('transit', 'dark');
+    await expectNoFaults();
+  });
+
+  test.each(['ltr', 'rtl'])(
+    'its quiet words stand beside the tools, or where the text starts, %s',
+    async (dir) => {
+      document.documentElement.dir = dir;
+      onTestFinished(() => document.documentElement.removeAttribute('dir'));
+      const screen = await render(<Asks />);
+      const range = document.createRange();
+      const start = (): number => {
+        range.selectNodeContents(find('.nd-composer-note'));
+        const box = range.getBoundingClientRect();
+        return dir === 'ltr' ? box.left : box.right;
+      };
+      const stop = spot('Stop');
+      expect(Math.abs(start() - (dir === 'ltr' ? stop.right : stop.left))).toBeCloseTo(16, 0);
+      await screen.rerender(<Asks start={undefined} running={false} />);
+      const text = placeOf('field');
+      expect(Math.abs(start() - (dir === 'ltr' ? text.left : text.right))).toBeCloseTo(8, 0);
+    },
+  );
+
+  test('its text scrolls in itself, in 60 % of the window', async () => {
+    const question = Array.from({ length: 60 }, (_, line) => <p key={line}>A line of the command</p>);
+    const screen = await render(<Asks ask={{ ...permission, question }} />);
+    expect(placeOf('above').height).toBe(360);
+    await expect.poll(() => find('.nd-composer-above').tabIndex).toBe(0);
+    for (const width of [900, 390]) {
+      for (const height of [844, 420]) {
+        await page.viewport(width, height);
+        expect(find('.nd-composer').offsetHeight, `${String(width)} ${String(height)}`).toBeLessThan(height);
+      }
+    }
+    // The person can also look at the steps.
+    await page.viewport(900, 600);
+    await screen.rerender(
+      <Asks
+        ask={{ ...permission, question }}
+        live={{ state: 'Permission', tone: 'attention', detail: question, defaultOpen: true }}
       />,
     );
-    const above = find('.nd-composer-above');
-    expect(above.offsetHeight).toBe(360);
-    expect(above.scrollHeight).toBe(above.clientHeight);
-    expect(above.hasAttribute('tabindex')).toBe(false);
-    const options = find('.nd-scroll-area');
-    expect(options.scrollHeight).toBeGreaterThan(options.clientHeight);
-    expect(options.getBoundingClientRect().bottom).toBeLessThanOrEqual(above.getBoundingClientRect().bottom);
+    expect(find('.nd-composer').offsetHeight).toBeLessThan(600);
+  });
+
+  test.each(['ltr', 'rtl'])('on a phone, the wider yes has a line with its words, %s', async (dir) => {
+    document.documentElement.dir = dir;
+    onTestFinished(() => document.documentElement.removeAttribute('dir'));
+    await page.viewport(390, 844);
+    await render(<Asks />);
+    const [no, wider, yes] = ['Deny', 'Allow in this session', 'Allow once'].map(spot);
+    if (!no || !wider || !yes) throw new Error('No button');
+    expect(no.height).toBe(44);
+    expect(yes.height).toBe(44);
+    expect(no.width).toBeCloseTo(yes.width, 0);
+    expect(no.top).toBeCloseTo(yes.top, 0);
+    expect(wider.width).toBeCloseTo(no.width * 2 + 8, 0);
+    expect(wider.bottom).toBeLessThanOrEqual(no.top - 7);
+    // All words are in the button, and a press on them is a press on it.
+    const note = placeOf('note');
+    expect(note.bottom).toBeLessThanOrEqual(wider.bottom + 0.5);
+    expect(note.top).toBeGreaterThan(wider.top + 20);
+    expect(find('.nd-composer-note').scrollWidth).toBeLessThanOrEqual(find('.nd-composer-note').clientWidth);
+    const hit = document.elementFromPoint(note.left + note.width / 2, note.bottom - 10);
+    expect(hit?.closest('button')?.textContent).toBe('Allow in this session');
+    // The tools are at the end of the text.
+    expect(spot('Stop').bottom).toBeLessThanOrEqual(wider.top);
+    expect(spot('Stop').bottom).toBeCloseTo(placeOf('field').bottom, -1);
+    if (dir === 'ltr') expect(placeOf('field').right).toBeLessThanOrEqual(spot('More').left);
+    else expect(placeOf('field').left).toBeGreaterThanOrEqual(spot('More').right);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    await expectNoFaults();
+  });
+
+  test('on a phone, no and yes are in one line below the words', async () => {
+    await page.viewport(390, 844);
+    const ask = { ...permission, wider: undefined, field: false, note: '2 of 12 chosen' };
+    await render(<Asks ask={ask} />);
+    expect(spot('Deny').height).toBe(44);
+    expect(spot('Deny').top).toBeCloseTo(spot('Allow once').top, 0);
+    expect(spot('More').left).toBeLessThan(spot('Deny').left);
+    expect(placeOf('note').bottom).toBeLessThanOrEqual(spot('Deny').top);
+  });
+
+  test('gives its focus to the text after the answer, and a text can go out while it waits', async () => {
+    const send = vi.fn<Send>();
+    const screen = await render(<Asks onSend={send} />);
+    // Nothing is written.
+    await field.click();
+    await userEvent.keyboard('{Enter}');
+    expect(send).not.toHaveBeenCalled();
+    await userEvent.keyboard('Only the first one{Enter}');
+    expect(send).toHaveBeenLastCalledWith('Only the first one');
+    await button('Allow once').click();
+    expect(send).toHaveBeenLastCalledWith('');
+    button('Deny').element().focus();
+    await screen.rerender(<Asks ask={undefined} />);
+    await expect.element(field).toHaveFocus();
+  });
+
+  test.each([
+    ['attention', 1],
+    ['danger', 1],
+    ['neutral', 0],
+  ] as const)('the line has the tone %s, its time stands still, and nothing moves', async (tone, points) => {
+    await render(<Asks live={{ ...waits, tone }} />);
+    expect(document.querySelectorAll('.nd-spinner')).toHaveLength(0);
+    expect(document.querySelectorAll('.nd-live .nd-dot')).toHaveLength(points);
+    expect(find('.nd-live-time').textContent).toBe('3m');
+    await expectNoFaults();
+    setLook('transit', 'dark');
+    await expectNoFaults();
   });
 });
 
@@ -1185,12 +1354,15 @@ test.runIf(import.meta.env['VITE_SHOTS'])(
         />
         <Composer
           onSend={nothing}
-          hide="text"
-          canSend
-          sendLabel="Answer"
-          above={
-            <Text>Which version do you want to release? The last one is 2.4, and two changes are open.</Text>
-          }
+          ask={{
+            question: (
+              <Text>
+                Which version do you want to release? The last one is 2.4, and two changes are open.
+              </Text>
+            ),
+            field: false,
+            yes: <Button type="submit">Answer</Button>,
+          }}
         />
         <Composer
           id="off"

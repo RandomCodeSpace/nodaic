@@ -38,12 +38,11 @@ With `sendWhileRunning`, the user can also write the next message. The two butto
 
 `live` puts a line at the top edge of the field while something works: one word for the state, what it works on, and the time
 since the start. `progress` adds a small bar with its words at the end. Each of the two can be a button, for example to show
-the steps and the list of tasks.
+the steps and the list of tasks. A screen reader reads the time with the name of the line, but does not say each second.
 
 [What works now, and how far it is](../../examples/composer/live.tsx)
 
-If the work waits for the person, for example for an answer, set `tone` to `attention`: the point then stands still, and the
-line has the color of what needs a person. When the work ends, remove `live`. If a button of the line had the focus, the text of
+When the work ends, remove `live`. If a button of the line had the focus, the text of
 the field gets it.
 
 The point in this line is the one mark in a page that moves. So give the `Conversation` no line for the turn that runs, and use a
@@ -52,6 +51,18 @@ then a letter in the draft does not draw the line again.
 
 On a phone, a page often has no room for a panel with more facts. Then set `counts`: the field shows them in a second line.
 Leave them out while a different part of the page shows the same facts.
+
+## Say what waits or failed
+
+The same line also shows a state without work. Set `tone`, and nothing in the line moves:
+
+- `attention`: something waits for the person.
+- `danger`: something did not work.
+- `neutral`: something that the person does now. It has no point.
+
+`time` is a text that stands still, for example "3m". Use it in place of `since`.
+
+[A question, a failure and a neutral line](../../examples/composer/wait.tsx)
 
 ## Open the steps above the field
 
@@ -105,18 +116,41 @@ Set `onFiles` to take files from a button, a drop or a paste. Show the files tha
 A note is over the field while the user drags a file over it. If the composer takes no files now, say why in
 `filesOff`. A paste with a text and a picture gives the text to the field and the picture to `onFiles`.
 
-## Ask a question above the text
+## Show something above the text
 
-`above` takes a quoted text, a question or a list of changes. If it is high, it scrolls. With `hide="text"`, only the
-question and the buttons are there, and with `hide="all"` only the question. The draft of the user stays.
+`above` takes a quoted text or a list of changes. If it is high, it scrolls.
 
-[A question that waits for an answer](../../examples/composer/question.tsx)
+## Ask a question
 
-If only a part of it must scroll, for example the options below the question, set `aboveScroll={false}`. A
-[Scroll area](../components/layout/scroll-area.md) in it then gets the room that is left. With `inline`, a short answer and
-the buttons share one row while there is room.
+`ask` is one form for each question: a permission, a choice, a form, a password or a plan. Set `question` to the content.
+It takes up to 60 % of the window and scrolls in itself. Say in `live` who asks and for what.
 
-[A question with many options](../../examples/composer/inline.tsx)
+[A choice, or an own answer](../../examples/composer/question.tsx)
+
+The answers always have the same place: `no`, then `wider` for a yes that also counts for later, then `yes`. They take the
+place of the send button, `tools`, `end` and `bar`. The stop button and `start` are at the other side. `note` has some quiet
+words, for example what `wider` permits. A screen reader says them with that button.
+
+[A permission with a wider yes](../../examples/composer/permission.tsx)
+
+On a phone, `wider` has a line of its own with the `note` in it. `no` and `yes` are below it, each with half of the width.
+
+A `yes` with `type="submit"` calls `onSend` with the text. Turn this button off while the answer is not complete. Enter in the
+empty field sends nothing. If a choice alone is an answer, set `canSend`, and then Enter sends it.
+
+Set `field: false` if a text is no answer, for example for a password. The draft of the person stays, and `onSend` gets an
+empty text.
+
+[A password](../../examples/composer/form.tsx)
+
+After the answer, remove `ask`. If a button of the question had the focus, the text gets it. If the next question comes at once,
+give the `Composer` buttons with a new `key`, so that a second press does not answer it.
+
+## Use one line
+
+With `inline`, the text and the buttons are in one line of 44 px, for example in a panel. The line grows with the text.
+
+[One line](../../examples/composer/inline.tsx)
 
 ## Add tools below the text
 
@@ -176,8 +210,14 @@ An option can have a `mark`, a `group` and a different `text`. While your applic
 />
 ```
 
-The field starts with two lines and grows with the text, up to 40 percent of the visible window. The keyboard of a phone
-makes this part smaller.
+The field grows with the text, up to 40 percent of the visible window. The keyboard of a phone makes this part smaller.
+
+## Choose the number of lines
+
+The empty field has two lines, or one line in the `dock` of a `Conversation`. Set `rows` for a different number, for example 4
+on a page for a new task.
+
+[Four lines](../../examples/composer/rows.tsx)
 
 ## Show one file
 
@@ -217,6 +257,8 @@ name. In the list of suggestions, the arrow keys move, Enter or Tab selects, and
 [ComposerTool](../../../packages/chat/src/components/composer-tools.tsx#ComposerTool)
 
 [ComposerMark](../../../packages/chat/src/components/composer-field.tsx#ComposerMark)
+
+[ComposerAsk](../../../packages/chat/src/components/composer-ask.tsx#ComposerAsk)
 
 [ComposerLive](../../../packages/chat/src/components/composer-live.tsx#ComposerLive)
 

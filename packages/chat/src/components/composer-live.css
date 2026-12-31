@@ -7,7 +7,7 @@
     --nd-live-text: var(--nd-work-text);
     container: nd-live / inline-size;
     min-inline-size: 0;
-    margin: calc(-0.375rem - 1px) calc(-0.375rem - 1px) 0.125rem;
+    margin: calc(0px - var(--nd-composer-pad, 0.375rem) - 1px) calc(-0.375rem - 1px) 0.125rem;
     border-block-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
     border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
     background: color-mix(in srgb, var(--nd-live-wash) 45%, var(--nd-surface));
@@ -20,9 +20,33 @@
       --nd-live-text: var(--nd-attention-text);
     }
 
+    &[data-tone='danger'] {
+      --nd-live-wash: var(--nd-danger-wash);
+      --nd-live-line: var(--nd-danger);
+      --nd-live-text: var(--nd-danger-text);
+    }
+
+    &[data-tone='neutral'] {
+      --nd-live-wash: var(--nd-neutral-wash);
+      --nd-live-line: var(--nd-ink);
+      --nd-live-text: var(--nd-ink);
+    }
+
+    /* In a field of one line, it is a line of its own: as wide as the field with its sides. */
+    .nd-composer[data-inline] > & {
+      flex: 1 0 calc(100% + 0.75rem + 2px);
+    }
+
+    /* The buttons of the question stand beside the text there. */
+    @container nd-composer (inline-size < 36rem) {
+      .nd-composer[data-ask='wider'] > & {
+        grid-column: 1 / span 2;
+      }
+    }
+
     /* Here, the border shows. */
     @media (forced-colors: active) {
-      margin: -0.375rem -0.375rem 0.125rem;
+      margin: calc(0px - var(--nd-composer-pad, 0.375rem)) -0.375rem 0.125rem;
     }
   }
 
@@ -50,18 +74,16 @@
     }
 
     /* A question or files are there too. */
-    .nd-live:has(+ .nd-composer-above) > & {
-      --nd-live-part: 0.3;
-
-      /* Each step has the height of a finger, so the other part gives its room, see `composer.css`. */
-      @media (pointer: coarse) {
-        --nd-live-part: 0.6;
-        --nd-live-rest: 20rem;
+    @media not (pointer: coarse) {
+      .nd-live:has(+ .nd-composer-above) > & {
+        --nd-live-part: 0.3;
       }
     }
 
+    /* Each step has the height of a finger, so the other part gives its room, see `composer.css`. */
     @media (pointer: coarse) {
       --nd-live-part: 0.6;
+      --nd-live-rest: 17rem;
     }
   }
 
