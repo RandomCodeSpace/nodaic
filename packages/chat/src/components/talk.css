@@ -61,7 +61,7 @@
   /* These have no free place for their buttons, so they stand at the end of the first line. */
   :is(.nd-talk-own, .nd-talk-news, .nd-talk-border) > .nd-row-tools,
   .nd-talk-answer > .nd-row-tools {
-    inset-block-start: 0;
+    inset-block-start: var(--nd-talk-tools-at, 0);
     inset-inline-end: 0;
     z-index: 1;
     background: var(--nd-surface);
@@ -71,11 +71,6 @@
   .nd-talk-answer > .nd-row-tools {
     inset-block: auto -0.3125rem;
     background: none;
-  }
-
-  /* In the middle of the first line */
-  .nd-talk-news:not([data-inner]) > .nd-row-tools {
-    inset-block-start: -0.125rem;
   }
 
   /* The words of a mark. The rule works only in a list that has one, because it makes one more style for each element. */
@@ -762,6 +757,8 @@
   }
 
   .nd-talk-news[data-inner] {
+    --nd-talk-tools-at: 0;
+
     padding-block-end: 0;
   }
 
@@ -960,6 +957,9 @@
   /* News between the parts of an answer. Only a tone gives it a color. */
   .nd-talk-news,
   .nd-talk-border {
+    /* The buttons stand in the middle of the first line. */
+    --nd-talk-tools-at: -0.125rem;
+
     display: flex;
     flex-wrap: wrap;
     gap: 0 0.5rem;
