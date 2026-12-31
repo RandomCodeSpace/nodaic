@@ -200,16 +200,36 @@ describe('a history in pages', () => {
     expect(onLoad).toHaveBeenCalled();
   });
 
-  test('Home goes to the true start of the history', async () => {
+  test('Home, End and the button go to the true ends of the history', async () => {
     const onStart = vi.fn();
-    const older = { state: 'more', onLoad: () => undefined, onStart } as const;
-    const screen = await render(<Conversation entries={turns(40, 60)} older={older} />, { wrapper: Box });
+    const onLatest = vi.fn();
+    const onLoad = vi.fn();
+    const side = { state: 'more', onLoad } as const;
+    const talk = (from: number, to: number): ReactElement => (
+      <Conversation
+        entries={turns(from, to)}
+        older={from > 0 ? { ...side, onStart } : undefined}
+        newer={to < 100 ? side : undefined}
+        onLatest={onLatest}
+      />
+    );
+    const screen = await render(talk(40, 60), { wrapper: Box });
     await rest();
+    await latest().click();
+    expect(onLatest).toHaveBeenCalledTimes(1);
+    await screen.rerender(talk(80, 100));
+    await expect.poll(() => byId('u99') !== null && toGo() < 2).toBe(true);
+    await expect.element(latest()).not.toBeInTheDocument();
     view().focus();
     await userEvent.keyboard('{Home}');
     expect(onStart).toHaveBeenCalledTimes(1);
-    await screen.rerender(<Conversation entries={turns(0, 20)} />);
+    await screen.rerender(talk(0, 20));
     await expect.poll(() => view().scrollTop).toBe(0);
     await expect.poll(() => topOf('u0')).toBeGreaterThan(0);
+    await userEvent.keyboard('{End}');
+    expect(onLatest).toHaveBeenCalledTimes(2);
+    await screen.rerender(talk(80, 100));
+    await expect.poll(() => byId('u99') !== null && toGo() < 2).toBe(true);
+    expect(onLoad).not.toHaveBeenCalled();
   });
 });

@@ -35,6 +35,7 @@ export interface HistoryOptions {
   control: NearControl;
   older: OlderHistory | undefined;
   newer: History | undefined;
+  onLatest: (() => void) | undefined;
   pieces: readonly Piece[];
   /** The pieces in the page. */
   first: number;
@@ -139,7 +140,9 @@ export function useHistory(options: HistoryOptions): HistoryLinks {
     const press = (event: KeyboardEvent): void => {
       const side = event.defaultPrevented || event.altKey ? undefined : sideOf(event);
       if (!side) return;
-      const jump = event.key === 'Home' ? latest.current.older?.onStart : undefined;
+      const { older: before, newer: after, onLatest } = latest.current;
+      const jump =
+        event.key === 'Home' ? before?.onStart : event.key === 'End' && after ? onLatest : undefined;
       if (!jump) {
         move(side);
         return;
@@ -187,8 +190,14 @@ export function useHistory(options: HistoryOptions): HistoryLinks {
   return {
     toLatest: () => {
       reader.leave();
+      const { newer: after, onLatest } = latest.current;
+      if (after && onLatest) {
+        reader.leaveFor('newer');
+        onLatest();
+        return;
+      }
       control.toEnd();
-      if (!latest.current.newer) return;
+      if (!after) return;
       reader.go('newer');
       lookNow.current();
     },

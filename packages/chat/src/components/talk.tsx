@@ -138,6 +138,11 @@ export interface ConversationProps<Item extends Entry = Entry> {
    */
   newer?: History | undefined;
   /**
+   * The button to the newest message, or the End key, while `newer` says that there is more: load the last page. The list goes
+   * to its end as soon as `newer` is gone. Without it, they go to the end of what is loaded.
+   */
+  onLatest?: (() => void) | undefined;
+  /**
    * A name for this conversation. The list then keeps its place and its open entries for the next visit. With `read` and
    * `write`, your application can keep the open entries for longer than the page.
    */
@@ -401,6 +406,7 @@ export function Conversation<Item extends Entry = Entry>({
   onOpenChange,
   older,
   newer,
+  onLatest,
   memory,
   place,
   rail = false,
@@ -650,6 +656,7 @@ export function Conversation<Item extends Entry = Entry>({
     control: near.control,
     older,
     newer,
+    onLatest,
     pieces: planned.pieces,
     first,
     end: last,

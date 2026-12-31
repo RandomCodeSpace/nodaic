@@ -110,6 +110,8 @@ If an application keeps only some pages, the end of the list is not always the n
 does not follow its end, and the button to the newest message shows. `onStart` of `older` gets the Home key: load the first page,
 and the list goes to its start when `older` is gone.
 
+`onLatest` is the same for the button to the newest message and the End key: load the last page there.
+
 ## Go to an entry
 
 `control` is a ref. `goTo` goes to an entry, also to a step in a closed turn: it opens the turn. The entry lights up for a
