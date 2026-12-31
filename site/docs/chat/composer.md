@@ -189,7 +189,8 @@ usual. If the work ends while a person types, the text stays in its place until 
 without the focus.
 
 A question has its usual form: the text is above the buttons. If the window or the pane is lower than 30rem, for example on a phone
-that a person holds sideways, the text is in the line of the buttons.
+that a person holds sideways, the text is in the line of the buttons. If they have no room in one line, for example with long words,
+the usual form comes back.
 
 [What works now, in the foot of a panel](../../examples/pane-foot/message.tsx)
 

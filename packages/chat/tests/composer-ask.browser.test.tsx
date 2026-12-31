@@ -1,4 +1,14 @@
-import { Button, IconButton, Menu, MenuItem, RadioGroup, SearchIcon, TextInput } from '@nodaic/ui';
+import {
+  Stack,
+  Text,
+  Button,
+  IconButton,
+  Menu,
+  MenuItem,
+  RadioGroup,
+  SearchIcon,
+  TextInput,
+} from '@nodaic/ui';
 import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -541,6 +551,85 @@ describe('with `inline`, the text of a question', () => {
     await screen.rerender(<Asks inline ask={{ ...answers, field: false }} />);
     expect(find('.nd-composer-foot').offsetWidth).toBeGreaterThan(600);
   });
+
+  const many = {
+    note: 'Jeder Git-Befehl in diesem Ordner',
+    no: <Button>Ablehnen und zurück</Button>,
+    wider: <Button>In dieser Sitzung immer erlauben</Button>,
+    yes: <Button variant="primary">Einmal erlauben</Button>,
+  };
+  const two = {
+    ...answers,
+    note: 'Every git command',
+    wider: (
+      <Stack direction="row" gap="xs">
+        <Button>Allow in this session</Button>
+        <Button>Allow in this project</Button>
+      </Stack>
+    ),
+  };
+  test.each([
+    ['long words', many, 844, 100],
+    ['long words', many, 1100, 100],
+    ['long words', many, 700, 100],
+    ['long words', many, 500, 100],
+    ['two buttons in one place', two, 844, 100],
+    ['large letters', many, 844, 200],
+    ['large letters', answers, 844, 200],
+  ] as const)(
+    'keeps each part readable without the room for one line: %s, %#',
+    async (_, words, width, size) => {
+      await page.viewport(width, 390);
+      document.documentElement.style.fontSize = `${String(size)}%`;
+      onTestFinished(() => void document.documentElement.style.removeProperty('font-size'));
+      for (const question of [<Text key="a">git push origin main</Text>, lines]) {
+        const asks = <Asks inline running onStop={() => undefined} ask={{ ...words, question }} />;
+        const screen = await render(
+          <Place height={350}>
+            <Conversation dock={asks}>{lines}</Conversation>
+          </Place>,
+        );
+        const [place, form, note, above, first, text] = [
+          '[data-testid=place]',
+          '.nd-composer',
+          '.nd-composer-note',
+          '.nd-composer-above',
+          '.nd-composer-over > * > *',
+          '.nd-composer-field',
+        ].map((part) => find(part).getBoundingClientRect());
+        if (!place || !form || !note || !above || !first || !text) throw new Error('No part');
+        const letter = size / 100;
+        expect(form.top).toBeGreaterThanOrEqual(place.top);
+        expect(form.bottom).toBeLessThanOrEqual(place.bottom + 0.5);
+        expect(note.width).toBeGreaterThan(90);
+        // It starts at the start, after the stop button.
+        if (width >= 700 && size === 100) expect(note.left - form.left).toBeLessThan(75);
+        expect(note.height).toBeLessThan(70 * letter);
+        expect(above.height).toBeGreaterThanOrEqual(question === lines ? 40 * letter : first.height);
+        expect(text.width).toBeGreaterThan(150);
+        expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(window.innerHeight);
+        // The buttons keep their line, and the note has one of its own.
+        if (width >= 700 && size === 100) {
+          const rows = ['no', 'wider', 'yes'].map((part) =>
+            find(`.nd-composer-${part}`).getBoundingClientRect(),
+          );
+          expect(new Set(rows.map(({ bottom }) => Math.round(bottom))).size).toBe(1);
+          expect(rows.map(({ left }) => left)).toEqual(
+            rows.map(({ left }) => left).toSorted((a, b) => a - b),
+          );
+        }
+        // No part lies on a different one.
+        for (const part of document.querySelectorAll('.nd-composer-answers button, .nd-composer-note')) {
+          const { left, right, top, bottom } = part.getBoundingClientRect();
+          expect(left >= text.right - 1 || top >= text.bottom - 1, part.textContent).toBe(true);
+          expect(right).toBeLessThanOrEqual(form.right);
+          // What is not in view, the field scrolls to.
+          expect(bottom - form.top).toBeLessThanOrEqual(find('.nd-composer').scrollHeight);
+        }
+        await screen.unmount();
+      }
+    },
+  );
 
   test('is beside the buttons in a low pane of a high window', async () => {
     await page.viewport(900, 900);

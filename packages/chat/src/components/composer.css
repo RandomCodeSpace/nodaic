@@ -401,39 +401,68 @@
   }
 
   /*
-   * A question in a low window or pane: the text is in the line of the buttons. The pane must be a container with a size. The
-   * switch is an empty value: without it, a declaration that uses it has no effect.
+   * A question in a low window or pane. The pane must be a container with a size. Its lines break by their content: with
+   * `inline`, the text stands beside the buttons, and if the two have no room in one line, above them. No part gets lower than its
+   * words. If all together is too high, the field scrolls and not the page.
+   *
+   * `--nd-composer-low` is a switch: its empty value is there only now, and a declaration that uses it has no effect without it.
    */
-  .nd-composer[data-beside] {
-    grid-template-columns: minmax(min(8rem, 100%), 1fr);
-    column-gap: 0.5rem;
+  .nd-composer[data-ask] {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    overflow: var(--nd-composer-low) hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
 
     @media (height < 30rem) {
       --nd-composer-low: ;
+      display: flex;
     }
 
     @container (block-size < 30rem) {
       --nd-composer-low: ;
+      display: flex;
     }
 
-    @container (inline-size >= 40rem) {
-      & > :is(.nd-live, .nd-composer-above) {
-        grid-column: var(--nd-composer-low) 1 / span 2;
-      }
+    /* A box that scrolls cuts what lies on its border, and the head does. */
+    @media not (forced-colors: active) {
+      border: 0;
+      padding: calc(var(--nd-composer-pad, 0.375rem) + 1px) calc(0.375rem + 1px);
+    }
 
-      & > .nd-composer-foot {
-        grid-column: var(--nd-composer-low) 2;
-        align-self: end;
-      }
+    & > .nd-live {
+      flex: 1 0 calc(100% + 0.75rem + 2px);
+    }
 
-      /* The words before the buttons, and those of the empty field, make no second line of the field. */
-      & .nd-composer-note {
+    & > :is(.nd-composer-above, .nd-composer-foot) {
+      flex: 1 0 100%;
+      box-sizing: border-box;
+      min-inline-size: 0;
+    }
+
+    & > .nd-composer-field {
+      flex: 9999 1 10rem;
+      min-inline-size: 0;
+    }
+  }
+
+  .nd-composer[data-beside] {
+    column-gap: 0.5rem;
+
+    & > .nd-composer-foot {
+      flex-basis: auto;
+      max-inline-size: 100%;
+    }
+
+    /* The words before the buttons, and those of the empty field, make no second line of the field. */
+    & .nd-composer-note {
+      @container (inline-size >= 36rem) {
         max-inline-size: var(--nd-composer-low) 16rem;
       }
+    }
 
-      & .nd-composer-text::placeholder {
-        white-space: var(--nd-composer-low) nowrap;
-      }
+    & .nd-composer-text::placeholder {
+      white-space: var(--nd-composer-low) nowrap;
     }
   }
 
@@ -501,12 +530,32 @@
     gap: 0.5rem;
     min-inline-size: 0;
 
+    /* From the end to the start, and up: without room for all, the note is the part that gets a line of its own, above the others. */
+    @container (inline-size >= 36rem) {
+      flex-flow: row-reverse wrap-reverse;
+      justify-content: flex-start;
+
+      & > .nd-composer-note {
+        order: 3;
+        margin-inline-end: auto;
+      }
+
+      & > .nd-composer-no {
+        order: 2;
+      }
+
+      & > .nd-composer-wider {
+        order: 1;
+      }
+    }
+
     @container (inline-size < 36rem) {
       display: contents;
 
       /* The wider yes with its words in the first two rows, and no and yes below it, each with half of the width */
       .nd-composer[data-ask='wider'] > .nd-composer-foot > & {
         display: grid;
+        flex: 1 0 100%;
         grid-column: 1 / span 2;
         grid-template: 1.875rem auto auto / repeat(2, minmax(0, 1fr));
         align-items: stretch;
@@ -516,9 +565,9 @@
     }
   }
 
-  /* It is never cut, because it can say what a button permits. */
+  /* It is never cut, because it can say what a button permits. With less room beside the buttons, it has a line of its own. */
   .nd-composer-note {
-    flex: 1 1 0;
+    flex: 1 1 8rem;
     min-inline-size: 0;
     padding: var(--nd-nudge) 0.5rem 0;
     color: var(--nd-dim);
