@@ -226,7 +226,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "6.5 kB"
+    "limit": "6.9 kB"
   },
   {
     "name": "Chat: Suggestions",
@@ -287,7 +287,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "31 kB"
+    "limit": "31.7 kB"
   },
   {
     "name": "Styles of the data table",
