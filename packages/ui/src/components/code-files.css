@@ -215,9 +215,12 @@
       padding: 0 0.5rem 0 0.75rem;
       border-block-start: 1px solid var(--nd-line);
       background: var(--nd-surface);
+      /* The press area of a small button at the edge would make the view wider. A finger keeps the complete area. */
+      overflow-x: clip;
 
       @media (pointer: coarse) {
         min-block-size: 3rem;
+        overflow-x: visible;
       }
     }
 

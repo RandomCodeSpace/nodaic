@@ -884,6 +884,25 @@ describe('a sheet, for a panel with many files', () => {
       .toHaveAttribute('aria-expanded', 'false');
   });
 
+  test('the press area of a small button at the end of a bar does not make the view wider', async () => {
+    await page.viewport(600, 900);
+    await render(
+      <CodeFiles
+        label="Changes"
+        variant="sheet"
+        files={files}
+        aside={() => (
+          <IconButton size="small" label="More">
+            <MoreIcon />
+          </IconButton>
+        )}
+      />,
+    );
+    await expect.element(page.getByRole('button', { name: 'More' }).first()).toBeVisible();
+    const view = document.querySelector('.nd-listing');
+    expect(view?.scrollWidth).toBe(view?.clientWidth);
+  });
+
   test('a line has one number, and the words of a bar and of a remark start where the code starts', async () => {
     await page.viewport(600, 900);
     await render(sheet);
