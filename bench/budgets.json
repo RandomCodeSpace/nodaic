@@ -66,7 +66,7 @@
     "DateRangePicker": { "elements": 9, "listeners": 3, "shared": 4, "pieces": 2, "openReads": 4 },
     "DescriptionList": { "elements": 7 },
     "Dialog": { "elements": 1, "shared": 3, "pieces": 1, "openReads": 1 },
-    "DialogClose": { "elements": 1, "shared": 5 },
+    "DialogClose": { "elements": 1, "shared": 18 },
     "Diff": {
       "elements": 97,
       "listeners": 1,
@@ -177,8 +177,8 @@
     "Rating": { "elements": 41, "listeners": 5, "shared": 1, "pieces": 10 },
     "Reader": {
       "elements": 13,
-      "listeners": 8.95,
-      "shared": 4.05,
+      "listeners": 8.05,
+      "shared": 17.95,
       "observers": 3,
       "observed": 4,
       "reads": 5
@@ -261,7 +261,7 @@
     "Workspace": {
       "elements": 35,
       "listeners": 1.05,
-      "shared": 10.95,
+      "shared": 20.95,
       "pieces": 15,
       "observers": 12,
       "observed": 17
