@@ -82,6 +82,9 @@ jobs:
         browser: [chromium, firefox, webkit]
         # The parts alone, and the pages of the documentation. One after the other, they need more than 15 minutes.
         part: [parts, pages]
+        include:
+          - browser: chromium
+            part: react-18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,7 +100,7 @@ jobs:
       - run: pnpm exec vitest run --project "browser ($BROWSER)"
         if: matrix.part == 'parts'
       - run: pnpm test:react-18
-        if: matrix.part == 'parts' && matrix.browser == 'chromium'
+        if: matrix.part == 'react-18'
       - run: pnpm run site
         if: matrix.part == 'pages'
       - run: pnpm exec playwright test --project "$BROWSER"
