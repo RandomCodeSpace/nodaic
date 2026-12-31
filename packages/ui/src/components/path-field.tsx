@@ -134,8 +134,10 @@ export const PathField = withRef(function PathField<Label extends string>(
       else if (key === 'Escape' && text !== '') {
         write('');
         event.stopPropagation();
-      } else if (key === 'Backspace' && text === '' && parts.length > 1) go(parts.at(-2)?.path ?? value);
-      else if (key === 'ArrowLeft' && atStart && buttons().length > 0) buttons().at(-1)?.focus();
+      } else if (key === 'Backspace' && text === '' && parts.length > 1) {
+        // A person who holds the key wants to take away the words, and not to leave the folder.
+        if (!event.repeat) go(parts.at(-2)?.path ?? value);
+      } else if (key === 'ArrowLeft' && atStart && buttons().length > 0) buttons().at(-1)?.focus();
       else return;
     } else {
       const all = buttons();

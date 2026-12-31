@@ -85,6 +85,17 @@ test('letters are a name in the folder, and a complete path takes the place of t
   await expect.element(input()).toHaveValue('');
 });
 
+test('Backspace that stays down takes away the words, and does not leave the folder', async () => {
+  const change = vi.fn<(path: string) => void>();
+  await render(<Folder change={change} />);
+  await userEvent.type(input(), 'abc');
+  await userEvent.keyboard('{Backspace>8/}');
+  await expect.element(input()).toHaveValue('');
+  expect(change).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Backspace}');
+  expect(change.mock.calls).toEqual([['/home/ada']]);
+});
+
 test('the parts are one stop, and the arrow keys go between them and the words', async () => {
   await render(<Folder />);
   await userEvent.tab();

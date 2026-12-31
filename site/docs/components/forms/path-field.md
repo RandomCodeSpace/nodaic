@@ -19,7 +19,8 @@ for example with the `error` of a [Field](field.md) around it.
 
 ## Use the keyboard
 
-The parts are one stop for the Tab key, and the arrow keys go between them. In the empty field, Backspace goes to the folder above.
+The parts are one stop for the Tab key, and the arrow keys go between them. In the empty field, a press
+on Backspace goes to the folder above. If the key stays down, it takes away the words only.
 
 ## Properties
 
