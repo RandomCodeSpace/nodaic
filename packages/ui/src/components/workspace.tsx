@@ -14,6 +14,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { onPage } from './page-events.ts';
 import {
   focusIsNowhere,
   isUsable,
@@ -151,10 +152,7 @@ function sidebarPlace(width: number): SidebarPlace {
   return width >= 481 ? 'over' : 'modal';
 }
 
-function onResize(run: () => void): () => void {
-  window.addEventListener('resize', run);
-  return () => window.removeEventListener('resize', run);
-}
+const onResize = (run: () => void): (() => void) => onPage('resize', run);
 
 function limit(min: number, size: number, max: number): number {
   return Math.max(min, Math.min(size, max));
@@ -202,14 +200,12 @@ function useCover(
     follow();
     const sizes = new ResizeObserver(follow);
     sizes.observe(around);
-    window.addEventListener('resize', follow);
-    window.addEventListener('scroll', scroll, { capture: true, passive: true });
+    const ends = [onPage('resize', follow), onPage('scroll', scroll)];
     const keyboard = followKeyboard(follow);
     return () => {
       keyboard();
       sizes.disconnect();
-      window.removeEventListener('resize', follow);
-      window.removeEventListener('scroll', scroll, true);
+      for (const end of ends) end();
     };
   }, [element, outer, active]);
 }
@@ -423,13 +419,13 @@ export const Workspace = withRef(function Workspace<
       if (root.current?.contains(event.target) && !bar.current?.contains(event.target))
         now.changeSide(false, 'outside');
     };
-    window.addEventListener('keydown', first, true);
-    window.addEventListener('keydown', last);
-    window.addEventListener('click', press);
+    const ends = [
+      onPage('keydown', first, 'first'),
+      onPage('keydown', last, 'end'),
+      onPage('click', press, 'end'),
+    ];
     return () => {
-      window.removeEventListener('keydown', first, true);
-      window.removeEventListener('keydown', last);
-      window.removeEventListener('click', press);
+      for (const end of ends) end();
     };
   }, [open, shown, sideOver]);
 
@@ -764,21 +760,23 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
     const parts = new MutationObserver(follow);
     follow();
     parts.observe(node, { childList: true });
-    const user = (): void => {
-      wanted.current = undefined;
-    };
-    const kinds = ['wheel', 'pointerdown', 'keydown'] as const;
-    for (const kind of kinds) node.addEventListener(kind, user, { passive: true });
     return () => {
       sizes.disconnect();
       parts.disconnect();
-      for (const kind of kinds) node.removeEventListener(kind, user);
     };
   }, [id, shown, positions]);
 
+  /** The person moves the content, so nothing puts it at its old place any more. */
+  const user = (): void => {
+    wanted.current = undefined;
+  };
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only looks at what the person does
     <div
       ref={element}
+      onWheel={user}
+      onPointerDown={user}
+      onKeyDown={user}
       id={id}
       role={tab ? 'tabpanel' : undefined}
       aria-labelledby={tab}

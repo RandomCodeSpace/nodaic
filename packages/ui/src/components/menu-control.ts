@@ -7,6 +7,7 @@ import { areaAttribute, buttonAttribute } from './menu-attributes.ts';
 import type { OpenReason } from './popup.ts';
 import { guardPress, isGuarded, swallow, watchPresses } from './press-guard.ts';
 import { nativePopupIsOpen } from './native-popup.ts';
+import { onPage } from './page-events.ts';
 import { hasField } from './tab-stops.ts';
 
 export interface Point {
@@ -44,12 +45,12 @@ export interface Layer {
 
 const menus = new Map<string, Change>();
 const submenus = new WeakMap<Element, Change>();
-const pages = new WeakSet<Document>();
+let listens = false;
 const layers: Layer[] = [];
 
 export function addMenu(name: string, change: Change): () => void {
   menus.set(name, change);
-  if (!pages.has(document)) listen(document);
+  listen();
   return () => {
     if (menus.get(name) === change) menus.delete(name);
   };
@@ -178,17 +179,21 @@ function openArea(area: Element, point: Point | undefined): void {
   open(area, areaAttribute, { point, start: point ? 'list' : 'first', back });
 }
 
-function listen(page: Document): void {
-  pages.add(page);
-  watchPresses(page);
-  const view = page.defaultView ?? window;
-  const on = <Type extends keyof WindowEventMap>(
-    type: Type,
-    run: (event: WindowEventMap[Type]) => void,
-    capture = true,
-  ): void => view.addEventListener(type, run, { capture });
+/** It hears an event before the page, or with `end` as the last one. */
+function hear<Type extends keyof WindowEventMap>(
+  type: Type,
+  run: (event: WindowEventMap[Type]) => void,
+  turn: 'first' | 'end' = 'first',
+): void {
+  onPage(type, run, turn);
+}
 
-  on('pointerdown', (event) => {
+function listen(): void {
+  if (listens) return;
+  listens = true;
+  watchPresses();
+
+  hear('pointerdown', (event) => {
     pressed = null;
     drag = null;
     clearTimeout(hold);
@@ -196,7 +201,7 @@ function listen(page: Document): void {
     if (byFinger) waitForHold(event);
   });
   // With `mousedown` and not with `click`, the menu is there while the button of the mouse is still down.
-  on('mousedown', (event) => {
+  hear('mousedown', (event) => {
     if (swallow(event) || event.button !== 0 || event.ctrlKey) return;
     const control = controlOf(event.target, buttonAttribute);
     if (!control) {
@@ -211,15 +216,15 @@ function listen(page: Document): void {
     drag = { x: event.clientX, y: event.clientY, time: performance.now() };
     toggle(control, 'list');
   });
-  on('pointerup', () => clearTimeout(hold));
-  on('click', (event) => {
+  hear('pointerup', () => clearTimeout(hold));
+  hear('click', (event) => {
     if (swallow(event)) return;
     const control = controlOf(event.target, buttonAttribute);
     // A press with a key or from a screen reader has no `mousedown`.
     if (control && control !== pressed) toggle(control, event.detail === 0 ? 'first' : 'list');
     pressed = null;
   });
-  on('contextmenu', (event) => {
+  hear('contextmenu', (event) => {
     clearTimeout(hold);
     const byKey = performance.now() - keyed < 500;
     if (byKey || layerOf(event.target) || isGuarded()) {
@@ -236,11 +241,11 @@ function listen(page: Document): void {
     openArea(area, point);
     if (byFinger) startFinger(point);
   });
-  on('keydown', () => {
+  hear('keydown', () => {
     pressed = null;
   });
   // The last listener of the page, so a list that uses the arrow keys itself has them.
-  on(
+  hear(
     'keydown',
     (event) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -259,7 +264,7 @@ function listen(page: Document): void {
         open(control, buttonAttribute, { start: event.key === 'ArrowDown' ? 'first' : 'last' });
       }
     },
-    false,
+    'end',
   );
 }
 

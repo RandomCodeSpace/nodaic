@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { onOwn } from './page-events.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
 /** Scrolls the row, and not the page, until the part is visible and free of the soft edge. */
@@ -38,10 +39,10 @@ export function useScrollRow(row: RefObject<HTMLElement | null>, active: boolean
     });
     sizes.observe(element);
     for (const part of element.children) sizes.observe(part);
-    element.addEventListener('scroll', update, { passive: true });
+    const end = onOwn(element, 'scroll', update);
     return () => {
       sizes.disconnect();
-      element.removeEventListener('scroll', update);
+      end();
     };
   }, [row, active, chosen]);
 }

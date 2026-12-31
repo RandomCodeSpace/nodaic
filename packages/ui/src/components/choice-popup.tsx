@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, type ForwardedRef, type ReactElement, type RefObject } from 'react';
+import { onPageAll } from './page-events.ts';
 import { directionOf, isRtl } from './direction.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { createPortal } from 'react-dom';
@@ -87,14 +88,12 @@ function Place({
     const size = new ResizeObserver(update);
     size.observe(beside instanceof Element ? beside : field);
     const view = window.visualViewport;
-    window.addEventListener('scroll', update, { capture: true, passive: true });
-    window.addEventListener('resize', update);
+    const end = onPageAll(['scroll', 'resize'], update);
     view?.addEventListener('resize', update);
     view?.addEventListener('scroll', update);
     return () => {
       size.disconnect();
-      window.removeEventListener('scroll', update, { capture: true });
-      window.removeEventListener('resize', update);
+      end();
       view?.removeEventListener('resize', update);
       view?.removeEventListener('scroll', update);
     };

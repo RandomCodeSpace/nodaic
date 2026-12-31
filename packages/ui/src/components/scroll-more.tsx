@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactElement } from 'react';
+import { onOwn } from './page-events.ts';
 import { ChevronDownIcon } from './icons.tsx';
 import { useWords } from './words.tsx';
 
@@ -39,11 +40,11 @@ export function ScrollMore({ text }: { text: string | true }): ReactElement {
     sizes.observe(box);
     watch();
     parts.observe(box, { childList: true });
-    box.addEventListener('scroll', update, { passive: true });
+    const end = onOwn(box, 'scroll', update);
     return () => {
       sizes.disconnect();
       parts.disconnect();
-      box.removeEventListener('scroll', update);
+      end();
       box.removeAttribute('data-more');
     };
   }, []);

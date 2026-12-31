@@ -1,9 +1,9 @@
 // A long press on a message opens its actions as a menu. One set of listeners is for all messages of a page.
 
-import { areaAttribute, guardPress, watchPresses } from '@nodaic/ui/internal';
+import { areaAttribute, guardPress, watchPresses, onPage, onPageAll } from '@nodaic/ui/internal';
 
 const wait = 500;
-const pages = new WeakSet<Document>();
+let listens = false;
 let held: HTMLElement | null = null;
 /** The part of the list that the message is in. It must not cut the menu. */
 let part: Element | null = null;
@@ -111,9 +111,9 @@ function keepsHold(target: Element): boolean {
 }
 
 export function listenToHolds(): void {
-  if (pages.has(document)) return;
-  pages.add(document);
-  watchPresses(document);
+  if (listens) return;
+  listens = true;
+  watchPresses();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pressed: HTMLElement | null = null;
   let from = { x: 0, y: 0 };
@@ -124,7 +124,7 @@ export function listenToHolds(): void {
     pressed = null;
     touched = null;
   };
-  document.addEventListener(
+  onPage(
     'pointerdown',
     ({ target, pointerType, clientX: x, clientY: y }) => {
       stop();
@@ -142,60 +142,71 @@ export function listenToHolds(): void {
       from = { x, y };
       timer = setTimeout(() => hold(message, y), wait);
     },
-    { passive: true },
+    'end',
   );
-  document.addEventListener(
+  onPage(
     'pointermove',
     ({ clientX, clientY }) => {
       if (pressed && Math.hypot(clientX - from.x, clientY - from.y) > 8) stop();
     },
-    { passive: true },
+    'end',
   );
-  document.addEventListener('pointerup', stop);
-  document.addEventListener('pointercancel', stop);
+  onPageAll(['pointerup', 'pointercancel'], stop, 'end');
   // Android has its own menu for a long press.
-  document.addEventListener('contextmenu', (event) => {
-    if (pressed) {
-      if (pressed !== held) hold(pressed, from.y);
-      if (held) event.preventDefault();
-      // Outside of such a message, the menu of the browser stays. But the finger must not press the link below this menu.
-    } else if (touched && !event.defaultPrevented) guardPress(true);
-  });
+  onPage(
+    'contextmenu',
+    (event) => {
+      if (pressed) {
+        if (pressed !== held) hold(pressed, from.y);
+        if (held) event.preventDefault();
+        // Outside of such a message, the menu of the browser stays. But the finger must not press the link below this menu.
+      } else if (touched && !event.defaultPrevented) guardPress(true);
+    },
+    'end',
+  );
   // A finger that holds a link or a picture and then moves would drag it.
-  document.addEventListener('dragstart', (event) => {
-    if (pressed) event.preventDefault();
-  });
-  document.addEventListener('selectionchange', () => {
+  onPage(
+    'dragstart',
+    (event) => {
+      if (pressed) event.preventDefault();
+    },
+    'end',
+  );
+  onPage('selectionchange', () => {
     if (held && hasSelection()) release();
   });
   // An action ran. The listeners of React are below the document, so they came first.
-  document.addEventListener('click', (event) => {
-    if (!held) return;
-    // The path is from the start of the press. After a copy, the pressed icon is not in the page any more.
-    const path = event.composedPath().filter((one) => one instanceof Element);
-    const menu = menuOf(held);
-    if (!menu || !path.includes(menu)) {
-      // An item in the menu of a button ran, and this menu is closed now.
-      if (!hasPopup()) release();
-      return;
-    }
-    const button = path.find((one) => one.matches('button, a'));
-    // A button with a menu of its own needs the actions for longer, and one that is off does nothing.
-    if (button && !button.matches('[aria-haspopup], [aria-disabled="true"]')) release();
-  });
-  document.addEventListener('keydown', ({ key }) => {
-    if (key === 'Escape') release();
-  });
-  // The keyboard of the phone opens or closes, or the person turns the phone.
-  window.addEventListener('resize', again);
-  window.visualViewport?.addEventListener('resize', again);
-  document.addEventListener(
-    'scroll',
-    () => {
-      // The end of the list also moves by some pixels when the menu opens.
+  onPage(
+    'click',
+    (event) => {
       if (!held) return;
-      if (Math.abs(held.getBoundingClientRect().top - heldTop) > 16) release();
+      // The path is from the start of the press. After a copy, the pressed icon is not in the page any more.
+      const path = event.composedPath().filter((one) => one instanceof Element);
+      const menu = menuOf(held);
+      if (!menu || !path.includes(menu)) {
+        // An item in the menu of a button ran, and this menu is closed now.
+        if (!hasPopup()) release();
+        return;
+      }
+      const button = path.find((one) => one.matches('button, a'));
+      // A button with a menu of its own needs the actions for longer, and one that is off does nothing.
+      if (button && !button.matches('[aria-haspopup], [aria-disabled="true"]')) release();
     },
-    { capture: true, passive: true },
+    'end',
   );
+  onPage(
+    'keydown',
+    ({ key }) => {
+      if (key === 'Escape') release();
+    },
+    'end',
+  );
+  // The keyboard of the phone opens or closes, or the person turns the phone.
+  onPage('resize', again);
+  window.visualViewport?.addEventListener('resize', again);
+  onPage('scroll', () => {
+    // The end of the list also moves by some pixels when the menu opens.
+    if (!held) return;
+    if (Math.abs(held.getBoundingClientRect().top - heldTop) > 16) release();
+  });
 }

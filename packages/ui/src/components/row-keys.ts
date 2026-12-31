@@ -1,6 +1,7 @@
 // The keys and the one tab stop of a `RowList`. It works on the elements, so a row has no listener and no state for it.
 
 import type { KeyboardEvent } from 'react';
+import { onPage } from './page-events.ts';
 import { isRtl } from './direction.ts';
 
 const row = '.nd-row-main:is(button, a)';
@@ -73,7 +74,7 @@ export function followRows(list: HTMLElement): () => void {
     }
   };
   const enter = (event: FocusEvent): void => {
-    if (!(event.target instanceof Element)) return;
+    if (!(event.target instanceof Element && list.contains(event.target))) return;
     const line = event.target.closest('.nd-row');
     const main = line?.querySelector<HTMLElement>(row);
     if (!main) return;
@@ -83,6 +84,7 @@ export function followRows(list: HTMLElement): () => void {
     place = rowsOf(list).indexOf(main);
   };
   const leave = ({ target }: FocusEvent): void => {
+    if (!(target instanceof Node && list.contains(target))) return;
     // An element that the page removes also loses the focus. Then the row stays in memory for `watch`.
     queueMicrotask(() => {
       if (target instanceof HTMLElement && usable(target) && document.activeElement !== target)
@@ -118,16 +120,14 @@ export function followRows(list: HTMLElement): () => void {
   });
 
   choose();
-  list.addEventListener('focusin', enter);
-  list.addEventListener('focusout', leave);
+  const ends = [onPage('focusin', enter), onPage('focusout', leave)];
   watch.observe(list, {
     childList: true,
     subtree: true,
     attributeFilter: ['hidden', 'inert', 'disabled', 'aria-current', 'aria-pressed'],
   });
   return () => {
-    list.removeEventListener('focusin', enter);
-    list.removeEventListener('focusout', leave);
+    for (const end of ends) end();
     watch.disconnect();
   };
 }

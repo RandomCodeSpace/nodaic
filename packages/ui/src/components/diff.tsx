@@ -525,7 +525,7 @@ function View(props: ViewProps): ReactElement {
       for (const [index, extra] of extras.entries()) if (extra.at + index + 1 <= part) at = part - index - 1;
       return at;
     };
-    watchClicks(element.ownerDocument);
+    watchClicks();
     const follow = followDiff({
       view: element,
       box,

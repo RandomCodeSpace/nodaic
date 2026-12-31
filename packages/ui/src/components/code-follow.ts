@@ -1,6 +1,7 @@
 // Follows the scroll position of a code view. It says which lines are in the page, gives the empty places above and below
 // them their height, and holds the line that a person reads while heights change. Without React.
 
+import { onOwn } from './page-events.ts';
 import {
   cellsOf,
   evenHeights,
@@ -391,7 +392,7 @@ export function followCode(host: CodeHost): CodeFollower {
     const wish = next();
     if (isNew(wish)) host.show(withKept(wish));
   };
-  view.addEventListener('scroll', onScroll, { passive: true });
+  const endScroll = onOwn(view, 'scroll', onScroll);
 
   let size = '';
   const watch = new ResizeObserver(() => {
@@ -454,7 +455,7 @@ export function followCode(host: CodeHost): CodeFollower {
       if (from && to) document.getSelection()?.setBaseAndExtent(from, 0, to, to.childNodes.length);
     },
     end: () => {
-      view.removeEventListener('scroll', onScroll);
+      endScroll();
       watch.disconnect();
     },
   };

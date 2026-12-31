@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactElement, type ReactNode, type Ref } from 'react';
+import { onOwn } from './page-events.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
@@ -52,10 +53,10 @@ export function ScrollBody({
     const observer = new ResizeObserver(update);
     observer.observe(part);
     observer.observe(inner.current);
-    part.addEventListener('scroll', update, { passive: true });
+    const end = onOwn(part, 'scroll', update);
     return () => {
       observer.disconnect();
-      part.removeEventListener('scroll', update);
+      end();
     };
   }, [placed]);
   return (

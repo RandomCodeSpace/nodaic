@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { onPage } from './page-events.ts';
 import { isRtl } from './direction.ts';
 import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -275,11 +276,13 @@ export const RangeSlider = withRef(function RangeSlider(
 /** React has no event for the end of a change. Its `onChange` is the `input` event of the browser. */
 function useCommit(target: RefObject<HTMLElement | null>, commit: () => void): void {
   useEffect(() => {
-    const element = target.current;
-    element?.addEventListener('change', commit);
-    return () => {
-      element?.removeEventListener('change', commit);
-    };
+    return onPage(
+      'change',
+      (event) => {
+        if (event.target instanceof Node && target.current?.contains(event.target)) commit();
+      },
+      'end',
+    );
   });
 }
 

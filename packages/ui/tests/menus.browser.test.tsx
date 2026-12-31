@@ -1451,7 +1451,7 @@ describe('a closed menu', () => {
     expect(own()).toEqual([]);
     await page.getByRole('button', { name: '7', exact: true }).click();
     expect(made).toHaveBeenCalledOnce();
-    expect(own()).toEqual(expect.arrayContaining(['pointermove', 'wheel', 'touchmove', 'scroll', 'resize']));
+    expect(own()).toEqual(expect.arrayContaining(['pointermove', 'wheel', 'touchmove', 'resize']));
     await userEvent.keyboard('{Escape}');
     expect(lists()).toHaveLength(0);
     expect(document.querySelector('.nd-positioner')).toBeNull();

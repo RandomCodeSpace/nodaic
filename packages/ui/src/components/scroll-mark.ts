@@ -1,5 +1,7 @@
 // The mark of a vertical scroll bar: `styles/scroll-bar.css`. It shows while the content moves. One listener for the page.
 
+import { onPage } from './page-events.ts';
+
 /** How long the mark stays after the last step, in milliseconds */
 const rest = 600;
 /** The least height of the thumb. The mark with its space fills it, so there it moves only with the thumb. */
@@ -7,7 +9,7 @@ const least = 28;
 /** The mark can be this far from its place, in pixels. Each correction costs a calculation of the styles of the box. */
 const near = 1;
 
-const pages = new WeakSet<Document>();
+let watched = false;
 
 /** The width of a vertical bar, and the zoom of the page at that time. All bars of a page have the same one. */
 let bar: { ratio: number; width: number } | undefined;
@@ -26,7 +28,7 @@ export function barWidth(box: HTMLElement): number {
   return bar.width;
 }
 
-function follow(page: Document): (event: Event) => void {
+function follow(): (event: Event) => void {
   /** The last place of each part that moved, and of the mark in its thumb */
   const places = new WeakMap<Element, { top: number; at: number }>();
   const moving = new Set<Element>();
@@ -43,8 +45,8 @@ function follow(page: Document): (event: Event) => void {
 
   return ({ target }) => {
     // The bar of the page is the one of `body`.
-    const part = target === page ? page.body : target;
-    const box = target === page ? page.scrollingElement : target;
+    const part = target === document ? document.body : target;
+    const box = target === document ? document.scrollingElement : target;
     if (!(part instanceof HTMLElement && box instanceof Element)) return;
     // This event comes before all other work of the picture, so the layout is ready and these cost nothing.
     const { clientHeight: view, scrollHeight: all, scrollTop: top } = box;
@@ -68,22 +70,23 @@ function follow(page: Document): (event: Event) => void {
 }
 
 /** Shows the mark of each bar in the page while its content moves. It does nothing if a different part did it already. */
-export function watchScroll(page: Document = document): void {
+export function watchScroll(): void {
   // A browser without these rules has a thin bar that is always there.
-  if (pages.has(page) || !CSS.supports('selector(::-webkit-scrollbar)')) return;
-  pages.add(page);
+  if (watched || !CSS.supports('selector(::-webkit-scrollbar)')) return;
+  watched = true;
   // The same as in `scroll-bar.css`. Where the browser or the system has a bar of its own, this does no work.
   const own = matchMedia(
     '(hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference)',
   );
-  const options = { capture: true, passive: true };
-  const hear = follow(page);
+  const hear = follow();
+  let end: (() => void) | undefined;
   const change = (): void => {
     bar = undefined;
-    page[own.matches ? 'addEventListener' : 'removeEventListener']('scroll', hear, options);
+    end?.();
+    end = own.matches ? onPage('scroll', hear) : undefined;
   };
   own.addEventListener('change', change);
   change();
   // Without this script, the page shows its mark always.
-  page.documentElement.setAttribute('data-nd-bars', '');
+  document.documentElement.setAttribute('data-nd-bars', '');
 }

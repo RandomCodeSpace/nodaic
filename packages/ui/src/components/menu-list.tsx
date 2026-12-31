@@ -15,6 +15,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { onPage } from './page-events.ts';
 import { directionOf } from './direction.ts';
 import { cx } from './cx.ts';
 import { areaAttribute, buttonAttribute, openAttribute } from './menu-attributes.ts';
@@ -308,13 +309,10 @@ function List({
     const scroll = (event: Event): void => {
       if (!point && event.target instanceof Node && event.target.contains(control)) update(true);
     };
-    const resize = (): void => update(false);
-    window.addEventListener('scroll', scroll, { capture: true, passive: true });
-    window.addEventListener('resize', resize);
+    const ends = [onPage('scroll', scroll), onPage('resize', () => update(false))];
     return () => {
       size.disconnect();
-      window.removeEventListener('scroll', scroll, { capture: true });
-      window.removeEventListener('resize', resize);
+      for (const end of ends) end();
     };
   }, [update, control, point]);
 

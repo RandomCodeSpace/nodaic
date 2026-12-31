@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { onPageAll } from './page-events.ts';
 import { directionOf, isRtl } from './direction.ts';
 import type { OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -141,12 +142,10 @@ function Card({ link, card, close, children }: CardProps): ReactElement | null {
     update();
     const size = new ResizeObserver(update);
     size.observe(place);
-    window.addEventListener('scroll', update, { capture: true, passive: true });
-    window.addEventListener('resize', update);
+    const end = onPageAll(['scroll', 'resize'], update);
     return () => {
       size.disconnect();
-      window.removeEventListener('scroll', update, { capture: true });
-      window.removeEventListener('resize', update);
+      end();
     };
   }, [control]);
 

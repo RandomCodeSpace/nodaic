@@ -1,6 +1,9 @@
 import { useEffect, type RefObject } from 'react';
+import { onPage } from './page-events.ts';
 import { tabStops } from './tab-stops.ts';
 
+/** Ends the look at the keys. */
+let end: (() => void) | undefined;
 const panels = new Set<RefObject<HTMLElement | null>>();
 
 /**
@@ -16,11 +19,13 @@ function look(event: KeyboardEvent): void {
 
 export function usePanelStop(panel: RefObject<HTMLElement | null>): void {
   useEffect(() => {
-    if (panels.size === 0) window.addEventListener('keydown', look, true);
+    end ??= onPage('keydown', look);
     panels.add(panel);
     return () => {
       panels.delete(panel);
-      if (panels.size === 0) window.removeEventListener('keydown', look, true);
+      if (panels.size > 0) return;
+      end?.();
+      end = undefined;
     };
   }, [panel]);
 }

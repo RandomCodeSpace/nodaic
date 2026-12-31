@@ -4,6 +4,8 @@ import {
   cx,
   followKeyboard,
   moveBeside,
+  onPage,
+  onPageAll,
   nothingHasFocus,
   roomBeside,
   tabStops,
@@ -225,14 +227,14 @@ export const SelectionBar = withRef(function SelectionBar(
       // The browser takes away the old selection after this event.
       timer = setTimeout(look, 0);
     };
-    document.addEventListener('selectionchange', change);
-    document.addEventListener('pointerdown', down);
-    document.addEventListener('pointerup', up);
+    const ends = [
+      onPage('selectionchange', change),
+      onPage('pointerdown', down, 'end'),
+      onPage('pointerup', up, 'end'),
+    ];
     return () => {
       clearTimeout(timer);
-      document.removeEventListener('selectionchange', change);
-      document.removeEventListener('pointerdown', down);
-      document.removeEventListener('pointerup', up);
+      for (const end of ends) end();
     };
   }, [within]);
 
@@ -322,12 +324,10 @@ function Place({
       keyboard = open ? open.top + open.height : Infinity;
       update();
     });
-    window.addEventListener('scroll', update, { capture: true, passive: true });
-    window.addEventListener('resize', update);
+    const end = onPageAll(['scroll', 'resize'], update);
     return () => {
       stop();
-      window.removeEventListener('scroll', update, { capture: true });
-      window.removeEventListener('resize', update);
+      end();
     };
   }, [range, touch, within]);
   return (

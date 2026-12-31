@@ -2,6 +2,7 @@
 // and the one tab stop while rows and text take the place of each other. It works on the elements, so a scroll does not
 // render anything if no slice comes near.
 
+import { onOwn, onPage, onPageAll } from './page-events.ts';
 import type { DiffPlace } from './diff-lines.ts';
 
 /** The first line on the screen, and how far it is from the edge in pixels. */
@@ -450,6 +451,7 @@ export function followDiff(host: Host): Follower {
   /** The button of a part can go away with its part. Then the focus stays in the diff. */
   let focused: EventTarget | null = null;
   const onFocusIn = ({ target }: FocusEvent): void => {
+    if (!(target instanceof Node && view.contains(target))) return;
     focused = target;
     if (target instanceof HTMLElement && target.matches(lineButton)) setStop(target);
   };
@@ -462,15 +464,14 @@ export function followDiff(host: Host): Follower {
     focused = null;
     if (document.activeElement === document.body) view.focus({ preventScroll: true });
   };
-  const place: EventTarget = scroller ?? document;
-  const passive = { passive: true, capture: true };
-  const inputs = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
-  place.addEventListener('scroll', onScroll, { passive: true });
-  view.addEventListener('focusin', onFocusIn);
-  view.addEventListener('focusout', onFocusOut);
-  for (const name of inputs) window.addEventListener(name, onInput, passive);
-  window.addEventListener('blur', onBlur);
-  window.addEventListener('focus', onFocus);
+  const ends = [
+    onOwn(scroller ?? document, 'scroll', onScroll),
+    onPage('focusin', onFocusIn),
+    onPage('focusout', onFocusOut),
+    onPageAll(['wheel', 'touchmove', 'pointerdown', 'keydown'], onInput),
+    onOwn(window, 'blur', onBlur),
+    onOwn(window, 'focus', onFocus),
+  ];
 
   return {
     update: () => {
@@ -514,12 +515,7 @@ export function followDiff(host: Host): Follower {
       showHidden();
       watchPlace.disconnect();
       watchSize.disconnect();
-      place.removeEventListener('scroll', onScroll);
-      view.removeEventListener('focusin', onFocusIn);
-      view.removeEventListener('focusout', onFocusOut);
-      for (const name of inputs) window.removeEventListener(name, onInput, passive);
-      window.removeEventListener('blur', onBlur);
-      window.removeEventListener('focus', onFocus);
+      for (const end of ends) end();
     },
   };
 }

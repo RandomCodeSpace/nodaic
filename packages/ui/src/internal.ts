@@ -45,6 +45,7 @@ export { useInProse } from './components/in-prose.ts';
 export { areNumbers, useTableBox } from './components/table-box.ts';
 export { toneOrNone } from './components/tone.ts';
 export { useJoinedRef } from './components/use-joined-ref.ts';
+export { onOwn, onPage, onPageAll } from './components/page-events.ts';
 export { followKeyboard } from './components/keyboard.ts';
 export { areaAttribute } from './components/menu-attributes.ts';
 export { guardPress, isGuarded, watchClicks, watchPresses } from './components/press-guard.ts';

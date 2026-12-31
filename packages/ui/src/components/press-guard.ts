@@ -2,10 +2,12 @@
 // a message comes up over a link, and it must not press this link. There is one guard for all parts, because the first
 // listener that takes such a click must also keep it from the others.
 
+import { onPage, onPageAll, stopForAll, stopForPage } from './page-events.ts';
+
 let guarded = false;
 /** The click that the guard took. More than one part asks about the same event. */
 let taken: Event | null = null;
-const pages = new WeakSet<Document>();
+let watched = false;
 
 export function isGuarded(): boolean {
   return guarded;
@@ -24,7 +26,7 @@ function endGuard(): void {
 export function swallow(event: Event): boolean {
   if (!guarded && taken !== event) return false;
   event.preventDefault();
-  event.stopPropagation();
+  stopForPage(event);
   if (event.type === 'click') {
     // A browser can send it late, but there is only one.
     guarded = false;
@@ -34,13 +36,11 @@ export function swallow(event: Event): boolean {
 }
 
 /** The first listeners of the page. A second call does nothing. */
-export function watchPresses(page: Document): void {
-  if (pages.has(page)) return;
-  pages.add(page);
-  const view = page.defaultView ?? window;
-  for (const type of ['pointerdown', 'keydown']) view.addEventListener(type, endGuard, { capture: true });
-  for (const type of ['pointerup', 'mousedown', 'mouseup', 'click'])
-    view.addEventListener(type, swallow, { capture: true });
+export function watchPresses(): void {
+  if (watched) return;
+  watched = true;
+  onPageAll(['pointerdown', 'keydown'], endGuard, 'first');
+  onPageAll(['pointerup', 'mousedown', 'mouseup', 'click'], swallow, 'first');
 }
 
 // The second guard. A press can take its own control away, for example the last button of a row, and then a different one
@@ -78,30 +78,30 @@ const isTouch = (event: MouseEvent): boolean =>
     ? event.pointerType === 'touch'
     : matchMedia('(pointer: coarse)').matches;
 
-const watched = new WeakSet<Document>();
+let clicksWatched = false;
 /** What a person does only when they see the new state. */
-const own = ['wheel', 'keydown', 'input'];
+const own = ['wheel', 'keydown', 'input'] as const;
 
 const controlOf = (target: EventTarget | null): Element | null =>
   target instanceof Element ? target.closest(controls) : null;
 
 /** Guards all controls of the page against such a click. A second call does nothing. */
-export function watchClicks(page: Document = document): void {
-  if (watched.has(page)) return;
-  watched.add(page);
+export function watchClicks(): void {
+  if (clicksWatched) return;
+  clicksWatched = true;
   let last: Click | undefined;
   let timer = 0;
+  const stops: (() => void)[] = [];
   const isFar = ({ clientX, clientY }: MouseEvent, { x, y, touch }: Click): boolean =>
     Math.hypot(clientX - x, clientY - y) > (touch ? nearbyTouch : nearby);
   const forget = (): void => {
     last = undefined;
     clearTimeout(timer);
-    page.removeEventListener('mouseover', over, true);
-    for (const type of own) page.removeEventListener(type, forget, true);
+    for (const stop of stops.splice(0)) stop();
   };
   const see = (now: number): void => {
     if (!last) return;
-    const under = controlOf(page.elementFromPoint(last.x, last.y));
+    const under = controlOf(document.elementFromPoint(last.x, last.y));
     if (under === last.under) return;
     // The first control that comes starts the time. One that is only drawn again in its place does not start it once more.
     const isFirst = last.under === null || last.under === last.control;
@@ -123,8 +123,7 @@ export function watchClicks(page: Document = document): void {
     if (last && isFar(event, last)) forget();
     else see(event.timeStamp);
   }
-  const view = page.defaultView ?? window;
-  view.addEventListener(
+  onPage(
     'click',
     (event) => {
       // A key, a screen reader or a script presses a control by its name, and not a place.
@@ -137,10 +136,10 @@ export function watchClicks(page: Document = document): void {
         !isFar(event, last) &&
         event.timeStamp - last.since < quiet &&
         // A person can press two controls that are near to each other and do not move.
-        controlOf(page.elementFromPoint(last.x, last.y)) !== last.control
+        controlOf(document.elementFromPoint(last.x, last.y)) !== last.control
       ) {
         event.preventDefault();
-        event.stopImmediatePropagation();
+        stopForAll(event);
         return;
       }
       forget();
@@ -151,10 +150,10 @@ export function watchClicks(page: Document = document): void {
       // A browser sends `mouseover` for a finger only at its next press, and that would always be too new.
       if (!touch) {
         watch();
-        page.addEventListener('mouseover', over, true);
+        stops.push(onPage('mouseover', over));
       }
-      for (const type of own) page.addEventListener(type, forget, { capture: true, passive: true });
+      stops.push(onPageAll(own, forget));
     },
-    true,
+    'first',
   );
 }

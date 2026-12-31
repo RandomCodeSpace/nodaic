@@ -2,6 +2,7 @@
 // entry here, because a page can have hundreds of links with a card.
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { onPage, onPageAll } from './page-events.ts';
 
 interface Hover {
   openDelay: number;
@@ -15,7 +16,7 @@ interface Hover {
 export const hoverAttribute = 'data-nd-hover';
 
 const hovers = new Map<string, Hover>();
-const pages = new WeakSet<Document>();
+let listens = false;
 
 /** The control below the pointer. After a press or Escape, it opens nothing until the pointer leaves it. */
 let over: Element | null = null;
@@ -67,32 +68,23 @@ function stop({ clientX, clientY }: MouseEvent): void {
   clearTimeout(opening);
 }
 
-function listen(page: Document): void {
-  pages.add(page);
-  const options = { capture: true, passive: true };
-  page.addEventListener(
-    'pointerover',
-    (event) => {
-      // A finger opens with a press.
-      if (event.pointerType === 'touch') return;
-      if (still?.x === event.clientX && still.y === event.clientY) {
-        over = event.target instanceof Element ? event.target.closest(`[${hoverAttribute}]`) : null;
-        return;
-      }
-      still = null;
-      enter(event.target);
-    },
-    options,
-  );
-  page.addEventListener(
-    'pointerout',
-    (event) => {
-      if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);
-    },
-    options,
-  );
-  page.addEventListener('pointerdown', stop, options);
-  page.addEventListener('wheel', stop, options);
+function listen(): void {
+  if (listens) return;
+  listens = true;
+  onPage('pointerover', (event) => {
+    // A finger opens with a press.
+    if (event.pointerType === 'touch') return;
+    if (still?.x === event.clientX && still.y === event.clientY) {
+      over = event.target instanceof Element ? event.target.closest(`[${hoverAttribute}]`) : null;
+      return;
+    }
+    still = null;
+    enter(event.target);
+  });
+  onPage('pointerout', (event) => {
+    if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);
+  });
+  onPageAll(['pointerdown', 'wheel'], stop);
 }
 
 interface HoverPart {
@@ -119,7 +111,7 @@ export function useHover(
   });
   useLayoutEffect(() => {
     if (!on) return undefined;
-    if (!pages.has(document)) listen(document);
+    listen();
     hovers.set(name, {
       openDelay,
       closeDelay,
