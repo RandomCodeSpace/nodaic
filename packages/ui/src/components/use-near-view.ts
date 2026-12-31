@@ -41,6 +41,8 @@ export interface NearListOptions<Item> {
   whole?: boolean | undefined;
   /** The caller keeps an item in the page that has the focus or selected text, also far away from the view. */
   keepsUsed?: boolean | undefined;
+  /** All items are in the page while the browser prints it. */
+  prints?: boolean | undefined;
   onAtEndChange?: ((atEnd: boolean) => void) | undefined;
   /** The list rests, and these items are in view. */
   onRest?: ((range: NearRange) => void) | undefined;
@@ -183,6 +185,7 @@ export function useNearView<
         staysAtStart: () => now().staysAtStart === true,
         elements: () => now().elements?.(content) ?? content.children,
         keepsUsed: () => now().keepsUsed === true,
+        prints: now().prints,
         draw: (next, soon) => {
           const change = (): void => setState((last) => ({ ...last, range: next }));
           if (soon && !inCommit.current) flushSync(change);

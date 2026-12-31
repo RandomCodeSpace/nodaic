@@ -1,10 +1,10 @@
 import { CopyIcon } from '@nodaic/ui';
-import { StrictMode, type ReactElement, type ReactNode } from 'react';
+import { createRef, StrictMode, type ReactElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { markdown } from '../src/markdown.ts';
-import { Conversation, type OpenEntries } from '../src/components/talk.tsx';
+import { Conversation, type ConversationControl, type OpenEntries } from '../src/components/talk.tsx';
 import type { Entry, OwnEntry, StepEntry } from '../src/components/talk-entries.ts';
 import './talk.css';
 import { expectNoFaults, setLook } from './setup.ts';
@@ -272,4 +272,32 @@ describe('lines and messages', () => {
     expect(message.textContent).toContain('line 2999 of the log');
     await expect.element(page.getByRole('button', { name: 'Show less' })).toBeInTheDocument();
   });
+});
+
+const drawn = (): number => document.querySelectorAll('.nd-talk-user').length;
+const topOf = (id: string): number => byId(id).getBoundingClientRect().top;
+
+test('a print has all entries, and after it the reader is where they were', async () => {
+  const many: Entry[] = Array.from({ length: 300 }, (_, at) => ({
+    kind: 'user',
+    id: `m${String(at)}`,
+    text: `Message ${String(at)}`,
+  }));
+  const control = createRef<ConversationControl>();
+  await render(<Conversation entries={many} control={control} />, { wrapper: Box });
+  for (const id of ['m299', 'm120']) {
+    if (id === 'm120') {
+      control.current?.goTo(id);
+      await expect.poll(() => has(id)).toBe(true);
+      await new Promise((done) => void setTimeout(done, 400));
+    }
+    const [before, count] = [topOf(id), drawn()];
+    expect(count).toBeLessThan(150);
+    window.dispatchEvent(new Event('beforeprint'));
+    expect(drawn()).toBe(300);
+    window.dispatchEvent(new Event('afterprint'));
+    expect(Math.abs(topOf(id) - before)).toBeLessThanOrEqual(1);
+    await expect.poll(drawn).toBeLessThan(150);
+    expect(Math.abs(topOf(id) - before)).toBeLessThanOrEqual(1);
+  }
 });

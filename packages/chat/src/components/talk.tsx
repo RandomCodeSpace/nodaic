@@ -435,6 +435,7 @@ export function Conversation<Item extends Entry = Entry>({
     guess: (piece, room) =>
       guessOf(piece, room, { format, userFormat, full: width === 'full', touch: isTouch }),
     follow: true,
+    prints: true,
     start: visit.place,
     memory: visit.near,
     elements: elementsOf,

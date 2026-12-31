@@ -317,4 +317,22 @@
     font: var(--nd-weight-medium) var(--nd-text-m) / 1 var(--nd-font);
     font-variant-numeric: tabular-nums;
   }
+
+  /* On paper, all messages and no field. The list draws the ones that are far from the view: `prints` of the engine. */
+  @media print {
+    .nd-conversation {
+      display: block;
+    }
+
+    .nd-conversation-view {
+      contain: none;
+      overflow: visible;
+      padding: 0;
+    }
+
+    .nd-conversation-dock,
+    .nd-conversation-jump {
+      display: none;
+    }
+  }
 }

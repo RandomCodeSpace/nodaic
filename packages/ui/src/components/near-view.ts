@@ -36,6 +36,8 @@ export interface NearHost {
   keepsUsed?: (() => boolean) | undefined;
   /** Puts these items into the page. With `now`, before the next picture. Then call `drawn`. */
   draw: (range: NearRange, now: boolean) => void;
+  /** All items are in the page while the browser prints it. */
+  prints?: boolean | undefined;
   /** The reader came to the end of the list, or left it. */
   atEnd?: ((atEnd: boolean) => void) | undefined;
   /** The list rests, and these items are in view. */
@@ -302,8 +304,12 @@ export function nearView(
     return { first: Math.max(all.first, kept.first), end: Math.min(all.end, kept.end) };
   };
 
+  /** The browser prints the page, and this is what the reader saw. */
+  let onPaper: { index: number; distance: number } | undefined;
+
   /** Draws more items if the reader comes near the edge of the ones in the page. */
   const look = (atOnce = true, room = isNew ? 0 : least): void => {
+    if (onPaper) return;
     // A list that follows its end for hours gets longer, and nobody scrolls.
     const isFull = heights.before(range.end) - heights.before(range.first) > views(isNew ? most / 3 : most);
     if (!isFull && has(around(views(room)))) return;
@@ -359,7 +365,25 @@ export function nearView(
       });
   };
 
+  const print = (): void => {
+    if (keys.length === 0) return;
+    const index = firstInView();
+    onPaper = { index, distance: topOf(index) };
+    host.draw({ first: 0, end: keys.length }, true);
+  };
+  const printed = (): void => {
+    if (!onPaper) return;
+    const { index, distance } = onPaper;
+    onPaper = undefined;
+    // On the paper, the list has no scroll, so the browser can lose the place.
+    lastTop = view.scrollTop;
+    if (following) toBottom();
+    else hold(index, distance);
+    look();
+  };
+
   const scrolled = (): void => {
+    if (onPaper) return;
     const top = view.scrollTop;
     const up = top < lastTop && top !== written;
     const came = rise.came();
@@ -380,7 +404,7 @@ export function nearView(
   /** The heights of the items in the page changed, or the size of the view. */
   const resized = (): void => {
     // A box around the list is hidden.
-    if (ended || view.clientHeight === 0) return;
+    if (ended || onPaper || view.clientHeight === 0) return;
     const own = press && performance.now() < press.until ? keys.indexOf(press.key, range.first) : -1;
     const index = inPage(own) ? own : firstInView();
     const distance = topOf(index);
@@ -493,6 +517,10 @@ export function nearView(
   view.addEventListener('scroll', scrolled, passive);
   body.addEventListener('click', act, { capture: true, passive: true });
   for (const name of inputs) view.addEventListener(name, act, passive);
+  if (host.prints) {
+    window.addEventListener('beforeprint', print);
+    window.addEventListener('afterprint', printed);
+  }
 
   let started = false;
 
@@ -512,7 +540,10 @@ export function nearView(
         index = now.get(old[from + left] ?? '') ?? -1;
         distance = tops[left] ?? 0;
       }
+      // Items that left the page give their room back before the browser measures. If not, it moves a list that is too short.
+      const gone = started && !changed ? heights.before(next.first) - roomAbove() : 0;
       range = next;
+      if (gone > 0) pad(above + gone, roomBelow());
       measure();
       const go = arrival;
       arrival = undefined;
@@ -556,6 +587,8 @@ export function nearView(
       view.removeEventListener('scroll', scrolled);
       body.removeEventListener('click', act, { capture: true });
       for (const name of inputs) view.removeEventListener(name, act);
+      window.removeEventListener('beforeprint', print);
+      window.removeEventListener('afterprint', printed);
     },
   };
 }

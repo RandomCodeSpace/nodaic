@@ -490,4 +490,29 @@
       visibility: hidden;
     }
   }
+
+  /* On paper, only the content: it goes over as many pages as it needs. */
+  @media print {
+    .nd-workspace,
+    .nd-workspace-area,
+    .nd-workspace-column,
+    .nd-workspace-frame {
+      display: block;
+      block-size: auto;
+      overflow: visible;
+    }
+
+    .nd-workspace-main {
+      position: static;
+      display: block;
+      contain: none;
+      overflow: visible;
+    }
+
+    .nd-workspace-side,
+    .nd-workspace-bottom,
+    .nd-workspace-place {
+      display: none;
+    }
+  }
 }

@@ -106,6 +106,11 @@ opens it. It also finds words in closed turns, and opens them. With `search="non
 
 Ctrl or Cmd with A and then C copies the complete conversation, and not only what is near the view.
 
+## Print
+
+The print of the browser has the complete conversation, over as many pages as it needs, and no field. After it, the reader is at
+the same place. In a `Workspace`, the panes at the side are not on the paper.
+
 ## Keep the place
 
 With a name in `memory`, the conversation keeps its place and what is open until the next visit in this page. To keep the open

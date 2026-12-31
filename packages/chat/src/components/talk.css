@@ -896,6 +896,10 @@
     @media (forced-colors: active) {
       border-color: CanvasText;
     }
+
+    @media print {
+      display: none;
+    }
   }
 
   .nd-talk-find-field {
