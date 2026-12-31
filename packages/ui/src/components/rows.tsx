@@ -52,6 +52,7 @@ import { cutParts, tipAttribute } from './tooltip-control.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useNearView } from './use-near-view.ts';
+import { useRowFocus } from './use-row-focus.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
@@ -135,7 +136,7 @@ class Visit {
   get folds(): RowFolds {
     return this.#folds;
   }
-  keepPlace(place: NearPlace): void {
+  keepPlace(place: NearPlace | undefined): void {
     this.#place = place;
   }
   keepFolds(folds: RowFolds): void {
@@ -249,12 +250,18 @@ export const Rows = withRef(function Rows<Label extends string>(
     start: visit.place,
     memory: visit.near,
     onRest: () => {
-      visit.keepPlace(near.control.place());
+      // At its start, the next visit has the new rows in view.
+      visit.keepPlace(near.control.isAtStart() ? undefined : near.control.place());
     },
+    staysAtStart: !inUse,
   });
   const { first, end } = near.range;
   const joined = useJoinedRef(near.view, ref);
   useEffect(() => (near.view.current ? watchUse(near.view.current, setInUse) : undefined), [near.view]);
+  const { backToStart } = near.control;
+  useLayoutEffect(() => {
+    if (!inUse) backToStart();
+  }, [inUse, backToStart]);
 
   const inPage = useMemo(() => pieces.slice(first, end), [pieces, first, end]);
   const all = useMemo(() => new Set(stops.map(({ stop }) => stop.key)), [stops]);
@@ -302,6 +309,15 @@ export const Rows = withRef(function Rows<Label extends string>(
     own?.focus({ preventScroll: true });
     own?.scrollIntoView({ block: 'nearest' });
   };
+
+  const rowKeys = useMemo(
+    () => stops.flatMap(({ stop: one }) => (one.kind === 'row' ? [one.key] : [])),
+    [stops],
+  );
+  useRowFocus(near.body, rowKeys, rowOf, (key) => {
+    if (key === undefined) near.view.current?.focus({ preventScroll: true });
+    else focus(key);
+  });
 
   const [renames, setRenames] = useState<string>();
   const startRename = (id: string): boolean => {
@@ -466,6 +482,10 @@ export const Rows = withRef(function Rows<Label extends string>(
 });
 
 const noFolds: RowFolds = new Set();
+
+/** The row of an element, also of a button of the toolbar in it. */
+const rowOf = (element: Element): string | undefined =>
+  element.closest('.nd-items-row')?.querySelector<HTMLElement>('.nd-items-press')?.dataset['key'];
 
 const cutText = (row: Element): string =>
   cutParts(row)
@@ -651,12 +671,24 @@ const Row = memo(function Row({
           icon={tile.icon}
           text={tile.text}
           className="nd-items-tile nd"
-          {...(state && tile.label ? { [tipAttribute]: signTip, 'data-name': tile.label } : undefined)}
+          {...(tile.label ? { [tipAttribute]: signTip, 'data-name': tile.label } : undefined)}
         />
       ) : null}
-      {rename ? <RowInput {...rename} /> : <span className="nd-items-name nd">{title}</span>}{' '}
+      {rename ? (
+        <RowInput {...rename} />
+      ) : (
+        <span className="nd-items-name nd" dir="auto">
+          {title}
+        </span>
+      )}{' '}
       {state ? <State state={state} of={tile?.label} /> : null}
-      {detail === undefined || state ? null : <span className="nd-items-detail nd">{detail}</span>}{' '}
+      {detail === undefined || state ? null : (
+        <span className="nd-items-detail nd" dir="auto">
+          {detail}
+        </span>
+      )}{' '}
+      {/* The name of the state says it too. */}
+      {tile?.label && !state ? <span className="nd-hidden nd">{tile.label}</span> : null}{' '}
       {meter || signs?.length ? <Last meter={meter} signs={signs} tip={signTip} /> : null}{' '}
       {end === undefined ? null : <span className="nd-items-end nd">{end}</span>}{' '}
       {since === undefined ? null : <Since since={since} />}
@@ -727,6 +759,10 @@ const Row = memo(function Row({
 
 const stateTones = ['work', 'attention', 'danger', 'success'] as const;
 
+/** As `dir="auto"` does it: the first letter with a direction decides. */
+const wayOf = (text: string): 'ltr' | 'rtl' =>
+  /^[^\p{L}]*(?=\p{L})[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u.test(text) ? 'rtl' : 'ltr';
+
 /** The eye sees the reason, and a screen reader also hears the state and the name of the tile. */
 function State({
   state: { label, text = label, more },
@@ -738,7 +774,7 @@ function State({
   const all = [label, text === label ? undefined : text, more, of].filter((part) => part !== undefined);
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the point and the words are one sign
-    <span className="nd-items-state nd" role="img" aria-label={all.join(', ')}>
+    <span className="nd-items-state nd" dir={wayOf(text)} role="img" aria-label={all.join(', ')}>
       {text}
       {more === undefined ? null : <span className="nd-items-more nd"> {more}</span>}
     </span>

@@ -1,5 +1,5 @@
-import { createRef, type ReactElement } from 'react';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { createRef, useState, type ReactElement } from 'react';
+import { beforeEach, describe, expect, test, vi, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -150,6 +150,95 @@ test('the toolbar comes to the row, and the row keeps its height', async () => {
   expect(onAction).toHaveBeenLastCalledWith('pin', 'r6');
 });
 
+/** The first action takes the row out of the data, at once or later. */
+function Going({ later = 0, count = 5 }: { later?: number; count?: number }): ReactElement {
+  const [rows, setRows] = useState(many(count));
+  const take = (id: string): void => setRows((old) => old.filter((one) => one.id !== id));
+  return (
+    <Box>
+      <Rows
+        label="Threads"
+        rows={rows}
+        onOpen={() => undefined}
+        empty="No threads."
+        actions={() => [
+          { value: 'done', label: 'Finish', icon: <CircleCrossIcon />, inRow: true },
+          { value: 'other', label: 'Other', icon: <PinIcon /> },
+        ]}
+        onAction={(_, id) => (later ? void setTimeout(() => take(id), later) : take(id))}
+      />
+    </Box>
+  );
+}
+
+describe('a row with the focus goes away', () => {
+  test.each([0, 60])('through its small button with the keyboard, after %i ms', async (later) => {
+    await render(<Going later={later} />);
+    for (const [before, from, to] of [
+      ['r0', 'r1', 'r2'],
+      ['r3', 'r4', 'r3'],
+    ] as const) {
+      press(before)?.focus();
+      await userEvent.keyboard('{ArrowDown}{Tab}');
+      expect(document.activeElement).toBe(page.getByRole('button', { name: 'Finish' }).element());
+      await userEvent.keyboard('{Enter}');
+      await expect.poll(() => press(from)).toBeNull();
+      await expect.poll(active).toBe(to);
+    }
+  });
+
+  test('through its menu, and the last one leaves the focus in the list', async () => {
+    await render(<Going count={2} />);
+    press('r0')?.focus();
+    for (const next of ['r1', null]) {
+      await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+      await page.getByRole('menuitem', { name: 'Finish' }).click();
+      await expect.poll(active).toBe(next);
+    }
+    expect(document.activeElement).toBe(view());
+  });
+
+  test('without the focus in the list, nothing takes it', async () => {
+    const { rerender } = await render(
+      <Box>
+        <Rows label="Threads" rows={many(5)} onOpen={() => undefined} />
+      </Box>,
+    );
+    press('r1')?.focus();
+    press('r1')?.blur();
+    await wait(0);
+    await rerender(
+      <Box>
+        <Rows label="Threads" rows={many(5).toSpliced(1, 1)} onOpen={() => undefined} />
+      </Box>,
+    );
+    expect(press('r1')).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+test('the name of a tile is said once, with a state and without one', async () => {
+  const tile = { text: 'N', series: 2, label: 'notes' } as const;
+  const works = { tone: 'work', label: 'Works' } as const;
+  await render(
+    <Box>
+      <Rows
+        label="Threads"
+        rows={[row(1, { tile, detail: '1 failed' }), row(2, { tile, state: works })]}
+        onOpen={() => undefined}
+      />
+    </Box>,
+  );
+  for (const [id, name] of [
+    ['r1', '1 failed notes'],
+    ['r2', 'Works, notes'],
+  ] as const) {
+    const own = press(id);
+    await expect.element(page.getByRole('button', { name: new RegExp(`^Row . ${name} `) })).toBeVisible();
+    expect(own?.querySelector('.nd-tile')?.getAttribute('data-name')).toBe('notes');
+  }
+});
+
 test('an empty list says so', async () => {
   await render(
     <Box>
@@ -232,6 +321,84 @@ test.for(['paper', 'transit'])(
     await expectNoFaults();
   },
 );
+
+test.for(['ltr', 'rtl'])(
+  'a long text keeps its start, and the point stays at the side of the page, %s',
+  async (dir) => {
+    document.documentElement.setAttribute('dir', dir);
+    onTestFinished(() => document.documentElement.removeAttribute('dir'));
+    const [latin, arabic] = [
+      'A very long title that has no room in this list. ',
+      'عنوان طويل جدا لا مكان له في هذه القائمة. ',
+    ];
+    const rows = [latin, arabic].map((text, at) => ({
+      id: String(at),
+      title: text.repeat(3),
+      state: { tone: 'work' as const, label: 'Works', text: text.repeat(3) },
+    }));
+    await render(
+      <Box>
+        <Rows label="Threads" sections={[{ id: 'all', title: 'All', rows }]} onOpen={() => undefined} />
+      </Box>,
+    );
+    for (const [id, own] of [
+      ['0', 'ltr'],
+      ['1', 'rtl'],
+    ] as const) {
+      for (const part of ['.nd-items-name', '.nd-items-state']) {
+        const element = press(id)?.querySelector(part);
+        expect(element && getComputedStyle(element).direction).toBe(own);
+      }
+      const state = press(id)?.querySelector<HTMLElement>('.nd-items-state');
+      const point = state && getComputedStyle(state, '::before');
+      // Where the words go the way of the page, the point is a part of the line.
+      expect(point?.position).toBe(own === dir ? 'static' : 'absolute');
+    }
+  },
+);
+
+test('in a card, what stands at the end is there without a state too, and a long title leaves room for the reason', async () => {
+  await render(
+    <Box>
+      <Rows
+        label="Threads"
+        cards
+        sections={[
+          {
+            id: 'all',
+            title: 'All',
+            rows: [
+              row(1, {
+                rows: [
+                  { id: 'a', title: 'No state', end: '12' },
+                  {
+                    id: 'b',
+                    title: 'A child with a very long title that has no room in this list at all',
+                    state: {
+                      tone: 'danger',
+                      label: 'Failed',
+                      text: 'The tool is not there, and nobody knows why',
+                    },
+                    end: '12',
+                  },
+                ],
+              }),
+            ],
+          },
+        ]}
+        onOpen={() => undefined}
+      />
+    </Box>,
+  );
+  const [first, second] = ['a', 'b'].map((id) =>
+    press(id)?.querySelector('.nd-items-end')?.getBoundingClientRect(),
+  );
+  expect(first?.right).toBeCloseTo(second?.right ?? 0, 0);
+  const [title, reason] = ['.nd-items-name', '.nd-items-state'].map(
+    (part) => press('b')?.querySelector(part)?.getBoundingClientRect().width ?? 0,
+  );
+  expect((reason ?? 0) / ((title ?? 0) + (reason ?? 0))).toBeGreaterThan(0.3);
+});
 
 test('a screen reader hears the title, the state and the time', async () => {
   await render(
@@ -410,6 +577,72 @@ test('known rows keep their order while a person uses the list', async () => {
   expect(order()).toBe('r4 r3 r1 r2');
   await screen.rerender(inOrder([4, 2, 1]));
   expect(order()).toBe('r4 r1 r2');
+});
+
+const topOf = (id: string): number =>
+  (press(id)?.getBoundingClientRect().top ?? Number.NaN) - (view()?.getBoundingClientRect().top ?? 0);
+
+const fakeTime = (): void => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+  onTestFinished(() => void vi.useRealTimers());
+};
+
+describe('new rows at the top of a list', () => {
+  const long = Array.from({ length: 100 }, (_, at) => at + 10);
+  beforeEach(async () => {
+    await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
+  });
+
+  test('are in view while the list stands at its start', async () => {
+    const screen = await render(inOrder(long));
+    const first = topOf('r10');
+    for (const rows of [
+      [1, ...long],
+      [2, 3, 1, ...long],
+      // The order changes, and the first row goes away.
+      [3, ...long.toReversed(), 2],
+    ]) {
+      await screen.rerender(inOrder(rows));
+      expect(view()?.scrollTop).toBe(0);
+      expect(topOf(`r${String(rows[0])}`)).toBe(first);
+    }
+  });
+
+  test('do not move what a person reads further down', async () => {
+    fakeTime();
+    const screen = await render(inOrder(long));
+    view()?.scrollTo({ top: 520, behavior: 'instant' });
+    await wait(300);
+    const before = topOf('r22');
+    await screen.rerender(inOrder([1, 2, ...long]));
+    await wait(300);
+    expect(topOf('r22')).toBeCloseTo(before, 0);
+    vi.advanceTimersByTime(11_000);
+    expect(topOf('r22')).toBeCloseTo(before, 0);
+    // Some time after the person went back to the start, the list stays there again.
+    view()?.scrollTo({ top: 0, behavior: 'instant' });
+    await wait(300);
+    vi.advanceTimersByTime(11_000);
+    await screen.rerender(inOrder([3, 1, 2, ...long]));
+    expect(view()?.scrollTop).toBe(0);
+  });
+
+  test('wait while a person uses the list, and come into view after that', async () => {
+    fakeTime();
+    const screen = await render(inOrder(long));
+    press('r12')?.focus();
+    const before = topOf('r12');
+    await screen.rerender(inOrder([1, ...long]));
+    expect(topOf('r12')).toBeCloseTo(before, 0);
+    expect(view()?.scrollTop).toBe(52);
+    // The event of this scroll comes with the next picture, and it is a use too.
+    await wait(100);
+    vi.advanceTimersByTime(20_000);
+    expect(view()?.scrollTop).toBe(52);
+    press('r12')?.blur();
+    vi.advanceTimersByTime(11_000);
+    await expect.poll(() => view()?.scrollTop).toBe(0);
+  });
 });
 
 const places = (): number[] =>

@@ -30,7 +30,7 @@ export interface RowTile {
   src?: string | undefined;
   /** A color of data. */
   series?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | undefined;
-  /** The name of the thing. While the row shows a state, it is in a tooltip, and a screen reader says it. */
+  /** The name of the thing, if the row does not say it. It is in a tooltip, and a screen reader says it. */
   label?: string | undefined;
 }
 

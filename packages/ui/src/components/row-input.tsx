@@ -20,8 +20,15 @@ export interface RowRename {
    * application that needs a name must keep the old one for `''`.
    */
   onDone: (value: string | null) => void;
-  /** A button in the field that finds a name. With `null`, the text stays. It can be off for now, and say why. */
-  suggest?: { label: string; icon: ReactElement; run: () => Promise<string | null> } & Off;
+  /**
+   * A button in the field that finds a name. With `null`, the text stays. If `run` gives nothing, the field closes without a
+   * change, for example because the name comes later with the data. The button can be off for now, and say why.
+   */
+  suggest?: {
+    label: string;
+    icon: ReactElement;
+    run: () => Promise<string | null | void> | void;
+  } & Off;
 }
 
 /**
@@ -73,6 +80,8 @@ function followPress(input: HTMLElement, leave: () => void): { waits: () => bool
 /** The field with the name of a row. A press on a different place, Enter and Tab keep the new name. */
 export function RowInput({ label, value, onDone, suggest }: RowRename): ReactElement {
   const [text, setText] = useState(value);
+  // The application can have a new name while the field is open. It must not get the old one back.
+  const [first] = useState(value);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const ended = useRef(false);
@@ -83,7 +92,7 @@ export function RowInput({ label, value, onDone, suggest }: RowRename): ReactEle
   };
   const save = (): void => {
     const name = text.trim();
-    end(name === value.trim() ? null : name);
+    end(name === first.trim() || name === value.trim() ? null : name);
   };
   const latest = useRef(save);
   const waits = useRef<() => boolean>(null);
@@ -101,10 +110,15 @@ export function RowInput({ label, value, onDone, suggest }: RowRename): ReactEle
     return press.stop;
   }, []);
   const find = async (): Promise<void> => {
-    setBusy(true);
-    const name = await suggest?.run().catch(() => null);
+    const result = suggest?.run();
+    if (result) setBusy(true);
+    const name = result && (await result.catch(() => null));
     if (ended.current) return;
     setBusy(false);
+    if (name === undefined) {
+      end(null);
+      return;
+    }
     if (name) setText(name);
     input.current?.focus();
   };

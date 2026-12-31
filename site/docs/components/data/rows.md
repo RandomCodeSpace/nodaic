@@ -27,8 +27,8 @@ later.
 | `meter`, `signs` | At the end of the second line: how far it is, and small icons |
 
 Give the reason as the `text` of a state, for example the question that waits, and the state itself as its `label`. The row
-shows the reason, and a screen reader says both. `more` are quiet words after it. While a row shows a state, the name of its
-`tile` is in a tooltip, so write it as the `label` of the tile.
+shows the reason, and a screen reader says both. `more` are quiet words after it. If the row does not say what
+its `tile` is, give the tile a `label`: it is a tooltip, and a screen reader says it.
 
 The point stands still, so a list with much work costs the same as one without work. `since` changes by itself, at most one
 time in a minute. The words of the `signs` are in one tooltip.
@@ -62,7 +62,7 @@ title if they need more room than the time. If no action has it, the row has a b
 
 In the menu, `group` puts a line above an action, `detail` is a second line, and `hint` has quiet words at the end. An action
 with `items` opens a second list. With `href`, it is a link. If an action moves the focus itself, for example to a field, give
-it `movesFocus`.
+it `movesFocus`. If a row with the focus goes away, also through one of its own actions, the next row gets the focus.
 
 ## Say more about a row
 

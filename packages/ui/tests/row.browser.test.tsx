@@ -433,6 +433,8 @@ test('a row that needs a look has an area in its color, also below the pointer',
   await userEvent.hover(failed);
   expect(redOf(failed)).toBeGreaterThan(20);
   expect(redOf(plain)).toBeLessThan(5);
+  const reason = failed.querySelector('.nd-row-detail');
+  expect(reason && getComputedStyle(reason).color).toBe('rgb(170, 11, 33)');
   await expectNoFaults();
 });
 

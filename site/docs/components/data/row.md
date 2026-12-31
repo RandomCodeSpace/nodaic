@@ -55,7 +55,7 @@ keeps the new name, and so does a press outside. Escape does not.
 `onDone` gets the new name. It gets `null` if the user pressed Escape or changed nothing, and `''` if they took the name away.
 So your application can go back to a name of its own for `''`, or keep the old one.
 
-`suggest` puts a button into the field that finds a name. If it cannot do this now, set `disabled` and say why with `reason`.
+`suggest` puts a button into the field that finds a name. If its `run` gives nothing, the field closes, and the name can come later with your data. If it cannot do this now, set `disabled` and say why with `reason`.
 
 [Folders and files](../../../examples/row/tree.tsx)
 

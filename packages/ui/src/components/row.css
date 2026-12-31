@@ -100,6 +100,12 @@
       --nd-row-hover: color-mix(in srgb, var(--nd-row-wash) 94%, var(--nd-ink));
       background: var(--nd-over);
       box-shadow: inset 0 0 0 var(--nd-note-line) var(--nd-danger);
+
+      /* Here, no ground shows. */
+      @media (forced-colors: active) {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+      }
     }
 
     &[data-wash='attention'] {
@@ -462,6 +468,15 @@
   .nd-row-detail {
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
+
+    /* The reason */
+    .nd-row[data-wash] & {
+      color: var(--nd-danger-text);
+    }
+
+    .nd-row[data-wash='attention'] & {
+      color: var(--nd-attention-text);
+    }
   }
 
   .nd-row[data-wrap] > .nd-row-main {

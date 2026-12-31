@@ -74,6 +74,8 @@
 
     .nd-items-ground[data-kind='tray'] > & {
       --nd-items-under: var(--nd-fill);
+      /* The pointer puts a second ground on this one. */
+      --nd-items-quiet: var(--nd-dim);
       background: var(--nd-fill);
     }
   }
@@ -303,6 +305,7 @@
     }
 
     .nd-items-row[data-child] > & {
+      flex-wrap: nowrap;
       /* With the line above it, the row has 32 px. */
       block-size: calc(2rem - 1px);
       font-size: var(--nd-text-s);
@@ -362,6 +365,8 @@
 
   /*
    * TRAP: a text that shrinks would go to the next line of the flexible box first. So these start with no width and grow.
+   * Each text has the direction of its words, or a long English title would lose its start in a page from right to left. It
+   * still begins at the side of the page.
    */
   .nd-items-name,
   .nd-items-detail,
@@ -369,7 +374,27 @@
     flex: 1 1 0;
     min-inline-size: 0;
     overflow: hidden;
+    text-align: left;
     text-overflow: ellipsis;
+
+    &:is([dir='rtl'] *) {
+      text-align: right;
+    }
+
+    .nd-items-row[data-child] & {
+      flex: 0 1 auto;
+    }
+  }
+
+  /* This row has one line. Without room, the title and the reason both lose a part, and the title loses more. */
+  .nd-items-row[data-child] :is(.nd-items-detail, .nd-items-state) {
+    flex-shrink: 0.6;
+  }
+
+  .nd-items-row[data-child]
+    :is(.nd-items-name, .nd-items-detail, .nd-items-state)
+    + :is(.nd-items-last, .nd-items-end, .nd-items-time) {
+    margin-inline-start: auto;
   }
 
   .nd-items-name {
@@ -381,10 +406,7 @@
       font-weight: 650;
     }
 
-    /* The words beside it get only what it leaves. */
     .nd-items-row[data-child] & {
-      flex-grow: 9999;
-      max-inline-size: max-content;
       color: var(--nd-ink);
       font-weight: var(--nd-weight-medium);
     }
@@ -392,7 +414,7 @@
 
   .nd-items-detail,
   .nd-items-state {
-    color: var(--nd-row-quiet);
+    color: var(--nd-items-quiet, var(--nd-row-quiet));
     font-size: var(--nd-text-s);
     line-height: var(--nd-text-s-line);
 
@@ -400,8 +422,14 @@
       order: 2;
     }
 
+    /* Its own direction can be the other one. */
     .nd-items-row[data-child] & {
-      margin-inline-start: -0.25rem;
+      margin-left: -0.25rem;
+    }
+
+    [dir='rtl'] .nd-items-row[data-child] & {
+      margin-left: 0;
+      margin-right: -0.25rem;
     }
   }
 
@@ -430,15 +458,32 @@
     }
   }
 
+  /*
+   * The words go the other way than the page: the point is still at the side of the page. TRAP: the build tools of an
+   * application change `:dir()` into a list of languages, so the direction is in the attribute.
+   */
+  .nd-items-press[data-lines] > .nd-items-state[dir='rtl']:not([dir='rtl'] *),
+  [dir='rtl'] .nd-items-press[data-lines] > .nd-items-state[dir='ltr'] {
+    position: relative;
+    padding-inline-end: 0.9375rem;
+
+    &::before {
+      position: absolute;
+      inset-block-start: calc(50% - var(--nd-items-point, 0.5rem) / 2);
+      inset-inline-end: 0;
+      margin: 0;
+    }
+  }
+
   .nd-items-more {
-    color: var(--nd-row-quiet);
+    color: var(--nd-items-quiet, var(--nd-row-quiet));
     font-weight: var(--nd-weight);
   }
 
   .nd-items-end,
   .nd-items-time {
     flex: none;
-    color: var(--nd-row-quiet);
+    color: var(--nd-items-quiet, var(--nd-row-quiet));
     font-size: var(--nd-text-xs);
     line-height: var(--nd-row-text);
   }
@@ -449,7 +494,7 @@
     gap: 0.25rem;
     align-items: center;
     margin-inline-start: -0.25rem;
-    color: var(--nd-row-quiet);
+    color: var(--nd-items-quiet, var(--nd-row-quiet));
     font-size: var(--nd-text-xs);
     line-height: var(--nd-text-s-line);
 

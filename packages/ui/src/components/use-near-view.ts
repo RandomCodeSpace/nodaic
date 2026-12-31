@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import {
   nearMemory,
   nearView,
+  rangeAtStart,
   sameRange,
   usualSteps,
   type NearJump,
@@ -32,6 +33,8 @@ export interface NearListOptions<Item> {
   memory?: NearMemory | undefined;
   /** An item that stays at an end of the list and never holds the place of the reader, for example the line of a load. */
   loose?: ((key: string) => boolean) | undefined;
+  /** A list that stands at its start stays there when items come in above, if this is true. Else its first item stays. */
+  staysAtStart?: boolean | undefined;
   /** The elements of the items, if they are not the children of the body. */
   elements?: ((body: HTMLElement) => ArrayLike<Element>) | undefined;
   onAtEndChange?: ((atEnd: boolean) => void) | undefined;
@@ -42,6 +45,10 @@ export interface NearListOptions<Item> {
 export interface NearControl {
   toEnd: () => void;
   goTo: (key: string, jump?: NearJump) => boolean;
+  /** Goes back to the start if the reader left the list there. New items above can move it away. */
+  backToStart: () => void;
+  /** The reader left the list at its start. */
+  isAtStart: () => boolean;
   place: () => NearPlace;
 }
 
@@ -66,6 +73,9 @@ class Link {
   }
   seen(): string | undefined {
     return this.engine?.seen();
+  }
+  isAtStart(): boolean {
+    return this.engine?.isAtStart() ?? false;
   }
 }
 
@@ -132,7 +142,9 @@ export function useNearView<
     range =
       state.items.length === 0
         ? firstRange({ ...options, start: undefined })
-        : sameRange(state.range, state.items.map(keyOf), items.map(keyOf), link.seen());
+        : options.staysAtStart && link.isAtStart()
+          ? rangeAtStart(state.range, state.items.length, items.length)
+          : sameRange(state.range, state.items.map(keyOf), items.map(keyOf), link.seen());
     setState({ items, range });
   }
 
@@ -160,6 +172,7 @@ export function useNearView<
           return item === undefined ? 0 : now().guess(item, width);
         },
         loose: (key) => now().loose?.(key) ?? false,
+        staysAtStart: () => now().staysAtStart === true,
         elements: () => now().elements?.(content) ?? content.children,
         draw: (next, soon) => {
           const change = (): void => setState((last) => ({ ...last, range: next }));
@@ -196,6 +209,10 @@ export function useNearView<
       if (at >= 0) link.engine?.goTo(at, jump);
       return at >= 0;
     },
+    backToStart: () => {
+      if (link.isAtStart()) link.engine?.toStart();
+    },
+    isAtStart: () => link.isAtStart(),
     place: () => link.engine?.place() ?? { end: true },
   }));
   return { view, body, range, control };

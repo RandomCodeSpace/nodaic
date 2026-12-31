@@ -28,6 +28,8 @@ export interface NearHost {
   guess: (index: number, width: number) => number;
   /** An item that stays at an end of the list and never holds the place of the reader, for example the line of a load. */
   loose?: ((key: string) => boolean) | undefined;
+  /** A list that stands at its start stays there when items come in above, if this says so. Else its first item stays. */
+  staysAtStart?: (() => boolean) | undefined;
   /** The elements of the items in the page, in their order. */
   elements: () => ArrayLike<Element>;
   /** Puts these items into the page. With `now`, before the next picture. Then call `drawn`. */
@@ -64,6 +66,9 @@ export interface NearView {
   place: () => NearPlace;
   /** The key of the first item in view. */
   seen: () => string | undefined;
+  /** The reader left the list at its start, also if new items moved it away from there. */
+  isAtStart: () => boolean;
+  toStart: () => void;
   stop: () => void;
 }
 
@@ -136,6 +141,8 @@ export function nearView(
   let viewHeight = view.clientHeight;
   let following = follow && (start === undefined || start.end === true);
   let told = true;
+  /** The last move of the reader ended at the start of the list. */
+  let isHome = !follow && start === undefined;
   /** The last moment of a wheel, a finger, a key or a press in the list. */
   let input = -Infinity;
   /** The last moment of a scroll, and its direction. */
@@ -347,6 +354,7 @@ export function nearView(
     if (top !== lastTop && top !== written) {
       goesBack = top < lastTop;
       isNew = false;
+      isHome = top < exact;
     }
     lastTop = top;
     moved = performance.now();
@@ -430,9 +438,21 @@ export function nearView(
       const inItem = box.top - element.getBoundingClientRect().top;
       pad(roomAbove(), roomBelow());
       scrollTo(heights.before(index) + inItem - room);
+      isHome = lastTop < exact;
       if (follow) setFollowing(toGo(view) < exact);
       look();
     });
+  };
+
+  const toStart = (): void => {
+    isHome = true;
+    if (range.first === 0) {
+      pad(0, roomBelow());
+      if (lastTop !== 0) scrollTo(0);
+    } else if (keys.length > 0) {
+      arrival = toStart;
+      host.draw({ first: 0, end: heights.at(viewHeight + views(least)) + 1 }, true);
+    }
   };
 
   const toEnd = (): void => {
@@ -491,6 +511,7 @@ export function nearView(
         } else pad(roomAbove(), roomBelow());
       } else if (go) go();
       else if (following && !rise.waits()) toBottom();
+      else if (changed && isHome && host.staysAtStart?.() === true) toStart();
       else if (inPage(index)) hold(index, distance);
       // Many new items stand between the ones in the page and what the reader saw.
       else if (changed && index >= 0) jump(index, () => hold(index, distance));
@@ -506,6 +527,8 @@ export function nearView(
       return { key: keys[index] ?? '', above: -topOf(index) };
     },
     seen: () => keys[firstInView()],
+    isAtStart: () => isHome,
+    toStart,
     stop: () => {
       ended = true;
       clearTimeout(timer);
@@ -541,6 +564,12 @@ export function sameRange(
   const more = end >= before ? fresh : 0;
   return { first: Math.max(place - (from - first), 0), end: Math.min(place + (end - from) + more, now) };
 }
+
+/** The items of a new list that stays at its start. */
+export const rangeAtStart = ({ end }: NearRange, before: number, now: number): NearRange => ({
+  first: 0,
+  end: Math.min(end >= before ? end + fresh : end, now),
+});
 
 /** So many new items go into the page at once. A list that follows its end draws the rest after that. */
 const fresh = 40;
