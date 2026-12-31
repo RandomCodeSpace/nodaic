@@ -10,7 +10,7 @@ import * as ui from '../src/index.ts';
 import { beside, inside, parts } from './parts.tsx';
 import { drawn } from './finger.ts';
 
-const { DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable, Row } = ui;
+const { Code, DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable, Row } = ui;
 const sheet = document.createElement('style');
 sheet.textContent = `${inject('css')['styles.css'] ?? ''}${paper}`;
 
@@ -1035,6 +1035,45 @@ describe('a name that is longer than its column', () => {
       expect(action?.top).toBeLessThan(body?.bottom ?? 0);
     },
   );
+
+  test.each([900, 600])('stays in one piece also as code in a text of %i px', async (width) => {
+    await page.viewport(width, 700);
+    const code = 'TestListenersRunInParallel';
+    const items = [
+      { key: 'a', label: <Code>{code}</Code>, value: 'It starts two servers and stops one of them.' },
+      { key: 'b', label: 'Host', value: 'One' },
+    ];
+    await render(
+      <Prose>
+        <DescriptionList compact items={items} />
+        <DescriptionList compact items={[{ key: 'a', label: 'Host', value: 'One' }]} />
+        <DescriptionList items={items} />
+        <List marks="word">
+          <ListItem mark={<Code>{code}</Code>} title="One" />
+        </List>
+      </Prose>,
+    );
+    const names = [...document.querySelectorAll('.nd-code')];
+    expect(names.map(({ textContent }) => textContent)).toEqual([code, code, code]);
+    for (const name of names) expect(linesOf(name)).toBe(1);
+  });
+
+  test('leaves enough room for the value in a narrow part of a wide page', async () => {
+    await page.viewport(900, 700);
+    const { container } = await render(
+      <div>
+        <Prose>
+          <DescriptionList items={[{ key: 'a', label: `${long} `.repeat(4), value: 'One' }]} />
+        </Prose>
+      </div>,
+    );
+    const place = container.firstElementChild;
+    if (!(place instanceof HTMLElement)) throw new Error('No place');
+    place.style.inlineSize = '320px';
+    const value = document.querySelector('dd')?.getBoundingClientRect() ?? new DOMRect();
+    expect(value.width).toBeGreaterThanOrEqual(150);
+    expect(value.right).toBeLessThanOrEqual(place.getBoundingClientRect().right + 1);
+  });
 
   test('breaks only when it takes a large part of the text', async () => {
     await page.viewport(900, 700);

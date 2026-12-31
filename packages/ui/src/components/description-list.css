@@ -96,13 +96,13 @@
 
   /*
    * All rows of a list have one grid, so a name that is longer than the column makes it wider for each value. A name breaks
-   * only if it is very long.
+   * only if it is very long, or if the value would get less than 10 rem.
    */
   @supports (grid-template-columns: subgrid) {
     @media (width >= 30rem) {
       .nd-prose .nd-description-list[data-orientation='horizontal']:not([data-compact]) {
         display: grid;
-        grid-template-columns: minmax(var(--nd-first-column), max-content) minmax(0, 1fr);
+        grid-template-columns: minmax(var(--nd-first-column), max-content) minmax(min(10rem, 50%), 1fr);
         column-gap: 0.75rem;
 
         & > div {
@@ -113,7 +113,7 @@
 
         & dt {
           inline-size: auto;
-          max-inline-size: 12rem;
+          max-inline-size: 18rem;
         }
       }
     }
