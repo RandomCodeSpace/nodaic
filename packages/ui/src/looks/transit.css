@@ -152,6 +152,11 @@
     --nd-info-wash: light-dark(#ffffff, #1b1f22);
     --nd-info-tag: light-dark(#0060a9, #4ba3e3);
     --nd-on-info-tag: light-dark(#ffffff, #0b0d0e);
+    --nd-work: light-dark(#0d5a60, #35d3e8);
+    --nd-work-text: light-dark(#0d6565, #35d3e8);
+    --nd-work-wash: light-dark(#ffffff, #1b1f22);
+    --nd-work-tag: light-dark(#0d5a60, #35d3e8);
+    --nd-on-work-tag: light-dark(#ffffff, #0b0d0e);
     --nd-success: light-dark(#05794b, #19b478);
     --nd-success-text: light-dark(#014d2d, #99ffca);
     --nd-success-wash: light-dark(#ffffff, #1b1f22);
@@ -185,6 +190,8 @@
     --nd-on-neutral-solid: var(--nd-on-neutral-tag);
     --nd-info-solid: var(--nd-info-tag);
     --nd-on-info-solid: var(--nd-on-info-tag);
+    --nd-work-solid: var(--nd-work-tag);
+    --nd-on-work-solid: var(--nd-on-work-tag);
     --nd-success-solid: var(--nd-success-tag);
     --nd-on-success-solid: var(--nd-on-success-tag);
     --nd-warning-solid: var(--nd-warning-tag);
@@ -315,8 +322,6 @@
     /* The counts of lines, for example "+12 −3". You see a green and a red, and each one is a text of 4.5:1. */
     --nd-added: light-dark(#006e43, #34c487);
     --nd-removed: light-dark(#c10c1e, #ff8c83);
-    /* The words and the points of a line that runs */
-    --nd-live: var(--nd-info);
 
     /*
      * A changed line of code: its quiet ground, its words, and the words that changed in it.

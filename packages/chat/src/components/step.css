@@ -259,7 +259,7 @@
     }
 
     [data-state='running'] > .nd-work-line & {
-      color: var(--nd-live);
+      color: var(--nd-work-text);
     }
 
     [data-state='failed'] > .nd-work-line & {

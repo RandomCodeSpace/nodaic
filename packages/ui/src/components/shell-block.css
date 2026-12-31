@@ -110,7 +110,7 @@
     position: absolute;
     inset-block-start: calc(var(--nd-shell-space) + (1lh - 1em) / 2);
     inset-inline-start: 0.75rem;
-    color: var(--nd-live);
+    color: var(--nd-work-text);
   }
 
   .nd-shell-command,

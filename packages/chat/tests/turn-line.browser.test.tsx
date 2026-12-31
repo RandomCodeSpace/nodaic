@@ -159,6 +159,15 @@ test.each(['paper', 'transit'] as const)(
   },
 );
 
+/** The color of a token of the look. */
+const token = (name: string): string => {
+  const probe = document.body.appendChild(document.createElement('i'));
+  probe.style.color = `var(${name})`;
+  const { color: found } = getComputedStyle(probe);
+  probe.remove();
+  return found;
+};
+
 test('only the words and the points of a line that runs have a color', async () => {
   // The mouse of the test before can lie on the line, and then its words are stronger.
   document.documentElement.style.pointerEvents = 'none';
@@ -171,7 +180,11 @@ test('only the words and the points of a line that runs have a color', async () 
     </TurnLine>,
   );
   const live = color(page.getByText('Reads').element());
-  expect(color(document.querySelector('.nd-spinner'))).toBe(live);
+  // Both are the color of running work. The words are a little stronger, so that a person can read them on each ground.
+  expect([live, color(document.querySelector('.nd-spinner'))]).toEqual([
+    token('--nd-work-text'),
+    token('--nd-work'),
+  ]);
   expect(color(document.querySelector('.nd-turn-time'))).not.toBe(live);
   expect(color(document.querySelector('.nd-turn-text'))).toBe(color(document.querySelector('.nd-turn-time')));
 });

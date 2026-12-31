@@ -319,7 +319,7 @@
 
       & > .nd-icon,
       & > .nd-talk-point {
-        color: var(--nd-live);
+        color: var(--nd-work-text);
       }
     }
 
@@ -545,10 +545,6 @@
 
     &[data-tone] {
       color: var(--nd-tone-text);
-    }
-
-    &[data-tone='info'] {
-      color: var(--nd-live);
     }
   }
 

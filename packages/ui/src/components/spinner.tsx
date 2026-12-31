@@ -19,7 +19,7 @@ const lateness = 300;
 export interface SpinnerProps extends Omit<NativeProps<'span'>, 'children'> {
   /** What the user waits for. Leave it out only if a text beside the spinner says the same. */
   label?: string;
-  /** The state that it shows, for example `info` for "it runs". Without it, it has the color of the text around it. */
+  /** Without it, it has the color of running work, which nothing else has. */
   tone?: Tone;
   /** A box of 12, 16 or 24 pixels with the point in its middle. `small` stands beside a word. */
   size?: SpinnerSize;

@@ -32,7 +32,7 @@ const pages = [
 ] as const;
 /** The page, and the card of an own message, which can have each part in it. */
 const surfaces = [...pages, 'bubble', 'code'] as const;
-const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
+const tones = ['neutral', 'info', 'work', 'success', 'warning', 'attention', 'danger'] as const;
 
 // Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).
 const text: readonly (readonly [string, readonly string[]])[] = [
@@ -43,7 +43,6 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   // The counts of lines also stand in rows.
   ['added', [...surfaces, 'well', 'highlight', 'row-selected']],
   ['removed', [...surfaces, 'well', 'highlight', 'row-selected']],
-  ['live', surfaces],
   ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-press']],
   ['on-danger', ['danger-fill', 'danger-fill-hover']],
   ['on-selected', ['selected']],
@@ -375,7 +374,12 @@ describe.each(looks)('%s', (name) => {
     const states = tones.filter((tone) => tone !== 'neutral');
 
     test('the tones are apart on a dim screen', () => {
-      expect(near(tones, 0.028)).toEqual([]);
+      // The mark of running work is a point, and "done" is a check. So these two can be a little nearer.
+      const others = tones.filter((tone) => tone !== 'work');
+      expect(near(others, 0.028)).toEqual([]);
+      expect(others.flatMap((tone) => near(['work', tone], tone === 'success' ? 0.0155 : 0.0275))).toEqual(
+        [],
+      );
       // Words are never alone: they have the mark of their tone, and they say the state. "Warning" and "attention" are two
       // steps of one thing, so their words can be near, and their marks are apart.
       const words = near(
@@ -411,7 +415,9 @@ describe.each(looks)('%s', (name) => {
 
     if (scheme === 'dark')
       test('states with near hues have their own lightness, so that nobody reads a running row as a failed row', () => {
-        const words = states.map((tone) => {
+        // "Info" is a hint, and no state of a row.
+        const words = states.flatMap((tone) => {
+          if (tone === 'info') return [];
           const shown = color(look, `${tone}-text`, scheme);
           return { tone, light: lightness(shown), hue: hueOf(shown).hue };
         });

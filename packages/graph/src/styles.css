@@ -614,7 +614,13 @@
       --nd-graph-now: var(--nd-graph-done);
     }
 
-    &:is([data-tone='info'], [data-tone='warning'], [data-tone='attention'], [data-tone='danger']) {
+    &:is(
+      [data-tone='info'],
+      [data-tone='work'],
+      [data-tone='warning'],
+      [data-tone='attention'],
+      [data-tone='danger']
+    ) {
       --nd-graph-now: var(--nd-tone);
       --nd-graph-now-width: var(--nd-graph-width-active);
     }
@@ -829,7 +835,13 @@
       color: var(--nd-graph-done);
     }
 
-    &:is([data-tone='info'], [data-tone='warning'], [data-tone='attention'], [data-tone='danger']) {
+    &:is(
+      [data-tone='info'],
+      [data-tone='work'],
+      [data-tone='warning'],
+      [data-tone='attention'],
+      [data-tone='danger']
+    ) {
       color: var(--nd-tone);
     }
 

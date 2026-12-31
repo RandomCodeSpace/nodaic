@@ -205,7 +205,7 @@ export const Message = withRef(function Message(
       ) : state ? (
         <div className="nd-message-state nd" data-tone={state === 'failed' ? 'danger' : undefined}>
           {busy ? (
-            <Spinner tone="info" />
+            <Spinner />
           ) : (
             <span
               className="nd-chat-path nd"

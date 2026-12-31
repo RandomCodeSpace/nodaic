@@ -47,7 +47,14 @@ const kinds = new Map(
   ),
 );
 
-const tones: ReadonlySet<string> = new Set<Tone>(['success', 'warning', 'attention', 'danger', 'info']);
+const tones: ReadonlySet<string> = new Set<Tone>([
+  'success',
+  'warning',
+  'attention',
+  'danger',
+  'info',
+  'work',
+]);
 const isTone = (name: string): name is Tone => tones.has(name);
 
 const directions: Partial<Record<string, GraphDirection>> = { LR: 'right', RL: 'left', BT: 'up' };

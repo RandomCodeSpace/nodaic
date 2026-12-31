@@ -20,6 +20,16 @@
     --nd-on-tone-solid: var(--nd-on-info-solid);
   }
 
+  [data-tone='work'] {
+    --nd-tone: var(--nd-work);
+    --nd-tone-text: var(--nd-work-text);
+    --nd-tone-wash: var(--nd-work-wash);
+    --nd-tone-tag: var(--nd-work-tag);
+    --nd-on-tone-tag: var(--nd-on-work-tag);
+    --nd-tone-solid: var(--nd-work-solid);
+    --nd-on-tone-solid: var(--nd-on-work-solid);
+  }
+
   [data-tone='success'] {
     --nd-tone: var(--nd-success);
     --nd-tone-text: var(--nd-success-text);

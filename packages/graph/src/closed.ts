@@ -44,6 +44,7 @@ function only<Value extends string>(values: Record<Value, true>): (value: unknow
 export const toneOf = only<Tone>({
   neutral: true,
   info: true,
+  work: true,
   success: true,
   warning: true,
   attention: true,

@@ -64,7 +64,7 @@ export const Thoughts = withRef(function Thoughts(
             aria-current={now === 'running' ? 'step' : undefined}
           >
             <span className="nd-thought-stop nd" aria-hidden="true">
-              {now === 'running' ? <Spinner tone="info" /> : null}
+              {now === 'running' ? <Spinner /> : null}
             </span>
             {step.detail ? (
               <details className="nd-part nd" open={step.open}>

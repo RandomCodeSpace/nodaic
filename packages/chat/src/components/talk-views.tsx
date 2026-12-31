@@ -275,7 +275,7 @@ const Step = memo(function Step({
           data-tone={tone}
           data-long={end !== undefined && end.length > 12 ? '' : undefined}
         >
-          {running ? <Spinner tone="info" label={words.running} /> : null}
+          {running ? <Spinner label={words.running} /> : null}
           {end}
         </span>
       )}
@@ -336,11 +336,11 @@ const Turn = memo(function Turn({
     : took !== undefined && <Duration value={took} short />;
   const line = (
     <>
-      {running ? <Spinner tone="info" /> : null}
+      {running ? <Spinner /> : null}
       {said.length > 0 || running ? (
         <span
           className="nd-talk-said nd"
-          data-tone={tone ?? (running ? 'info' : state === 'failed' ? 'danger' : undefined)}
+          data-tone={tone ?? (running ? 'work' : state === 'failed' ? 'danger' : undefined)}
         >
           {said.join(' · ') || words.running}
         </span>
