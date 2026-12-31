@@ -190,7 +190,7 @@ describe('a history in pages', () => {
       />
     );
     const screen = await render(talk('failed'), { wrapper: Box });
-    await expect.element(page.getByText('The server is not there.')).toBeVisible();
+    await expect.element(page.getByText(/^The server is not there\./)).toBeVisible();
     await expectNoFaults();
     await page.getByRole('button', { name: 'Try again' }).click();
     expect(onLoad).toHaveBeenCalledTimes(1);

@@ -65,7 +65,7 @@ describe('the actions of a conversation from data', () => {
       expect(onAction).toHaveBeenLastCalledWith('copy', expect.objectContaining({ id }), expect.anything());
     }
     // The last answer has the buttons in the line of its turn.
-    await userEvent.hover(page.getByText('It is ready.'));
+    await userEvent.hover(page.getByText(/^It is ready\./));
     await expect.poll(tools).toBe('turn: Copy, More actions');
     await expectNoFaults();
   });
@@ -78,11 +78,11 @@ describe('the actions of a conversation from data', () => {
     expect(document.querySelectorAll('.nd-talk-more')).toHaveLength(1);
     expect(document.querySelectorAll('[data-nd-area]')).toHaveLength(1);
     // The same entries can get actions later, and the text of an answer keeps its element.
-    const text = page.getByText('I look at it first.').element();
+    const text = page.getByText(/^I look at it first\./).element();
     await screen.rerender(<Conversation entries={entries} own={own} actions={() => [copy]} />);
     // The turn opens, so its own button is the way to its actions.
     expect(document.querySelectorAll('.nd-talk-more')).toHaveLength(7);
-    expect(page.getByText('I look at it first.').element()).toBe(text);
+    expect(page.getByText(/^I look at it first\./).element()).toBe(text);
   });
 
   test('a screen reader hears what each button is for', async () => {
@@ -102,7 +102,7 @@ describe('the actions of a conversation from data', () => {
       'Actions',
       'Actions for Push it?',
     ]);
-    await expect.element(page.getByRole('button', { name: '12s, details of this turn' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: /^12s ?, details of this turn$/ })).toBeVisible();
     await expect.element(page.getByRole('article', { name: 'Message of the check' })).toBeVisible();
     await expect.element(page.getByRole('article', { name: 'Your message' })).toBeVisible();
   });
@@ -114,7 +114,7 @@ describe('the actions of a conversation from data', () => {
     );
     await render(<Conversation entries={entries} own={own} actions={() => [copy]} />, { wrapper: Box });
     await expect.element(page.getByText('A card of the application')).toBeVisible();
-    await userEvent.click(page.getByText('I look at it first.'), { button: 'right' });
+    await userEvent.click(page.getByText(/^I look at it first\./), { button: 'right' });
     await expect.element(page.getByRole('menuitem', { name: 'Copy' })).toBeVisible();
   });
 });

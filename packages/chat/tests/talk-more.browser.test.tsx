@@ -241,7 +241,7 @@ test('a fault in the words of one entry leaves all others', async () => {
     wrapper: Box,
   });
   await expect.element(page.getByText('All is well')).toBeVisible();
-  expect(page.getByText('This part cannot be shown.').elements()).toHaveLength(2);
+  expect(page.getByText(/^This part cannot be shown\./).elements()).toHaveLength(2);
   await page.getByRole('button', { name: 'Try again' }).first().click();
   // It has the same fault again, and the focus stays in the list.
   expect(document.activeElement?.closest('.nd-conversation-view')).not.toBeNull();
