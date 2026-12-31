@@ -662,6 +662,21 @@ export const together = [
     onMoreLines={(path: string, from: number, to: number) => path + String(from + to)}
     onGoneOpen={(path: string, before: number) => path + String(before)}
   />,
+  <ui.CodeFiles
+    key=""
+    label="Files"
+    groups={[
+      { id: 'a', files: [] },
+      { id: 'b', title: text, detail: text, content: <ui.Button>{text}</ui.Button>, files: [file] },
+    ]}
+    selected={{ path: 'a.ts', group: 'a', side: 'new', line: 5 }}
+    start={{ path: 'a.ts', group: 'a' }}
+    onNeedLines={(path: string, group: string | undefined) => path + String(group)}
+  />,
+  // @ts-expect-error -- it has files or groups
+  <ui.CodeFiles key="" label="Files" files={[]} groups={[]} />,
+  // @ts-expect-error -- a group needs a name of its own
+  <ui.CodeFiles key="" label="Files" groups={[{ title: text, files: [] }]} />,
   // @ts-expect-error -- a file needs its lines, or a state that says why there are none
   <ui.CodeFiles key="" label="Files" files={[{ path: 'a.ts' }]} />,
   // @ts-expect-error -- a part of the lines is there

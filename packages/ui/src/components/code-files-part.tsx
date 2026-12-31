@@ -15,6 +15,7 @@ import type {
   MarkSpan,
   Found,
   NoteKind,
+  Section,
 } from './code-files-plan.ts';
 import type { CodeFilesWords } from './code-files-words.ts';
 import { longestLine, textParts } from './code-lines.ts';
@@ -43,12 +44,12 @@ export interface CodeFilesAction<Label extends string = string> {
 /** What each file needs from the view. It stays the same object. */
 export interface Host {
   drawn: DrawnSlices;
-  runAction: (path: string, hunk: number, label: string) => void;
-  loadMore: (path: string, from: number, to: number) => void;
-  load: (path: string) => void;
+  runAction: (file: string, hunk: number, label: string) => void;
+  loadMore: (file: string, from: number, to: number) => void;
+  load: (file: string) => void;
   undo: (reverted: CodeReverted) => void;
   /** Knows how far each file is scrolled to the side. */
-  boxOf: (path: string, element: HTMLElement | null) => void;
+  boxOf: (file: string, element: HTMLElement | null) => void;
 }
 
 export interface FilePartProps {
@@ -66,6 +67,8 @@ export interface FilePartProps {
   cutEnd: boolean;
   isLast: boolean;
   heads: boolean;
+  /** The title of its group. */
+  groupTitle: string | undefined;
   folded: boolean;
   small: boolean;
   /** The head is a bar with the name first. */
@@ -83,8 +86,10 @@ export interface FilePartProps {
   marks: readonly MarkSpan[] | undefined;
   search: RegExp | undefined;
   found: Found | undefined;
-  aside: ((file: CodeFile) => ReactNode) | undefined;
-  hunkActions: ((hunk: DiffHunk, file: CodeFile) => readonly CodeFilesAction[]) | undefined;
+  aside: ((file: CodeFile, group: string | undefined) => ReactNode) | undefined;
+  hunkActions:
+    | ((hunk: DiffHunk, file: CodeFile, group: string | undefined) => readonly CodeFilesAction[])
+    | undefined;
   renderPlace: ((place: CodePlace, isLost: boolean) => ReactNode) | undefined;
   words: BaseWords & CodeFilesWords;
   host: Host;
@@ -118,17 +123,18 @@ const ownDirection = (element: HTMLElement | null): void => {
 export const FilePart = memo(function FilePart(props: FilePartProps): ReactElement {
   const { plan, pieces, away, hasHead, isAway, isLast, heads, folded, small, mode, cells, press } = props;
   const { chosen, goal, marks, search, found, words, host } = props;
-  const { file, digits, isCode, slices } = plan;
+  const { id, file, digits, isCode, slices } = plan;
   const { path, state } = file;
   const own = pieces.filter(({ kind }) => kind !== 'head');
   return (
     // A landmark for each of some hundred files would help nobody.
     <div
       role="group"
-      aria-label={path}
+      // The same path can be in two groups.
+      aria-label={props.groupTitle ? `${path}, ${props.groupTitle}` : path}
       aria-busy={state === 'loading' || undefined}
       className="nd-listing-file nd"
-      data-nd-file={path}
+      data-nd-file={id}
       data-nd-piece={hasHead ? '' : undefined}
       data-nd-over={hasHead ? undefined : ''}
       data-nd-away={isAway ? '' : undefined}
@@ -155,7 +161,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
           dir={slices.length > 0 ? 'ltr' : undefined}
           ref={(element) => {
             if (element && mode === 'side') element.style.setProperty('--nd-listing-cells', String(cells));
-            host.boxOf(path, mode === 'side' ? element : null);
+            host.boxOf(id, mode === 'side' ? element : null);
           }}
           data-nd-code={isCode ? '' : undefined}
           data-nd-mode={mode}
@@ -177,8 +183,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
               const last = piece.at + piece.to - piece.from - 1;
               const [chosenFrom, chosenTo] = part(chosen, piece.at, last);
               const [goalFrom, goalTo] = part(goal, piece.at, last);
-              const here =
-                found?.path === path && found.at >= piece.at && found.at <= last ? found : undefined;
+              const here = found?.file === id && found.at >= piece.at && found.at <= last ? found : undefined;
               return (
                 <SliceView
                   key={piece.key}
@@ -235,7 +240,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
                       file={file}
                       isCode={isCode}
                       words={words}
-                      onLoad={props.canLoad ? () => host.load(path) : undefined}
+                      onLoad={props.canLoad ? () => host.load(id) : undefined}
                     />
                   </div>
                 </div>
@@ -276,10 +281,10 @@ function Bar({
   hasMore,
   host,
 }: FilePartProps & { bar: BarPiece; place: PlaceAttributes }): ReactElement {
-  const { file } = plan;
-  const { path, hunk: index, title, before, old, new: fresh, oldEnd, newEnd } = bar;
+  const { file, group } = plan;
+  const { file: id, hunk: index, title, before, old, new: fresh, oldEnd, newEnd } = bar;
   const hunk = file.hunks?.[index];
-  const actions = hunk && hunkActions ? hunkActions(hunk, file) : [];
+  const actions = hunk && hunkActions ? hunkActions(hunk, file, group) : [];
   const facts = [before > 0 ? words.diffBefore(before) : ''].filter(Boolean);
   if (before === 0 && title === '')
     facts.push(
@@ -310,7 +315,7 @@ function Bar({
           size="tiny"
           variant="quiet"
           tone="neutral"
-          onClick={() => host.loadMore(path, fresh - count, fresh - 1)}
+          onClick={() => host.loadMore(id, fresh - count, fresh - 1)}
         >
           {words.diffMore(count)}
         </Button>
@@ -325,7 +330,7 @@ function Bar({
             title={icon ? label : undefined}
             busy={busy}
             disabled={Boolean(offReason)}
-            onClick={() => host.runAction(path, index, label)}
+            onClick={() => host.runAction(id, index, label)}
           >
             {icon}
             {icon ? <span className="nd-listing-act nd">{label}</span> : label}
@@ -339,6 +344,41 @@ function Bar({
           button
         );
       })}
+    </div>
+  );
+}
+
+/** The title of a group, and what the application shows below it. Both scroll away. */
+export function GroupHead({
+  name,
+  group: { title, detail, content },
+  isAway,
+}: {
+  name: string;
+  group: Section;
+  isAway: boolean;
+}): ReactElement {
+  return (
+    <div
+      className="nd-listing-group nd"
+      data-nd-group={name}
+      data-nd-content={content ? '' : undefined}
+      data-nd-piece={isAway ? undefined : ''}
+      data-nd-away={isAway ? '' : undefined}
+    >
+      {title ? (
+        <div className="nd-listing-group-line nd">
+          <h3 className="nd-listing-group-title nd" dir="auto">
+            {title}
+          </h3>
+          {detail ? (
+            <span className="nd-listing-group-detail nd" dir="auto">
+              {detail}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {content}
     </div>
   );
 }

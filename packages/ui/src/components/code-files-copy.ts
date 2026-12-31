@@ -3,7 +3,7 @@ import type { DrawnSlices } from './code-files-lines.tsx';
 import type { CodePlan } from './code-files-plan.ts';
 
 interface Point {
-  path: string;
+  file: string;
   /** The place of the line in the file. */
   at: number;
   letter: number;
@@ -61,21 +61,21 @@ export function selectedText(
   if (own && own === inPlace(endContainer)) return undefined;
   const from = pointAt(view, drawn, startContainer, startOffset, false);
   const to = pointAt(view, drawn, endContainer, endOffset, true);
-  if (!from || !to || (from.path === to.path && from.at === to.at)) return undefined;
+  if (!from || !to || (from.file === to.file && from.at === to.at)) return undefined;
   const texts: string[] = [];
   let isIn = false;
   for (const piece of pieces) {
     if (piece.kind !== 'lines') continue;
     const last = piece.at + piece.to - piece.from - 1;
-    if (!isIn && (piece.path !== from.path || last < from.at)) continue;
+    if (!isIn && (piece.file !== from.file || last < from.at)) continue;
     for (let at = piece.at; at <= last; at += 1) {
-      const isStart = piece.path === from.path && at === from.at;
-      const isEnd = piece.path === to.path && at === to.at;
+      const isStart = piece.file === from.file && at === from.at;
+      const isEnd = piece.file === to.file && at === to.at;
       isIn ||= isStart;
       const line = piece.from + at - piece.at;
       if (isIn && piece.source.kind(line) !== 'no-newline')
         texts.push(piece.source.text(line).slice(isStart ? from.letter : 0, isEnd ? to.letter : undefined));
-      if (isEnd) return files.has(from.path) ? texts.join('\n') : undefined;
+      if (isEnd) return files.has(from.file) ? texts.join('\n') : undefined;
     }
   }
   return texts.length > 0 ? texts.join('\n') : undefined;

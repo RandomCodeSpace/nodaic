@@ -33,21 +33,21 @@ export class DrawnSlices {
     };
   }
   /** The file of an element in a line, and the place of the line in the file. */
-  lineOf(node: Node | null): { path: string; at: number; row: HTMLElement } | undefined {
+  lineOf(node: Node | null): { file: string; at: number; row: HTMLElement } | undefined {
     const element = node instanceof Element ? node : node?.parentElement;
     const row = element?.closest<HTMLElement>('.nd-listing-line');
     const piece = row?.parentElement && this.#pieces.get(row.parentElement);
     if (!row || !piece) return undefined;
     return {
-      path: piece.path,
+      file: piece.file,
       at: piece.at + Array.prototype.indexOf.call(row.parentElement?.children, row),
       row,
     };
   }
   /** The row of a line, if it is in the page. */
-  rowOf(path: string, at: number): HTMLElement | undefined {
+  rowOf(file: string, at: number): HTMLElement | undefined {
     for (const { element, piece } of this.byKey.values())
-      if (piece.path === path && at >= piece.at && at < piece.at + piece.to - piece.from) {
+      if (piece.file === file && at >= piece.at && at < piece.at + piece.to - piece.from) {
         const row = element.children[at - piece.at];
         return row instanceof HTMLElement ? row : undefined;
       }

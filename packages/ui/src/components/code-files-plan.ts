@@ -4,13 +4,14 @@
 // if lines came above it, and nothing in it draws again. A slice knows only where its lines are: a line gets an object when it
 // draws, because a page can have 400 files with 30,000 lines.
 import type { ReactNode } from 'react';
+import { fileKey } from './changed-files-plan.ts';
 import { changesOf, goneOf, linesOf, type CodeGone, type CodeRange } from './code-lines.ts';
 import { codeSource, countsOf, hunkSource, type DiffPlace, type Source } from './diff-lines.ts';
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
 import type { Tone } from './tone.ts';
 
 interface FileFacts {
-  /** The path of the file. Each path is there one time. */
+  /** The path of the file. Each path is there one time, or one time in each group. */
   path: string;
   /** The path before, if the file has a new name. */
   oldPath?: string | undefined;
@@ -64,9 +65,30 @@ export type CodeFile = FileFacts &
 
 export type CodeFileState = NonNullable<CodeFile['state']>;
 
-/** Some lines of a file, from `from` to this one. Without `from`, it is one line. */
-export interface CodeLines extends DiffPlace {
+/** Files with a title of their own, for example the ones that are committed. The same path can be in two groups. */
+export interface CodeGroup {
+  id: string;
+  /** Without it, the group has no line. */
+  title?: string | undefined;
+  /** Quiet words beside the title, for example "2 files, 2 commits". */
+  detail?: string | undefined;
+  /** Something of your own below the title, for example the commits. It scrolls away with the title. */
+  content?: ReactNode;
+  files: readonly CodeFile[];
+}
+
+/** A group, or all files of a view without groups. */
+export type Section = Omit<CodeGroup, 'id'> & { id?: string | undefined };
+
+/** Names a file. */
+export interface FilePlace {
   path: string;
+  /** The `id` of its group. You need it only if the path can be in two groups. Without it, the first one counts. */
+  group?: string | undefined;
+}
+
+/** Some lines of a file, from `from` to this one. Without `from`, it is one line. */
+export interface CodeLines extends DiffPlace, FilePlace {
   from?: DiffPlace | undefined;
 }
 
@@ -86,9 +108,8 @@ export interface CodeMark extends CodeLines {
 }
 
 /** A part of a file that the person took back. The application takes its hunk out of the file, and a line stands there. */
-export interface CodeReverted {
+export interface CodeReverted extends FilePlace {
   id: string;
-  path: string;
   /** Where the hunk started in the old file: its `oldStart`. The old file does not change, so the place stays correct. */
   line: number;
   added: number;
@@ -110,7 +131,8 @@ export const sliceSize = 20;
 export interface Slice {
   kind: 'lines';
   key: string;
-  path: string;
+  /** Its file: the `id` of a `FilePlan`. */
+  file: string;
   source: Source;
   from: number;
   to: number;
@@ -127,7 +149,7 @@ export interface Slice {
 export interface BarPiece {
   kind: 'bar';
   key: string;
-  path: string;
+  file: string;
   /** Its place in the hunks of the file. */
   hunk: number;
   title: string;
@@ -151,14 +173,16 @@ export type NoteKind =
   | 'empty';
 
 export type CodePiece =
-  | { kind: 'head'; key: string; path: string; folded: boolean }
+  /** The title of a group and its content. It belongs to no file, so it has its own name there. */
+  | { kind: 'group'; key: string; file: string; group: Section }
+  | { kind: 'head'; key: string; file: string; folded: boolean }
   | Slice
   | BarPiece
   /** `spot`: the line that is there now. `last`: it is after the last line. */
   | {
       kind: 'gone';
       key: string;
-      path: string;
+      file: string;
       spot: number;
       lines: readonly string[];
       open: boolean;
@@ -166,14 +190,17 @@ export type CodePiece =
       /** What the line below it is, for the color behind the button. */
       ground: Line['kind'];
     }
-  | { kind: 'note'; key: string; path: string; note: NoteKind }
-  | { kind: 'place'; key: string; path: string; place: CodePlace; lost: boolean }
-  | { kind: 'reverted'; key: string; path: string; reverted: CodeReverted }
+  | { kind: 'note'; key: string; file: string; note: NoteKind }
+  | { kind: 'place'; key: string; file: string; place: CodePlace; lost: boolean }
+  | { kind: 'reverted'; key: string; file: string; reverted: CodeReverted }
   /** An empty place at the end, so that a head can stay at the start of the view. */
-  | { kind: 'room'; key: string; path: string; height: number };
+  | { kind: 'room'; key: string; file: string; height: number };
 
 /** A file with its lines in their order. */
 export interface FilePlan {
+  /** Its name in the view: the path, or the group and the path. */
+  id: string;
+  group: string | undefined;
   file: CodeFile;
   /** All lines, also if the file is folded. */
   slices: readonly Slice[];
@@ -268,7 +295,7 @@ interface Start {
  * now. So the new lines of a file make only their own slices new.
  */
 export function cutSlices(
-  path: string,
+  file: string,
   sources: readonly Start[],
   last: readonly Slice[],
   newKey: () => string,
@@ -293,7 +320,7 @@ export function cutSlices(
       slices.push({
         kind: 'lines',
         key: '',
-        path,
+        file,
         source,
         from: start,
         to,
@@ -369,13 +396,19 @@ function sameSlice(one: Slice, two: Slice): boolean {
   return true;
 }
 
-function planFile(file: CodeFile, last: FilePlan | undefined, newKey: () => string): FilePlan {
+function planFile(
+  file: CodeFile,
+  group: string | undefined,
+  last: FilePlan | undefined,
+  newKey: () => string,
+): FilePlan {
   const { path, hunks, code } = file;
-  const facts = { file, bars: [], added: file.added ?? 0, removed: file.removed ?? 0, digits: 1 };
+  const id = fileKey(path, group);
+  const facts = { id, group, file, bars: [], added: file.added ?? 0, removed: file.removed ?? 0, digits: 1 };
   if (code !== undefined) {
     const lines = linesOf(code);
     const source = codeSource(lines, changesOf(lines.length, file.addedLines, file.removedLines));
-    const slices = cutSlices(path, [{ source, old: 1, new: 1 }], last?.slices ?? [], newKey);
+    const slices = cutSlices(id, [{ source, old: 1, new: 1 }], last?.slices ?? [], newKey);
     return { ...facts, slices, digits: String(lines.length).length, isCode: true };
   }
   const bars: BarPiece[] = [];
@@ -391,11 +424,11 @@ function planFile(file: CodeFile, last: FilePlan | undefined, newKey: () => stri
     oldEnd = old + minus + plain - 1;
     const newEnd = fresh + plus + plain - 1;
     // The old file does not change, so this names the same part also when a part before it goes away.
-    const key = barKey(path, old, oldEnd < old);
+    const key = barKey(id, old, oldEnd < old);
     bars.push({
       kind: 'bar',
       key,
-      path,
+      file: id,
       hunk: index,
       title: hunk.title ?? '',
       old,
@@ -414,8 +447,10 @@ function planFile(file: CodeFile, last: FilePlan | undefined, newKey: () => stri
     new: hunk.newStart,
   }));
   return {
+    id,
+    group,
     file,
-    slices: cutSlices(path, starts, last?.slices ?? [], newKey),
+    slices: cutSlices(id, starts, last?.slices ?? [], newKey),
     bars,
     added: file.added ?? added,
     removed: file.removed ?? removed,
@@ -428,7 +463,7 @@ function planFile(file: CodeFile, last: FilePlan | undefined, newKey: () => stri
 
 /** What else decides what the list has. */
 export interface PlanInput {
-  files: readonly CodeFile[];
+  sections: readonly Section[];
   /** The files that the person folded or opened. It is always the opposite of the start. */
   folds: ReadonlySet<string>;
   /** The places with old lines that are open: the path and the line. */
@@ -446,15 +481,19 @@ export interface PlanInput {
 export interface CodePlan {
   pieces: readonly CodePiece[];
   files: ReadonlyMap<string, FilePlan>;
+  /** The `id` of a file. Without a group, it is the first one with this path. */
+  idOf: (place: FilePlace) => string | undefined;
 }
 
-export const goneKey = (path: string, spot: number): string => `${path}\ngone ${String(spot)}`;
+export const goneKey = (file: string, spot: number): string => `${file}\ngone ${String(spot)}`;
 /** A hunk without an old line can start at the same line as the next one. */
-const barKey = (path: string, old: number, isEmpty = false): string =>
-  `${path}\nbar ${String(old)}${isEmpty ? ' empty' : ''}`;
+const barKey = (file: string, old: number, isEmpty = false): string =>
+  `${file}\nbar ${String(old)}${isEmpty ? ' empty' : ''}`;
 export const placeKey = ({ id }: Pick<CodePlace, 'id'>): string => `place\n${id}`;
 /** A new answer to "did the person read it?" ends what they folded or opened. */
-export const foldKey = ({ path, viewed = false }: CodeFile): string => `${path}\n${String(viewed)}`;
+export const foldKey = ({ id, file: { viewed = false } }: FilePlan): string => `${id}\n${String(viewed)}`;
+/** No file has this name. */
+const groupKey = (id: string): string => `  ${id}`;
 
 const noPieces: readonly CodePiece[] = [];
 
@@ -463,25 +502,44 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
   let done = new Map<string, { state: readonly unknown[]; pieces: readonly CodePiece[] }>();
   let count = 0;
   const newKey = (): string => `lines ${String((count += 1))}`;
-  return ({ files: given, folds, open, places, reverted, written, heads, bars }) => {
+  return ({ sections, folds, open, places, reverted, written, heads, bars }) => {
     const nextFiles = new Map<string, FilePlan>();
     const nextDone: typeof done = new Map();
-    const byPath = new Map<string, CodePlace[]>();
-    for (const place of places) byPath.set(place.path, [...(byPath.get(place.path) ?? []), place]);
-    const pieces: CodePiece[] = [];
-    for (const file of given) {
-      const { path } = file;
-      if (nextFiles.has(path)) continue;
-      const last = files.get(path);
-      const plan = last && sameFile(last.file, file) ? last : planFile(file, last, newKey);
-      nextFiles.set(path, plan);
-      const folded = heads && folds.has(foldKey(file)) !== (file.viewed ?? false);
-      const all = byPath.get(path) ?? [];
+    const firsts = new Map<string, string>();
+    for (const { id: group, files: given } of sections)
+      for (const file of given) {
+        const id = fileKey(file.path, group);
+        if (nextFiles.has(id)) continue;
+        const last = files.get(id);
+        nextFiles.set(id, last && sameFile(last.file, file) ? last : planFile(file, group, last, newKey));
+        if (!firsts.has(file.path)) firsts.set(file.path, id);
+      }
+    const isGrouped = sections.some(({ id }) => id !== undefined);
+    const idOf = ({ path, group }: FilePlace): string | undefined => {
+      if (!isGrouped || group === undefined) return firsts.get(path);
+      const id = fileKey(path, group);
+      return nextFiles.has(id) ? id : undefined;
+    };
+    const byFile = <Value extends FilePlace>(values: readonly Value[]): ReadonlyMap<string, Value[]> => {
+      const found = new Map<string, Value[]>();
+      for (const value of values) {
+        const id = idOf(value);
+        const own = id === undefined ? undefined : found.get(id);
+        if (own) own.push(value);
+        else if (id !== undefined) found.set(id, [value]);
+      }
+      return found;
+    };
+    const [placesOf, revertedOf] = [byFile(places), byFile(reverted)];
+    const filePieces = (plan: FilePlan): readonly CodePiece[] => {
+      const { id, file } = plan;
+      const folded = heads && folds.has(foldKey(plan)) !== (file.viewed ?? false);
+      const all = placesOf.get(id) ?? [];
       const own = folded ? all.filter((place) => written.has(placeKey(place))) : all;
-      const isOpen = open.size === 0 ? [] : [...open].filter((key) => key.startsWith(`${path}\n`));
-      const back = folded ? [] : reverted.filter((each) => each.path === path);
+      const isOpen = open.size === 0 ? [] : [...open].filter((key) => key.startsWith(`${id}\n`));
+      const back = folded ? [] : (revertedOf.get(id) ?? []);
       const state = [plan, folded, heads, bars, isOpen.join('\n'), ...own.flatMap(factsOf), ...back];
-      const before = done.get(path);
+      const before = done.get(id);
       const mine =
         before && sameList(before.state, state)
           ? before.pieces
@@ -489,12 +547,23 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
               before?.pieces ?? noPieces,
               piecesOf(plan, folded, heads, bars, open, own, back, before?.pieces ?? noPieces),
             );
-      nextDone.set(path, { state, pieces: mine });
-      for (const piece of mine) pieces.push(piece);
+      nextDone.set(id, { state, pieces: mine });
+      return mine;
+    };
+    const pieces: CodePiece[] = [];
+    for (const section of sections) {
+      const { id: group, title, content } = section;
+      if (group !== undefined && (title || content))
+        pieces.push({ kind: 'group', key: groupKey(group), file: groupKey(group), group: section });
+      for (const { path } of section.files) {
+        const plan = nextFiles.get(fileKey(path, group));
+        if (!plan || nextDone.has(plan.id)) continue;
+        for (const piece of filePieces(plan)) pieces.push(piece);
+      }
     }
     files = nextFiles;
     done = nextDone;
-    return { pieces, files };
+    return { pieces, files: nextFiles, idOf };
   };
 }
 
@@ -535,12 +604,12 @@ function piecesOf(
   reverted: readonly CodeReverted[],
   lastPieces: readonly CodePiece[],
 ): CodePiece[] {
-  const { file, slices } = plan;
-  const { path, state = 'ready' } = file;
+  const { id, file, slices } = plan;
+  const { state = 'ready' } = file;
   const pieces: CodePiece[] = [];
-  if (heads) pieces.push({ kind: 'head', key: path, path, folded });
+  if (heads) pieces.push({ kind: 'head', key: id, file: id, folded });
   const note = (kind: NoteKind): void => {
-    pieces.push({ kind: 'note', key: `${path}\n${kind}`, path, note: kind });
+    pieces.push({ kind: 'note', key: `${id}\n${kind}`, file: id, note: kind });
   };
   const total = slices.reduce((sum, { from, to }) => sum + to - from, 0);
   const gone = plan.isCode
@@ -556,7 +625,7 @@ function piecesOf(
     const piece: CodePiece = {
       kind: 'place',
       key: placeKey(place),
-      path,
+      file: id,
       place,
       // Nobody knows the lines yet, so nobody can say that one went away.
       lost: at === undefined && !(total === 0 && (state === 'loading' || state === 'waiting')),
@@ -569,10 +638,10 @@ function piecesOf(
     return [...pieces, ...lost, ...cuts.map(({ piece }) => piece)];
   }
   for (const [spot, lines] of gone) {
-    const key = goneKey(path, spot);
+    const key = goneKey(id, spot);
     const last = spot > total;
     const ground = last ? 'context' : (slices[0]?.source.kind(spot - 1) ?? 'context');
-    const piece: CodePiece = { kind: 'gone', key, path, spot, lines, open: open.has(key), last, ground };
+    const piece: CodePiece = { kind: 'gone', key, file: id, spot, lines, open: open.has(key), last, ground };
     cuts.push({ at: spot - 1, piece, short: !last });
   }
   cuts.sort((one, two) => one.at - two.at || Number(one.short) - Number(two.short));
@@ -591,10 +660,15 @@ function piecesOf(
     for (let one = back[0]; one && one.line <= before; one = back[0]) {
       back.shift();
       // It has the name of the bar that was there. So the list holds this place, and nothing moves for the reader.
-      const names = [barKey(path, one.line), barKey(path, one.line, true)] as const;
+      const names = [barKey(id, one.line), barKey(id, one.line, true)] as const;
       const own = names.find((name) => lastPieces.some(({ key }) => key === name)) ?? names[0];
       const isTaken = [...pieces, ...plan.bars].some(({ key }) => key === own);
-      pieces.push({ kind: 'reverted', key: isTaken ? `${path}\nback ${one.id}` : own, path, reverted: one });
+      pieces.push({
+        kind: 'reverted',
+        key: isTaken ? `${id}\nback ${one.id}` : own,
+        file: id,
+        reverted: one,
+      });
     }
   };
   let nextBar = 0;
@@ -691,7 +765,7 @@ export const expressionOf = (words: string): RegExp | undefined =>
 
 /** A text that a search found. */
 export interface Found {
-  path: string;
+  file: string;
   /** The place of its line in the file. */
   at: number;
   from: number;
@@ -700,12 +774,12 @@ export interface Found {
 
 export function findIn(plans: Iterable<FilePlan>, expression: RegExp): Found[] {
   const found: Found[] = [];
-  for (const { file, slices } of plans)
+  for (const { id, slices } of plans)
     for (const slice of slices)
       for (let line = slice.from; line < slice.to; line += 1)
         for (const { index, 0: text } of slice.source.text(line).matchAll(expression))
           found.push({
-            path: file.path,
+            file: id,
             at: slice.at + line - slice.from,
             from: index,
             to: index + text.length,

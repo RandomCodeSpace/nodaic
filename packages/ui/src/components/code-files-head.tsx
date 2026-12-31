@@ -21,7 +21,7 @@ const tones: Record<DiffStatus, Tone> = {
 
 /** The path and the facts of a file. The button that folds it lies below the text, so a person can still select the path. */
 export function FileHead({
-  plan: { file, added, removed },
+  plan: { file, group, added, removed },
   words,
   small,
   isSheet,
@@ -36,7 +36,7 @@ export function FileHead({
   /** Nothing if the file cannot fold. */
   folded: boolean | undefined;
   statusTag: boolean | undefined;
-  aside: ((file: CodeFile) => ReactNode) | undefined;
+  aside: ((file: CodeFile, group: string | undefined) => ReactNode) | undefined;
 }): ReactElement {
   const { path, oldPath } = file;
   const status = oneOf<DiffStatus>(
@@ -47,7 +47,7 @@ export function FileHead({
   const moved = oldPath !== undefined && oldPath !== '' && oldPath !== path;
   // They stand directly behind the name, because they are about this file. `aside` is alone at the end.
   const counts = <Counts added={added} removed={removed} words={words} />;
-  const more = aside?.(file);
+  const more = aside?.(file, group);
   const say = {
     changed: words.diffChanged,
     added: words.diffAdded,

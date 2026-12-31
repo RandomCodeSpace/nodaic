@@ -3,10 +3,10 @@ import {
   linesIn,
   findLine,
   sliceAt,
-  type CodeFile,
   type CodePiece,
   type FilePlan,
   type Line,
+  type Section,
   type Slice,
 } from './code-files-plan.ts';
 import { cellsOf, longestLine, rowsOf, type CodeRange } from './code-lines.ts';
@@ -73,6 +73,7 @@ export function guessHeight(
     const head = isSheet ? (size.width < phone ? 48 : 32) : 60;
     return piece.folded ? head : head + (isSheet ? 4 : 6);
   }
+  if (piece.kind === 'group') return (piece.group.title ? 32 : 0) + (piece.group.content ? 60 : 0);
   if (piece.kind === 'bar') return 28;
   if (piece.kind === 'reverted') return 32;
   if (piece.kind === 'gone') return (piece.open ? piece.lines.length : piece.last ? 1 : 0) * row;
@@ -88,21 +89,26 @@ export function guessHeight(
   return rows * row;
 }
 
-export const hasLine = (piece: CodePiece, path: string, at: number): piece is Slice =>
-  piece.kind === 'lines' && piece.path === path && at >= piece.at && at < piece.at + piece.to - piece.from;
+export const hasLine = (piece: CodePiece, file: string, at: number): piece is Slice =>
+  piece.kind === 'lines' && piece.file === file && at >= piece.at && at < piece.at + piece.to - piece.from;
 
 /** So many lines fill each view. */
 const enough = 400;
 
 /** The files that fill the first picture. */
-export function firstFiles(files: readonly CodeFile[]): readonly CodeFile[] {
+export function firstFiles(sections: readonly Section[]): readonly Section[] {
   let lines = 0;
-  const end = files.findIndex(({ hunks, code }) => {
-    // Each file has a head too.
-    lines += 3 + (hunks?.reduce((sum, hunk) => sum + hunk.lines.length, 0) ?? code?.length ?? 0);
-    return lines > enough;
-  });
-  return end < 0 ? files : files.slice(0, end + 1);
+  const first: Section[] = [];
+  for (const section of sections) {
+    const end = section.files.findIndex(({ hunks, code }) => {
+      // Each file has a head too.
+      lines += 3 + (hunks?.reduce((sum, hunk) => sum + hunk.lines.length, 0) ?? code?.length ?? 0);
+      return lines > enough;
+    });
+    first.push(end < 0 ? section : { ...section, files: section.files.slice(0, end + 1) });
+    if (end >= 0) break;
+  }
+  return first;
 }
 
 /** How many lines a small view shows. */
@@ -157,7 +163,8 @@ export const sameUse = (one: Used, two: Used): boolean =>
   [...two.places].every((key) => one.places.has(key));
 
 export interface PagePart {
-  path: string;
+  /** The `id` of the file, or the name of a group. */
+  file: string;
   pieces: CodePiece[];
   away: ReadonlySet<string>;
   hasHead: boolean;
@@ -179,27 +186,27 @@ export function partsOf(items: readonly CodePiece[], first: number, end: number,
     const isOut = at < first || at >= end;
     if (isOut && !keys.has(piece.key)) return;
     let part = parts.at(-1);
-    if (part?.path !== piece.path) {
+    if (part?.file !== piece.file) {
       away = new Set();
       part = {
-        path: piece.path,
+        file: piece.file,
         pieces: [],
         away,
         hasHead: false,
         isAway: true,
         cutStart: false,
         cutEnd: false,
-        isLast: piece.path === items.at(-1)?.path,
+        isLast: piece.file === items.at(-1)?.file,
       };
       parts.push(part);
     }
     if (isOut) away.add(piece.key);
     else {
       const before = items[at - 1];
-      if (part.isAway) part.cutStart = before?.path === piece.path && before.kind !== 'head';
+      if (part.isAway) part.cutStart = before?.file === piece.file && before.kind !== 'head';
       part.isAway = false;
       if (piece.kind === 'head') part.hasHead = true;
-      part.cutEnd = at + 1 === end && items[end]?.path === piece.path;
+      part.cutEnd = at + 1 === end && items[end]?.file === piece.file;
     }
     part.pieces.push(piece);
   };

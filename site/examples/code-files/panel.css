@@ -9,3 +9,13 @@
 .code-files-panel-head {
   padding: 0.75rem 0.75rem 0.25rem;
 }
+
+.code-files-commits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.code-files-commits > li {
+  line-height: 1.625rem;
+}

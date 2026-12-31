@@ -1,6 +1,6 @@
 import './focus.ts';
 import './rooms.css';
-import { StrictMode, createRef, useState, type ReactElement } from 'react';
+import { StrictMode, createRef, useMemo, useState, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -16,6 +16,7 @@ import {
   type CodeFile,
   type CodeFilesControl,
   type CodeFilesProps,
+  type CodeGroup,
   type CodeLines,
   type CodeMark,
   type CodePlace,
@@ -122,7 +123,10 @@ const marked = (): (string | null)[][] =>
   ]);
 const ground = (text: string): string => getComputedStyle(rowOf(text) ?? document.body).backgroundColor;
 
-type Own = Omit<CodeFilesProps, 'label' | 'files' | 'size' | 'memory' | 'start' | 'onSeen' | 'control'> & {
+type Own = Omit<
+  CodeFilesProps,
+  'label' | 'files' | 'groups' | 'size' | 'memory' | 'start' | 'onSeen' | 'control'
+> & {
   files?: readonly CodeFile[];
   control?: React.Ref<CodeFilesControl>;
   onSeen?: (path: string) => void;
@@ -394,6 +398,157 @@ describe('a file folds', () => {
     await screen.rerender(<View files={readFiles(true)} />);
     // It is open, because the person opened the file that they read.
     expect(firstFold()).toBe('true');
+  });
+});
+
+const group = (): HTMLElement | null => document.querySelector('.nd-listing-group');
+/** The head of the same path in the second group */
+const second = (): HTMLElement => headOf(' done src/one.ts');
+const areOpen = (): (string | null)[] =>
+  [...document.querySelectorAll('.nd-listing-fold')].map((each) => each.getAttribute('aria-expanded'));
+
+describe('files in groups', () => {
+  const commits = (
+    <ul>
+      <li>
+        <a href="#4c1d9e2">4c1d9e2</a> Test the limits
+      </li>
+    </ul>
+  );
+  const groupsOf = (count: number): readonly CodeGroup[] => [
+    { id: 'new', files: [fileOf('one', count), fileOf('two', count)] },
+    {
+      id: 'done',
+      title: 'Committed',
+      detail: '2 files, 1 commit',
+      content: commits,
+      files: [{ path: 'src/one.ts', hunks: [hunkOf('done', count)] }, fileOf('three', count)],
+    },
+  ];
+  const Groups = ({ count = 60, ...rest_ }: Omit<Own, 'files'> & { count?: number }): ReactElement => {
+    const groups = useMemo(() => groupsOf(count), [count]);
+    return <CodeFiles label="Changes" className="test-box" groups={groups} {...rest_} />;
+  };
+
+  test('have a title that scrolls away, and only the head of a file stays', async () => {
+    const screen = await render(<Groups count={5} variant="sheet" />);
+    await rest();
+    const title = page.getByRole('heading', { name: 'Committed' }).element();
+    expect(document.querySelectorAll('.nd-listing-group')).toHaveLength(1);
+    expect(title.parentElement?.offsetHeight).toBe(32);
+    expect(group()?.textContent).toContain('2 files, 1 commit');
+    await expectNoFaults();
+    await screen.unmount();
+    const control = createRef<CodeFilesControl>();
+    await render(<Groups variant="sheet" control={control} />);
+    await rest();
+    control.current?.goTo({ path: 'src/one.ts', group: 'done' });
+    await rest();
+    expect(topOf(second())).toBeCloseTo(0, 0);
+    expect(topOf(group() ?? undefined)).toBeLessThan(-32);
+    await scrollTo(view().scrollTop + 200);
+    expect(topOf(second())).toBeCloseTo(0, 0);
+  });
+
+  test('can have the same path, and each one folds, has places and marks on its own', async () => {
+    const control = createRef<CodeFilesControl>();
+    const pressed = vi.fn();
+    await render(
+      <Groups
+        count={5}
+        control={control}
+        onLinesPress={pressed}
+        selected={{ path: 'src/one.ts', group: 'done', side: 'new', line: 2 }}
+        marks={[{ path: 'src/one.ts', side: 'new', line: 1, tone: 'warning' }]}
+        places={[{ id: 'a', path: 'src/one.ts', group: 'done', side: 'new', line: 3 }]}
+        renderPlace={() => <p>Remark</p>}
+      />,
+    );
+    await rest();
+    expect(chosen()).toEqual(['done line 2']);
+    expect(marked().map(([text]) => text?.split(' end')[0])).toEqual(['one line 1']);
+    const remark = page.getByText('Remark').element();
+    expect(topOf(remark)).toBeGreaterThan(topOf(rowOf('done line 3')));
+    sideOf('done line 1').click();
+    expect(pressed).toHaveBeenLastCalledWith({ path: 'src/one.ts', group: 'done', side: 'new', line: 1 });
+    sideOf('one line 1').click();
+    expect(pressed).toHaveBeenLastCalledWith({ path: 'src/one.ts', group: 'new', side: 'new', line: 1 });
+    find('.nd-listing-fold', second()).click();
+    await rest();
+    expect(rowOf('done line 1')).toBeUndefined();
+    expect(rowOf('one line 1')).toBeDefined();
+    // A screen reader hears which one it is.
+    await expect.element(page.getByRole('group', { name: 'src/one.ts, Committed' })).toBeVisible();
+    expect(control.current?.goTo({ path: 'src/one.ts', group: 'old' })).toBe(false);
+    expect(control.current?.goTo({ path: 'src/one.ts', group: 'done' }, 5)).toBe(true);
+    expect(goals()).toEqual([]);
+    expect(control.current?.goTo({ path: 'src/one.ts', group: 'done' }, 4)).toBe(true);
+    expect(goals()).toEqual(['done line 5']);
+    expect(control.current?.goTo('src/one.ts', 1)).toBe(true);
+    expect(goals()).toEqual(['one line 1']);
+  });
+
+  test('are found, seen and asked for on their own, also far away', async () => {
+    const control = createRef<CodeFilesControl>();
+    const seen = vi.fn();
+    const need = vi.fn();
+    const long = [
+      ...groupsOf(3000),
+      { id: 'more', title: 'More', files: [{ path: 'src/one.ts', state: 'waiting' as const }] },
+    ];
+    await render(
+      <CodeFiles
+        label="Changes"
+        className="test-box"
+        groups={long}
+        control={control}
+        onSeen={seen}
+        onNeedLines={need}
+      />,
+    );
+    await rest();
+    expect(seen).toHaveBeenLastCalledWith('src/one.ts', 'new');
+    expect(view().querySelectorAll('*').length).toBeLessThan(2500);
+    expect(control.current?.find('done line 2999 end')).toEqual({ at: 1, count: 1 });
+    await rest();
+    expect(inView(rowOf('done line 2999') ?? null)).toBe(true);
+    expect(seen).toHaveBeenLastCalledWith('src/one.ts', 'done');
+    expect(need).not.toHaveBeenCalled();
+    control.current?.goTo({ path: 'src/one.ts', group: 'more' });
+    await rest();
+    expect(need.mock.calls).toEqual([['src/one.ts', 'more']]);
+  });
+
+  test('Tab goes to the content of a group that is not in the page yet, and it stays while it has the focus', async () => {
+    await render(<Groups count={3000} wrap />);
+    await rest();
+    fold('src/one.ts').focus();
+    await userEvent.tab();
+    expect(present()).toBe('src/two.ts');
+    await rest();
+    await userEvent.tab();
+    const link = page.getByRole('link', { name: '4c1d9e2' });
+    await expect.element(link).toHaveFocus();
+    await rest();
+    expect(inView(document.activeElement)).toBe(true);
+    await scrollTo(0);
+    await rest();
+    await expect.element(link).toHaveFocus();
+    expect(isFull()).toBe(true);
+    await userEvent.tab({ shift: true });
+    expect(present()).toBe('src/two.ts');
+  });
+
+  test('a view with a name keeps the place and the folds of each one', async () => {
+    const screen = await render(<Groups memory="groups" />);
+    await rest();
+    find('.nd-listing-fold').click();
+    await rest();
+    expect(areOpen().slice(0, 2)).toEqual(['false', 'true']);
+    await screen.unmount();
+    await render(<Groups memory="groups" />);
+    await rest();
+    expect(areOpen().slice(0, 2)).toEqual(['false', 'true']);
   });
 });
 

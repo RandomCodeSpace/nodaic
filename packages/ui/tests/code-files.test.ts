@@ -4,6 +4,7 @@ import {
   expressionOf,
   findIn,
   findLine,
+  foldKey,
   linesIn,
   runsOf,
   sliceSize,
@@ -24,7 +25,7 @@ const hunk = (oldStart: number, newStart: number, ...lines: DiffLine[]): DiffHun
 });
 const nothing: ReadonlySet<string> = new Set();
 const input = (files: readonly CodeFile[], more: Partial<PlanInput> = {}): PlanInput => ({
-  files,
+  sections: [{ files }],
   folds: nothing,
   open: nothing,
   places: [],
@@ -118,6 +119,72 @@ describe('the pieces', () => {
 });
 
 const long = (...lines: DiffLine[]): CodeFile[] => [{ path: 'a', hunks: [hunk(1, 1, ...lines)] }];
+
+const inGroup = (group?: string) => ({ path: 'a.ts', side: 'new' as const, line: 1, group });
+
+describe('files in groups', () => {
+  const one: CodeFile = { path: 'a.ts', code: 'one' };
+  const other: CodeFile = { path: 'a.ts', code: 'other\none' };
+  const last: CodeFile = { path: 'b.ts', code: 'last' };
+  const sections = [
+    { id: 'new', files: [one] },
+    { id: 'done', title: 'Committed', files: [other, last] },
+  ];
+
+  test('have a line only with a title or a content, and the same path is two files', () => {
+    const { pieces, files, idOf } = codePlanner()({ ...input([]), sections });
+    expect(pieces.map(({ kind }) => kind)).toEqual([
+      'head',
+      'lines',
+      'group',
+      'head',
+      'lines',
+      'head',
+      'lines',
+    ]);
+    expect(new Set(pieces.map(({ key }) => key)).size).toBe(pieces.length);
+    const [first, second] = [idOf(inGroup('new')), idOf(inGroup('done'))];
+    expect(first).not.toBe(second);
+    expect([...files.values()].map(({ file, group }) => [file.path, group])).toEqual([
+      ['a.ts', 'new'],
+      ['a.ts', 'done'],
+      ['b.ts', 'done'],
+    ]);
+    // Without a group, the first file with this path counts. A wrong group is no file.
+    expect(idOf(inGroup())).toBe(first);
+    expect(idOf(inGroup('old'))).toBeUndefined();
+    expect(findIn(files.values(), /one/giu).map(({ file, at: line }) => [file, line])).toEqual([
+      [first, 0],
+      [second, 1],
+    ]);
+  });
+
+  test('fold and have places on their own', () => {
+    const plan = codePlanner();
+    const { files } = plan({ ...input([]), sections });
+    const [first] = files.values();
+    const { pieces } = plan({
+      ...input([], { places: [{ ...inGroup('done'), id: 'x' }] }),
+      sections,
+      folds: new Set(first ? [foldKey(first)] : []),
+    });
+    expect(pieces.map(({ kind }) => kind)).toEqual([
+      'head',
+      'group',
+      'head',
+      'lines',
+      'place',
+      'lines',
+      'head',
+      'lines',
+    ]);
+  });
+
+  test('do not count in a view without groups', () => {
+    const { idOf } = codePlanner()(input([one]));
+    expect(idOf(inGroup('new'))).toBe('a.ts');
+  });
+});
 
 describe('a file that changes', () => {
   test('keeps the slices with the same lines as the same objects', () => {
@@ -239,7 +306,7 @@ test('a search finds each place in all files, without the size of the letters an
     ),
   );
   const found = findIn(files.values(), expressionOf('set(x') ?? /./gu);
-  expect(found.map(({ path, at, from, to }) => [path, at, from, to])).toEqual([
+  expect(found.map(({ file, at, from, to }) => [file, at, from, to])).toEqual([
     ['a', 0, 2, 7],
     ['a', 1, 0, 5],
     ['a', 1, 7, 12],

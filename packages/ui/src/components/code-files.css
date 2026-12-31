@@ -80,6 +80,7 @@
 
   /* A person used it, for example with the focus, and it is far from the view now. It takes no room. */
   .nd-listing-file[data-nd-away],
+  .nd-listing-group[data-nd-away],
   .nd-listing-slice[data-nd-away],
   .nd-listing-place[data-nd-away] {
     position: absolute;
@@ -91,6 +92,59 @@
 
   .nd-listing-room {
     display: block;
+  }
+
+  /* The title of a group and what the application shows below it. It scrolls away, and only a head stays. */
+  .nd-listing-group {
+    display: flow-root;
+    color: var(--nd-text);
+    font: var(--nd-weight) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
+
+    .nd-listing[data-variant] & {
+      padding-inline: 0.75rem;
+    }
+
+    .nd-listing[data-variant='sheet'] & {
+      border-block-start: 1px solid var(--nd-line);
+      background: var(--nd-surface);
+    }
+
+    /* The content belongs to the files below it. */
+    &[data-nd-content] {
+      padding-block-end: 0.25rem;
+
+      .nd-listing[data-variant='sheet'] & + .nd-listing-file > .nd-listing-head {
+        border-block-start-color: transparent;
+      }
+    }
+  }
+
+  .nd-listing-group-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    block-size: 2rem;
+    white-space: nowrap;
+  }
+
+  .nd-listing-group-title {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--nd-ink);
+    font: inherit;
+    font-weight: 600;
+    text-overflow: ellipsis;
+  }
+
+  /* It gives way before the title. */
+  .nd-listing-group-detail {
+    flex: 0 999 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--nd-dim);
+    text-overflow: ellipsis;
   }
 
   /*

@@ -37,6 +37,26 @@ that comes before this line.
 | `wrong-line` | A line does not belong to its hunk |
 | `incomplete` | The text ends in the middle of a hunk |
 
+## Put the files in groups
+
+Give `groups` in place of `files`, for example for the files that are committed and the others. A group has an `id` and its
+`files`. All else is optional:
+
+| Property | What it is |
+| --- | --- |
+| `title` | A line above the files. Without it, the group has no line |
+| `detail` | Quiet words beside the title, for example "2 files, 2 commits" |
+| `content` | Something of your own below the title, for example the commits |
+
+[Committed and not committed changes](../../../examples/code-files/groups.tsx)
+
+The title and the content scroll away with the files. Only the head of a file stays at the top.
+
+The same path can be in two groups. Then each one folds, has remarks and is found on its own. To name one of them, give the `id`
+of its group as `group`: in `places`, `selected`, `marks`, `reverted`, `start` and `goTo`. Without a `group`, the first file with
+this path counts. `onLinesPress` gives the group in its object. `aside`, `hunkActions`, `onSeen` and the other callbacks with a
+path get it as their last value.
+
 ## The head of a file
 
 The head stays at the top while the lines of its file are in view. A press on it folds the file, and the head does not move
@@ -60,7 +80,7 @@ A line shows its first 100,000 letters, and says how many more there are.
 
 | Function | What it does |
 | --- | --- |
-| `goTo(path, lines?, side?)` | Goes to a file, a line or a range, and opens a folded file. If the line is not there yet, the view waits for it |
+| `goTo(file, lines?, side?)` | Goes to a file, a line or a range, and opens a folded file. `file` is a path, or a path and its group. If the line is not there yet, the view waits for it |
 | `nextChange(step?)` | Goes to the next change, or with -1 to the one before, also in a different file |
 | `find(text, step?)` | Marks a text in all files and goes to it. It gives the place and the number of all matches |
 
@@ -211,6 +231,8 @@ The view also accepts the attributes of a `div`, and `DiffCount` those of a `spa
 [CodeFilesProps](../../../../packages/ui/src/components/code-files.tsx#CodeFilesProps)
 
 [CodeFile](../../../../packages/ui/src/components/code-files-plan.ts#CodeFile)
+
+[CodeGroup](../../../../packages/ui/src/components/code-files-plan.ts#CodeGroup)
 
 [CodeFilesControl](../../../../packages/ui/src/components/code-files.tsx#CodeFilesControl)
 

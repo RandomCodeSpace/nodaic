@@ -42,7 +42,7 @@ import {
   type Span,
   type Used,
 } from './code-files-page.ts';
-import { FilePart, type CodeFilesAction, type Host } from './code-files-part.tsx';
+import { FilePart, GroupHead, type CodeFilesAction, type Host } from './code-files-part.tsx';
 import {
   codePlanner,
   expressionOf,
@@ -61,8 +61,12 @@ import {
   type CodePlace,
   type CodePlan,
   type CodeReverted,
+  type CodeGroup,
+  type FilePlace,
+  type FilePlan,
   type Found,
   type MarkSpan,
+  type Section,
   type Slice,
 } from './code-files-plan.ts';
 import { useCodeFilesWords } from './code-files-words.ts';
@@ -90,10 +94,12 @@ export {
   withMoreLines,
   type CodeFile,
   type CodeFileState,
+  type CodeGroup,
   type CodeLines,
   type CodeMark,
   type CodePlace,
   type CodeReverted,
+  type FilePlace,
 } from './code-files-plan.ts';
 export type { CodeGone, CodeRange } from './code-lines.ts';
 export type { DiffPlace, DiffSide } from './diff-lines.ts';
@@ -107,9 +113,9 @@ export interface CodeLine extends DiffPlace {
 export interface CodeFilesControl {
   /**
    * Goes to a file, or to a line or a range of it, and opens the file if it is folded. If the line is not there yet, the view
-   * goes to it when it comes. `false`: the file is not in the list.
+   * goes to it when it comes. `false`: the file is not in the list. If a path can be in two groups, give the group too.
    */
-  goTo: (path: string, lines?: CodeRange, side?: DiffSide) => boolean;
+  goTo: (file: string | FilePlace, lines?: CodeRange, side?: DiffSide) => boolean;
   /** Goes to the next change of the open files, or with -1 to the one before. `false`: there is none. */
   nextChange: (step?: 1 | -1) => boolean;
   /**
@@ -125,8 +131,6 @@ interface CodeFilesBase<Label extends string> extends Omit<
 > {
   /** The name of the view for a screen reader. */
   label: Name<Label>;
-  /** The changes or the complete files. For an equal file, the order and the object do not count, but its `hunks` or `code`. */
-  files: readonly CodeFile[];
   /**
    * The head of a file stands on the surface around it. Below it, `well` has the ground of all code. `plain` has no ground, no
    * corners and no edge: the panel around it is its surface. `sheet` is for a panel with many files: each head is a bar with the
@@ -140,18 +144,20 @@ interface CodeFilesBase<Label extends string> extends Omit<
   /** Breaks long lines. Without a value, only a narrow view does it. In a wide one, each file scrolls to the side alone. */
   wrap?: boolean | undefined;
   /** Something at the end of the head, for example a button that opens the file. */
-  aside?: ((file: CodeFile) => ReactNode) | undefined;
+  aside?: ((file: CodeFile, group: string | undefined) => ReactNode) | undefined;
   /** The buttons in the bar of a hunk. */
-  hunkActions?: ((hunk: DiffHunk, file: CodeFile) => readonly CodeFilesAction[]) | undefined;
+  hunkActions?:
+    | ((hunk: DiffHunk, file: CodeFile, group: string | undefined) => readonly CodeFilesAction[])
+    | undefined;
   /**
    * The person needs the lines of a file: a `waiting` one comes near, or somebody pressed the button of a `large` or a `failed`
    * one.
    */
-  onNeedLines?: ((path: string) => void) | undefined;
+  onNeedLines?: ((path: string, group: string | undefined) => void) | undefined;
   /** Shows a button for the unchanged lines before a hunk. The numbers are the ones of the new file. See `withMoreLines`. */
-  onMoreLines?: ((path: string, from: number, to: number) => void) | undefined;
+  onMoreLines?: ((path: string, from: number, to: number, group: string | undefined) => void) | undefined;
   /** A person opened the lines that are gone. It does not run when they close. */
-  onGoneOpen?: ((path: string, before: number) => void) | undefined;
+  onGoneOpen?: ((path: string, before: number, group: string | undefined) => void) | undefined;
   /** A press on the number of a line, or with Shift on a range. With a finger, all of the line is the number. */
   onLinesPress?: ((lines: CodeLines) => void) | undefined;
   /** The lines with a mark, for example the ones in the address of the page. */
@@ -179,16 +185,29 @@ interface CodeFilesBase<Label extends string> extends Omit<
   colors?: ((line: CodeLine, file: CodeFile) => readonly CodeToken[] | string | undefined) | undefined;
 }
 
+type CodeFilesList =
+  | {
+      /** The changes or the complete files. For an equal file, the order and the object do not count, but its `hunks` or `code`. */
+      files: readonly CodeFile[];
+      groups?: undefined;
+    }
+  | {
+      files?: undefined;
+      /** Files with titles, for example the ones that are committed and the others. The callbacks then get the `id` of the group. */
+      groups: readonly CodeGroup[];
+    };
+
 export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label> &
+  CodeFilesList &
   (
     | {
         size?: undefined;
         /** A name for this view. It then keeps its place, and what is folded, for the next visit. */
         memory?: string | undefined;
         /** Where the view starts, if it has no place of a visit. */
-        start?: { path: string; lines?: CodeRange | undefined; side?: DiffSide | undefined } | undefined;
+        start?: (FilePlace & { lines?: CodeRange | undefined; side?: DiffSide | undefined }) | undefined;
         /** The first file in view is a different one now. */
-        onSeen?: ((path: string) => void) | undefined;
+        onSeen?: ((path: string, group: string | undefined) => void) | undefined;
         control?: Ref<CodeFilesControl> | undefined;
       }
     | {
@@ -248,6 +267,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   {
     label,
     files,
+    groups,
     variant = 'well',
     size,
     heads = true,
@@ -293,7 +313,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const [planner] = useState(codePlanner);
   // The first picture knows only the files that fill it. 400 files with 30,000 lines would make it wait.
   const [isWhole, setWhole] = useState(small || start !== undefined || visit.place !== undefined);
-  const given = useMemo(() => (isWhole ? files : firstFiles(files)), [isWhole, files]);
+  const sections = useMemo((): readonly Section[] => groups ?? [{ files }], [groups, files]);
+  const given = useMemo(() => (isWhole ? sections : firstFiles(sections)), [isWhole, sections]);
   useEffect(() => {
     if (isWhole) return undefined;
     const later = setTimeout(() => setWhole(true));
@@ -303,7 +324,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const [used, setUsed] = useState<Used>(noUse);
   const written = used.places;
   const plan = useMemo(
-    () => planner({ files: given, folds, open, places, reverted, written, heads, bars }),
+    () => planner({ sections: given, folds, open, places, reverted, written, heads, bars }),
     [planner, given, folds, open, places, reverted, written, heads, bars],
   );
 
@@ -321,7 +342,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const isCut = small && !all && isTooLong(total);
   const items = useMemo((): readonly CodePiece[] => {
     if (isCut) return firstLines(plan.pieces);
-    return room > 0 ? [...plan.pieces, { kind: 'room', key: roomKey, path: '', height: room }] : plan.pieces;
+    return room > 0 ? [...plan.pieces, { kind: 'room', key: roomKey, file: '', height: room }] : plan.pieces;
   }, [plan, isCut, room]);
 
   const [measured, setMeasured] = useState(lastSize);
@@ -330,7 +351,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const guess = (piece: CodePiece, width: number): number =>
     guessHeight(
       piece,
-      plan.files.get(piece.path),
+      plan.files.get(piece.file),
       { width, letter: measured.letter },
       {
         breaks: breaks(width),
@@ -341,11 +362,13 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const probe = useRef<HTMLSpanElement>(null);
   const startPlace = (): NearPlace | undefined => {
     if (visit.place || !start) return visit.place;
-    const own = plan.files.get(start.path);
-    const first = own && start.lines !== undefined ? spanOf(own, start.lines, start.side)?.[0] : undefined;
+    const id = plan.idOf(start);
+    const own = id === undefined ? undefined : plan.files.get(id);
+    if (!own) return undefined;
+    const first = start.lines !== undefined ? spanOf(own, start.lines, start.side)?.[0] : undefined;
     const slice =
-      first === undefined ? undefined : plan.pieces.find((piece) => hasLine(piece, start.path, first));
-    const key = slice?.key ?? plan.pieces.find(({ path }) => path === start.path)?.key;
+      first === undefined ? undefined : plan.pieces.find((piece) => hasLine(piece, own.id, first));
+    const key = slice?.key ?? plan.pieces.find(({ file }) => file === own.id)?.key;
     return key === undefined ? undefined : { key, above: 0 };
   };
   const [firstPlace] = useState(startPlace);
@@ -405,62 +428,61 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
 
   // --- Places in the files ---
 
-  const [goal, setGoal] = useState<{ path: string; first: DiffPlace; last: DiffPlace }>();
+  const [goal, setGoal] = useState<{ file: string; first: DiffPlace; last: DiffPlace }>();
   const [search, setSearch] = useState<{ expression: RegExp; found: Found | undefined }>();
   /** A line that is not there yet. */
-  const wanted = useRef<{ path: string; lines: CodeRange; side: DiffSide; top: number }>(undefined);
+  const wanted = useRef<{ file: string; lines: CodeRange; side: DiffSide; top: number }>(undefined);
 
   const now = { plan, items, folds, near: near.control, range: near.range, places };
   const latest = useRef(now);
 
   const viewOf = (): HTMLElement | null => near.view.current;
-  const headOf = (path: string): HTMLElement | null =>
-    near.body.current?.querySelector<HTMLElement>(
-      `[data-nd-file="${CSS.escape(path)}"] > .nd-listing-head`,
-    ) ?? null;
-  const headHeight = (path: string): number =>
-    heads && !small ? (headOf(path)?.offsetHeight ?? (isSheet ? 32 : 40)) : 0;
+  const headOf = (id: string): HTMLElement | null =>
+    near.body.current?.querySelector<HTMLElement>(`[data-nd-file="${CSS.escape(id)}"] > .nd-listing-head`) ??
+    null;
+  const headHeight = (id: string): number =>
+    heads && !small ? (headOf(id)?.offsetHeight ?? (isSheet ? 32 : 40)) : 0;
 
-  const setFold = (path: string, folded: boolean): void => {
-    const file = latest.current.plan.files.get(path)?.file;
+  const setFold = (id: string, folded: boolean): void => {
+    const file = latest.current.plan.files.get(id);
     if (!file) return;
     const next = new Set(latest.current.folds);
-    if (folded === (file.viewed ?? false)) next.delete(foldKey(file));
+    if (folded === (file.file.viewed ?? false)) next.delete(foldKey(file));
     else next.add(foldKey(file));
     visit.keepFolds(next);
     flushSync(() => setFolds(next));
   };
-  const isFolded = (path: string): boolean =>
-    latest.current.plan.pieces.some((piece) => piece.kind === 'head' && piece.path === path && piece.folded);
+  const isFolded = (id: string): boolean =>
+    latest.current.plan.pieces.some((piece) => piece.kind === 'head' && piece.file === id && piece.folded);
 
   /** The head stays below the pointer. If the list is too short for that now, it gets an empty place at its end. */
-  const toggle = (path: string): void => {
+  const toggle = (id: string): void => {
     const top = (): number =>
-      (headOf(path)?.getBoundingClientRect().top ?? 0) - (viewOf()?.getBoundingClientRect().top ?? 0);
+      (headOf(id)?.getBoundingClientRect().top ?? 0) - (viewOf()?.getBoundingClientRect().top ?? 0);
     const before = top();
-    setFold(path, !isFolded(path));
+    setFold(id, !isFolded(id));
     const { near: own } = latest.current;
-    own.goTo(path, { to: before });
+    own.goTo(id, { to: before });
     const missing = Math.ceil(top() - before);
     if (missing < 1) return;
     flushSync(() => setRoom(room + missing));
-    own.goTo(path, { to: before });
+    own.goTo(id, { to: before });
   };
 
   /** Goes to some lines. `light` shows them for a moment, and they keep a mark until the next jump. */
-  const show = (path: string, [from, to]: Span, light: boolean, letters?: Span): void => {
-    if (isFolded(path)) setFold(path, false);
+  const show = (id: string, [from, to]: Span, light: boolean, letters?: Span): void => {
+    if (isFolded(id)) setFold(id, false);
     const { plan: present, items: list, near: own } = latest.current;
-    const file = present.files.get(path);
-    const piece = list.find((each) => hasLine(each, path, from));
+    const file = present.files.get(id);
+    const piece = list.find((each) => hasLine(each, id, from));
     const view = viewOf();
     if (!file || !piece || !view) return;
     const [one, two] = [from, to].map((at) => placeOfLine(lineAt(file, at)));
-    if (light && one && two) flushSync(() => setGoal({ path, first: one, last: two }));
-    const head = headHeight(path);
+    if (light && one && two) flushSync(() => setGoal({ file: id, first: one, last: two }));
+    const head = headHeight(id);
     const { top, height } = view.getBoundingClientRect();
     const isSeen = [from, to].every((at) => {
-      const box = drawn.rowOf(path, at)?.getBoundingClientRect();
+      const box = drawn.rowOf(id, at)?.getBoundingClientRect();
       return box !== undefined && box.top >= top + head && box.bottom <= top + height;
     });
     if (!isSeen) {
@@ -468,7 +490,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       own.goTo(piece.key, {
         to: isTall ? head + 42 : 'middle',
         part: () => {
-          const [firstRow, lastRow] = [drawn.rowOf(path, from), drawn.rowOf(path, to)];
+          const [firstRow, lastRow] = [drawn.rowOf(id, from), drawn.rowOf(id, to)];
           if (isTall || !firstRow || !lastRow) return firstRow ?? null;
           const range = document.createRange();
           range.setStartBefore(firstRow);
@@ -477,35 +499,36 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         },
       });
     }
-    const row = drawn.rowOf(path, from);
+    const row = drawn.rowOf(id, from);
     toSide(row, letters);
-    if (light)
-      for (let at = from; at <= Math.min(to, from + 60); at += 1) flash(drawn.rowOf(path, at) ?? null);
+    if (light) for (let at = from; at <= Math.min(to, from + 60); at += 1) flash(drawn.rowOf(id, at) ?? null);
   };
 
-  const goToFile = (path: string): void => {
-    latest.current.near.goTo(latest.current.items.find((piece) => piece.path === path)?.key ?? '', { to: 0 });
+  const goToFile = (id: string): void => {
+    latest.current.near.goTo(latest.current.items.find((piece) => piece.file === id)?.key ?? '', { to: 0 });
   };
-  const goTo = (path: string, lines?: CodeRange, side: DiffSide = 'new'): boolean => {
-    const file = latest.current.plan.files.get(path);
+  const goTo = (place: FilePlace, lines?: CodeRange, side: DiffSide = 'new'): boolean => {
+    const { plan: present } = latest.current;
+    const id = present.idOf(place);
+    const file = id === undefined ? undefined : present.files.get(id);
     wanted.current = undefined;
     if (!file) return false;
     if (lines === undefined) {
-      if (isFolded(path)) setFold(path, false);
-      goToFile(path);
+      if (isFolded(file.id)) setFold(file.id, false);
+      goToFile(file.id);
       return true;
     }
     const span = spanOf(file, lines, side);
-    if (span) show(path, span, true);
+    if (span) show(file.id, span, true);
     else {
-      goToFile(path);
-      wanted.current = { path, lines, side, top: viewOf()?.scrollTop ?? 0 };
+      goToFile(file.id);
+      wanted.current = { file: file.id, lines, side, top: viewOf()?.scrollTop ?? 0 };
     }
     return true;
   };
 
   /** The first line that the reader sees below the head. */
-  const readerLine = (): { path: string; at: number } | undefined => {
+  const readerLine = (): { file: string; at: number } | undefined => {
     const seen = latest.current.near.inView() ?? near.range;
     const view = viewOf();
     if (!view) return undefined;
@@ -513,24 +536,24 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     for (const piece of latest.current.items.slice(seen.first, seen.end)) {
       const element = piece.kind === 'lines' ? drawn.byKey.get(piece.key)?.element : undefined;
       if (piece.kind !== 'lines' || !element) continue;
-      const edge = top + headHeight(piece.path) + 1;
+      const edge = top + headHeight(piece.file) + 1;
       const row = [...element.children].findIndex((each) => each.getBoundingClientRect().bottom > edge);
-      if (row >= 0) return { path: piece.path, at: piece.at + row };
+      if (row >= 0) return { file: piece.file, at: piece.at + row };
     }
     return undefined;
   };
   const orderOf = (): ReadonlyMap<string, number> =>
-    new Map(Array.from(latest.current.plan.files.keys(), (path, at) => [path, at]));
+    new Map(Array.from(latest.current.plan.files.keys(), (id, at) => [id, at]));
 
-  const runs = useRef<{ plan: CodePlan; list: readonly { path: string; span: Span }[] }>(undefined);
-  const lastRun = useRef<{ path: string; at: number; top: number }>(undefined);
+  const runs = useRef<{ plan: CodePlan; list: readonly { file: string; span: Span }[] }>(undefined);
+  const lastRun = useRef<{ file: string; at: number; top: number }>(undefined);
   const nextChange = (step: 1 | -1 = 1): boolean => {
     const { plan: present } = latest.current;
     if (runs.current?.plan !== present)
       runs.current = {
         plan: present,
         list: [...present.files.values()].flatMap((file) =>
-          isFolded(file.file.path) ? [] : runsOf(file).map((span) => ({ path: file.file.path, span })),
+          isFolded(file.id) ? [] : runsOf(file).map((span) => ({ file: file.id, span })),
         ),
       };
     const { list } = runs.current;
@@ -539,16 +562,16 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const last = lastRun.current;
     const reader = last && Math.abs(last.top - (viewOf()?.scrollTop ?? 0)) < 2 ? last : readerLine();
     if (!reader) return false;
-    const way = ({ path, span }: (typeof list)[number]): number =>
-      (order.get(path) ?? 0) - (order.get(reader.path) ?? 0) || span[0] - reader.at;
+    const way = ({ file, span }: (typeof list)[number]): number =>
+      (order.get(file) ?? 0) - (order.get(reader.file) ?? 0) || span[0] - reader.at;
     const isExact = reader === last;
     const next =
       step === 1
         ? list.find((run) => (isExact ? way(run) > 0 : way(run) >= 0))
         : list.findLast((run) => way(run) < 0);
     if (!next) return false;
-    show(next.path, next.span, true);
-    lastRun.current = { path: next.path, at: next.span[0], top: viewOf()?.scrollTop ?? 0 };
+    show(next.file, next.span, true);
+    lastRun.current = { file: next.file, at: next.span[0], top: viewOf()?.scrollTop ?? 0 };
     return true;
   };
 
@@ -568,8 +591,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const reader = present ?? readerLine();
       const order = orderOf();
       const next = list.findIndex(
-        ({ path, at }) =>
-          ((order.get(path) ?? 0) - (order.get(reader?.path ?? '') ?? 0) || at - (reader?.at ?? 0)) >= 0,
+        ({ file, at }) =>
+          ((order.get(file) ?? 0) - (order.get(reader?.file ?? '') ?? 0) || at - (reader?.at ?? 0)) >= 0,
       );
       last = { text, plan: latest.current.plan, list, at: Math.max(next, 0) };
     }
@@ -578,7 +601,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     results.current = { ...last, at };
     const found = last.list[at];
     flushSync(() => setSearch({ expression, found }));
-    if (found) show(found.path, [found.at, found.at], false, [found.from, found.to]);
+    if (found) show(found.file, [found.at, found.at], false, [found.from, found.to]);
     // A folded file opened, so the plan is a new one, but the places are the same.
     results.current.plan = latest.current.plan;
     return { at: count === 0 ? 0 : at + 1, count };
@@ -587,9 +610,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (!isWhole) flushSync(() => setWhole(true));
   };
   useImperativeHandle(control, () => ({
-    goTo: (path, lines, side) => {
+    goTo: (file, lines, side) => {
       whole();
-      return goTo(path, lines, side);
+      return goTo(typeof file === 'string' ? { path: file } : file, lines, side);
     },
     nextChange: (step) => {
       whole();
@@ -630,7 +653,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const next = (): void => {
       const piece = waiting.shift();
       const own = piece && drawn.byKey.get(piece.key);
-      const file = piece && latest.current.plan.files.get(piece.path)?.file;
+      const file = piece && latest.current.plan.files.get(piece.file)?.file;
       if (!own || !file || !colors || (viewOf()?.scrollTop ?? 0) !== top) return;
       const lines = linesIn(own.piece).map((line): LineColors[number] => {
         const place = placeOfLine(line);
@@ -653,18 +676,18 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (!seen || !view) return;
     if (!small) visit.keepPlace(own.isAtStart() ? undefined : own.place());
     const inView = list.slice(seen.first, seen.end);
-    const [firstPiece] = inView;
-    if (firstPiece && firstPiece.path !== seenFile.current && firstPiece.kind !== 'room') {
-      seenFile.current = firstPiece.path;
-      onSeen?.(firstPiece.path);
+    const [reads] = inView.flatMap((piece) => present.files.get(piece.file) ?? []);
+    if (reads && reads.id !== seenFile.current) {
+      seenFile.current = reads.id;
+      onSeen?.(reads.file.path, reads.group);
     }
     const around = list.slice(Math.max(seen.first - 3, 0), seen.end + 6);
-    for (const path of asked.current)
-      if (present.files.get(path)?.file.state !== 'waiting') asked.current.delete(path);
+    for (const id of asked.current)
+      if (present.files.get(id)?.file.state !== 'waiting') asked.current.delete(id);
     for (const piece of around) {
-      if (piece.kind !== 'note' || piece.note !== 'waiting' || asked.current.has(piece.path)) continue;
-      asked.current.add(piece.path);
-      onNeedLines?.(piece.path);
+      if (piece.kind !== 'note' || piece.note !== 'waiting' || asked.current.has(piece.file)) continue;
+      asked.current.add(piece.file);
+      host.load(piece.file);
     }
     if (onLinesPress && !stop.current?.matches(':focus')) {
       const line = inView.find((piece): piece is Slice => piece.kind === 'lines');
@@ -674,8 +697,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     }
     paint(around);
     const line = small ? undefined : readerLine();
-    const piece = line && list.find((each) => hasLine(each, line.path, line.at));
-    const row = line && drawn.rowOf(line.path, line.at);
+    const piece = line && list.find((each) => hasLine(each, line.file, line.at));
+    const row = line && drawn.rowOf(line.file, line.at);
     held.current =
       line && row && piece?.kind === 'lines'
         ? {
@@ -693,7 +716,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const old = held.current;
     if (lastPlan.current === plan) return;
     lastPlan.current = plan;
-    const file = old && plan.files.get(old.piece.path);
+    const file = old && plan.files.get(old.piece.file);
     const view = near.view.current;
     if (!old || !file || !view || file.slices.includes(old.piece)) return;
     const offset = old.piece.from + old.at - old.piece.at;
@@ -709,11 +732,11 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       }
     if (!best) return;
     const { at } = best;
-    const { path } = old.piece;
+    const { file: id } = old.piece;
     // Before the picture, but after React is ready to draw again.
     queueMicrotask(() => {
-      const row = drawn.rowOf(path, at);
-      const piece = latest.current.items.find((each) => hasLine(each, path, at));
+      const row = drawn.rowOf(id, at);
+      const piece = latest.current.items.find((each) => hasLine(each, id, at));
       if (!row || !piece || latest.current.near.inView() === undefined) return;
       const by = row.getBoundingClientRect().top - view.getBoundingClientRect().top - old.top;
       if (Math.abs(by) >= 1) latest.current.near.goTo(piece.key, { to: old.top, part: () => row });
@@ -729,19 +752,19 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
 
   useLayoutEffect(() => {
     const jump = wanted.current;
-    const file = jump && plan.files.get(jump.path);
+    const file = jump && plan.files.get(jump.file);
     const span = jump && file && spanOf(file, jump.lines, jump.side);
     if (!jump || !span) return;
     wanted.current = undefined;
     // The reader did not go to a different place in the meantime.
     if (Math.abs((near.view.current?.scrollTop ?? 0) - jump.top) < 2)
-      queueMicrotask(() => show(jump.path, span, true));
+      queueMicrotask(() => show(jump.file, span, true));
     // oxlint-disable-next-line react/exhaustive-deps -- only a new list can bring the line
   }, [plan]);
   // The place of the start is only near the line.
   useLayoutEffect(() => {
     if (start?.lines !== undefined && !visit.place)
-      queueMicrotask(() => goTo(start.path, start.lines, start.side));
+      queueMicrotask(() => goTo(start, start.lines, start.side));
     // oxlint-disable-next-line react/exhaustive-deps -- only the first place
   }, []);
 
@@ -765,7 +788,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const nodes = isOpen ? [selection.anchorNode, selection.focusNode] : [];
       const keys = nodes.flatMap((node) => {
         const line = node && near.body.current?.contains(node) ? drawn.lineOf(node) : undefined;
-        const piece = line && list.find((each) => hasLine(each, line.path, line.at));
+        const piece = line && list.find((each) => hasLine(each, line.file, line.at));
         return piece ? [piece.key] : [];
       });
       keep({ selection: keys.join('\n') });
@@ -774,8 +797,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   }, []);
 
   /** Gives the focus to the head of a file, and brings it into view. Without heads, the view gets it. */
-  const focusHead = (path: string | undefined): void => {
-    const own = (): HTMLElement | null => (path === undefined ? null : headOf(path));
+  const focusHead = (id: string | undefined): void => {
+    const own = (): HTMLElement | null => (id === undefined ? null : headOf(id));
     const view = viewOf();
     if (!view) return;
     const isSeen = (): boolean => {
@@ -784,34 +807,35 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const [box, { top, bottom }] = [head.getBoundingClientRect(), view.getBoundingClientRect()];
       return box.top >= top - 1 && box.bottom <= bottom + 1;
     };
-    if (heads && path !== undefined && !isSeen()) latest.current.near.goTo(path, { to: 0 });
+    if (heads && id !== undefined && !isSeen()) latest.current.near.goTo(id, { to: 0 });
     (own()?.querySelector<HTMLElement>('.nd-listing-fold') ?? view).focus({ preventScroll: true });
   };
   /** Gives the focus to the number of a line, and brings it into view. */
-  const focusLine = (path: string, at: number): void => {
+  const focusLine = (id: string, at: number): void => {
     const button = (): HTMLElement | null | undefined =>
-      drawn.rowOf(path, at)?.querySelector<HTMLElement>('button.nd-listing-side');
+      drawn.rowOf(id, at)?.querySelector<HTMLElement>('button.nd-listing-side');
     const view = viewOf();
-    const piece = latest.current.items.find((each) => hasLine(each, path, at));
+    const piece = latest.current.items.find((each) => hasLine(each, id, at));
     if (!view || !piece) return;
     const isFar = !button() || button()?.closest('[data-nd-away]');
-    if (isFar)
-      latest.current.near.goTo(piece.key, { to: 'middle', part: () => drawn.rowOf(path, at) ?? null });
+    if (isFar) latest.current.near.goTo(piece.key, { to: 'middle', part: () => drawn.rowOf(id, at) ?? null });
     const own = button();
     if (!own) return;
     const [box, { top, bottom, height }] = [own.getBoundingClientRect(), view.getBoundingClientRect()];
-    const head = headHeight(path);
+    const head = headHeight(id);
     const to = box.top < top + head ? head + 8 : box.bottom > bottom ? height - box.height - 8 : undefined;
     if (to !== undefined && !small)
-      latest.current.near.goTo(piece.key, { to, part: () => drawn.rowOf(path, at) ?? null });
+      latest.current.near.goTo(piece.key, { to, part: () => drawn.rowOf(id, at) ?? null });
     own.focus({ preventScroll: true });
     setStop(own);
   };
-  const focusPlace = ({ path, side, line }: DiffPlace & { path: string }): void => {
-    const file = latest.current.plan.files.get(path);
-    const at = file && findLine(file, { side, line });
-    if (at !== undefined && !isFolded(path)) focusLine(path, at);
-    else if (file) focusHead(path);
+  const focusPlace = (place: CodePlace): void => {
+    const { idOf, files: plans } = latest.current.plan;
+    const file = plans.get(idOf(place) ?? '');
+    const at = file && findLine(file, place);
+    if (!file) return;
+    if (at !== undefined && !isFolded(file.id)) focusLine(file.id, at);
+    else focusHead(file.id);
   };
 
   /** `false`: there is no field in this place. */
@@ -850,27 +874,30 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     own?.focus({ preventScroll: true });
     return own !== undefined;
   };
-  const order = useRef<{ plan: CodePlan; paths: readonly string[] }>(undefined);
+  const order = useRef<{ plan: CodePlan; ids: readonly string[] }>(undefined);
   useLayoutEffect(() => {
-    const before = order.current?.paths ?? [];
-    if (order.current?.plan !== plan) order.current = { plan, paths: [...plan.files.keys()] };
-    const path = focusedFile.current;
-    if (path === undefined || !nothingHasFocus()) return;
+    const before = order.current?.ids ?? [];
+    if (order.current?.plan !== plan) order.current = { plan, ids: [...plan.files.keys()] };
+    const id = focusedFile.current;
+    if (id === undefined || !nothingHasFocus()) return;
     const place = focused.current;
     const bar = focusedBar.current;
     queueMicrotask(() => {
       if (!nothingHasFocus()) return;
       const { files: left } = latest.current.plan;
-      const at = before.indexOf(path);
+      const at = before.indexOf(id);
       // A remark can become a field again.
       if (place && focusField(place.id)) return;
       if (focusBar(bar)) return;
-      if (place && left.has(path)) focusPlace(place);
+      if (place && left.has(id)) focusPlace(place);
       // Without its file, the one that is in its place now
       else
         focusHead(
-          before.slice(at).find((each) => left.has(each)) ??
-            before.slice(0, at).findLast((each) => left.has(each)),
+          // The content of a group is in no file.
+          at < 0
+            ? undefined
+            : (before.slice(at).find((each) => left.has(each)) ??
+                before.slice(0, at).findLast((each) => left.has(each))),
         );
     });
   });
@@ -902,7 +929,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         for (const { index, 0: text } of piece.source.text(line).matchAll(expression)) {
           const range = rangeIn(element.children[line - piece.from], index, index + text.length);
           const isPresent =
-            found?.path === piece.path && found.at === piece.at + line - piece.from && found.from === index;
+            found?.file === piece.file && found.at === piece.at + line - piece.from && found.from === index;
           if (range) own.push([isPresent ? sets.current : sets.found, range]);
         }
     for (const [set, range] of own) set.add(range);
@@ -923,33 +950,39 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     boxOf: () => undefined,
   }));
   useLayoutEffect(() => {
-    host.runAction = (path, index, name) => {
-      const file = plan.files.get(path)?.file;
-      const hunk = file?.hunks?.[index];
-      if (file && hunk)
-        hunkActions?.(hunk, file)
-          .find(({ label: own }) => own === name)
+    host.runAction = (id, index, name) => {
+      const own = plan.files.get(id);
+      const hunk = own?.file.hunks?.[index];
+      if (own && hunk)
+        hunkActions?.(hunk, own.file, own.group)
+          .find((action) => action.label === name)
           ?.onClick();
     };
-    host.loadMore = (path, from, to) => onMoreLines?.(path, from, to);
-    host.load = (path) => onNeedLines?.(path);
+    host.loadMore = (id, from, to) => {
+      const own = plan.files.get(id);
+      if (own) onMoreLines?.(own.file.path, from, to, own.group);
+    };
+    host.load = (id) => {
+      const own = plan.files.get(id);
+      if (own) onNeedLines?.(own.file.path, own.group);
+    };
     host.undo = (part) => onUndoRevert?.(part);
   });
   useLayoutEffect(() => {
     const view = near.view.current;
     // A file that comes back to the page is as far to the side as before.
-    host.boxOf = (path, element) => {
-      const left = sides.current.get(path);
+    host.boxOf = (id, element) => {
+      const left = sides.current.get(id);
       if (!element || left === undefined || left === 0) return;
       element.toggleAttribute('data-nd-aside', true);
       if (element.scrollLeft !== left) element.scrollLeft = left;
     };
     const scrolled = ({ target }: Event): void => {
       if (target === view || !(target instanceof HTMLElement) || !target.matches('.nd-listing-box')) return;
-      const path = target.parentElement?.getAttribute('data-nd-file');
-      if (path === undefined || path === null) return;
+      const id = target.parentElement?.getAttribute('data-nd-file');
+      if (id === undefined || id === null) return;
       const left = target.scrollLeft;
-      sides.current.set(path, left);
+      sides.current.set(id, left);
       target.toggleAttribute('data-nd-aside', left > 0);
     };
     const options = { capture: true, passive: true };
@@ -960,29 +993,35 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   }, [small]);
 
   /** The end that stays while Shift moves the other one. */
-  const fixed = useRef<{ path: string; at: number }>(undefined);
-  const pressLine = (path: string, at: number, extend: boolean): void => {
-    const file = plan.files.get(path);
+  const fixed = useRef<{ file: string; at: number }>(undefined);
+  const pressLine = (id: string, at: number, extend: boolean): void => {
+    const file = plan.files.get(id);
     if (!file) return;
-    const from = extend && fixed.current?.path === path ? fixed.current.at : at;
-    fixed.current = { path, at: from };
+    const from = extend && fixed.current?.file === id ? fixed.current.at : at;
+    fixed.current = { file: id, at: from };
     const [one, two] = [Math.min(from, at), Math.max(from, at)].map((each) =>
       placeOfLine(lineAt(file, each)),
     );
-    if (two) onLinesPress?.({ path, ...two, ...(one && from !== at ? { from: one } : undefined) });
+    if (two)
+      onLinesPress?.({
+        ...placeOf(file),
+        ...two,
+        ...(one && from !== at ? { from: one } : undefined),
+      });
   };
   const press = (event: MouseEvent): void => {
     const { target } = event;
     if (!(target instanceof Element) || target.closest('.nd-listing-inner')) return;
     const gone = target.closest('[data-nd-gone]');
-    const path = target.closest('[data-nd-file]')?.getAttribute('data-nd-file') ?? '';
+    const id = target.closest('[data-nd-file]')?.getAttribute('data-nd-file') ?? '';
     if (gone) {
       const spot = Number(gone.getAttribute('data-nd-gone'));
       const next = new Set(open);
-      const isNew = !next.delete(goneKey(path, spot));
-      if (isNew) next.add(goneKey(path, spot));
+      const isNew = !next.delete(goneKey(id, spot));
+      if (isNew) next.add(goneKey(id, spot));
       setOpen(next);
-      if (isNew) onGoneOpen?.(path, spot);
+      const own = plan.files.get(id);
+      if (isNew && own) onGoneOpen?.(own.file.path, spot, own.group);
       return;
     }
     const isSelecting = document.getSelection()?.isCollapsed === false && event.detail > 0;
@@ -990,25 +1029,25 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const fold = target.closest('.nd-listing-fold');
       if (small || (!fold && (target.closest(controls) || isSelecting))) return;
       // A press on the words of the head, or in Safari, gives the focus to the view.
-      focusHead(path);
-      toggle(path);
+      focusHead(id);
+      toggle(id);
       return;
     }
     const line = onLinesPress && drawn.lineOf(target);
     if (line && (target.closest('.nd-listing-side') || (isFinger(event) && !isSelecting)))
-      pressLine(line.path, line.at, event.shiftKey);
+      pressLine(line.file, line.at, event.shiftKey);
   };
 
   /** The next line with a number, also in the next open file. */
-  const neighbor = (path: string, at: number, step: 1 | -1): { path: string; at: number } | undefined => {
+  const neighbor = (id: string, at: number, step: 1 | -1): { file: string; at: number } | undefined => {
     const lines = plan.pieces.filter((piece): piece is Slice => piece.kind === 'lines');
-    let index = lines.findIndex((piece) => hasLine(piece, path, at));
+    let index = lines.findIndex((piece) => hasLine(piece, id, at));
     let next = at;
     for (;;) {
       const piece = lines[index];
       if (!piece) return undefined;
       next += step;
-      if (!hasLine(piece, piece.path, next)) {
+      if (!hasLine(piece, piece.file, next)) {
         index += step;
         const other = lines[index];
         if (!other) return undefined;
@@ -1016,7 +1055,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       }
       const own = lines[index];
       if (own && own.source.kind(own.from + next - own.at) !== 'no-newline')
-        return { path: own.path, at: next };
+        return { file: own.file, at: next };
     }
   };
   /** The place of an element in the list. */
@@ -1025,21 +1064,22 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const id = node.closest('[data-nd-place]')?.getAttribute('data-nd-place');
     if (id !== undefined && id !== null) return list.findIndex(({ key }) => key === placeKey({ id }));
     const line = drawn.lineOf(node);
-    if (line) return list.findIndex((piece) => hasLine(piece, line.path, line.at));
+    if (line) return list.findIndex((piece) => hasLine(piece, line.file, line.at));
     const pieces = [...(near.body.current?.querySelectorAll('[data-nd-piece]') ?? [])];
     const at = node.closest('.nd-listing-head') ? -1 : pieces.findLastIndex((piece) => piece.contains(node));
-    const path = node.closest('[data-nd-file]')?.getAttribute('data-nd-file');
-    return at < 0 ? list.findIndex(({ key }) => key === path) : range.first + at;
+    const name = nameOf(node);
+    return at < 0 ? list.findIndex(({ key }) => key === name) : range.first + at;
   };
   /** Tab goes to it, if it is in the page. */
   const hasStop = (piece: CodePiece): boolean => {
     if (piece.kind === 'bar') {
-      const file = latest.current.plan.files.get(piece.path)?.file;
-      const hunk = file?.hunks?.[piece.hunk];
+      const file = latest.current.plan.files.get(piece.file);
+      const hunk = file?.file.hunks?.[piece.hunk];
       if (onMoreLines && piece.before > 0) return true;
-      return Boolean(file && hunk && hunkActions && hunkActions(hunk, file).length > 0);
+      return Boolean(file && hunk && hunkActions && hunkActions(hunk, file.file, file.group).length > 0);
     }
     if (piece.kind === 'note') return onNeedLines !== undefined && /^(?:large|failed)$/.test(piece.note);
+    if (piece.kind === 'group') return Boolean(piece.group.content);
     return /^(?:head|gone|place|reverted)$/.test(piece.kind);
   };
   /** Tab goes on in the order of the files, also to what is not in the page yet. `false`: the browser finds the next stop. */
@@ -1064,7 +1104,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       latest.current.near.goTo(piece.key, { to: piece.kind === 'head' ? 0 : 'middle' });
       const element =
         piece.kind === 'head'
-          ? headOf(piece.path)
+          ? headOf(piece.file)
           : body.querySelectorAll('[data-nd-piece]')[
               latest.current.items.indexOf(piece) - latest.current.range.first
             ];
@@ -1085,9 +1125,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     }
     if (target.matches('.nd-listing-fold') && isPlain && (key === 'ArrowDown' || key === 'ArrowUp')) {
       whole();
-      const paths = [...latest.current.plan.files.keys()];
-      const own = target.closest('[data-nd-file]')?.getAttribute('data-nd-file') ?? '';
-      const next = paths[paths.indexOf(own) + (key === 'ArrowDown' ? 1 : -1)];
+      const ids = [...latest.current.plan.files.keys()];
+      const next = ids[ids.indexOf(nameOf(target) ?? '') + (key === 'ArrowDown' ? 1 : -1)];
       if (next !== undefined) focusHead(next);
       event.preventDefault();
       return;
@@ -1105,33 +1144,33 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       return;
     }
     if (key.toLowerCase() === 'a' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
-      const path = target.closest('[data-nd-file]')?.getAttribute('data-nd-file') ?? readerLine()?.path;
-      if (path !== undefined && !target.matches('input, textarea, [contenteditable]') && selectFile(path))
+      const id = nameOf(target) ?? readerLine()?.file;
+      if (id !== undefined && !target.matches('input, textarea, [contenteditable]') && selectFile(id))
         event.preventDefault();
       return;
     }
     if (!isPlain || !target.matches('button.nd-listing-side')) return;
     const line = drawn.lineOf(target);
     if (!line) return;
-    const last = (plan.files.get(line.path)?.slices.at(-1)?.at ?? 0) + sliceLength(plan.files.get(line.path));
+    const last = (plan.files.get(line.file)?.slices.at(-1)?.at ?? 0) + sliceLength(plan.files.get(line.file));
     const next =
       key === 'ArrowDown'
-        ? neighbor(line.path, line.at, 1)
+        ? neighbor(line.file, line.at, 1)
         : key === 'ArrowUp'
-          ? neighbor(line.path, line.at, -1)
+          ? neighbor(line.file, line.at, -1)
           : key === 'Home'
-            ? neighbor(line.path, 0, 1) && { path: line.path, at: 0 }
+            ? neighbor(line.file, 0, 1) && { file: line.file, at: 0 }
             : key === 'End'
-              ? { path: line.path, at: Math.max(last - 1, 0) }
+              ? { file: line.file, at: Math.max(last - 1, 0) }
               : null;
     if (next === null) return;
     event.preventDefault();
-    if (next) focusLine(next.path, next.at);
+    if (next) focusLine(next.file, next.at);
   };
   /** All lines of a file. Its first and its last slice are in the page then, and a copy takes the others from the data. */
-  const selectFile = (path: string): boolean => {
+  const selectFile = (id: string): boolean => {
     const slices = latest.current.items.filter(
-      (piece): piece is Slice => piece.kind === 'lines' && piece.path === path,
+      (piece): piece is Slice => piece.kind === 'lines' && piece.file === id,
     );
     const [one, two] = [slices[0], slices.at(-1)];
     if (!one || !two) return false;
@@ -1149,12 +1188,12 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     focused.current = id === undefined ? undefined : places.find((place) => place.id === id);
     const line = target.matches('button.nd-listing-side') ? drawn.lineOf(target) : undefined;
     if (line) setStop(target);
-    const piece = line && items.find((each) => hasLine(each, line.path, line.at));
-    const file = target.closest('[data-nd-file]')?.getAttribute('data-nd-file');
-    if (!small) focusedFile.current = file ?? undefined;
+    const piece = line && items.find((each) => hasLine(each, line.file, line.at));
+    const file = nameOf(target);
+    if (!small) focusedFile.current = file;
     focusedBar.current = target.closest('.nd-listing-bar') ? items[itemOf(target)]?.key : undefined;
     keep({
-      focus: piece?.key ?? (target.closest('.nd-listing-head') ? (file ?? '') : ''),
+      focus: piece?.key ?? (target.closest('.nd-listing-head, .nd-listing-group') ? (file ?? '') : ''),
       ...(focused.current && { places: new Set([...used.places, placeKey(focused.current)]) }),
     });
   };
@@ -1171,16 +1210,18 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     keep({ places: new Set([...used.places].filter((each) => each !== key)) });
   };
 
-  const spanFor = (path: string, one: DiffPlace, two: DiffPlace): Span | undefined => {
-    const file = plan.files.get(path);
+  const spanFor = (id: string, one: DiffPlace, two: DiffPlace): Span | undefined => {
+    const file = plan.files.get(id);
     const [from, to] = file ? [findLine(file, one), findLine(file, two)] : [];
     return from === undefined || to === undefined ? undefined : [Math.min(from, to), Math.max(from, to)];
   };
-  const goalSpan = goal && spanFor(goal.path, goal.first, goal.last);
-  const chosenSpan = selected && spanFor(selected.path, selected.from ?? selected, selected);
-  const spansOf = (path: string): readonly MarkSpan[] | undefined =>
+  const goalSpan = goal && spanFor(goal.file, goal.first, goal.last);
+  const chosenIn = selected && plan.idOf(selected);
+  const chosenSpan =
+    selected && chosenIn !== undefined ? spanFor(chosenIn, selected.from ?? selected, selected) : undefined;
+  const spansOf = (id: string): readonly MarkSpan[] | undefined =>
     marks?.flatMap((mark) => {
-      const span = mark.path === path ? spanFor(path, mark.from ?? mark, mark) : undefined;
+      const span = plan.idOf(mark) === id ? spanFor(id, mark.from ?? mark, mark) : undefined;
       return span ? [{ from: span[0], to: span[1], tone: mark.tone, label: mark.label }] : [];
     });
 
@@ -1239,8 +1280,15 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       <span ref={probe} className="nd-listing-probe nd" aria-hidden="true" />
       <div ref={near.body} className="nd-listing-body nd">
         {parts.map((part) => {
-          const file = plan.files.get(part.path);
-          if (!file) return part.pieces.length > 0 ? <Room key={roomKey} height={room} /> : null;
+          const file = plan.files.get(part.file);
+          if (!file) {
+            const [piece] = part.pieces;
+            return piece?.kind === 'group' ? (
+              <GroupHead key={part.file} name={part.file} group={piece.group} isAway={part.isAway} />
+            ) : piece ? (
+              <Room key={roomKey} height={room} />
+            ) : null;
+          }
           const cells = breaks(sizeNow.width) ? 0 : mostCells(file);
           const mode = breaks(sizeNow.width)
             ? 'wrap'
@@ -1249,7 +1297,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
               : undefined;
           return (
             <FilePart
-              key={part.path}
+              key={part.file}
               plan={file}
               pieces={part.pieces}
               away={part.away}
@@ -1259,7 +1307,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
               cutEnd={part.cutEnd}
               isLast={part.isLast}
               heads={heads}
-              folded={heads && folds.has(foldKey(file.file)) !== (file.file.viewed ?? false)}
+              groupTitle={groups?.find(({ id }) => id === file.group)?.title}
+              folded={heads && folds.has(foldKey(file)) !== (file.file.viewed ?? false)}
               small={small}
               isSheet={isSheet}
               statusTag={statusTag}
@@ -1268,9 +1317,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
               press={onLinesPress ? (renderPlace ? 'place' : 'choose') : undefined}
               hasMore={onMoreLines !== undefined}
               canLoad={onNeedLines !== undefined}
-              chosen={selected?.path === part.path ? (chosenSpan ?? undefined) : undefined}
-              goal={goal?.path === part.path ? goalSpan : undefined}
-              marks={spansOf(part.path)}
+              chosen={chosenIn === part.file ? (chosenSpan ?? undefined) : undefined}
+              goal={goal?.file === part.file ? goalSpan : undefined}
+              marks={spansOf(part.file)}
               search={native ? undefined : search?.expression}
               found={native ? undefined : search?.found}
               aside={aside}
@@ -1290,6 +1339,15 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     </div>
   );
 });
+
+const placeOf = ({ file: { path }, group }: FilePlan): FilePlace =>
+  group === undefined ? { path } : { path, group };
+
+/** The `id` of the file, or the name of the group, that this element is in. */
+const nameOf = (node: Element): string | undefined => {
+  const own = node.closest('[data-nd-file], .nd-listing-group');
+  return own?.getAttribute('data-nd-file') ?? own?.getAttribute('data-nd-group') ?? undefined;
+};
 
 const Room = ({ height }: { height: number }): ReactElement => (
   <svg
