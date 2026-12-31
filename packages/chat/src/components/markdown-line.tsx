@@ -18,13 +18,15 @@ interface LineProps {
 /** The words of a line without the signs, as a person sees them. */
 export const lineWords = (text: string): string => lineOf(text).map(wordsIn).join('');
 
-/** Makes the component for the words of one line. It has no element of its own. */
+/** Makes the component for the words of one line. It has no element of its own, except in a button. */
 export function lineWith(own?: MarkdownRules): ComponentType<LineProps> {
   return memo(function MarkdownLine({ text, about, inButton = false }: LineProps): ReactElement {
     const rules = useRules(own);
     const words = useMarkdownWords();
     const { locale } = useWords();
     const nodes = useMemo(() => lineOf(text), [text]);
-    return <>{drawLine(nodes, { rules, words, locale, entry: about }, inButton)}</>;
+    const line = drawLine(nodes, { rules, words, locale, entry: about }, inButton);
+    // A button is a row of boxes with a gap, and the code between the words must not become one of them.
+    return inButton ? <span className="nd-part nd">{line}</span> : <>{line}</>;
   });
 }

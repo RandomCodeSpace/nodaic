@@ -23,7 +23,8 @@ export interface TextFormat {
   has?: (block: TextBlock, id: string) => boolean;
   /**
    * The words of one line, for example with code, bold words and links. It adds no element around them, so it can stand in
-   * any part that takes text and links. With `inButton`, a link is only its words, because a button cannot have one in it.
+   * any part that takes text and links. With `inButton`, a link is only its words, because a button cannot have one in it, and
+   * the line is one element, so that the gap of the button does not come between its words.
    */
   line?: (text: string, about?: unknown, inButton?: boolean) => ReactNode;
   /** The words of such a line without its signs, for "Find", a title or a screen reader. */

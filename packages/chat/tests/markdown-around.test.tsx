@@ -139,7 +139,7 @@ test('in a button, a line has its code and its bold words, and a link is only it
       <>{line('**Run** `ls` of 42, [the *log*](/b) and ![a chart](c.png)', undefined, inButton)}</>,
     );
   expect(draw(true)).toBe(
-    '<strong class="nd-markdown-strong nd">Run</strong> <code class="nd-code nd">ls</code> of 42, the <em>log</em> and a chart',
+    '<span class="nd-part nd"><strong class="nd-markdown-strong nd">Run</strong> <code class="nd-code nd">ls</code> of 42, the <em>log</em> and a chart</span>',
   );
   expect(draw().match(/<a /g)).toHaveLength(5);
 });
