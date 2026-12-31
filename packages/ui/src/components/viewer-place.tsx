@@ -95,7 +95,8 @@ export const ViewerPlace = withRef(function ViewerPlace(
   });
   // With `inert`, the browser gives each element of the content a new style, at the opening and at the closing.
   useInert(below, open && !canSkip());
-  useScrollStop(below);
+  // Firefox gives the focus also to a box whose content it skips.
+  useScrollStop(below, !open);
   useBackButton(useShown(over, open) === true, () => void latest.current('back'));
   // The focus is nowhere, for example after a press beside a control. A panel around the place hears the key later.
   useEffect(() => {

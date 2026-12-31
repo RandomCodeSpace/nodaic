@@ -260,6 +260,7 @@ describe('the content below a picture', () => {
     const { x, y } = button('Below').element().getBoundingClientRect();
     await button('Open').click();
     await isOpen();
+    expect(find('.nd-viewer-below').tabIndex).toBe(-1);
     const below = document.querySelectorAll<HTMLElement>('.nd-viewer-below button');
     expect(below).toHaveLength(2);
     expect(document.elementFromPoint(x + 5, y + 5)?.closest('.nd-viewer-over')).not.toBeNull();
