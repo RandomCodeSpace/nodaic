@@ -1005,6 +1005,20 @@ describe('a comment', () => {
     await expect.element(screen.getByText('Far one')).not.toBeInTheDocument();
   });
 
+  test('stays with its text after Escape, and the focus goes to its line and back', async () => {
+    const screen = await render(<File />);
+    await comment('Comment on line 12').click();
+    await userEvent.keyboard('Is it safe?{Escape}');
+    await expect.element(comment('Comment on line 12')).toHaveFocus();
+    await expect.element(box('Comment on line 12')).toHaveValue('Is it safe?');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(box('Comment on line 12')).toHaveFocus();
+    // Only a button removes it.
+    await screen.getByRole('button', { name: 'Cancel' }).click();
+    await expect.element(box('Comment on line 12')).not.toBeInTheDocument();
+    await expect.element(comment('Comment on line 12')).toHaveFocus();
+  });
+
   test('that lost its line has its text, a reason, an edit and a remove', async () => {
     const changed = vi.fn<(drafts: readonly DiffDraft[]) => void>();
     const start = [

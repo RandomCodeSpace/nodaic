@@ -439,6 +439,8 @@ interface State {
   rows: ReadonlySet<number>;
   /** The box with the focus went away in this step: a different slice can have it now. */
   left: (Caret & { draft: DiffDraft }) | undefined;
+  /** Gives the focus to the line of a draft. */
+  toLine?: ((draft: DiffDraft) => void) | undefined;
 }
 
 /** It stays the same object, so a slice renders only for its own data. */
@@ -550,6 +552,7 @@ function View(props: ViewProps): ReactElement {
       onPosition: (position) => live.now.props.onPositionChange?.(position),
     });
     follower.current = follow;
+    live.set({ toLine: follow.focus });
     follow.update();
     if (live.now.props.defaultPosition) follow.goTo(live.now.props.defaultPosition);
     return () => {
@@ -1302,8 +1305,11 @@ function DraftBox({
       data-nd-draft={draft.id}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;
-        if (event.key === 'Escape') close();
-        else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        // This key never deletes a text. The box stays, and a press on its line comes back to it.
+        if (event.key === 'Escape') {
+          if (onDone || draft.text.trim() === '') close();
+          else live.now.toLine?.(draft);
+        } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
           if (ready) live.now.props.onCommentAdd?.(draft);
         } else return;
         // A window around the diff must stay open.
