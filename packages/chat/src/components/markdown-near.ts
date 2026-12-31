@@ -39,6 +39,19 @@ function isUsed(root: Element): boolean {
   );
 }
 
+/** The guess for each block of a text. A text that grows needs all of them for each piece. */
+function guesses(): (block: MarkdownBlock, width: number) => number {
+  let last = 0;
+  let known = new WeakMap<MarkdownBlock, number>();
+  return (block, width) => {
+    if (width !== last) known = new WeakMap();
+    last = width;
+    const height = known.get(block) ?? guess(block, width);
+    known.set(block, height);
+    return height;
+  };
+}
+
 /** Which blocks of a text are near the view. */
 export function useNear(root: RefObject<HTMLElement | null>, blocks: readonly MarkdownBlock[]): Near {
   const above = useRef<HTMLDivElement>(null);
@@ -47,6 +60,7 @@ export function useNear(root: RefObject<HTMLElement | null>, blocks: readonly Ma
   const [range, setRange] = useState<Range>({ from: 0, to: firstBlocks });
   /** The real heights of the blocks that were on the page */
   const heights = useRef(new WeakMap<MarkdownBlock, number>());
+  const [guessed] = useState(guesses);
   /** A block that is there before and after a change, and its place. It must not move. */
   const anchor = useRef<{ element: Element; top: number } | undefined>(undefined);
   const newest = useRef({ blocks, range });
@@ -58,7 +72,7 @@ export function useNear(root: RefObject<HTMLElement | null>, blocks: readonly Ma
     const box = root.current;
     if (!isLong || !box || !above.current || !below.current) return;
     const width = box.clientWidth;
-    const heightOf = (block: MarkdownBlock): number => heights.current.get(block) ?? guess(block, width);
+    const heightOf = (block: MarkdownBlock): number => heights.current.get(block) ?? guessed(block, width);
     const sum = (part: readonly MarkdownBlock[]): number => part.reduce((all, one) => all + heightOf(one), 0);
     above.current.style.blockSize = `${String(sum(blocks.slice(0, range.from)))}px`;
     below.current.style.blockSize = `${String(sum(blocks.slice(range.to)))}px`;
@@ -68,7 +82,7 @@ export function useNear(root: RefObject<HTMLElement | null>, blocks: readonly Ma
     const moved = kept.element.getBoundingClientRect().top - kept.top;
     if (Math.abs(moved) >= 1)
       (scrollerOf(box) ?? document.scrollingElement)?.scrollBy({ top: moved, behavior: 'instant' });
-  }, [root, blocks, range, isLong]);
+  }, [root, blocks, range, isLong, guessed]);
 
   useEffect(() => {
     const box = root.current;
@@ -91,7 +105,7 @@ export function useNear(root: RefObject<HTMLElement | null>, blocks: readonly Ma
       let from = 0;
       let to = now.blocks.length;
       for (const [index, block] of now.blocks.entries()) {
-        const next = at + (heights.current.get(block) ?? guess(block, width));
+        const next = at + (heights.current.get(block) ?? guessed(block, width));
         if (next < top) from = index + 1;
         if (at > bottom) {
           to = index;
@@ -130,7 +144,7 @@ export function useNear(root: RefObject<HTMLElement | null>, blocks: readonly Ma
       observer.disconnect();
       window.removeEventListener('beforeprint', print);
     };
-  }, [root, isLong]);
+  }, [root, isLong, guessed]);
 
   // The real heights can be different from the guess, and then an empty box is still in the view. The observer tells only a
   // change, so it starts again and tells what is there now.
