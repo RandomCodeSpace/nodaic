@@ -31,7 +31,15 @@ function Stand({ name }: { name: string }): ReactElement {
 
 const lines = Array.from({ length: 80 }, (_, index) => <p key={index}>Line {index}</p>);
 
-function Document({ name, onChange }: { name: Name; onChange?: OnChange | undefined }): ReactElement {
+function Document({
+  name,
+  cover = true,
+  onChange,
+}: {
+  name: Name;
+  cover?: true | 'content' | undefined;
+  onChange?: OnChange | undefined;
+}): ReactElement {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [bottom, setBottom] = useState(false);
@@ -42,7 +50,7 @@ function Document({ name, onChange }: { name: Name; onChange?: OnChange | undefi
         id: name,
         label: `Details of ${name}`,
         open,
-        expanded,
+        expanded: expanded && cover,
         header: false,
         focusFallback: fallback,
         onOpenChange: (next, change) => {
@@ -79,6 +87,8 @@ function Document({ name, onChange }: { name: Name; onChange?: OnChange | undefi
 }
 
 interface DeskProps {
+  /** What a panel in full width covers. */
+  cover?: true | 'content';
   hiding?: Hiding;
   onChange?: OnChange;
   onRender?: (id: string) => void;
@@ -91,6 +101,7 @@ function ignore(): void {
 }
 
 function Desk({
+  cover,
   hiding = 'hidden',
   onChange,
   onRender = ignore,
@@ -133,7 +144,7 @@ function Desk({
               }}
             >
               <Profiler id={name} onRender={onRender}>
-                <Document name={name} onChange={onChange} />
+                <Document name={name} cover={cover} onChange={onChange} />
               </Profiler>
             </div>
           );
@@ -264,6 +275,81 @@ describe('a workspace in a workspace', () => {
     expect(sidebar?.closest('[inert], [data-nd-behind]')).toBeNull();
     expect(text.closest('[inert], [data-nd-behind]')).toBeNull();
     expect([main.scrollTop, sidebar?.scrollTop]).toEqual([400, 200]);
+  });
+
+  test('with `content`, a panel covers only the inner one, and the sidebar stays in use', async () => {
+    await page.viewport(1600, 900);
+    const change = vi.fn();
+    const screen = await render(<Desk cover="content" onChange={change} />);
+    await press(screen, 'Open Report');
+    await still();
+    const main = element('Report', 'main');
+    main.scrollTop = 400;
+    await still();
+    const before = [wide('Report', 'column'), main.scrollTop];
+    const changes: MutationRecord[] = [];
+    const watch = new MutationObserver((records) => changes.push(...records));
+    watch.observe(main, { subtree: true, childList: true, attributes: true, characterData: true });
+    const sizes = vi.fn();
+    const sized = new ResizeObserver(sizes);
+    for (const one of [main, ...main.children]) sized.observe(one);
+    await still();
+    sizes.mockClear();
+    const side = screen.getByRole('button', { name: 'Show Plan' });
+    const sideElement = side.element();
+    if (sideElement instanceof HTMLElement) sideElement.focus();
+    call('Expand Report');
+    await expect.poll(() => wide('Report', 'panel')).toBe(1280);
+    const box = element('Report', 'panel').getBoundingClientRect();
+    expect([box.x, box.bottom]).toEqual([320, 900]);
+    // The focus stays in the sidebar, and its keys are not for the panel.
+    await expect.element(side).toHaveFocus();
+    expect(sideElement.closest('[inert], [data-nd-behind]')).toBeNull();
+    expect(main.closest('[inert]')).not.toBeNull();
+    await userEvent.keyboard('{Escape}');
+    expect(change).not.toHaveBeenCalled();
+    await expectNoFaults();
+    call('Expand Report');
+    await expect.poll(() => wide('Report', 'panel')).toBeLessThan(700);
+    call('Expand Report');
+    await still();
+    // Nothing in the content is new, and nothing has a different size.
+    expect([wide('Report', 'column'), main.scrollTop]).toEqual(before);
+    // React writes the attributes of an `input` again, because this application draws its content too.
+    expect(changes.filter(({ target }) => !(target instanceof HTMLInputElement))).toHaveLength(0);
+    expect(sizes).not.toHaveBeenCalled();
+    watch.disconnect();
+    sized.disconnect();
+    // The sidebar opens a different document, and this one stays as it is.
+    await side.click();
+    await press(screen, 'Show Report');
+    expect(wide('Report', 'panel')).toBe(1280);
+    await press(screen, 'Expand Report');
+    await press(screen, 'Expand Report');
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenLastCalledWith('Report', false, { reason: 'escape' });
+    await expect.element(screen.getByRole('button', { name: 'Open Report' })).toHaveFocus();
+    expect(main.closest('[inert]')).toBeNull();
+  });
+
+  test.each([1000, 390])('with `content`, a panel at %i px is the same as with `true`', async (size) => {
+    await page.viewport(size, 800);
+    const boxes: DOMRect[] = [];
+    for (const cover of [true, 'content'] as const) {
+      const screen = await render(<Desk cover={cover} />);
+      await press(screen, 'Open Report');
+      await still();
+      call('Expand Report');
+      await still();
+      boxes.push(element('Report', 'panel').getBoundingClientRect());
+      expect(element('Report', 'place').getAttribute('aria-modal')).toBe('true');
+      await screen.unmount();
+      await settled();
+    }
+    expect(boxes.map(({ x, y, width, height }) => [x, y, width, height])).toEqual([
+      [0, 0, size, 800],
+      [0, 0, size, 800],
+    ]);
   });
 
   test('a panel without a head has no line above its content', async () => {

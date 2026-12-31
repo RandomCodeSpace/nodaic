@@ -15,3 +15,9 @@
 .example-foot-content:focus-visible {
   outline-offset: -2px;
 }
+
+.example-foot-wide {
+  display: flex;
+  flex-direction: column;
+  block-size: 14rem;
+}

@@ -32,6 +32,11 @@ export interface PaneFootProps extends NativeProps<'div'> {
   start?: ReactNode;
   /** Quiet words before the buttons, for example "3 files not saved". Without room, their end gives way. */
   note?: ReactNode;
+  /**
+   * `start` takes all free room, for example a message field in one line. It can grow, and the buttons stay at its last line.
+   * In a narrow column, it has a line of its own.
+   */
+  fills?: boolean;
 }
 
 /**
@@ -39,9 +44,19 @@ export interface PaneFootProps extends NativeProps<'div'> {
  * Its buttons stand at the end. A `PaneQuestion` in it opens above it.
  */
 export const PaneFoot = withRef(function PaneFoot(
-  { start, note, className, children, ...rest }: PaneFootProps,
+  { start, note, fills = false, className, children, ...rest }: PaneFootProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  if (fills)
+    return (
+      <div {...rest} ref={ref} className={cx('nd-pane-foot', className)} data-fills="">
+        <div className="nd-pane-start nd">{start}</div>
+        <div className="nd-pane-end nd">
+          {note ? <span className="nd-pane-note nd">{note}</span> : null}
+          {children}
+        </div>
+      </div>
+    );
   return (
     <div {...rest} ref={ref} className={cx('nd-pane-foot', className)}>
       {start}

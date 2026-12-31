@@ -99,10 +99,10 @@ interface PanelBase<Label extends string> {
   /** The id of the tab that shows this content. */
   tab?: string;
   /**
-   * Covers the content, and in a `Workspace` in a different one also the sidebar around it. All parts below keep their
-   * sizes and their places of reading.
+   * Covers the content, and in a `Workspace` in a different one also the sidebar around it. With `content`, each sidebar stays
+   * in use. All parts below keep their sizes and their places of reading.
    */
-  expanded?: boolean;
+  expanded?: boolean | 'content';
   /** Gets the focus after the closing if the element that opened the panel is gone. */
   focusFallback?: RefObject<HTMLElement | null>;
   /** In a narrow window, the Back button of the browser closes the panel. `false` stops this. */
@@ -367,7 +367,7 @@ export const Workspace = withRef(function Workspace<
   );
   const expanded = open && Boolean(panel?.expanded);
   // The panel of an inner workspace covers all of the outer one.
-  const covering = Boolean(outer && panel?.expanded) && panelAt === 'beside';
+  const covering = Boolean(outer && expanded) && panel?.expanded !== 'content' && panelAt === 'beside';
   // A hidden document keeps its panel open, but it uses no key, no focus and no history. Only a part that covers something
   // follows this. All others ask at the time of an event, so the start of a workspace needs one picture.
   const covers = (open && (covering || panelAt !== 'beside')) || (sideOpen && sideAt === 'modal');
@@ -616,7 +616,7 @@ export const Workspace = withRef(function Workspace<
               data-place={panelAt}
               data-open={open || undefined}
               data-wide={panel.wide || undefined}
-              data-expanded={panel.expanded || undefined}
+              data-expanded={panel.expanded ? true : undefined}
               data-cover={covering || undefined}
               // An `aside` cannot be a dialog, so the element around it is.
               role={sheet ? 'dialog' : undefined}

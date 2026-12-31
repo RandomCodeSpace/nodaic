@@ -23,6 +23,30 @@
     @media (pointer: coarse) {
       min-block-size: 4rem;
     }
+
+    &[data-fills] {
+      align-items: flex-end;
+      padding-block: 0.5rem;
+    }
+  }
+
+  .nd-pane-start {
+    flex: 1 1 16rem;
+    min-inline-size: 0;
+  }
+
+  /* As high as a message field in one line, so the buttons are in the middle of its last line. */
+  .nd-pane-end {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+
+    & > .nd-pane-note {
+      flex: 0 1 auto;
+    }
   }
 
   .nd-pane-note {

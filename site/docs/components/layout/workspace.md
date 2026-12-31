@@ -66,7 +66,12 @@ place, so give this place a height. The sidebar of the outer one counts for the 
 
 [Two documents with a panel each](../../../examples/workspace/documents.tsx)
 
-`expanded` of an inner panel covers the complete outer workspace, also its sidebar. A `RailButton` and `usePanelStand()`
+`expanded` of an inner panel covers the complete outer workspace, also its sidebar. With `expanded: 'content'`, it covers only
+the inner one, and the sidebar stays in use. In a narrow window, where the panel lies above the page, both are the same.
+
+[A panel in full width beside the sidebar](../../../examples/workspace/full.tsx)
+
+A `RailButton` and `usePanelStand()`
 belong to the nearest workspace that has a sidebar or a panel.
 
 You can hide a document and keep it in the page, with `hidden` or `inert`. Its panel stays open, but it uses no key, no

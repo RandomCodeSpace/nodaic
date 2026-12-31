@@ -38,6 +38,11 @@ The column needs a height, or the page is as high as its content.
 are quiet words that give way first, and its content stands at the end. The column needs `display: flex` in a column, and the
 panel of a [Workspace](workspace.md) has it.
 
+With `fills`, `start` takes all free room, for example a [message field](../../chat/composer.md) in one line. The foot is 60 px high
+then, and it grows with the field.
+
+[A foot with a message field](../../../examples/pane-foot/message.tsx)
+
 ## Ask before an action
 
 [A question above its button](../../../examples/pane-foot/question.tsx)
