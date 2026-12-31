@@ -142,6 +142,8 @@
       padding: 0;
       border: 0;
       border-radius: var(--nd-radius-xs);
+      /* It has no ground, so nobody sees its corners before the line of the focus. */
+      corner-shape: round;
       background: none;
       box-shadow: none;
       color: var(--nd-link);
@@ -165,6 +167,10 @@
         &:is(.nd-stack:not([data-direction='row']) > .nd-button + *, li + li > *)::after {
           inset-block-start: 0;
         }
+      }
+
+      &:focus-visible {
+        corner-shape: var(--nd-corner);
       }
     }
 
