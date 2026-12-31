@@ -11,12 +11,14 @@ export type {
   EntryFix,
   LineEntry,
   OwnEntry,
+  StepBar,
   StepEntry,
   StepState,
   TurnEntry,
   TurnPart,
   UserEntry,
 } from './components/talk-entries.ts';
+export type { StepHead, StepScale } from './components/step-lane.tsx';
 export type { Found } from './components/use-talk-marks.ts';
 export { plainText } from './components/plain-text.tsx';
 export type { TextBlock, TextCut, TextFormat } from './components/text-format.ts';

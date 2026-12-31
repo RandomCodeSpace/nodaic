@@ -9,6 +9,7 @@ import {
   focusCameByKey,
   rowAttribute,
   RowTools,
+  useLayoutEffect,
   useNearView,
   useScrollMark,
   watchClicks,
@@ -20,10 +21,10 @@ import {
   Fragment,
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type MouseEvent,
   type ReactElement,
   type ReactNode,
@@ -32,7 +33,7 @@ import {
 import { Over } from './conversation-over.tsx';
 import { useChatWords } from './words.tsx';
 import type { Entry, OwnEntry, StepEntry } from './talk-entries.ts';
-import { drawPiece, momentText, opens, type Drawing } from './talk-views.tsx';
+import { drawPiece, momentText, opens, Steps, type Drawing, type Touch } from './talk-views.tsx';
 import { liveWords, wordsOf } from './talk-words.ts';
 import { plainText } from './plain-text.tsx';
 import {
@@ -153,18 +154,21 @@ interface Look {
   format: TextFormat;
   userFormat: TextFormat;
   full: boolean;
+  touch: boolean;
 }
 
 function guessOf<Item extends Entry>(
   piece: Piece<Item>,
   width: number,
-  { format, userFormat, full }: Look,
+  { format, userFormat, full, touch }: Look,
 ): number {
   const room = full ? width : Math.min(width, widest);
   if (piece.kind === 'block') return format.guess(piece.block, room);
   if (piece.kind === 'side') return 36;
   if (piece.kind === 'slot') return 80;
   if (piece.kind === 'detail') return 200;
+  if (piece.kind === 'below') return 24;
+  if (piece.kind === 'head') return 28;
   const entry: Entry = piece.entry;
   if (entry.kind === 'user') {
     let height = entry.files?.length ? 74 : 34;
@@ -172,7 +176,8 @@ function guessOf<Item extends Entry>(
       height += userFormat.guess(block, room * cardPart);
     return height;
   }
-  if (entry.kind === 'step' || entry.kind === 'asked') return width < 480 ? 44 : 24;
+  if (entry.kind === 'step' || entry.kind === 'asked')
+    return width < 480 || touch ? 44 : piece.kind === 'entry' && piece.scaled ? 30 : 24;
   if (entry.kind === 'own') return entry.height ?? 80;
   return 36;
 }
@@ -195,7 +200,7 @@ function elementsOf(body: HTMLElement): Element[] {
 
 /** The pieces in the page, in their messages and boxes. */
 function drawPieces<Item extends Entry>(
-  { pieces, messages, boxes, holders }: Plan<Item>,
+  { pieces, messages, boxes, holders, scales }: Plan<Item>,
   first: number,
   end: number,
   drawing: Drawing<Item>,
@@ -231,10 +236,9 @@ function drawPieces<Item extends Entry>(
         );
       else
         inMessage.push(
-          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a group of steps is no part of a form
-          <div key={box} className="nd-talk-steps nd" role="group" aria-label={names.steps} data-talk-box="">
+          <Steps key={box} scale={scales.get(box)} label={names.steps}>
             {inBox}
-          </div>,
+          </Steps>,
         );
     }
     const [only] = inMessage;
@@ -348,12 +352,15 @@ export function Conversation<Item extends Entry = Entry>({
     [plan, list, open, answers, olderState, newerState, start, end],
   );
 
+  // On a touch screen, no pointer brings the toolbar, so the lines have their buttons themselves.
+  const isTouch = useSyncExternalStore(watchPointer, hasTouch, noTouch);
   const button = useRef<(atEnd: boolean) => void>(null);
   const docked = useRef<HTMLDivElement>(null);
   const near = useNearView<Piece<Item>, HTMLElement>({
     items: planned.pieces,
     keyOf,
-    guess: (piece, room) => guessOf(piece, room, { format, userFormat, full: width === 'full' }),
+    guess: (piece, room) =>
+      guessOf(piece, room, { format, userFormat, full: width === 'full', touch: isTouch }),
     follow: true,
     start: visit.place,
     memory: visit.near,
@@ -434,6 +441,10 @@ export function Conversation<Item extends Entry = Entry>({
     findNext: marks.findNext,
   }));
 
+  const actionsOf = (id: string): readonly ItemAction[] => {
+    const entry = planned.byId.get(id);
+    return entry && actions ? actions(entry) : [];
+  };
   const run = (value: string, id: string): void => {
     const entry = planned.byId.get(id);
     if (entry) onAction?.(value, entry);
@@ -453,6 +464,17 @@ export function Conversation<Item extends Entry = Entry>({
     else if (act === 'newer') newer?.onLoad();
     else run(act, id);
   };
+
+  const latest = useRef({ actions, run });
+  useLayoutEffect(() => {
+    latest.current = { actions, run };
+  });
+  const [touch] = useState<Touch>(() => ({
+    // A turn is an entry of the list, and a step can also be one in a turn.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    actionsOf: (entry) => latest.current.actions?.(entry as Item | StepEntry) ?? [],
+    onAction: (value, id) => latest.current.run(value, id),
+  }));
 
   const names = { answer: words.assistantMessage, steps: words.steps };
   const covered = isThere(over);
@@ -498,7 +520,14 @@ export function Conversation<Item extends Entry = Entry>({
             planned,
             first,
             last,
-            { format, userFormat, own, detail, menu: actions && menu },
+            {
+              format,
+              userFormat,
+              own,
+              detail,
+              menu: actions && menu,
+              touch: actions && isTouch ? touch : undefined,
+            },
             names,
           )}
         </div>
@@ -507,10 +536,8 @@ export function Conversation<Item extends Entry = Entry>({
         <RowTools
           list={near.body}
           menu={menu}
-          actionsOf={(id) => {
-            const entry = planned.byId.get(id);
-            return entry ? actions(entry) : [];
-          }}
+          actionsOf={actionsOf}
+          size={(id) => (planned.byId.get(id)?.kind === 'step' ? 'tiny' : 'small')}
           noteOf={(id) => {
             const entry: Entry | undefined = planned.byId.get(id);
             return entry && 'time' in entry && entry.time !== undefined ? momentText(entry.time) : undefined;
@@ -529,6 +556,15 @@ export function Conversation<Item extends Entry = Entry>({
       )}
     </div>
   );
+}
+
+const coarse = '(pointer: coarse)';
+const hasTouch = (): boolean => matchMedia(coarse).matches;
+const noTouch = (): boolean => false;
+function watchPointer(change: () => void): () => void {
+  const pointer = matchMedia(coarse);
+  pointer.addEventListener('change', change);
+  return () => pointer.removeEventListener('change', change);
 }
 
 /** A screen reader says so many letters of an answer that is complete. All of it is in the page. */

@@ -5,14 +5,26 @@ import {
   Duration,
   FileIcon,
   ImageIcon,
+  MoreIcon,
   ProseImage,
   Dot,
   Spinner,
+  type ItemAction,
   type MenuLink,
   type Moment,
 } from '@nodaic/ui';
-import { rowAttribute, toolsAttribute } from '@nodaic/ui/internal';
-import { memo, useSyncExternalStore, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import { RowButtons, rowAttribute, toolsAttribute, useLayoutEffect } from '@nodaic/ui/internal';
+import {
+  memo,
+  useRef,
+  useSyncExternalStore,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { headParts, StepLane, useScale, type StepScale } from './step-lane.tsx';
+import { lastLine, watchLine } from './talk-line.ts';
 import { useChatWords, type ChatWords } from './words.tsx';
 import type {
   AskedEntry,
@@ -41,6 +53,13 @@ export interface Drawing<Item extends Entry> {
   detail: ((entry: Item | StepEntry) => ReactNode) | undefined;
   /** The menu of all entries. Without it, the application has no actions. */
   menu: MenuLink | undefined;
+  /** Only on a touch screen, where no pointer brings the toolbar. It is always the same function. */
+  touch: Touch | undefined;
+}
+
+export interface Touch {
+  actionsOf: (entry: StepEntry | TurnEntry) => readonly ItemAction[];
+  onAction: (value: string, id: string) => void;
 }
 
 const never = (): (() => void) => () => undefined;
@@ -91,17 +110,58 @@ interface Usable {
   menu: MenuLink | undefined;
 }
 
-/** The menu for a finger, a key and a screen reader. For a pointer, the toolbar has it. */
-function More({ id, menu }: Usable & { id: string }): ReactElement | null {
+/** A press that is not for the row around it. */
+const ownPress = { 'data-act': '' };
+/** A touch screen can also have a mouse, and a line with its own buttons needs no toolbar. */
+const ownTools = { [toolsAttribute]: 'none' };
+
+/** The menu for a key and a screen reader. For a pointer, the toolbar has it. A finger sees it with `shown`. */
+function More({ id, menu, shown = false }: Usable & { id: string; shown?: boolean }): ReactElement | null {
   const words = useChatWords();
   return menu ? (
     <button
       type="button"
       className="nd-talk-more nd"
+      data-shown={shown ? '' : undefined}
+      {...(shown && ownTools)}
       aria-label={words.messageActions}
+      {...ownPress}
       {...menu.button(id)}
-    />
+    >
+      {shown ? <MoreIcon /> : null}
+    </button>
   ) : null;
+}
+
+/** What a finger can press in the line of an entry: the most important actions of a turn, and the menu. */
+function Buttons({
+  entry,
+  menu,
+  touch,
+  quick = false,
+  keepsPlace = false,
+}: {
+  entry: StepEntry | TurnEntry;
+  menu: MenuLink | undefined;
+  touch: Touch;
+  quick?: boolean;
+  /** Without actions, the place stays free, so that all bars stand below each other. */
+  keepsPlace?: boolean;
+}): ReactElement | null {
+  const { id } = entry;
+  const all = touch.actionsOf(entry);
+  const own = quick ? all.filter(({ inRow }) => inRow) : [];
+  if (all.length === 0) return keepsPlace ? <i className="nd-talk-more nd" data-shown="" /> : null;
+  return (
+    <>
+      {own.length > 0 ? (
+        <span className="nd-talk-quick nd" {...ownPress}>
+          <RowButtons actions={own} onAction={(value) => touch.onAction(value, id)} />
+        </span>
+      ) : null}
+      {all.length > own.length ? <More id={id} menu={menu} shown /> : null}
+    </>
+  );
 }
 
 /** The pictures of a message, then its other files. */
@@ -218,15 +278,24 @@ const stateWords = (words: ChatWords, state: StepEntry['state']): string | undef
           : undefined;
 
 /** A path that is too long loses its start: the text goes from right to left, and the path in it does not. */
-function Path({ path }: { path: string }): ReactElement {
+function pathParts(path: string): ReactElement {
   const at = path.lastIndexOf('/') + 1;
   return (
-    <span className="nd-talk-path nd">
-      <bdi>
-        {at > 0 ? <span className="nd-talk-folder nd">{path.slice(0, at)}</span> : null}
-        {path.slice(at)}
-      </bdi>
-    </span>
+    <bdi>
+      {at > 0 ? <span className="nd-talk-folder nd">{path.slice(0, at)}</span> : null}
+      {path.slice(at)}
+    </bdi>
+  );
+}
+
+/** The title of a step, which is a button if the step opens. The complete line takes the press too. */
+function Title({ open, children }: { open: boolean | undefined; children: ReactNode }): ReactElement {
+  return open === undefined ? (
+    <span className="nd-talk-title nd">{children}</span>
+  ) : (
+    <button type="button" className="nd-talk-title nd" aria-expanded={open}>
+      {children}
+    </button>
   );
 }
 
@@ -234,19 +303,66 @@ const Step = memo(function Step({
   entry,
   open,
   depth,
+  scaled,
   menu,
+  touch,
 }: {
   entry: StepEntry;
   open: boolean;
   depth: number;
+  scaled: boolean;
+  touch: Touch | undefined;
 } & Usable): ReactElement {
   const words = useChatWords();
-  const { id, icon, action, subject, code, file, state, result, tone, took, since, clock } = entry;
+  const {
+    id,
+    icon,
+    action,
+    subject,
+    code,
+    file,
+    subjectOpens,
+    quiet,
+    state,
+    result,
+    tone,
+    took,
+    since,
+    clock,
+    bar,
+  } = entry;
   const running = state === 'running';
-  // The loader says that it runs.
-  const end = result ?? (running ? undefined : stateWords(words, state));
-  const content = (
-    <>
+  const folds = entry.opens === true || entry.steps !== undefined;
+  const word = stateWords(words, state);
+  // The point says that it runs. With a bar, the color of the bar and of the words does.
+  const point = running && !scaled;
+  const end = result ?? (running ? undefined : word);
+  const form = file ? 'nd-talk-path nd' : 'nd-talk-target nd';
+  const content =
+    subject === undefined ? null : file ? (
+      pathParts(subject)
+    ) : code ? (
+      <code className="nd-talk-code nd">{subject}</code>
+    ) : (
+      subject
+    );
+  const isOwn = subjectOpens === true && subject !== undefined;
+  const isBeside = isOwn || file === true;
+  return (
+    <div
+      className="nd-talk-step nd"
+      data-id={id}
+      data-state={state}
+      data-clock={clock ? '' : undefined}
+      data-depth={depth > 0 ? Math.min(depth, 4) : undefined}
+      data-scaled={scaled ? '' : undefined}
+      data-quiet={quiet ? '' : undefined}
+      data-short={end === undefined && !point ? '' : undefined}
+      data-act={folds ? opens : undefined}
+      data-open={folds ? open : undefined}
+      aria-current={running ? 'step' : undefined}
+      {...(menu && { [rowAttribute]: id, ...menu.area(id) })}
+    >
       {clock ? (
         // A server can be in a different time zone.
         <time className="nd-talk-clock nd" suppressHydrationWarning>
@@ -254,56 +370,91 @@ const Step = memo(function Step({
         </time>
       ) : null}
       {icon ?? <i className="nd-talk-point nd" />}
-      <span className="nd-talk-title nd">
-        {action}
-        {subject === undefined || file ? null : ' '}
-        {subject === undefined || file ? null : code ? (
-          <code className="nd-talk-code nd">{subject}</code>
-        ) : (
-          subject
-        )}
-      </span>
-      {file && subject !== undefined ? <Path path={subject} /> : null}
-      {end === undefined && !running ? null : (
+      <Title open={folds ? open : undefined}>
+        {scaled ? <span className="nd-talk-did nd">{action}</span> : action}
+        {isBeside || content === null ? null : ' '}
+        {isBeside ? null : content}
+        {/* The name of the button says all that a person who hears only the buttons must know. */}
+        {folds && isBeside && subject !== undefined ? <span className="nd-hidden nd"> {subject}</span> : null}
+        {folds && word !== undefined ? <span className="nd-hidden nd"> {word}</span> : null}
+      </Title>
+      {isOwn ? (
+        <button type="button" className={form} data-act="subject" data-id={id}>
+          {content}
+        </button>
+      ) : file && subject !== undefined ? (
+        <span className={form} aria-hidden={folds ? true : undefined}>
+          {content}
+        </span>
+      ) : null}
+      {end === undefined && !point ? null : (
         <span
           className="nd-talk-result nd"
           data-tone={tone}
           data-long={end !== undefined && end.length > 12 ? '' : undefined}
+          aria-hidden={folds && result === undefined ? true : undefined}
         >
-          {running ? <Dot tone="work" label={words.running} /> : null}
+          {point ? <Dot tone="work" /> : null}
           {end}
         </span>
       )}
       {/* The color of the mark says it to the eye. */}
-      {result !== undefined && state === 'failed' ? (
-        <span className="nd-hidden nd"> {words.failed}</span>
-      ) : null}
+      {!folds && word !== undefined && word !== end ? <span className="nd-hidden nd"> {word}</span> : null}
+      {scaled ? <StepLane at={bar?.at} took={bar?.took} state={state ?? 'done'} tone={bar?.tone} /> : null}
       {running && since !== undefined ? (
         // A screen reader can say each change of a name, so a time that counts is not in it.
-        <Duration since={since} aria-hidden="true" />
+        <Duration since={since} short={scaled} aria-hidden="true" />
       ) : took === undefined ? null : (
-        <Duration value={took} />
+        <Duration value={took} short={scaled} />
       )}
-    </>
-  );
-  const own = {
-    className: 'nd-talk-step nd',
-    'data-id': id,
-    'data-state': state,
-    'data-clock': clock ? '' : undefined,
-    'data-depth': depth > 0 ? Math.min(depth, 4) : undefined,
-    'aria-current': running ? 'step' : undefined,
-    // A step has a menu, but no toolbar: its result and its time stand where a toolbar would be.
-    ...menu?.area(id),
-  } as const;
-  return entry.opens || entry.steps ? (
-    <button {...own} type="button" data-act={opens} aria-expanded={open}>
-      {content}
-    </button>
-  ) : (
-    <div {...own}>{content}</div>
+      {touch ? <Buttons entry={entry} menu={menu} touch={touch} keepsPlace={scaled} /> : null}
+    </div>
   );
 });
+
+/** The newest line of a step that runs. A new one changes only its text. */
+const Below = memo(function Below({ entry, depth }: { entry: StepEntry; depth: number }): ReactElement {
+  const line = useRef<HTMLDivElement>(null);
+  const { below = '', clock } = entry;
+  useLayoutEffect(() => {
+    const { current } = line;
+    return current && typeof below !== 'string'
+      ? watchLine(below, (text) => {
+          current.textContent = text;
+        })
+      : undefined;
+  }, [below]);
+  return (
+    <div
+      ref={line}
+      className="nd-talk-below nd"
+      data-clock={clock ? '' : undefined}
+      data-depth={depth > 0 ? Math.min(depth, 4) : undefined}
+    >
+      {typeof below === 'string' ? lastLine(below) : null}
+    </div>
+  );
+});
+
+/** The box around some steps. */
+export function Steps({
+  scale,
+  label,
+  children,
+}: {
+  scale: StepScale | undefined;
+  label: string;
+  children: ReactNode;
+}): ReactElement {
+  const box: RefObject<HTMLDivElement | null> = useRef(null);
+  useScale(box, scale);
+  return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a group of steps is no part of a form
+    <div ref={box} className="nd-talk-steps nd" role="group" aria-label={label} data-talk-box="">
+      {children}
+    </div>
+  );
+}
 
 /** The words of a turn: its state, its time and more words, with a point between them. */
 const turnWords = (words: ChatWords, { state, stateLabel, text }: TurnEntry): string[] =>
@@ -316,11 +467,13 @@ const Turn = memo(function Turn({
   open,
   live,
   menu,
+  touch,
 }: {
   entry: TurnEntry;
   open: boolean;
   /** This is the turn that works now. Its mark is the only one that moves. */
   live: boolean;
+  touch: Touch | undefined;
 } & Usable): ReactElement {
   const words = useChatWords();
   const { id, state, tone, took, since, parts, steps } = entry;
@@ -355,7 +508,7 @@ const Turn = memo(function Turn({
       data-state={state}
       data-act={folds ? opens : undefined}
       data-open={folds ? open : undefined}
-      {...(menu && { [toolsAttribute]: '', ...menu.area(id) })}
+      {...(menu && { [toolsAttribute]: touch ? 'none' : '', ...menu.area(id) })}
     >
       {folds ? (
         <button type="button" className="nd-talk-open nd" aria-expanded={open}>
@@ -383,7 +536,7 @@ const Turn = memo(function Turn({
           </span>
         );
       })}
-      <More id={id} menu={menu} />
+      {touch ? <Buttons entry={entry} menu={menu} touch={touch} quick /> : <More id={id} menu={menu} />}
     </div>
   );
 });
@@ -391,22 +544,19 @@ const Turn = memo(function Turn({
 /** A question that has its answer: a line as a step, and the answer is the strong part of it. */
 const Asked = memo(function Asked({ entry, open }: { entry: AskedEntry; open: boolean }): ReactElement {
   const { id, question, answer } = entry;
-  const content = (
-    <>
+  const folds = entry.opens === true;
+  return (
+    <div
+      className="nd-talk-step nd"
+      data-id={id}
+      data-act={folds ? opens : undefined}
+      data-open={folds ? open : undefined}
+    >
       <CircleQuestionIcon />
-      <span className="nd-talk-title nd">{question}</span>
+      <Title open={folds ? open : undefined}>{question}</Title>
       <b className="nd-talk-result nd" data-strong="">
         {answer}
       </b>
-    </>
-  );
-  return entry.opens ? (
-    <button type="button" className="nd-talk-step nd" data-act={opens} data-id={id} aria-expanded={open}>
-      {content}
-    </button>
-  ) : (
-    <div className="nd-talk-step nd" data-id={id}>
-      {content}
     </div>
   );
 });
@@ -473,7 +623,7 @@ const isOwn = <Item extends Entry>(entry: Item | StepEntry): entry is Extract<It
 /** One piece of the plan, as exactly one element. */
 export function drawPiece<Item extends Entry>(
   piece: Piece<Item>,
-  { format, userFormat, own, detail, menu }: Drawing<Item>,
+  { format, userFormat, own, detail, menu, touch }: Drawing<Item>,
 ): ReactElement | null {
   if (piece.kind === 'block')
     return <Words key={piece.key} block={piece.block} tail={piece.tail} format={format} />;
@@ -484,7 +634,15 @@ export function drawPiece<Item extends Entry>(
         {piece.node}
       </div>
     );
-  const { key, entry } = piece;
+  const { key } = piece;
+  if (piece.kind === 'below') return <Below key={key} entry={piece.entry} depth={piece.depth} />;
+  if (piece.kind === 'head')
+    return (
+      <div key={key} className={`nd-lane-head${touch ? ' nd-talk-head' : ''} nd`}>
+        {piece.entry.head ? headParts(piece.entry.head) : null}
+      </div>
+    );
+  const { entry } = piece;
   if (piece.kind === 'detail')
     return <Own key={key} entry={entry} id={entry.id} draw={() => detail?.(entry)} form="nd-talk-detail" />;
   if (isOwn(entry))
@@ -496,9 +654,21 @@ export function drawPiece<Item extends Entry>(
     case 'user':
       return <User key={key} entry={known} menu={menu} format={userFormat} />;
     case 'step':
-      return <Step key={key} entry={known} open={open} depth={depth} menu={menu} />;
+      return (
+        <Step
+          key={key}
+          entry={known}
+          open={open}
+          depth={depth}
+          scaled={piece.scaled === true}
+          menu={menu}
+          touch={touch}
+        />
+      );
     case 'turn':
-      return <Turn key={key} entry={known} open={open} live={piece.live === true} menu={menu} />;
+      return (
+        <Turn key={key} entry={known} open={open} live={piece.live === true} menu={menu} touch={touch} />
+      );
     case 'asked':
       return <Asked key={key} entry={known} open={open} />;
     case 'line':

@@ -1,5 +1,6 @@
 import type { Moment, TextSource, Tone } from '@nodaic/ui';
 import type { ReactElement } from 'react';
+import type { StepHead, StepScale } from './step-lane.tsx';
 
 // A conversation is a list of these. All of them are data, so an application needs no element, no memo and no list of its
 // own. `Conversation` compares them, and draws only what is new and near the view.
@@ -62,10 +63,20 @@ export interface AnswerMark {
 
 export type StepState = 'waiting' | 'running' | 'done' | 'failed' | 'stopped';
 
+/** When a step was at work, as a bar in its row. The turn gives the `scale`. */
+export interface StepBar {
+  /** Its start: the time from the start of the scale, in milliseconds. */
+  at: number;
+  /** Its length, in milliseconds. Without it, a step that runs goes to the end of the scale, and all others are a point. */
+  took?: number | undefined;
+  /** The color, if it is not the one of the state, for example `success` for a step that changed files. */
+  tone?: Tone | undefined;
+}
+
 /** One thing that the assistant did: a command, a file, a thought, an agent with steps of its own. */
 export interface StepEntry extends EntryBase {
   kind: 'step';
-  /** One of the icons of `@nodaic/ui`. Without it, the step has a point. */
+  /** An icon of `@nodaic/ui`, or a different `<svg>`. Without it, the step has a point. */
   icon?: ReactElement | undefined;
   /** What it does, in one or two words: "Ran", "Read". */
   action: string;
@@ -75,6 +86,10 @@ export interface StepEntry extends EntryBase {
   code?: boolean | undefined;
   /** The subject is the path of a file. Its name stays in view when there is no room for the path. */
   file?: boolean | undefined;
+  /** The subject is a button of its own, for example to open the file. A press on it is the action `subject`. */
+  subjectOpens?: boolean | undefined;
+  /** It is quieter than the others, for example a thought. */
+  quiet?: boolean | undefined;
   /** Without it, the step is done. */
   state?: StepState | undefined;
   /** In a few words: "Exit 1", "24 lines". */
@@ -82,12 +97,18 @@ export interface StepEntry extends EntryBase {
   tone?: Tone | undefined;
   /** How long it took, in milliseconds. */
   took?: number | undefined;
+  bar?: StepBar | undefined;
   /** When it started. While it runs, its time counts from here. */
   since?: Moment | undefined;
   /** Shows at the start of the line when it started. All steps of a list have it, or none. */
   clock?: boolean | undefined;
   /** It opens, and `detail` of the conversation gives the content. */
   opens?: boolean | undefined;
+  /**
+   * While it runs and is closed, one line below it, for example a word of progress. Of a source, it is the last line, for
+   * example of the output of a command. A new line draws no component.
+   */
+  below?: string | TextSource | undefined;
   /** The steps in it, for example of an agent, or of a group "Read 38 files". It opens, and they come below it. */
   steps?: readonly StepEntry[] | undefined;
 }
@@ -124,6 +145,10 @@ export interface TurnEntry extends EntryBase {
   /** It opens, and `detail` of the conversation gives the content. The steps come below it. */
   opens?: boolean | undefined;
   steps?: readonly StepEntry[] | undefined;
+  /** The steps show when they were at work: give each one a `bar`. A narrow conversation has no bars. */
+  scale?: StepScale | undefined;
+  /** A line above the steps, with the ends of the scale above the bars. */
+  head?: StepHead | undefined;
 }
 
 /** A question of the assistant that has its answer. One that waits stands above the message field. */
