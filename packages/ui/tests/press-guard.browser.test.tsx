@@ -42,7 +42,8 @@ test('a second click does not press the button that came under the pointer', asy
   pressed.mockClear();
   await render(<Two />);
   const { x, y } = button('Allow').getBoundingClientRect();
-  const position = { x: x + 8, y: y + 8 };
+  const body = document.body.getBoundingClientRect();
+  const position = { x: x - body.x + 8, y: y - body.y + 8 };
   await userEvent.click(document.body, { position });
   await userEvent.click(document.body, { position });
   expect(pressed.mock.calls).toEqual([['Allow']]);
@@ -55,6 +56,8 @@ test('a second click does not press the button that came under the pointer', asy
 test('a key, a different place and a button that stays work at once', async () => {
   pressed.mockClear();
   await render(<Two stays />);
+  // The pointer still rests at the place of the last test, and the first button is new there.
+  await wait(800);
   await userEvent.click(button('Allow'));
   await userEvent.click(button('Delete'));
   await userEvent.click(button('Allow'));

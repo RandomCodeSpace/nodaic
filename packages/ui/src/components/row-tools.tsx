@@ -7,7 +7,7 @@ import { IconButton } from './button.tsx';
 import type { Off } from './closed-types.ts';
 import { copyText } from './copy-text.ts';
 import { CheckIcon, MoreIcon } from './icons.tsx';
-import { focusCameByKey, watchInput } from './last-input.ts';
+import { focusCameByKey, lastInput, watchInput } from './last-input.ts';
 import { MenuItem } from './menu.tsx';
 import { SharedMenu, type MenuLink } from './shared-menu.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -57,6 +57,12 @@ export function RowTools({ list, menu, actionsOf, onAction }: RowToolsProps): Re
   const show = useCallback(
     (next: HTMLElement | null) => {
       if (next === owner.current && (next === null || place?.parentElement === next)) return;
+      // The browser takes the focus from an element that moves, and gives it to nothing.
+      if (place?.contains(document.activeElement)) {
+        const [control] = [...(owner.current?.querySelectorAll<HTMLElement>('a, button') ?? [])];
+        const back = control && !place.contains(control) ? control : place.closest<HTMLElement>('[tabindex]');
+        back?.focus({ preventScroll: true });
+      }
       owner.current = next;
       setCopied(undefined);
       setKey(next?.getAttribute(rowAttribute) ?? undefined);
@@ -72,11 +78,13 @@ export function RowTools({ list, menu, actionsOf, onAction }: RowToolsProps): Re
     if (!element || !place) return undefined;
     watchInput();
     let scrolled = -Infinity;
-    const holdsFocus = (): boolean => place.contains(document.activeElement);
+    /** A person uses it with the keyboard. After a press with the pointer, it follows the pointer. */
+    const holdsFocus = (): boolean => place.querySelector(':focus-visible') !== null;
     const over = (event: PointerEvent): void => {
       if (event.pointerType !== 'mouse' || holdsFocus()) return;
-      if (event.type === 'pointerover' && performance.now() - scrolled < still) {
-        // The next real move of the pointer looks again.
+      const byKey = lastInput.byKey && element.contains(document.activeElement);
+      if (event.type === 'pointerover' && (byKey || performance.now() - scrolled < still)) {
+        // The page moved below the pointer. The next real move of the pointer looks again.
         element.addEventListener('pointermove', over, { passive: true, once: true });
         return;
       }

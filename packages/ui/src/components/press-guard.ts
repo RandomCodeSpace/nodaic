@@ -51,6 +51,9 @@ export function watchPresses(page: Document): void {
 const quiet = 700;
 /** The pointer rests while it stays so near to the last click, in pixels. */
 const nearby = 24;
+/** How often the guard looks what is at the place of the last click, and how long after this click. */
+const look = 250;
+const end = 5000;
 const controls =
   'button, a[href], input, select, textarea, summary, label, [role=button], [role=link], [role=checkbox], [role=switch], ' +
   '[role=radio], [role=tab], [role=option], [role^=menuitem], [role=treeitem]';
@@ -59,9 +62,10 @@ interface Click {
   control: Element;
   x: number;
   y: number;
-  /** What is under the pointer now, and since when. */
+  /** What is at this place now, and since when. */
   under: Element | null;
   since: number;
+  at: number;
 }
 
 const watched = new WeakSet<Document>();
@@ -74,21 +78,35 @@ export function watchClicks(page: Document = document): void {
   if (watched.has(page)) return;
   watched.add(page);
   let last: Click | undefined;
+  let timer = 0;
   const isFar = ({ clientX, clientY }: MouseEvent, { x, y }: Click): boolean =>
     Math.hypot(clientX - x, clientY - y) > nearby;
   const forget = (): void => {
     last = undefined;
+    clearTimeout(timer);
     page.removeEventListener('mouseover', over, true);
     page.removeEventListener('wheel', forget, true);
   };
-  function over(event: MouseEvent): void {
+  const see = (now: number): void => {
     if (!last) return;
-    if (isFar(event, last)) {
-      forget();
-      return;
-    }
-    const under = controlOf(event.target);
-    if (under !== last.under) last = { ...last, under, since: event.timeStamp };
+    const under = controlOf(page.elementFromPoint(last.x, last.y));
+    if (under !== last.under) last = { ...last, under, since: now };
+  };
+  // WebKit does not tell that the page changed under a pointer that rests, so the guard looks for a short time.
+  const watch = (): void => {
+    timer = window.setTimeout(() => {
+      const now = performance.now();
+      if (!last || now - last.at > end) {
+        forget();
+        return;
+      }
+      see(now);
+      watch();
+    }, look);
+  };
+  function over(event: MouseEvent): void {
+    if (last && isFar(event, last)) forget();
+    else see(event.timeStamp);
   }
   const view = page.defaultView ?? window;
   view.addEventListener(
@@ -112,7 +130,9 @@ export function watchClicks(page: Document = document): void {
       }
       forget();
       if (!control) return;
-      last = { control, x: event.clientX, y: event.clientY, under: control, since: event.timeStamp };
+      const at = event.timeStamp;
+      last = { control, x: event.clientX, y: event.clientY, under: control, since: at, at };
+      watch();
       page.addEventListener('mouseover', over, true);
       page.addEventListener('wheel', forget, { capture: true, passive: true });
     },
