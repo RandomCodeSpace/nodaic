@@ -70,11 +70,11 @@
     "limit": "6.7 kB"
   },
   {
-    "name": "Diff",
+    "name": "CodeFiles",
     "path": "packages/ui/dist/index.js",
-    "import": "{ Diff, parseDiff }",
+    "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "21.2 kB"
+    "limit": "31.1 kB"
   },
   {
     "name": "Tree",
@@ -442,13 +442,6 @@
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "295.7 kB"
-  },
-  {
-    "name": "CodeView",
-    "path": "packages/ui/dist/index.js",
-    "import": "{ CodeView }",
-    "ignore": ["react", "react-dom"],
-    "limit": "13.7 kB"
   },
   {
     "name": "QrCode",

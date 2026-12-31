@@ -101,22 +101,63 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Code: <ui.Code>pnpm build</ui.Code>,
-  CodeView: (
-    <ui.CodeView
-      label="src/session.ts"
-      code={'const minutes = 45;\nstart(minutes);\nend();\n'}
-      added={[1]}
-      removed={[[3, 3]]}
-      gone={[
-        { before: 2, lines: ['wait(minutes);'] },
-        { before: 4, lines: ['a', 'b'] },
+  CodeFiles: (
+    <ui.CodeFiles
+      label="Changes"
+      files={[
+        {
+          path: 'src/session.ts',
+          oldPath: 'src/store.ts',
+          status: 'renamed',
+          hunks: [
+            {
+              oldStart: 12,
+              newStart: 12,
+              title: 'function create()',
+              lines: [
+                { kind: 'context', text: 'const session = {' },
+                { kind: 'removed', text: '  minutes: 30,' },
+                { kind: 'added', text: '  minutes: 45,' },
+                { kind: 'context', text: '};' },
+                { kind: 'no-newline' },
+              ],
+            },
+          ],
+        },
+        {
+          path: 'src/start.ts',
+          code: 'const minutes = 45;\nstart(minutes);\nend();\n',
+          addedLines: [1],
+          removedLines: [[3, 3]],
+          gone: [
+            { before: 2, lines: ['wait(minutes);'] },
+            { before: 4, lines: ['a', 'b'] },
+          ],
+        },
+        { path: 'src/large.ts', state: 'large' },
       ]}
-      html={(line) => (line === 1 ? '<span class="hljs-keyword">const</span> minutes = 45;' : undefined)}
-      line={2}
-      selected={[1, 2]}
-      onSelectedChange={() => undefined}
-      marks={[{ line: 2, from: 0, to: 5 }]}
-      currentMark={0}
+      aside={() => <ui.Button size="small">Open</ui.Button>}
+      onNeedLines={() => undefined}
+      onMoreLines={() => undefined}
+      hunkActions={() => [
+        { label: 'Copy', icon: <ui.CopyIcon />, onClick: () => undefined },
+        {
+          label: 'Revert',
+          icon: <ui.ArrowLeftIcon />,
+          onClick: () => undefined,
+          offReason: 'A different part is being reverted',
+        },
+      ]}
+      onLinesPress={() => undefined}
+      places={[{ id: 'a', path: 'src/session.ts', side: 'new', line: 13 }]}
+      renderPlace={() => (
+        <ui.LineRemark
+          text="Is this long enough?"
+          detail="Not sent yet"
+          onEdit={() => undefined}
+          onRemove={() => undefined}
+        />
+      )}
     />
   ),
   CodeBlock: (
@@ -208,49 +249,6 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.Dialog defaultOpen trigger={<ui.Button>Rename</ui.Button>} title="Rename">
       Text
     </ui.Dialog>
-  ),
-  Diff: (
-    <ui.Diff
-      path="src/session.ts"
-      oldPath="src/store.ts"
-      status="renamed"
-      hunks={[
-        {
-          oldStart: 12,
-          newStart: 12,
-          title: 'function create()',
-          lines: [
-            { kind: 'context', text: 'const session = {' },
-            { kind: 'removed', text: '  minutes: 30,' },
-            { kind: 'added', text: '  minutes: 45,' },
-            { kind: 'context', text: '};' },
-            { kind: 'no-newline' },
-          ],
-        },
-      ]}
-      aside={<ui.Button size="small">Open</ui.Button>}
-      hunkActions={() => [
-        { label: 'Copy', icon: <ui.CopyIcon />, onClick: () => undefined },
-        {
-          label: 'Revert',
-          icon: <ui.ArrowLeftIcon />,
-          onClick: () => undefined,
-          offReason: 'A different part is being reverted',
-        },
-      ]}
-      comments={[
-        { id: 'a', side: 'new', line: 13, text: 'Is this safe?' },
-        { id: 'b', side: 'old', line: 80, text: 'Use the clock.', lostReason: 'The line went away.' },
-      ]}
-      drafts={[
-        { id: 'c', side: 'old', line: 13, text: 'Why?' },
-        { id: 'd', side: 'new', line: 90, text: 'Explain it.', lostReason: 'The line went away.' },
-      ]}
-      commentPlaceholder="Your comment"
-      onDraftsChange={() => undefined}
-      onCommentAdd={() => undefined}
-      onCommentRemove={() => undefined}
-    />
   ),
   Disclosure: (
     <ui.Disclosure summary="More" name="faq" defaultOpen>
@@ -403,6 +401,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   Kbd: <ui.Kbd>Esc</ui.Kbd>,
   Lightbox: <ui.Lightbox label="View image" images={[{ src: '/photo.jpg', alt: 'Bridge' }]} />,
+  LineRemark: (
+    <ui.LineRemark text="Is this long enough?" reason="Line 12 went away" onRemove={() => undefined} />
+  ),
+  LineRemarkField: (
+    <ui.LineRemarkField
+      label="Remark on line 12"
+      value="A text"
+      onValueChange={() => undefined}
+      onAdd={() => undefined}
+      onCancel={() => undefined}
+    />
+  ),
   Link: (
     <ui.Link href="https://example.com" external>
       Example

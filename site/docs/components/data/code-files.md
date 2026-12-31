@@ -1,0 +1,218 @@
+---
+title: Code files
+description: The lines of one or many files, changes or complete files. Fast for hundreds of files.
+order: 513
+---
+
+[100 changed files](../../../examples/code-files/basic.tsx)
+
+`CodeFiles` shows changed lines and complete files in one view. The view scrolls by itself, and only the lines near the
+reader are in the page. So 400 files with 30,000 lines open as fast as one file.
+
+Give the view a height with `className`. Without one, it is as high as its content, and never higher than the window.
+
+For one block of code or a command, use a [CodeBlock](../text/code-block.md).
+
+## Give the files
+
+`files` is a list of data. Each file has a `path` and one of these:
+
+| Property | What it is |
+| --- | --- |
+| `hunks` | The changed lines. `parseDiff` makes them from a unified diff |
+| `code` | A complete file, as one text or as a list of lines |
+| `state` | Why there are no lines, [as below](#show-a-state) |
+
+[The output of a Git command](../../../examples/code-files/patch.tsx)
+
+When a file changes, give a new list. Keep the same `hunks` or `code` for each file that did not change. Then only the new
+lines draw again, and the first line that a person sees stays in its place.
+
+`parseDiff` never throws. If the text is wrong, the result has a `fault` with a `reason` and a `line`. The files have all
+that comes before this line.
+
+| `reason` | What it means |
+| --- | --- |
+| `no-diff` | The text is something else |
+| `wrong-line` | A line does not belong to its hunk |
+| `incomplete` | The text ends in the middle of a hunk |
+
+## The head of a file
+
+The head stays at the top while the lines of its file are in view. A press on it folds the file, and the head does not move
+below the pointer. A file with `viewed` starts folded.
+
+A tag shows the status of the file, but not for a normal change. `statusTag` shows it always, or never. `aside` gives
+something for the end of the head, for example a checkbox. The head is one line while the name of the file has room.
+
+`heads={false}` takes the heads away. Use it only if the panel around one file has its name.
+
+## Long lines
+
+In a narrow view, long lines break. In a wide one, each file scrolls to the side alone, and its numbers stay. `wrap` sets
+one of them for all widths.
+
+A line shows its first 100,000 letters, and says how many more there are.
+
+## Control the view
+
+`control` is a ref with these functions:
+
+| Function | What it does |
+| --- | --- |
+| `goTo(path, lines?, side?)` | Goes to a file, a line or a range, and opens a folded file. If the line is not there yet, the view waits for it |
+| `nextChange(step?)` | Goes to the next change, or with -1 to the one before, also in a different file |
+| `find(text, step?)` | Marks a text in all files and goes to it. It gives the place and the number of all matches |
+
+The find function of the browser sees only the lines near the reader. So give the user a search with `find`.
+
+`onSeen` gets the path of the first file in view, for example to mark it in a list of files.
+
+With `memory`, the view keeps its place and the folded files for the next visit. `start` says where the first visit starts.
+
+[A file with 50,000 lines](../../../examples/code-files/file.tsx)
+
+The lines of a jump keep a mark until the next jump. A screen reader says that the first one is the present line.
+
+## Color the code
+
+The view does not read a language. `colors` gets a line and its file. It gives the parts of the line with a `kind`, as for a
+[CodeBlock](../text/code-block.md#color-the-code), or the HTML of highlight.js or Prism. The view asks only for lines that a
+person sees, and only when the scroll ends. When you have new colors, give a new function.
+
+The parts must have exactly the text of the line. If not, the line has no colors. The view does not put the HTML into the
+page: it reads the names of the classes. A line with more than 10,000 letters has no colors.
+
+## Put something below a line
+
+With `onLinesPress`, each number is a button. With a finger, all of the line is the button. Shift and a press select a range.
+
+`places` is a list of your own places. Each one has an `id`, a `path`, a `side` and a `line`: `old` for a removed line, and
+`new` for all others. `renderPlace` draws it below its line. If the line is not there, `isLost` is true, and the place stands at
+the start of the file.
+
+[Remarks on lines](../../../examples/code-files/remarks.tsx)
+
+A new place takes the focus. While a person writes in it, it stays in the page, also if the person scrolls far away. The next
+letter brings it back into view.
+
+`LineRemark` shows a remark, and `LineRemarkField` is the field for a new one. The application keeps the texts.
+
+`selected` marks some lines, for example the ones in the address of the page.
+
+[A link to some lines](../../../examples/code-files/select.tsx)
+
+## Add buttons to a hunk
+
+`hunkActions` gives the buttons for each hunk. With an `icon`, the label goes away in a narrow part. A screen reader still
+says it. Set `busy` while an action runs. Give an `offReason` to switch a button off and to say why.
+
+With `onMoreLines`, a button shows some unchanged lines before the hunk. It gets the numbers of these lines in the new file.
+`withMoreLines` puts them into the hunks.
+
+[Undo a part, and show more lines](../../../examples/code-files/hunks.tsx)
+
+## Show the changes in a complete file
+
+| Property | What it is for |
+| --- | --- |
+| `addedLines` | New lines, as numbers and ranges. Each one has a plus sign and its color |
+| `removedLines` | Lines that are still in `code`, but a change takes them away |
+| `gone` | Lines that are not in the file any more, with their place |
+
+Each entry of `gone` has the old `lines`, and `before`: the number of the line that is at this place now. For the end of the
+file, it is one more than the last line. A small button at the end of the line shows how many lines are gone. A press shows them
+at their place, and `onGoneOpen` runs. A copy and a search do not have them.
+
+[A file with its changes](../../../examples/code-files/gone.tsx)
+
+## Show a state
+
+| `state` | What it shows |
+| --- | --- |
+| `ready` | The lines, or that the file is empty. This is the normal state |
+| `waiting` | A place for the lines. When it comes near, `onNeedLines` asks for them |
+| `loading` | A place for the lines. With `hunks` or `code`, the last lines stay |
+| `large` | That the file is large, with a button that asks `onNeedLines` for the lines |
+| `failed` | What went wrong, with a button that asks `onNeedLines` again |
+| `cut` | The lines, and that more of them exist |
+| `binary` | That the file is not a text |
+| `unchanged` | That the text did not change, for example if only the name is new |
+| `whitespace` | That only white space changed |
+
+`message` replaces the text of a state. For a file without lines, `added` and `removed` give the numbers in its head.
+
+[All states](../../../examples/code-files/states.tsx)
+
+## Put it in a panel or in a text
+
+The view has a closed ground and 16 px at its sides, so it can stand at the edges of a page. In a panel that has only the files,
+set `variant="plain"`. Then the lines have no ground, no corners and no edge, and the panel is their surface. A panel with a
+different ground sets the variable `--nd-surface`.
+
+[A change in a panel](../../../examples/code-files/panel.tsx)
+
+With `size="small"`, it is as high as its lines and does not scroll. It shows 400 lines, and then a button that shows all.
+
+[A change in a text](../../../examples/code-files/small.tsx)
+
+## Show only the numbers
+
+`DiffCount` shows how many lines were added and removed. A side with 0 does not show, and with two zeros nothing shows. A
+screen reader hears "12 added, 3 removed". For a small bar, use a [DiffMeter](meters.md).
+
+[A list of changed files](../../../examples/code-files/count.tsx)
+
+## Use the keyboard
+
+Tab goes to the view, and then to the heads and their controls in the order of the page. The numbers together are one stop.
+
+| Key | What it does |
+| --- | --- |
+| Arrow keys, Page Up, Page Down, Home, End | Scroll the view |
+| Enter, Space on a head | Folds or opens the file |
+| Ctrl+A, Cmd+A | Selects the text of the present file |
+| Up, Down on a number | Go to the line above or below |
+| Home, End on a number | Go to the first or the last line of the file |
+| Enter, Space on a number | A press on the line. With Shift, on a range |
+| Ctrl+Enter, Cmd+Enter in a remark | Adds the remark |
+| Escape in a remark | Goes back to the line. An empty remark closes |
+
+All other keys are for your application, for example `j` and `k` for the next change. A copy has only the text of the lines,
+also of lines that are not in the page.
+
+## Properties
+
+The view also accepts the attributes of a `div`, and `DiffCount` those of a `span`.
+
+[CodeFilesProps](../../../../packages/ui/src/components/code-files.tsx#CodeFilesProps)
+
+[CodeFile](../../../../packages/ui/src/components/code-files-plan.ts#CodeFile)
+
+[CodeFilesControl](../../../../packages/ui/src/components/code-files.tsx#CodeFilesControl)
+
+[CodeLines](../../../../packages/ui/src/components/code-files-plan.ts#CodeLines)
+
+[CodePlace](../../../../packages/ui/src/components/code-files-plan.ts#CodePlace)
+
+[CodeLine](../../../../packages/ui/src/components/code-files.tsx#CodeLine)
+
+[CodeFilesAction](../../../../packages/ui/src/components/code-files-part.tsx#CodeFilesAction)
+
+[CodeGone](../../../../packages/ui/src/components/code-lines.ts#CodeGone)
+
+[CodeToken](../../../../packages/ui/src/components/code-token.tsx#CodeToken)
+
+[LineRemarkProps](../../../../packages/ui/src/components/line-remark.tsx#LineRemarkProps)
+
+[LineRemarkFieldProps](../../../../packages/ui/src/components/line-remark.tsx#LineRemarkFieldProps)
+
+[DiffHunk](../../../../packages/ui/src/components/diff-parse.ts#DiffHunk)
+
+[DiffLine](../../../../packages/ui/src/components/diff-parse.ts#DiffLine)
+
+[ParsedDiff](../../../../packages/ui/src/components/diff-parse.ts#ParsedDiff)
+
+[DiffFault](../../../../packages/ui/src/components/diff-parse.ts#DiffFault)
+
+[DiffCountProps](../../../../packages/ui/src/components/diff-count.tsx#DiffCountProps)

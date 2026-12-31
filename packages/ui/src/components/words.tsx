@@ -1,8 +1,7 @@
 'use client';
 
 import { createWords } from './create-words.tsx';
-import type { CodeWords } from './code-words.ts';
-import type { DiffWords } from './diff-words.ts';
+import type { CodeFilesWords } from './code-files-words.ts';
 import type { WorkWords } from './work-words.ts';
 
 /** The texts that the components have of their own. */
@@ -94,9 +93,9 @@ export const english = {
 /** The texts that each component loads. The large components have a file of their own. */
 export type BaseWords = typeof english;
 
-export type Words = BaseWords & DiffWords & CodeWords & WorkWords;
+export type Words = BaseWords & CodeFilesWords & WorkWords;
 
 /** Gives the components below it their texts in a different language. */
-export const { Translation, useWords } = createWords<BaseWords & Partial<DiffWords & CodeWords & WorkWords>>(
+export const { Translation, useWords } = createWords<BaseWords & Partial<CodeFilesWords & WorkWords>>(
   english,
 );

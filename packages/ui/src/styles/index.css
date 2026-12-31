@@ -16,7 +16,7 @@
 @import '../components/code.css';
 @import '../components/code-block.css';
 @import '../components/code-token.css';
-@import '../components/code-view.css';
+@import '../components/code-files.css';
 @import '../components/mark-choice.css';
 @import '../components/color-choice.css';
 @import '../components/icon-choice.css';
@@ -32,7 +32,6 @@
 @import '../components/scroll-more.css';
 @import '../components/search-dialog.css';
 @import '../components/search-filter.css';
-@import '../components/diff.css';
 @import '../components/diff-count.css';
 @import '../components/disclosure.css';
 @import '../components/document-tabs.css';
@@ -60,6 +59,7 @@
 @import '../components/kbd.css';
 @import '../components/layout.css';
 @import '../components/lift.css';
+@import '../components/line-remark.css';
 @import '../components/lightbox.css';
 @import '../components/link.css';
 @import '../components/list.css';

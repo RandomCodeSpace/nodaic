@@ -1,0 +1,1124 @@
+'use client';
+
+/* oxlint-disable jsx-a11y/prefer-tag-over-role -- a fieldset is for the fields of a form */
+
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type FocusEvent,
+  type ForwardedRef,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { flushSync } from 'react-dom';
+import { Button } from './button.tsx';
+import type { Name } from './closed-types.ts';
+import { highlights, rangeIn, selectedText } from './code-files-copy.ts';
+import { DrawnSlices, type LineColors } from './code-files-lines.tsx';
+import {
+  columnsOf,
+  firstFiles,
+  firstLines,
+  guessHeight,
+  hasLine,
+  isTooLong,
+  lineAt,
+  mostCells,
+  narrow,
+  noUse,
+  partsOf,
+  phone,
+  sameUse,
+  sliceLength,
+  spanOf,
+  unknownSize,
+  type Span,
+  type Used,
+} from './code-files-page.ts';
+import { FilePart, type CodeFilesAction, type Host } from './code-files-part.tsx';
+import {
+  codePlanner,
+  expressionOf,
+  findIn,
+  findLine,
+  foldKey,
+  goneKey,
+  linesIn,
+  placeKey,
+  placeOfLine,
+  runsOf,
+  type CodeFile,
+  type CodeLines,
+  type CodePiece,
+  type CodePlace,
+  type CodePlan,
+  type Found,
+  type Slice,
+} from './code-files-plan.ts';
+import { useCodeFilesWords } from './code-files-words.ts';
+import { readHtml, type CodeRange } from './code-lines.ts';
+import type { CodeToken } from './code-token.tsx';
+import { cx } from './cx.ts';
+import type { DiffPlace, DiffSide } from './diff-lines.ts';
+import type { DiffHunk } from './diff-parse.ts';
+import { flash } from './flash.ts';
+import type { NativeProps } from './native-props.ts';
+import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
+import { onPage } from './page-events.ts';
+import { watchClicks } from './press-guard.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
+import { useNearView } from './use-near-view.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
+import { useStarted } from './use-started.ts';
+import { withRef } from './with-ref.ts';
+
+export type { CodeFilesAction } from './code-files-part.tsx';
+export {
+  withMoreLines,
+  type CodeFile,
+  type CodeFileState,
+  type CodeLines,
+  type CodePlace,
+} from './code-files-plan.ts';
+export type { CodeGone, CodeRange } from './code-lines.ts';
+export type { DiffPlace, DiffSide } from './diff-lines.ts';
+export * from './diff-parse.ts';
+
+/** A line, as your highlighter needs it. */
+export interface CodeLine extends DiffPlace {
+  text: string;
+}
+
+export interface CodeFilesControl {
+  /**
+   * Goes to a file, or to a line or a range of it, and opens the file if it is folded. If the line is not there yet, the view
+   * goes to it when it comes. `false`: the file is not in the list.
+   */
+  goTo: (path: string, lines?: CodeRange, side?: DiffSide) => boolean;
+  /** Goes to the next change of the open files, or with -1 to the one before. `false`: there is none. */
+  nextChange: (step?: 1 | -1) => boolean;
+  /**
+   * Finds a text in all files, also in those that are folded or not in the page, marks it and goes to it. With the same text
+   * and a `step`, it goes to the next one or the one before. An empty text ends it. `at` is the present one, from one.
+   */
+  find: (text: string, step?: 1 | -1) => { at: number; count: number };
+}
+
+interface CodeFilesBase<Label extends string> extends Omit<
+  NativeProps<'div'>,
+  'children' | 'aria-label' | 'role'
+> {
+  /** The name of the view for a screen reader. */
+  label: Name<Label>;
+  /** The changes or the complete files. For an equal file, the order and the object do not count, but its `hunks` or `code`. */
+  files: readonly CodeFile[];
+  /**
+   * The head of a file stands on the surface around it. Below it, `well` has the ground of all code. `plain` has no ground, no
+   * corners and no edge: the panel around it is its surface.
+   */
+  variant?: 'well' | 'plain' | undefined;
+  /** Shows the head of each file. Leave it out only if the panel around one file has its name. */
+  heads?: boolean | undefined;
+  /** Shows the status as a tag. Without it, a tag shows for each status but `changed`, because that is the normal one. */
+  statusTag?: boolean | undefined;
+  /** Breaks long lines. Without a value, only a narrow view does it. In a wide one, each file scrolls to the side alone. */
+  wrap?: boolean | undefined;
+  /** Something at the end of the head, for example a button that opens the file. */
+  aside?: ((file: CodeFile) => ReactNode) | undefined;
+  /** The buttons in the bar of a hunk. */
+  hunkActions?: ((hunk: DiffHunk, file: CodeFile) => readonly CodeFilesAction[]) | undefined;
+  /**
+   * The person needs the lines of a file: a `waiting` one comes near, or somebody pressed the button of a `large` or a `failed`
+   * one.
+   */
+  onNeedLines?: ((path: string) => void) | undefined;
+  /** Shows a button for the unchanged lines before a hunk. The numbers are the ones of the new file. See `withMoreLines`. */
+  onMoreLines?: ((path: string, from: number, to: number) => void) | undefined;
+  /** A person opened the lines that are gone. It does not run when they close. */
+  onGoneOpen?: ((path: string, before: number) => void) | undefined;
+  /** A press on the number of a line, or with Shift on a range. With a finger, all of the line is the number. */
+  onLinesPress?: ((lines: CodeLines) => void) | undefined;
+  /** The lines with a mark, for example the ones in the address of the page. */
+  selected?: CodeLines | undefined;
+  /** Something of your own below a line, for example a remark. A new one takes the focus. */
+  places?: readonly CodePlace[] | undefined;
+  /**
+   * What is in such a place. It stays in the page while a person uses it, also if the line is far away. `isLost`: the line is
+   * not there, and the place stands at the start of the file.
+   */
+  renderPlace?: ((place: CodePlace, isLost: boolean) => ReactNode) | undefined;
+  /**
+   * The colors of a line, as tokens or as the HTML of a highlighter. The view asks only for lines that a person sees, after the
+   * scroll. Give a new function when there are new colors.
+   */
+  colors?: ((line: CodeLine, file: CodeFile) => readonly CodeToken[] | string | undefined) | undefined;
+}
+
+export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label> &
+  (
+    | {
+        size?: undefined;
+        /** A name for this view. It then keeps its place, and what is folded, for the next visit. */
+        memory?: string | undefined;
+        /** Where the view starts, if it has no place of a visit. */
+        start?: { path: string; lines?: CodeRange | undefined; side?: DiffSide | undefined } | undefined;
+        /** The first file in view is a different one now. */
+        onSeen?: ((path: string) => void) | undefined;
+        control?: Ref<CodeFilesControl> | undefined;
+      }
+    | {
+        /** In a text: as high as its lines. It shows 400 lines, and then a button that shows all. */
+        size: 'small';
+        memory?: undefined;
+        start?: undefined;
+        onSeen?: undefined;
+        control?: undefined;
+      }
+  );
+
+/** What a view keeps for the next visit. */
+class Visit {
+  readonly near: NearMemory = nearMemory();
+  #place: NearPlace | undefined;
+  #folds: ReadonlySet<string> = new Set();
+  get place(): NearPlace | undefined {
+    return this.#place;
+  }
+  get folds(): ReadonlySet<string> {
+    return this.#folds;
+  }
+  keepPlace(place: NearPlace | undefined): void {
+    this.#place = place;
+  }
+  keepFolds(folds: ReadonlySet<string>): void {
+    this.#folds = folds;
+  }
+}
+
+const visits = new Map<string, Visit>();
+function visitOf(name: string | undefined): Visit {
+  const visit = (name !== undefined && visits.get(name)) || new Visit();
+  if (name !== undefined) visits.set(name, visit);
+  return visit;
+}
+
+const noPlaces: readonly CodePlace[] = [];
+const nothing: ReadonlySet<string> = new Set();
+/**
+ * The letters of the first lines cost the most when the view opens, so there are only some more than a person sees. A line is
+ * three elements, so not as many of them stay in the page as in a list of rows.
+ */
+const steps = { first: 0.25, most: 10 };
+const roomKey = ' room';
+
+/** The size that the last view had. The next one starts with it. */
+let lastSize = unknownSize;
+
+const keyOf = (piece: CodePiece): string => piece.key;
+/** All that is not a part of the head, but has a press of its own. */
+const controls = 'a, button, input, select, textarea, label, summary, [role="button"], .nd-listing-aside';
+
+/** The lines of one or many files: changes, or complete files. It draws only what is near the view, and scrolls itself. */
+export const CodeFiles = withRef(function CodeFiles<Label extends string>(
+  {
+    label,
+    files,
+    variant = 'well',
+    size,
+    heads = true,
+    statusTag,
+    wrap,
+    aside,
+    hunkActions,
+    onNeedLines,
+    onMoreLines,
+    onGoneOpen,
+    onLinesPress,
+    selected,
+    places = noPlaces,
+    renderPlace,
+    colors,
+    memory,
+    start,
+    onSeen,
+    control,
+    className,
+    onClick,
+    onKeyDown,
+    onCopy,
+    onFocus,
+    onMouseDown,
+    ...rest
+  }: CodeFilesProps<Label>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const small = size === 'small';
+  const words = useCodeFilesWords();
+  const hasStarted = useStarted();
+  useScrollMark();
+  useEffect(() => watchClicks(), []);
+  const [visit] = useState(() => visitOf(memory));
+  const [folds, setFolds] = useState(visit.folds);
+  const [open, setOpen] = useState(nothing);
+  const [planner] = useState(codePlanner);
+  // The first picture knows only the files that fill it. 400 files with 30,000 lines would make it wait.
+  const [isWhole, setWhole] = useState(small || start !== undefined || visit.place !== undefined);
+  const given = useMemo(() => (isWhole ? files : firstFiles(files)), [isWhole, files]);
+  useEffect(() => {
+    if (isWhole) return undefined;
+    const later = setTimeout(() => setWhole(true));
+    return () => clearTimeout(later);
+  }, [isWhole]);
+  const bars = hunkActions !== undefined;
+  const plan = useMemo(
+    () => planner({ files: given, folds, open, places, heads, bars }),
+    [planner, given, folds, open, places, heads, bars],
+  );
+
+  // --- What is in the page ---
+
+  const [all, setAll] = useState(false);
+  const [room, setRoom] = useState(0);
+  const total = useMemo(
+    () =>
+      small
+        ? plan.pieces.reduce((sum, piece) => sum + (piece.kind === 'lines' ? piece.to - piece.from : 0), 0)
+        : 0,
+    [plan, small],
+  );
+  const isCut = small && !all && isTooLong(total);
+  const items = useMemo((): readonly CodePiece[] => {
+    if (isCut) return firstLines(plan.pieces);
+    return room > 0 ? [...plan.pieces, { kind: 'room', key: roomKey, path: '', height: room }] : plan.pieces;
+  }, [plan, isCut, room]);
+
+  const [measured, setMeasured] = useState(lastSize);
+  const sizeNow = hasStarted ? measured : unknownSize;
+  const breaks = (width: number): boolean => wrap ?? width < narrow;
+  const guess = (piece: CodePiece, width: number): number =>
+    guessHeight(piece, plan.files.get(piece.path), { width, letter: measured.letter }, breaks(width));
+
+  const probe = useRef<HTMLSpanElement>(null);
+  const startPlace = (): NearPlace | undefined => {
+    if (visit.place || !start) return visit.place;
+    const own = plan.files.get(start.path);
+    const first = own && start.lines !== undefined ? spanOf(own, start.lines, start.side)?.[0] : undefined;
+    const slice =
+      first === undefined ? undefined : plan.pieces.find((piece) => hasLine(piece, start.path, first));
+    const key = slice?.key ?? plan.pieces.find(({ path }) => path === start.path)?.key;
+    return key === undefined ? undefined : { key, above: 0 };
+  };
+  const [firstPlace] = useState(startPlace);
+  /** Runs when the list rests. It is set below. */
+  const atRestNow = useRef((): void => undefined);
+  const near = useNearView<CodePiece>({
+    items,
+    keyOf,
+    guess,
+    start: firstPlace,
+    memory: visit.near,
+    steps,
+    elements: (body) => body.querySelectorAll('[data-nd-piece]'),
+    keepsUsed: true,
+    whole: small,
+    onRest: () => {
+      const view = near.view.current;
+      // Nobody sees the empty place any more.
+      if (view && room > 0 && view.scrollHeight - view.scrollTop - view.clientHeight >= room) setRoom(0);
+      atRestNow.current();
+    },
+  });
+  const { first, end } = near.range;
+  const joined = useJoinedRef(near.view, ref);
+
+  const [drawn] = useState(() => new DrawnSlices());
+  const [used, setUsed] = useState<Used>(noUse);
+  const parts = useMemo(() => partsOf(items, first, end, used), [items, first, end, used]);
+
+  useLayoutEffect(() => {
+    const [view, letter] = [near.view.current, probe.current];
+    if (!view || !letter) return undefined;
+    const look = (): void => {
+      const { width } = letter.getBoundingClientRect();
+      const inside = near.body.current?.clientWidth ?? 0;
+      if (width === 0 || inside === 0) return;
+      view.style.setProperty('--nd-listing-wide', `${String(inside)}px`);
+      view.style.setProperty('--nd-listing-bar', `${String(letter.offsetHeight - letter.clientHeight)}px`);
+      const next = { width: inside, letter: width };
+      lastSize = next;
+      setMeasured((last) => (last.width === inside && last.letter === width ? last : next));
+    };
+    look();
+    // The font can come later.
+    const observer = new ResizeObserver(look);
+    observer.observe(view);
+    observer.observe(letter);
+    return () => observer.disconnect();
+    // oxlint-disable-next-line react/exhaustive-deps -- one observer for the life of the view
+  }, []);
+
+  // CSS says the sign of a line to a screen reader.
+  useLayoutEffect(() => {
+    const style = near.view.current?.style;
+    style?.setProperty('--nd-listing-added', JSON.stringify(words.diffAddedLine));
+    style?.setProperty('--nd-listing-removed', JSON.stringify(words.diffRemovedLine));
+  }, [near.view, words]);
+
+  // --- Places in the files ---
+
+  const [goal, setGoal] = useState<{ path: string; first: DiffPlace; last: DiffPlace }>();
+  const [search, setSearch] = useState<{ expression: RegExp; found: Found | undefined }>();
+  /** A line that is not there yet. */
+  const wanted = useRef<{ path: string; lines: CodeRange; side: DiffSide; top: number }>(undefined);
+
+  const now = { plan, items, folds, near: near.control, places, files };
+  const latest = useRef(now);
+
+  const viewOf = (): HTMLElement | null => near.view.current;
+  const headOf = (path: string): HTMLElement | null =>
+    near.body.current?.querySelector<HTMLElement>(
+      `[data-nd-file="${CSS.escape(path)}"] > .nd-listing-head`,
+    ) ?? null;
+  const headHeight = (path: string): number => (heads && !small ? (headOf(path)?.offsetHeight ?? 40) : 0);
+
+  const setFold = (path: string, folded: boolean): void => {
+    const file = latest.current.plan.files.get(path)?.file;
+    if (!file) return;
+    const next = new Set(latest.current.folds);
+    if (folded === (file.viewed ?? false)) next.delete(foldKey(file));
+    else next.add(foldKey(file));
+    visit.keepFolds(next);
+    flushSync(() => setFolds(next));
+  };
+  const isFolded = (path: string): boolean =>
+    latest.current.plan.pieces.some((piece) => piece.kind === 'head' && piece.path === path && piece.folded);
+
+  /** The head stays below the pointer. If the list is too short for that now, it gets an empty place at its end. */
+  const toggle = (path: string): void => {
+    const top = (): number =>
+      (headOf(path)?.getBoundingClientRect().top ?? 0) - (viewOf()?.getBoundingClientRect().top ?? 0);
+    const before = top();
+    setFold(path, !isFolded(path));
+    const { near: own } = latest.current;
+    own.goTo(path, { to: before });
+    const missing = Math.ceil(top() - before);
+    if (missing < 1) return;
+    flushSync(() => setRoom(room + missing));
+    own.goTo(path, { to: before });
+  };
+
+  /** Goes to some lines. `light` shows them for a moment, and they keep a mark until the next jump. */
+  const show = (path: string, [from, to]: Span, light: boolean, letters?: Span): void => {
+    if (isFolded(path)) setFold(path, false);
+    const { plan: present, items: list, near: own } = latest.current;
+    const file = present.files.get(path);
+    const piece = list.find((each) => hasLine(each, path, from));
+    const view = viewOf();
+    if (!file || !piece || !view) return;
+    const [one, two] = [from, to].map((at) => placeOfLine(lineAt(file, at)));
+    if (light && one && two) flushSync(() => setGoal({ path, first: one, last: two }));
+    const head = headHeight(path);
+    const { top, height } = view.getBoundingClientRect();
+    const isSeen = [from, to].every((at) => {
+      const box = drawn.rowOf(path, at)?.getBoundingClientRect();
+      return box !== undefined && box.top >= top + head && box.bottom <= top + height;
+    });
+    if (!isSeen) {
+      const isTall = (to - from + 1) * 22 > (height - head) * 0.8;
+      own.goTo(piece.key, {
+        to: isTall ? head + 42 : 'middle',
+        part: () => {
+          const [firstRow, lastRow] = [drawn.rowOf(path, from), drawn.rowOf(path, to)];
+          if (isTall || !firstRow || !lastRow) return firstRow ?? null;
+          const range = document.createRange();
+          range.setStartBefore(firstRow);
+          range.setEndAfter(lastRow);
+          return range;
+        },
+      });
+    }
+    const row = drawn.rowOf(path, from);
+    toSide(row, letters);
+    if (light)
+      for (let at = from; at <= Math.min(to, from + 60); at += 1) flash(drawn.rowOf(path, at) ?? null);
+  };
+
+  const goToFile = (path: string): void => {
+    latest.current.near.goTo(latest.current.items.find((piece) => piece.path === path)?.key ?? '', { to: 0 });
+  };
+  const goTo = (path: string, lines?: CodeRange, side: DiffSide = 'new'): boolean => {
+    const file = latest.current.plan.files.get(path);
+    wanted.current = undefined;
+    if (!file) return false;
+    if (lines === undefined) {
+      if (isFolded(path)) setFold(path, false);
+      goToFile(path);
+      return true;
+    }
+    const span = spanOf(file, lines, side);
+    if (span) show(path, span, true);
+    else {
+      goToFile(path);
+      wanted.current = { path, lines, side, top: viewOf()?.scrollTop ?? 0 };
+    }
+    return true;
+  };
+
+  /** The first line that the reader sees below the head. */
+  const readerLine = (): { path: string; at: number } | undefined => {
+    const seen = latest.current.near.inView() ?? near.range;
+    const view = viewOf();
+    if (!view) return undefined;
+    const { top } = view.getBoundingClientRect();
+    for (const piece of latest.current.items.slice(seen.first, seen.end)) {
+      const element = piece.kind === 'lines' ? drawn.byKey.get(piece.key)?.element : undefined;
+      if (piece.kind !== 'lines' || !element) continue;
+      const edge = top + headHeight(piece.path) + 1;
+      const row = [...element.children].findIndex((each) => each.getBoundingClientRect().bottom > edge);
+      if (row >= 0) return { path: piece.path, at: piece.at + row };
+    }
+    return undefined;
+  };
+  const orderOf = (): ReadonlyMap<string, number> =>
+    new Map(Array.from(latest.current.plan.files.keys(), (path, at) => [path, at]));
+
+  const runs = useRef<{ plan: CodePlan; list: readonly { path: string; span: Span }[] }>(undefined);
+  const lastRun = useRef<{ path: string; at: number; top: number }>(undefined);
+  const nextChange = (step: 1 | -1 = 1): boolean => {
+    const { plan: present } = latest.current;
+    if (runs.current?.plan !== present)
+      runs.current = {
+        plan: present,
+        list: [...present.files.values()].flatMap((file) =>
+          isFolded(file.file.path) ? [] : runsOf(file).map((span) => ({ path: file.file.path, span })),
+        ),
+      };
+    const { list } = runs.current;
+    const order = orderOf();
+    // After a jump, the change stands in the middle, and not at the start of the view.
+    const last = lastRun.current;
+    const reader = last && Math.abs(last.top - (viewOf()?.scrollTop ?? 0)) < 2 ? last : readerLine();
+    if (!reader) return false;
+    const way = ({ path, span }: (typeof list)[number]): number =>
+      (order.get(path) ?? 0) - (order.get(reader.path) ?? 0) || span[0] - reader.at;
+    const isExact = reader === last;
+    const next =
+      step === 1
+        ? list.find((run) => (isExact ? way(run) > 0 : way(run) >= 0))
+        : list.findLast((run) => way(run) < 0);
+    if (!next) return false;
+    show(next.path, next.span, true);
+    lastRun.current = { path: next.path, at: next.span[0], top: viewOf()?.scrollTop ?? 0 };
+    return true;
+  };
+
+  const results = useRef<{ text: string; plan: CodePlan; list: readonly Found[]; at: number }>(undefined);
+  const find = (text: string, step?: 1 | -1): { at: number; count: number } => {
+    const expression = expressionOf(text);
+    if (!expression) {
+      results.current = undefined;
+      setSearch(undefined);
+      return { at: 0, count: 0 };
+    }
+    let last = results.current;
+    const isSame = last?.text === text;
+    if (!last || !isSame || last.plan !== latest.current.plan) {
+      const present = last?.list[last.at];
+      const list = findIn(latest.current.plan.files.values(), expression);
+      const reader = present ?? readerLine();
+      const order = orderOf();
+      const next = list.findIndex(
+        ({ path, at }) =>
+          ((order.get(path) ?? 0) - (order.get(reader?.path ?? '') ?? 0) || at - (reader?.at ?? 0)) >= 0,
+      );
+      last = { text, plan: latest.current.plan, list, at: Math.max(next, 0) };
+    }
+    const count = last.list.length;
+    const at = count === 0 ? 0 : (last.at + (isSame ? (step ?? 0) : 0) + count) % count;
+    results.current = { ...last, at };
+    const found = last.list[at];
+    flushSync(() => setSearch({ expression, found }));
+    if (found) show(found.path, [found.at, found.at], false, [found.from, found.to]);
+    // A folded file opened, so the plan is a new one, but the places are the same.
+    results.current.plan = latest.current.plan;
+    return { at: count === 0 ? 0 : at + 1, count };
+  };
+  const whole = (): void => {
+    if (!isWhole) flushSync(() => setWhole(true));
+  };
+  useImperativeHandle(control, () => ({
+    goTo: (path, lines, side) => {
+      whole();
+      return goTo(path, lines, side);
+    },
+    nextChange: (step) => {
+      whole();
+      return nextChange(step);
+    },
+    find: (text, step) => {
+      whole();
+      return find(text, step);
+    },
+  }));
+
+  // --- At rest ---
+
+  const asked = useRef(new Map<string, CodeFile>());
+  const seenFile = useRef<string>(undefined);
+  const painting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stop = useRef<HTMLElement>(null);
+  const setStop = (next: HTMLElement | null): void => {
+    if (stop.current === next) return;
+    if (stop.current) stop.current.tabIndex = -1;
+    stop.current = next;
+    if (next) next.tabIndex = 0;
+  };
+  /** The first line in view, to find it again in a file that changes. */
+  const held = useRef<{ piece: Slice; at: number; top: number; scroll: number }>(undefined);
+
+  const paint = (seen: readonly CodePiece[]): void => {
+    clearTimeout(painting.current);
+    const keys = new Set(seen.map(keyOf));
+    const waiting: Slice[] = [];
+    for (const [key, { isColored, color, piece }] of drawn.byKey)
+      if (colors && keys.has(key)) {
+        if (!isColored) waiting.push(piece);
+      } else if (isColored) color(undefined);
+    const top = viewOf()?.scrollTop;
+    // One slice for each task, so that a press never waits long.
+    const next = (): void => {
+      const piece = waiting.shift();
+      const own = piece && drawn.byKey.get(piece.key);
+      const file = piece && latest.current.plan.files.get(piece.path)?.file;
+      if (!own || !file || !colors || (viewOf()?.scrollTop ?? 0) !== top) return;
+      const lines = linesIn(own.piece).map((line): LineColors[number] => {
+        const place = placeOfLine(line);
+        // Each color is an element, so a very long line has none.
+        const tokens =
+          place && line.text.length <= 10_000 ? colors({ ...place, text: line.text }, file) : undefined;
+        if (typeof tokens === 'string') return readHtml(tokens, line.text);
+        return tokens?.map(({ text }) => text).join('') === line.text ? tokens : undefined;
+      });
+      if (lines.some(Boolean)) own.color(lines);
+      painting.current = setTimeout(next);
+    };
+    if (waiting.length > 0) painting.current = setTimeout(next);
+  };
+
+  const atRest = (): void => {
+    const { near: own, items: list, plan: present } = latest.current;
+    const seen = own.inView();
+    const view = viewOf();
+    if (!seen || !view) return;
+    if (!small) visit.keepPlace(own.isAtStart() ? undefined : own.place());
+    const inView = list.slice(seen.first, seen.end);
+    const [firstPiece] = inView;
+    if (firstPiece && firstPiece.path !== seenFile.current && firstPiece.kind !== 'room') {
+      seenFile.current = firstPiece.path;
+      onSeen?.(firstPiece.path);
+    }
+    const around = list.slice(Math.max(seen.first - 3, 0), seen.end + 6);
+    for (const piece of around) {
+      const file =
+        piece.kind === 'note' && piece.note === 'waiting' ? present.files.get(piece.path)?.file : undefined;
+      if (file?.state !== 'waiting' || asked.current.get(file.path) === file) continue;
+      asked.current.set(file.path, file);
+      onNeedLines?.(file.path);
+    }
+    if (onLinesPress && !stop.current?.matches(':focus')) {
+      const line = inView.find((piece): piece is Slice => piece.kind === 'lines');
+      const button =
+        line && drawn.byKey.get(line.key)?.element.querySelector<HTMLElement>('button.nd-listing-side');
+      setStop(button ?? null);
+    }
+    paint(around);
+    const line = small ? undefined : readerLine();
+    const piece = line && list.find((each) => hasLine(each, line.path, line.at));
+    const row = line && drawn.rowOf(line.path, line.at);
+    held.current =
+      line && row && piece?.kind === 'lines'
+        ? {
+            piece,
+            at: line.at,
+            top: row.getBoundingClientRect().top - view.getBoundingClientRect().top,
+            scroll: view.scrollTop,
+          }
+        : undefined;
+  };
+
+  // A file changed. The engine holds the slice, and this holds the line, if a new line in the same slice moved it.
+  const lastPlan = useRef(plan);
+  useLayoutEffect(() => {
+    const old = held.current;
+    if (lastPlan.current === plan) return;
+    lastPlan.current = plan;
+    const file = old && plan.files.get(old.piece.path);
+    const view = near.view.current;
+    if (!old || !file || !view || file.slices.includes(old.piece)) return;
+    const offset = old.piece.from + old.at - old.piece.at;
+    const [kind, text] = [old.piece.source.kind(offset), old.piece.source.text(offset)];
+    const place = file.slices.findIndex(({ key }) => key === old.piece.key.split('/')[0]);
+    let best: { at: number; far: number } | undefined;
+    for (const slice of file.slices.slice(Math.max(place - 1, 0), place < 0 ? 0 : place + 2))
+      for (let at = slice.from; at < slice.to; at += 1) {
+        const own = slice.at + at - slice.from;
+        const far = Math.abs(own - old.at);
+        if (slice.source.kind(at) === kind && slice.source.text(at) === text && (!best || far < best.far))
+          best = { at: own, far };
+      }
+    if (!best) return;
+    const { at } = best;
+    const { path } = old.piece;
+    // Before the picture, but after React is ready to draw again.
+    queueMicrotask(() => {
+      const row = drawn.rowOf(path, at);
+      const piece = latest.current.items.find((each) => hasLine(each, path, at));
+      if (!row || !piece || latest.current.near.inView() === undefined) return;
+      const by = row.getBoundingClientRect().top - view.getBoundingClientRect().top - old.top;
+      if (Math.abs(by) >= 1) latest.current.near.goTo(piece.key, { to: old.top, part: () => row });
+    });
+  });
+
+  useLayoutEffect(() => {
+    latest.current = now;
+    atRestNow.current = atRest;
+  });
+  useEffect(() => atRestNow.current(), [items, first, end, colors, measured, small]);
+  useEffect(() => () => clearTimeout(painting.current), []);
+
+  useLayoutEffect(() => {
+    const jump = wanted.current;
+    const file = jump && plan.files.get(jump.path);
+    const span = jump && file && spanOf(file, jump.lines, jump.side);
+    if (!jump || !span) return;
+    wanted.current = undefined;
+    // The reader did not go to a different place in the meantime.
+    if (Math.abs((near.view.current?.scrollTop ?? 0) - jump.top) < 2)
+      queueMicrotask(() => show(jump.path, span, true));
+    // oxlint-disable-next-line react/exhaustive-deps -- only a new list can bring the line
+  }, [plan]);
+  // The place of the start is only near the line.
+  useLayoutEffect(() => {
+    if (start?.lines !== undefined && !visit.place)
+      queueMicrotask(() => goTo(start.path, start.lines, start.side));
+    // oxlint-disable-next-line react/exhaustive-deps -- only the first place
+  }, []);
+
+  // --- What a person uses stays in the page ---
+
+  /** The place with the focus. */
+  const focused = useRef<CodePlace>(undefined);
+  const keep = (next: Partial<Used>): void =>
+    setUsed((last) => {
+      const both = { ...last, ...next };
+      return sameUse(last, both) ? last : both;
+    });
+  useEffect(() => {
+    let had = false;
+    return onPage('selectionchange', () => {
+      const selection = document.getSelection();
+      const isOpen = selection !== null && !selection.isCollapsed;
+      if (!isOpen && !had) return;
+      had = isOpen;
+      const { items: list } = latest.current;
+      const nodes = isOpen ? [selection.anchorNode, selection.focusNode] : [];
+      const keys = nodes.flatMap((node) => {
+        const line = node && near.body.current?.contains(node) ? drawn.lineOf(node) : undefined;
+        const piece = line && list.find((each) => hasLine(each, line.path, line.at));
+        return piece ? [piece.key] : [];
+      });
+      keep({ selection: keys.join('\n') });
+    });
+    // oxlint-disable-next-line react/exhaustive-deps -- one listener, which reads the newest list
+  }, []);
+
+  /** Gives the focus to the number of a line, and brings it into view. */
+  const focusLine = (path: string, at: number): void => {
+    const button = (): HTMLElement | null | undefined =>
+      drawn.rowOf(path, at)?.querySelector<HTMLElement>('button.nd-listing-side');
+    const view = viewOf();
+    const piece = latest.current.items.find((each) => hasLine(each, path, at));
+    if (!view || !piece) return;
+    const isFar = !button() || button()?.closest('[data-nd-away]');
+    if (isFar)
+      latest.current.near.goTo(piece.key, { to: 'middle', part: () => drawn.rowOf(path, at) ?? null });
+    const own = button();
+    if (!own) return;
+    const [box, { top, bottom, height }] = [own.getBoundingClientRect(), view.getBoundingClientRect()];
+    const head = headHeight(path);
+    const to = box.top < top + head ? head + 8 : box.bottom > bottom ? height - box.height - 8 : undefined;
+    if (to !== undefined && !small)
+      latest.current.near.goTo(piece.key, { to, part: () => drawn.rowOf(path, at) ?? null });
+    own.focus({ preventScroll: true });
+    setStop(own);
+  };
+  const focusPlace = ({ path, side, line }: DiffPlace & { path: string }): void => {
+    const file = latest.current.plan.files.get(path);
+    const at = file && findLine(file, { side, line });
+    if (at !== undefined) focusLine(path, at);
+  };
+
+  const known = useRef<ReadonlySet<string>>(undefined);
+  useLayoutEffect(() => {
+    const before = known.current;
+    known.current = new Set(places.map(({ id }) => id));
+    const old = focused.current;
+    if (old && !known.current.has(old.id)) {
+      focused.current = undefined;
+      // It closed. The focus goes back to its line.
+      if (document.activeElement === document.body) queueMicrotask(() => focusPlace(old));
+    }
+    // More than one new place are a list that the application loaded.
+    const [fresh, second] = before ? places.filter(({ id }) => !before.has(id)) : [];
+    if (!fresh || second) return;
+    queueMicrotask(() => {
+      latest.current.near.goTo(placeKey(fresh));
+      const own = near.body.current?.querySelector(`[data-nd-place="${CSS.escape(fresh.id)}"]`);
+      own?.querySelector<HTMLElement>('textarea, input, [contenteditable]')?.focus({ preventScroll: true });
+    });
+    // oxlint-disable-next-line react/exhaustive-deps -- only new places take the focus
+  }, [places]);
+
+  // --- The marks of a search ---
+
+  const native = hasStarted && highlights() !== undefined;
+  useLayoutEffect(() => {
+    const marks = search && native ? highlights() : undefined;
+    if (!search || !marks) return undefined;
+    const own: [Highlight, Range][] = [];
+    const { expression, found } = search;
+    for (const { piece, element } of drawn.byKey.values())
+      for (let line = piece.from; line < piece.to; line += 1)
+        for (const { index, 0: text } of piece.source.text(line).matchAll(expression)) {
+          const range = rangeIn(element.children[line - piece.from], index, index + text.length);
+          const isPresent =
+            found?.path === piece.path && found.at === piece.at + line - piece.from && found.from === index;
+          if (range) own.push([isPresent ? marks.current : marks.found, range]);
+        }
+    for (const [set, range] of own) set.add(range);
+    return () => {
+      for (const [set, range] of own) set.delete(range);
+    };
+  });
+
+  // --- Presses and keys ---
+
+  const sides = useRef(new Map<string, number>());
+  const [host] = useState((): Host => ({
+    drawn,
+    runAction: () => undefined,
+    loadMore: () => undefined,
+    load: () => undefined,
+    boxOf: () => undefined,
+  }));
+  useLayoutEffect(() => {
+    host.runAction = (path, index, name) => {
+      const file = plan.files.get(path)?.file;
+      const hunk = file?.hunks?.[index];
+      if (file && hunk)
+        hunkActions?.(hunk, file)
+          .find(({ label: own }) => own === name)
+          ?.onClick();
+    };
+    host.loadMore = (path, from, to) => onMoreLines?.(path, from, to);
+    host.load = (path) => onNeedLines?.(path);
+  });
+  useLayoutEffect(() => {
+    const view = near.view.current;
+    // A file that comes back to the page is as far to the side as before.
+    host.boxOf = (path, element) => {
+      const left = sides.current.get(path);
+      if (!element || left === undefined || left === 0) return;
+      element.toggleAttribute('data-nd-aside', true);
+      if (element.scrollLeft !== left) element.scrollLeft = left;
+    };
+    const scrolled = ({ target }: Event): void => {
+      if (target === view || !(target instanceof HTMLElement) || !target.matches('.nd-listing-box')) return;
+      const path = target.parentElement?.getAttribute('data-nd-file');
+      if (path === undefined || path === null) return;
+      const left = target.scrollLeft;
+      sides.current.set(path, left);
+      target.toggleAttribute('data-nd-aside', left > 0);
+    };
+    const options = { capture: true, passive: true };
+    if (small) return undefined;
+    view?.addEventListener('scroll', scrolled, options);
+    return () => view?.removeEventListener('scroll', scrolled, options);
+    // oxlint-disable-next-line react/exhaustive-deps -- the refs stay the same
+  }, [small]);
+
+  /** The end that stays while Shift moves the other one. */
+  const fixed = useRef<{ path: string; at: number }>(undefined);
+  const pressLine = (path: string, at: number, extend: boolean): void => {
+    const file = plan.files.get(path);
+    if (!file) return;
+    const from = extend && fixed.current?.path === path ? fixed.current.at : at;
+    fixed.current = { path, at: from };
+    const [one, two] = [Math.min(from, at), Math.max(from, at)].map((each) =>
+      placeOfLine(lineAt(file, each)),
+    );
+    if (two) onLinesPress?.({ path, ...two, ...(one && from !== at ? { from: one } : undefined) });
+  };
+  const press = (event: MouseEvent): void => {
+    const { target } = event;
+    if (!(target instanceof Element) || target.closest('.nd-listing-inner')) return;
+    const gone = target.closest('[data-nd-gone]');
+    const path = target.closest('[data-nd-file]')?.getAttribute('data-nd-file') ?? '';
+    if (gone) {
+      const spot = Number(gone.getAttribute('data-nd-gone'));
+      const next = new Set(open);
+      const isNew = !next.delete(goneKey(path, spot));
+      if (isNew) next.add(goneKey(path, spot));
+      setOpen(next);
+      if (isNew) onGoneOpen?.(path, spot);
+      return;
+    }
+    const isSelecting = document.getSelection()?.isCollapsed === false && event.detail > 0;
+    if (target.closest('.nd-listing-head')) {
+      const fold = target.closest('.nd-listing-fold');
+      if (!small && (fold || (!target.closest(controls) && !isSelecting))) toggle(path);
+      return;
+    }
+    const line = onLinesPress && drawn.lineOf(target);
+    if (line && (target.closest('.nd-listing-side') || (isFinger(event) && !isSelecting)))
+      pressLine(line.path, line.at, event.shiftKey);
+  };
+
+  /** The next line with a number, also in the next open file. */
+  const neighbor = (path: string, at: number, step: 1 | -1): { path: string; at: number } | undefined => {
+    const lines = plan.pieces.filter((piece): piece is Slice => piece.kind === 'lines');
+    let index = lines.findIndex((piece) => hasLine(piece, path, at));
+    let next = at;
+    for (;;) {
+      const piece = lines[index];
+      if (!piece) return undefined;
+      next += step;
+      if (!hasLine(piece, piece.path, next)) {
+        index += step;
+        const other = lines[index];
+        if (!other) return undefined;
+        next = step === 1 ? other.at : other.at + other.to - other.from - 1;
+      }
+      const own = lines[index];
+      if (own && own.source.kind(own.from + next - own.at) !== 'no-newline')
+        return { path: own.path, at: next };
+    }
+  };
+  const keyDown = (event: KeyboardEvent): void => {
+    const { target, key } = event;
+    if (!(target instanceof HTMLElement) || event.defaultPrevented) return;
+    const place = target.closest('[data-nd-place]');
+    if (place) {
+      const own = places.find(({ id }) => id === place.getAttribute('data-nd-place'));
+      if (!own || event.nativeEvent.isComposing) return;
+      if (key === 'Escape') {
+        focusPlace(own);
+        event.preventDefault();
+        event.stopPropagation();
+      } else if (place.closest('[data-nd-away]') && !event.ctrlKey && !event.metaKey && !event.altKey)
+        latest.current.near.goTo(placeKey(own), { to: 'middle' });
+      return;
+    }
+    if (key.toLowerCase() === 'a' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+      const path = target.closest('[data-nd-file]')?.getAttribute('data-nd-file') ?? readerLine()?.path;
+      if (path !== undefined && !target.matches('input, textarea, [contenteditable]') && selectFile(path))
+        event.preventDefault();
+      return;
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey || !target.matches('button.nd-listing-side')) return;
+    const line = drawn.lineOf(target);
+    if (!line) return;
+    const last = (plan.files.get(line.path)?.slices.at(-1)?.at ?? 0) + sliceLength(plan.files.get(line.path));
+    const next =
+      key === 'ArrowDown'
+        ? neighbor(line.path, line.at, 1)
+        : key === 'ArrowUp'
+          ? neighbor(line.path, line.at, -1)
+          : key === 'Home'
+            ? neighbor(line.path, 0, 1) && { path: line.path, at: 0 }
+            : key === 'End'
+              ? { path: line.path, at: Math.max(last - 1, 0) }
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    if (next) focusLine(next.path, next.at);
+  };
+  /** All lines of a file. Its first and its last slice are in the page then, and a copy takes the others from the data. */
+  const selectFile = (path: string): boolean => {
+    const slices = latest.current.items.filter(
+      (piece): piece is Slice => piece.kind === 'lines' && piece.path === path,
+    );
+    const [one, two] = [slices[0], slices.at(-1)];
+    if (!one || !two) return false;
+    flushSync(() => keep({ selection: `${one.key}\n${two.key}` }));
+    const from = drawn.byKey.get(one.key)?.element.firstElementChild?.querySelector('.nd-listing-text');
+    const to = drawn.byKey.get(two.key)?.element.lastElementChild;
+    if (!from || !to) return false;
+    document.getSelection()?.setBaseAndExtent(from, 0, to, to.childNodes.length);
+    return true;
+  };
+
+  const focusIn = ({ target }: FocusEvent): void => {
+    if (!(target instanceof HTMLElement)) return;
+    const id = target.closest('[data-nd-place]')?.getAttribute('data-nd-place');
+    focused.current = id === undefined ? undefined : places.find((place) => place.id === id);
+    const line = target.matches('button.nd-listing-side') ? drawn.lineOf(target) : undefined;
+    if (line) setStop(target);
+    const piece = line && items.find((each) => hasLine(each, line.path, line.at));
+    const file = target.closest('[data-nd-file]')?.getAttribute('data-nd-file');
+    keep({
+      focus: piece?.key ?? (target.closest('.nd-listing-head') ? (file ?? '') : ''),
+      ...(focused.current && { places: new Set([...used.places, placeKey(focused.current)]) }),
+    });
+  };
+
+  const spanFor = (path: string, one: DiffPlace, two: DiffPlace): Span | undefined => {
+    const file = plan.files.get(path);
+    const [from, to] = file ? [findLine(file, one), findLine(file, two)] : [];
+    return from === undefined || to === undefined ? undefined : [Math.min(from, to), Math.max(from, to)];
+  };
+  const goalSpan = goal && spanFor(goal.path, goal.first, goal.last);
+  const chosenSpan = selected && spanFor(selected.path, selected.from ?? selected, selected);
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- one listener for the buttons in it
+    <div
+      {...rest}
+      ref={joined}
+      role="group"
+      aria-label={label}
+      className={cx('nd-listing', className)}
+      data-variant={variant === 'plain' ? 'plain' : undefined}
+      data-size={small ? 'small' : undefined}
+      data-nd-phone={sizeNow.width < phone ? '' : undefined}
+      data-nd-marks={native && search ? '' : undefined}
+      // The keyboard scrolls the view.
+      tabIndex={small ? undefined : 0}
+      onClick={(event) => {
+        onClick?.(event);
+        press(event);
+      }}
+      onMouseDown={(event) => {
+        onMouseDown?.(event);
+        // Shift chooses lines here, and must not select a text.
+        if (
+          event.shiftKey &&
+          event.target instanceof Element &&
+          event.target.closest('button.nd-listing-side')
+        )
+          event.preventDefault();
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        keyDown(event);
+      }}
+      onFocus={(event) => {
+        onFocus?.(event);
+        focusIn(event);
+      }}
+      onCopy={(event: ClipboardEvent<HTMLDivElement>) => {
+        onCopy?.(event);
+        const { target } = event;
+        if (event.defaultPrevented || (target instanceof Element && target.closest('textarea, input')))
+          return;
+        const text = selectedText(event.currentTarget, drawn, plan);
+        if (text === undefined) return;
+        event.clipboardData.setData('text/plain', text);
+        event.preventDefault();
+      }}
+    >
+      <span ref={probe} className="nd-listing-probe nd" aria-hidden="true" />
+      <div ref={near.body} className="nd-listing-body nd">
+        {parts.map((part) => {
+          const file = plan.files.get(part.path);
+          if (!file) return part.pieces.length > 0 ? <Room key={roomKey} height={room} /> : null;
+          const cells = breaks(sizeNow.width) ? 0 : mostCells(file);
+          const mode = breaks(sizeNow.width) ? 'wrap' : cells > columnsOf(file, sizeNow) ? 'side' : undefined;
+          return (
+            <FilePart
+              key={part.path}
+              plan={file}
+              pieces={part.pieces}
+              away={part.away}
+              hasHead={part.hasHead}
+              isAway={part.isAway}
+              cutStart={part.cutStart}
+              cutEnd={part.cutEnd}
+              isLast={part.isLast}
+              heads={heads}
+              folded={heads && folds.has(foldKey(file.file)) !== (file.file.viewed ?? false)}
+              small={small}
+              statusTag={statusTag}
+              mode={mode}
+              cells={mode === 'side' ? cells : 0}
+              press={onLinesPress ? (renderPlace ? 'place' : 'choose') : undefined}
+              hasMore={onMoreLines !== undefined}
+              canLoad={onNeedLines !== undefined}
+              chosen={selected?.path === part.path ? (chosenSpan ?? undefined) : undefined}
+              goal={goal?.path === part.path ? goalSpan : undefined}
+              search={native ? undefined : search?.expression}
+              found={native ? undefined : search?.found}
+              aside={aside}
+              hunkActions={hunkActions}
+              renderPlace={renderPlace}
+              words={words}
+              host={host}
+            />
+          );
+        })}
+      </div>
+      {isCut ? (
+        <Button size="small" className="nd-listing-all nd" onClick={() => setAll(true)}>
+          {words.showAllLines(total)}
+        </Button>
+      ) : null}
+    </div>
+  );
+});
+
+const Room = ({ height }: { height: number }): ReactElement => (
+  <svg
+    className="nd-listing-room nd"
+    data-nd-piece=""
+    aria-hidden="true"
+    focusable="false"
+    width="1"
+    height={height}
+  />
+);
+
+const isFinger = ({ nativeEvent }: MouseEvent): boolean =>
+  nativeEvent instanceof PointerEvent && nativeEvent.pointerType !== ''
+    ? nativeEvent.pointerType === 'touch'
+    : matchMedia('(pointer: coarse)').matches;
+
+/** Brings a part of a long line into view, in the box of its file. */
+function toSide(row: HTMLElement | undefined, letters: Span | undefined): void {
+  const box = row?.closest<HTMLElement>('.nd-listing-box[data-nd-mode="side"]');
+  if (!box || !row) return;
+  const scroll = (left: number): void => {
+    // Without this attribute, the box cannot scroll.
+    box.toggleAttribute('data-nd-aside', true);
+    box.scrollLeft = left;
+    box.toggleAttribute('data-nd-aside', box.scrollLeft > 0);
+  };
+  const part = letters ? rangeIn(row, ...letters)?.getBoundingClientRect() : undefined;
+  if (!part) {
+    if (box.scrollLeft > 0) scroll(0);
+    return;
+  }
+  const outer = box.getBoundingClientRect();
+  // The numbers lie above the start of the code.
+  const left = outer.left + (row.querySelector('.nd-listing-side')?.getBoundingClientRect().width ?? 0);
+  const right = outer.left + box.clientWidth;
+  if (part.left < left || part.right > right)
+    scroll(box.scrollLeft + part.left - (left + Math.max(0, (right - left - part.width) / 2)));
+}

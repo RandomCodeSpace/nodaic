@@ -7,9 +7,9 @@ import {
   Button,
   Checkbox,
   CommandPalette,
+  CodeFiles,
   CopyIcon,
   Dialog,
-  Diff,
   IconButton,
   MoreIcon,
   Note,
@@ -151,9 +151,9 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
           </IconButton>
         </>
       );
-      await render(<Diff path={path} hunks={[]} aside={aside} />);
+      await render(<CodeFiles label="Files" files={[{ path, hunks: [] }]} aside={() => aside} />);
       expect(small()).toEqual([]);
-      const height = document.querySelector('.nd-diff-head')?.getBoundingClientRect().height ?? 0;
+      const height = document.querySelector('.nd-listing-head')?.getBoundingClientRect().height ?? 0;
       expect(height > 50).toBe(path !== 'a.css');
     },
   );
@@ -166,7 +166,7 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
     await render(part);
     await drawn();
     // A button in a line of a change or of a file is as high as the line. A higher one would lie on the next line.
-    expect(small('.nd-diff-add, .nd-code-view-press, .nd-code-view-gone')).toEqual([]);
+    expect(small('.nd-listing-side, .nd-listing-count')).toEqual([]);
   });
 
   test('the first line of a command stands beside the middle of its button', async () => {

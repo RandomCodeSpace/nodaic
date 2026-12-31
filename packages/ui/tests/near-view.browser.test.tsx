@@ -299,6 +299,42 @@ describe('a long list', () => {
     expectFull();
   });
 
+  test('puts an item at a distance from the start, and says what is in view at rest', async () => {
+    await render(<List items={list(0, 3000)} />);
+    await rest();
+    control.goTo('1500', { to: 123 });
+    expect(topOf(1500)).toBeCloseTo(123, 0);
+    await rest();
+    expect(topOf(1500)).toBeCloseTo(123, 0);
+    const range = control.inView();
+    expect(range).toEqual({ first: firstSeen(), end: lastSeen() + 1 });
+    view().scrollTop += 300;
+    await picture();
+    expect(control.inView()).toBeUndefined();
+    await rest();
+    expect(control.inView()?.first).toBe(firstSeen());
+  });
+
+  test('draws one time for an item that is higher than all that the page may have', async () => {
+    const high = [{ id: 0, height: 60_000 }, ...list(1, 50)];
+    draws = [];
+    await render(<List items={high} steps={{ most: 10 }} />);
+    await rest();
+    view().scrollTop = 30_000;
+    await rest();
+    expect(topOf(0)).toBeCloseTo(-30_000, 0);
+    expect(draws.length).toBeLessThan(6);
+    expectFull();
+  });
+
+  test('all items are in the page of a short list that does not scroll itself', async () => {
+    const screen = await render(<List items={list(0, 200)} whole />);
+    expect(items()).toHaveLength(200);
+    await screen.rerender(<List items={list(0, 300)} whole />);
+    expect(items()).toHaveLength(300);
+    expect(control.inView()).toEqual({ first: 0, end: 300 });
+  });
+
   test('an empty list, and a first item after it', async () => {
     const screen = await render(<List items={[]} follow />);
     control.toEnd();
@@ -370,6 +406,18 @@ describe('the reader keeps', () => {
     await rest();
     expect(item(id)).toBe(from);
     expect(getSelection()?.isCollapsed).toBe(false);
+  });
+
+  test('nothing far away if the caller does that itself', async () => {
+    await render(<List items={list(0, 500)} keepsUsed />);
+    await rest();
+    const button = item(1)?.querySelector('button');
+    button?.focus();
+    view().scrollTop = 30_000;
+    await rest();
+    expect(item(1)).toBeNull();
+    // The engine gives the focus to nobody.
+    expect(document.activeElement).not.toBe(view());
   });
 
   test('the place for the next visit', async () => {

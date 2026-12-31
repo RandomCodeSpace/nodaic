@@ -30,8 +30,10 @@ export interface NearHost {
   loose?: ((key: string) => boolean) | undefined;
   /** A list that stands at its start stays there when items come in above, if this says so. Else its first item stays. */
   staysAtStart?: (() => boolean) | undefined;
-  /** The elements of the items in the page, in their order. */
+  /** The elements of the items in the page, in their order. An element can have the ones after it in itself. */
   elements: () => ArrayLike<Element>;
+  /** The host itself keeps an item in the page that has the focus or selected text, also far away from the view. */
+  keepsUsed?: (() => boolean) | undefined;
   /** Puts these items into the page. With `now`, before the next picture. Then call `drawn`. */
   draw: (range: NearRange, now: boolean) => void;
   /** The reader came to the end of the list, or left it. */
@@ -52,8 +54,11 @@ export type NearPlace =
     };
 
 export interface NearJump {
-  /** Where the item goes. Without it, near the start of the view, and nothing moves if all of it is in view. */
-  to?: 'start' | 'middle' | undefined;
+  /**
+   * Where the item goes. A number is the distance from the start of the view, in pixels. Without a value, near the start of
+   * the view, and nothing moves if all of it is in view.
+   */
+  to?: 'start' | 'middle' | number | undefined;
   /** What of the item goes there. It is asked when the item is in the page. */
   part?: ((element: Element) => Element | Range | null) | undefined;
 }
@@ -66,6 +71,8 @@ export interface NearView {
   place: () => NearPlace;
   /** The key of the first item in view. */
   seen: () => string | undefined;
+  /** The items in view, or nothing while the list moves. */
+  inView: () => NearRange | undefined;
   /** The reader left the list at its start, also if new items moved it away from there. */
   isAtStart: () => boolean;
   toStart: () => void;
@@ -257,7 +264,9 @@ export function nearView(
   const indexOf = (node: Node | null): number => {
     if (!node || node === view || !body.contains(node)) return -1;
     const elements = host.elements();
-    for (let at = 0; at < elements.length; at += 1) if (elements[at]?.contains(node)) return range.first + at;
+    // An element with other ones in itself comes before them.
+    for (let at = elements.length - 1; at >= 0; at -= 1)
+      if (elements[at]?.contains(node)) return range.first + at;
     return -1;
   };
 
@@ -266,6 +275,7 @@ export function nearView(
     if (keys.length === 0) return { first: 0, end: 0 };
     let first = itemAt(-up);
     let end = itemAt(viewHeight + down) + 1;
+    if (host.keepsUsed?.() === true) return { first, end };
     const selection = getSelection();
     const nodes: (Node | null)[] = [document.activeElement];
     if (selection && !selection.isCollapsed) nodes.push(selection.anchorNode, selection.focusNode);
@@ -298,8 +308,10 @@ export function nearView(
     const isFull = heights.before(range.end) - heights.before(range.first) > views(isNew ? most / 3 : most);
     if (!isFull && has(around(views(room)))) return;
     const next = nextRange();
+    // One item alone can be higher than all that the page may have.
+    if (next.first === range.first && next.end === range.end) return;
     // Without its element, the focus would go to the start of the page.
-    const focus = indexOf(document.activeElement);
+    const focus = host.keepsUsed?.() === true ? -1 : indexOf(document.activeElement);
     if (focus >= 0 && (focus < next.first || focus >= next.end)) view.focus({ preventScroll: true });
     // An empty place is in view. In all other cases, React can take its time.
     const now = atOnce && !has(around(0));
@@ -434,7 +446,11 @@ export function nearView(
       const { top } = view.getBoundingClientRect();
       if (to === undefined && box.top >= top && box.bottom <= top + viewHeight) return;
       const room =
-        to === 'middle' ? Math.max((viewHeight - box.height) / 2, 0) : Math.min(viewHeight / 8, 64);
+        typeof to === 'number'
+          ? to
+          : to === 'middle'
+            ? Math.max((viewHeight - box.height) / 2, 0)
+            : Math.min(viewHeight / 8, 64);
       const inItem = box.top - element.getBoundingClientRect().top;
       pad(roomAbove(), roomBelow());
       scrollTo(heights.before(index) + inItem - room);
@@ -527,6 +543,8 @@ export function nearView(
       return { key: keys[index] ?? '', above: -topOf(index) };
     },
     seen: () => keys[firstInView()],
+    inView: () =>
+      isMoving || keys.length === 0 ? undefined : { first: firstInView(), end: itemAt(viewHeight) + 1 },
     isAtStart: () => isHome,
     toStart,
     stop: () => {

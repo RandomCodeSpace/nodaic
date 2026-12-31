@@ -13,7 +13,7 @@ on a path, use [Thoughts](thoughts.md).
 
 `subject` is a name before the title, for example of a person or of an agent. `result` is directly after the title. A long
 result is cut first, so the title stays. With `strongResult`, the result has the color of the title, for example the answer to
-a question. For a number of lines, use [Diff count](../components/data/diff.md).
+a question. For a number of lines, use [Diff count](../components/data/code-files.md#show-only-the-numbers).
 
 ## Join the steps with a line
 

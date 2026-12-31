@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, Diff, type DiffHunk } from '@nodaic/ui';
+import { ArrowLeftIcon, CodeFiles, withMoreLines, type DiffHunk } from '@nodaic/ui';
 import { useState, type ReactElement } from 'react';
 
 const first: DiffHunk[] = [
@@ -22,18 +22,23 @@ const first: DiffHunk[] = [
   },
 ];
 
+/** Your server gives these lines of the new file. */
+const read = (from: number, to: number): string[] =>
+  Array.from({ length: to - from + 1 }, (_, at) => `Line ${String(from + at)} of the text`);
+
 export default function Hunks(): ReactElement {
-  const [hunks, setHunks] = useState(first);
+  const [hunks, setHunks] = useState<readonly DiffHunk[]>(first);
   return (
-    <Diff
-      path="README.md"
-      hunks={hunks}
+    <CodeFiles
+      label="Changes"
+      files={[{ path: 'README.md', hunks }]}
+      onMoreLines={(_path, from, to) => setHunks(withMoreLines(hunks, from, read(from, to)))}
       hunkActions={(hunk) => [
         {
           label: 'Undo',
           icon: <ArrowLeftIcon />,
           onClick: () => setHunks(hunks.filter((other) => other !== hunk)),
-          ...(hunk.oldStart === 30 && { offReason: 'The license is necessary.' }),
+          ...(hunk.title === 'the license' && { offReason: 'The license is necessary.' }),
         },
       ]}
     />

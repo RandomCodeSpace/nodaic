@@ -71,7 +71,7 @@ the words for the three marks, in the same colors.
 ## Show a change
 
 `DiffMeter` shows added in green and removed in red. A part that is not zero is at least 3 px wide. For the numbers
-beside it, use a [DiffCount](diff.md#show-only-the-numbers).
+beside it, use a [DiffCount](code-files.md#show-only-the-numbers).
 
 [Changed files](../../../examples/meters/diff.tsx)
 

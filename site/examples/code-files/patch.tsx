@@ -1,4 +1,4 @@
-import { Diff, parseDiff } from '@nodaic/ui';
+import { CodeFiles, parseDiff } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 
 const patch = `diff --git a/src/cart.ts b/src/cart.ts
@@ -25,12 +25,6 @@ const patch = `diff --git a/src/cart.ts b/src/cart.ts
 
 const { files } = parseDiff(patch);
 
-export default function Basic(): ReactElement {
-  return (
-    <>
-      {files.map((file) => (
-        <Diff key={file.path} {...file} />
-      ))}
-    </>
-  );
+export default function Patch(): ReactElement {
+  return <CodeFiles label="Changes" files={files} />;
 }

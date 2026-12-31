@@ -612,108 +612,107 @@ export const together = [
   <ui.FileUpload key="" multiple maxFiles={3} />,
   // @ts-expect-error -- without `multiple`, it is always one file
   <ui.FileUpload key="" maxFiles={3} />,
-  <ui.CodeView key="" label="a.ts" code={text} />,
-  <ui.CodeView key="" label="a.ts" code={text} variant="plain" />,
-  // @ts-expect-error -- a file is no card
-  <ui.CodeView key="" label="a.ts" code={text} variant="card" />,
-  <ui.CodeView key="" label="a.ts" code={['a', 'b']} wrap added={[2, [3, 5]]} line={[120, 128]} jump={2} />,
-  <ui.CodeView
+  <ui.CodeFiles key="" label="Files" files={[{ path: 'a.ts', code: text }]} />,
+  <ui.CodeFiles
     key=""
-    label="a.ts"
-    code={text}
-    gone={[{ before: 1, lines: [text] }]}
-    scrollRef={() => undefined}
+    label="Files"
+    files={[file, { path: 'a.ts', hunks: [] }]}
+    variant="plain"
+    statusTag={false}
   />,
-  <ui.CodeView
-    key=""
-    label="a.ts"
-    code={text}
-    gone={undefined}
-    onGoneOpen={(before: number) => String(before)}
-  />,
-  // @ts-expect-error -- nothing can open without old lines
-  <ui.CodeView key="" label="a.ts" code={text} onGoneOpen={run} />,
-  // @ts-expect-error -- it gets a number
-  <ui.CodeView key="" label="a.ts" code={text} gone={[]} onGoneOpen={(before: string) => before} />,
-  // @ts-expect-error -- the old lines are a list
-  <ui.CodeView key="" label="a.ts" code={text} gone={[{ before: 1, lines: text }]} />,
-  <ui.CodeView key="" label="a.ts" state="loading" line={120} />,
-  <ui.CodeView key="" label="a.ts" state="failed" message="No connection" onRetry={run} />,
-  <ui.CodeView key="" label="a.ts" state="binary" />,
-  <ui.CodeView key="" label="a.ts" code={text} selected={null} onSelectedChange={run} />,
-  <ui.CodeView key="" label="a.ts" code={text} marks={[{ line: 1, from: 0, to: 2 }]} currentMark={0} />,
-  <ui.CodeView key="" label="a.ts" code={text} tokens={() => [{ text, kind: 'keyword' }]} />,
-  <ui.CodeView key="" label="a.ts" code={text} html={() => undefined} />,
+  // @ts-expect-error -- the files are no card
+  <ui.CodeFiles key="" label="Files" files={[]} variant="card" />,
   // @ts-expect-error -- it needs a name
-  <ui.CodeView key="" code={text} />,
-  // @ts-expect-error -- it needs the code
-  <ui.CodeView key="" label="a.ts" />,
-  // @ts-expect-error -- a part of a file needs the part
-  <ui.CodeView key="" label="a.ts" state="cut" />,
-  // @ts-expect-error -- a file that is no text has no lines
-  <ui.CodeView key="" label="a.ts" state="binary" code={text} />,
-  // @ts-expect-error -- only a failed load has a second try
-  <ui.CodeView key="" label="a.ts" code={text} onRetry={run} />,
-  // @ts-expect-error -- the colors have one source
-  <ui.CodeView key="" label="a.ts" code={text} tokens={() => undefined} html={() => undefined} />,
-  // @ts-expect-error -- a jump needs a line
-  <ui.CodeView key="" label="a.ts" code={text} jump={1} />,
-  // @ts-expect-error -- nobody would know the change
-  <ui.CodeView key="" label="a.ts" code={text} selected={3} />,
-  // @ts-expect-error -- there is no present mark without marks
-  <ui.CodeView key="" label="a.ts" code={text} currentMark={1} />,
-  // @ts-expect-error -- a range has two ends
-  <ui.CodeView key="" label="a.ts" code={text} line={[1, 2, 3]} />,
-  <ui.Diff key="" path="a.ts" hunks={[]} />,
-  <ui.Diff key="" path="a.ts" hunks={[]} variant="plain" statusTag={false} />,
-  // @ts-expect-error -- a diff is no card
-  <ui.Diff key="" path="a.ts" hunks={[]} variant="card" />,
-  // @ts-expect-error -- an icon is an element
-  <ui.Diff key="" path="a.ts" hunks={[]} hunkActions={() => [{ label: 'a', icon: 'a', onClick: run }]} />,
-  <ui.Diff key="" {...file} />,
-  <ui.Diff key="" path="a.ts" state="loading" />,
-  <ui.Diff key="" path="a.ts" hunks={undefined} added={3} />,
-  <ui.Diff key="" path="a.ts" state="loading" hunks={[]} />,
-  <ui.Diff key="" path="a.ts" state="failed" message="No connection" onRetry={run} />,
-  <ui.Diff key="" path="a.ts" state="binary" />,
-  // @ts-expect-error -- it needs the lines
-  <ui.Diff key="" path="a.ts" />,
-  // @ts-expect-error -- a part of the lines is there
-  <ui.Diff key="" path="a.ts" state="cut" />,
-  // @ts-expect-error -- a binary file has no lines
-  <ui.Diff key="" path="a.ts" state="binary" hunks={[]} />,
-  // @ts-expect-error -- nothing failed
-  <ui.Diff key="" path="a.ts" hunks={[]} onRetry={run} />,
-  <ui.Diff key="" path="a.ts" hunks={[]} scroll="box" onPositionChange={run} />,
-  // @ts-expect-error -- the page has its own position
-  <ui.Diff key="" path="a.ts" hunks={[]} onPositionChange={run} />,
-  // @ts-expect-error -- the small form is in a text and does not scroll
-  <ui.Diff key="" path="a.ts" hunks={[]} size="small" scroll="box" />,
-  <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} onDraftsChange={run} onCommentAdd={run} />,
-  <ui.Diff key="" path="a.ts" hunks={[]} comments={[{ id: 'a', side: 'new', line: 2, text }]} />,
-  <ui.Diff
+  <ui.CodeFiles key="" files={[]} />,
+  // @ts-expect-error -- it needs the files
+  <ui.CodeFiles key="" label="Files" />,
+  <ui.CodeFiles
     key=""
-    path="a.ts"
-    hunks={[]}
-    comments={[{ id: 'b', side: 'old', line: 2, text, detail: text }]}
-    drafts={[{ id: 'a', side: 'new', line: 2, text, lostReason: text }]}
-    onDraftsChange={run}
-    onCommentAdd={run}
-    commentPlaceholder={text}
-    commentAddLabel={text}
+    label="Files"
+    files={[
+      {
+        path: 'a.ts',
+        code: [text],
+        addedLines: [2, [3, 5]],
+        removedLines: [1],
+        gone: [{ before: 1, lines: [text] }],
+      },
+      { path: 'b.ts', state: 'waiting' },
+      { path: 'c.ts', state: 'large', added: 3, removed: 1, viewed: true },
+      { path: 'd.ts', state: 'failed', message: text },
+      { path: 'e.ts', state: 'loading', code: text },
+      { path: 'f.ts', state: 'loading' },
+      { path: 'g.ts', state: 'cut', hunks: [] },
+      { path: 'h.ts', oldPath: 'i.ts', status: 'renamed', state: 'unchanged' },
+    ]}
+    onNeedLines={(path: string) => path}
+    onMoreLines={(path: string, from: number, to: number) => path + String(from + to)}
+    onGoneOpen={(path: string, before: number) => path + String(before)}
   />,
-  // @ts-expect-error -- without drafts, there is no box
-  <ui.Diff key="" path="a.ts" hunks={[]} commentPlaceholder={text} />,
-  // @ts-expect-error -- nobody could save the comment
-  <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} onDraftsChange={run} />,
-  // @ts-expect-error -- nobody could write in the box
-  <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} />,
+  // @ts-expect-error -- a file needs its lines, or a state that says why there are none
+  <ui.CodeFiles key="" label="Files" files={[{ path: 'a.ts' }]} />,
+  // @ts-expect-error -- a part of the lines is there
+  <ui.CodeFiles key="" label="Files" files={[{ path: 'a.ts', state: 'cut' }]} />,
+  // @ts-expect-error -- a binary file has no lines
+  <ui.CodeFiles key="" label="Files" files={[{ path: 'a.ts', state: 'binary', code: text }]} />,
+  // @ts-expect-error -- it is a change or a complete file
+  <ui.CodeFiles key="" label="Files" files={[{ path: 'a.ts', code: text, hunks: [] }]} />,
+  <ui.CodeFiles
+    key=""
+    label="Files"
+    // @ts-expect-error -- a line has one of four kinds
+    files={[{ path: 'a.ts', hunks: [{ oldStart: 1, newStart: 1, lines: [{ kind: 'moved', text }] }] }]}
+  />,
+  <ui.CodeFiles
+    key=""
+    label="Files"
+    files={[]}
+    // @ts-expect-error -- an icon is an element
+    hunkActions={() => [{ label: 'a', icon: 'a', onClick: run }]}
+  />,
+  <ui.CodeFiles
+    key=""
+    label="Files"
+    files={[]}
+    onLinesPress={run}
+    selected={{ path: 'a.ts', side: 'new', line: 5, from: { side: 'old', line: 2 } }}
+    places={[{ id: 'a', path: 'a.ts', side: 'new', line: 2 }]}
+    renderPlace={({ id }, isLost: boolean) => (isLost ? null : id)}
+    colors={({ text: own }) => [{ text: own, kind: 'keyword' }]}
+    memory="review"
+    start={{ path: 'a.ts', lines: [1, 3], side: 'old' }}
+    onSeen={run}
+    control={{ current: null }}
+  />,
+  <ui.CodeFiles
+    key=""
+    label="Files"
+    files={[]}
+    colors={({ line, side }, { path }) => path + side + String(line)}
+  />,
   // @ts-expect-error -- a line is in the old or in the new file
-  <ui.Diff key="" path="a.ts" hunks={[]} comments={[{ id: 'a', side: 'left', line: 2, text }]} />,
-  // @ts-expect-error -- a line has one of four kinds
-  <ui.Diff key="" path="a.ts" hunks={[{ oldStart: 1, newStart: 1, lines: [{ kind: 'moved', text }] }]} />,
+  <ui.CodeFiles key="" label="Files" files={[]} selected={{ path: 'a.ts', side: 'left', line: 5 }} />,
+  // @ts-expect-error -- a place needs a name of its own
+  <ui.CodeFiles key="" label="Files" files={[]} places={[{ path: 'a.ts', side: 'new', line: 2 }]} />,
+  <ui.CodeFiles key="" label="Files" files={[]} size="small" />,
+  // @ts-expect-error -- the small form is in a text and does not scroll
+  <ui.CodeFiles key="" label="Files" files={[]} size="small" onSeen={run} />,
+  <ui.LineRemark key="" text={text} detail={text} reason={text} onEdit={run} onRemove={run} />,
+  // @ts-expect-error -- a remark has a text
+  <ui.LineRemark key="" />,
+  <ui.LineRemarkField
+    key=""
+    label="Remark"
+    value={text}
+    onValueChange={run}
+    onAdd={run}
+    onCancel={run}
+    busy
+  />,
   // @ts-expect-error -- an empty text is no name
-  <ui.Diff key="" path="" hunks={[]} />,
+  <ui.LineRemarkField key="" label="" value={text} onValueChange={run} onAdd={run} onCancel={run} />,
+  // @ts-expect-error -- nobody could save it
+  <ui.LineRemarkField key="" label="Remark" value={text} onValueChange={run} onCancel={run} />,
   <ui.Pagination key="" label="Pages" count={3} value={2} href={(page) => `/${String(page)}`} />,
   // @ts-expect-error -- with links, the address says which page it is
   <ui.Pagination key="" label="Pages" count={3} href={(page: number) => `/${String(page)}`} />,

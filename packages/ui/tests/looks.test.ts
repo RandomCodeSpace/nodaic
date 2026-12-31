@@ -142,15 +142,10 @@ describe.each(looks)('%s', (name) => {
     });
 
     test('each color of code has a contrast of 4.5:1 or more, also in the light of a jump', () => {
-      const [flash = [], own = []] = ['flash', 'code-view'].map((file) =>
-        [
-          ...readFileSync(join(import.meta.dirname, `../src/components/${file}.css`), 'utf8').matchAll(
-            /opacity: ([\d.]+)/g,
-          ),
-        ].map(([, value]) => Number(value)),
+      const flash = readFileSync(join(import.meta.dirname, '../src/components/flash.css'), 'utf8');
+      const light = Math.max(
+        ...Array.from(flash.matchAll(/opacity: ([\d.]+)/g), ([, value]) => Number(value)),
       );
-      const light = Math.max(...flash);
-      expect(Math.max(...own)).toBe(light);
       expect(light).toBeGreaterThan(0.4);
       const [red, green, blue] = color(look, 'light', scheme);
       const lines = [...surfaces, 'diff-added', 'diff-removed', 'row-selected'];

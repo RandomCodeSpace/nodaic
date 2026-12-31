@@ -26,7 +26,7 @@ const german: Partial<Words> = {
 ```
 
 `locale` is the language of dates and numbers, for example in a [Relative time](components/data/relative-time.md) or in
-the counts of a [Diff](components/data/diff.md). It is `en` if you do not set it.
+the counts of [CodeFiles](components/data/code-files.md). It is `en` if you do not set it.
 
 The other packages have a part of their own, for example `ChatTranslation` in `@nodaic/chat`.
 

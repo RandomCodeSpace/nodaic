@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { changedParts, cutLines, sliceSize } from '../src/components/diff-lines.ts';
-import { parseDiff, type DiffHunk, type DiffLine } from '../src/index.ts';
+import { changedParts, hunkSource } from '../src/components/diff-lines.ts';
+import { parseDiff, type DiffLine } from '../src/index.ts';
 
 const head = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n';
 
@@ -169,45 +169,19 @@ describe('changedParts', () => {
 
 const lines = (count: number, kind: 'context' | 'added' | 'removed', text = 'word one'): DiffLine[] =>
   Array.from({ length: count }, () => ({ kind, text }));
-const hunk = (...all: DiffLine[]): DiffHunk => ({ oldStart: 1, newStart: 1, lines: all });
-const compared = (one: DiffHunk): number =>
-  cutLines([one], Infinity, undefined)
-    .slices.flat()
-    .filter(({ other }) => other !== undefined).length;
+const compared = (...all: DiffLine[]): number => {
+  const source = hunkSource({ oldStart: 1, newStart: 1, lines: all });
+  return all.filter((_, at) => source.other(at) !== undefined).length;
+};
 
-const two = (last: string): DiffHunk[] => [
-  { oldStart: 5, newStart: 5, lines: lines(60, 'context') },
-  { oldStart: 100, newStart: 100, lines: [{ kind: 'added', text: last }] },
-];
-
-describe('cutLines', () => {
-  test('compares only short lines, short runs and hunks of a normal size', () => {
-    expect(compared(hunk(...lines(2, 'removed'), ...lines(3, 'added')))).toBe(4);
-    expect(compared(hunk(...lines(1, 'removed'), { kind: 'no-newline' }, ...lines(1, 'added')))).toBe(2);
-    expect(compared(hunk(...lines(1, 'removed'), ...lines(1, 'context'), ...lines(1, 'added')))).toBe(0);
-    expect(compared(hunk(...lines(40, 'removed'), ...lines(40, 'added')))).toBe(80);
-    expect(compared(hunk(...lines(41, 'removed'), ...lines(1, 'added')))).toBe(0);
-    expect(compared(hunk(...lines(1, 'removed'), ...lines(1, 'added', 'a'.repeat(401))))).toBe(0);
-    expect(compared(hunk(...lines(1999, 'context'), ...lines(1, 'removed'), ...lines(1, 'added')))).toBe(0);
-  });
-
-  test('keeps an equal slice, and counts the unchanged lines before a hunk', () => {
-    const before = cutLines(two('a'), Infinity, undefined);
-    const after = cutLines(two('b'), Infinity, before);
-    expect(before.slices.map(({ length }) => length)).toEqual([sliceSize, 13]);
-    expect(after.slices[0]).toBe(before.slices[0]);
-    expect(after.slices[1]).not.toBe(before.slices[1]);
-    const bars = after.slices.flat().filter(({ kind }) => kind === 'bar');
-    expect(bars.map((bar) => bar.before)).toEqual([4, 35]);
-    expect(after.find({ side: 'new', line: 100 })).toEqual([1, 12]);
-    expect(after.find({ side: 'new', line: 70 })).toBeUndefined();
-  });
-
-  test('shows only the first lines, and says how many there are', () => {
-    const cut = cutLines([hunk(...lines(300, 'context')), hunk(...lines(300, 'context'))], 400, undefined);
-    expect([cut.total, cut.complete]).toEqual([600, false]);
-    expect(cut.slices.flat().filter(({ kind }) => kind !== 'bar')).toHaveLength(400);
-  });
+test('compares only short lines, short runs and hunks of a normal size', () => {
+  expect(compared(...lines(2, 'removed'), ...lines(3, 'added'))).toBe(4);
+  expect(compared(...lines(1, 'removed'), { kind: 'no-newline' }, ...lines(1, 'added'))).toBe(2);
+  expect(compared(...lines(1, 'removed'), ...lines(1, 'context'), ...lines(1, 'added'))).toBe(0);
+  expect(compared(...lines(40, 'removed'), ...lines(40, 'added'))).toBe(80);
+  expect(compared(...lines(41, 'removed'), ...lines(1, 'added'))).toBe(0);
+  expect(compared(...lines(1, 'removed'), ...lines(1, 'added', 'a'.repeat(401)))).toBe(0);
+  expect(compared(...lines(1999, 'context'), ...lines(1, 'removed'), ...lines(1, 'added'))).toBe(0);
 });
 
 test('a patch that is made to be slow is read fast', () => {

@@ -47,7 +47,9 @@ const items = (
 const usual: Record<string, Form> = {
   Button: { one: () => <ui.Button onClick={nothing}>Save</ui.Button> },
   CodeBlock: { one: () => <ui.CodeBlock label="Code" code={code.join('\n')} /> },
-  CodeView: { one: () => <ui.CodeView label="src/session.ts" code={code} /> },
+  CodeFiles: {
+    one: () => <ui.CodeFiles label="Files" files={[{ path: 'src/session.ts', code }]} />,
+  },
   ConfirmDialog: {
     one: () => (
       <ui.ConfirmDialog

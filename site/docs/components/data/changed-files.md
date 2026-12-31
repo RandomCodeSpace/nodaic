@@ -14,7 +14,7 @@ A file with more lines has the largest bar too.
 
 `kind` puts a word at a file that is `new`, `deleted`, `renamed` or `binary`.
 
-With `onOpen`, each file is a button, for example to show its [Diff](diff.md). The ground of a button reaches 6 px over its words. `current` is the file that is open now. Tab goes to
+With `onOpen`, each file is a button, for example to show its [changes](code-files.md). The ground of a button reaches 6 px over its words. `current` is the file that is open now. Tab goes to
 one file of the list, and the arrow keys go to the others.
 
 `actions` gives what a person can do with a file, for example copy its path or take the change back. As in [Rows](rows.md), there is

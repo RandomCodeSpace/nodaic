@@ -7,7 +7,7 @@ order: 404
 [A script](../../../examples/code-block/basic.tsx)
 
 Use it for code, commands and logs of more than one line. For a short name in a sentence, use
-[Code](code.md). For a complete file, use a [CodeView](code-view.md).
+[Code](code.md). For a complete file, use [CodeFiles](../data/code-files.md).
 
 ## Point to lines
 

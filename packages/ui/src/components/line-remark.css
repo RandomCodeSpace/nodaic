@@ -1,0 +1,97 @@
+/* A remark on a line of `CodeFiles`, and the field for a new one. */
+@layer nodaic.parts {
+  .nd-remark {
+    position: relative;
+    --nd-surface: var(--nd-raised);
+    max-inline-size: 42rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-raised);
+    color: var(--nd-ink);
+    font: var(--nd-weight) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
+
+    /* The room of its buttons */
+    &:has(> .nd-remark-tools) {
+      padding-inline-end: 2.5rem;
+    }
+
+    &[data-nd-tools='2'] {
+      padding-inline-end: 4.25rem;
+
+      @media (pointer: coarse) {
+        padding-inline-end: 5.25rem;
+      }
+    }
+  }
+
+  .nd-remark-tools {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.5rem;
+    display: flex;
+    gap: 0.25rem;
+
+    /* A button of 24 px has 44 px for a finger. */
+    @media (pointer: coarse) {
+      gap: 1.25rem;
+    }
+  }
+
+  .nd-remark-text,
+  .nd-remark-reason {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .nd-remark-text {
+    white-space: pre-wrap;
+  }
+
+  .nd-remark-reason {
+    margin-block-end: 0.25rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+
+    & strong {
+      font-weight: var(--nd-weight-medium);
+    }
+  }
+
+  /* Beside the buttons, on the first line of the comment. */
+  .nd-remark:has(> .nd-remark-detail) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(45%);
+    column-gap: 0.75rem;
+    align-items: baseline;
+
+    & > .nd-remark-text,
+    & > .nd-remark-reason {
+      grid-column: 1;
+    }
+  }
+
+  .nd-remark-detail {
+    grid-area: 1 / 2;
+    margin: 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  /* With little room, it stands below the text, so the text keeps the complete width. */
+  @container (width < 26rem) {
+    .nd-remark > .nd-remark-detail {
+      grid-area: auto / 1 / auto / -1;
+      margin-block-start: 0.25rem;
+    }
+  }
+
+  .nd-remark-send {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-block-start: 0.5rem;
+  }
+}

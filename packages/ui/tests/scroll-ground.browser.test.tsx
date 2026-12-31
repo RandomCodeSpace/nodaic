@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { CodeView, Diff, Dialog } from '../src/index.ts';
+import { CodeFiles, Dialog } from '../src/index.ts';
 import { parts } from './parts.tsx';
 import { setLook } from './setup.ts';
 
@@ -11,7 +11,6 @@ const closed = (element: Element | null): number => {
   const numbers = getComputedStyle(element).backgroundColor.match(/[\d.]+/g) ?? [];
   return Number(numbers[3] ?? 1);
 };
-const hunks = [{ oldStart: 1, newStart: 1, lines: [{ kind: 'added', text: 'a' } as const] }];
 
 /** Without it, a browser on a computer without a graphics card draws the complete page again for each step. */
 test('a part that scrolls and holds much has a closed ground, also in a panel', async () => {
@@ -19,15 +18,13 @@ test('a part that scrolls and holds much has a closed ground, also in a panel', 
   await page.viewport(1200, 700);
   await render(
     <>
-      <Diff path="a.ts" hunks={hunks} scroll="box" variant="plain" />
-      <CodeView label="a.ts" code={['a']} variant="plain" />
+      <CodeFiles label="Files" files={[{ path: 'a.ts', code: ['a'] }]} variant="plain" />
       <Dialog title="Window" defaultOpen>
         Text
       </Dialog>
     </>,
   );
-  for (const part of ['.nd-diff-view', '.nd-code-view-box', '.nd-body'])
-    expect(closed(document.querySelector(part)), part).toBe(1);
+  for (const part of ['.nd-listing', '.nd-body']) expect(closed(document.querySelector(part)), part).toBe(1);
 });
 
 test('the columns of a page have a closed ground', async () => {

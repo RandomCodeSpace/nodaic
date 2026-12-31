@@ -2,11 +2,9 @@ import { describe, expect, test } from 'vitest';
 import {
   cellsOf,
   changesOf,
-  cutMarks,
-  evenHeights,
+  cutPieces,
   goneOf,
   linesOf,
-  ownHeights,
   placeOf,
   rangeOf,
   readHtml,
@@ -43,39 +41,6 @@ test('a line knows its width, and a long one goes into the page in parts', () =>
   const list = typeof parts === 'string' ? [] : parts;
   expect(list.join('')).toBe(long);
   expect(list.every((part) => part.startsWith('😀'))).toBe(true);
-});
-
-describe('heights', () => {
-  test('are found in both directions, also after a change', () => {
-    const count = 1000;
-    const plain = Array.from({ length: count }, (_, at) => 10 + (at % 7));
-    const heights = ownHeights(count, (line) => plain[line - 1] ?? 0);
-    const check = (): void => {
-      let top = 0;
-      for (const [at, height] of plain.entries()) {
-        expect(heights.top(at + 1)).toBe(top);
-        expect(heights.at(top)).toBe(at + 1);
-        expect(heights.at(top + height - 0.5)).toBe(at + 1);
-        top += height;
-      }
-      expect(heights.total()).toBe(top);
-    };
-    check();
-    for (const line of [1, 2, 500, 512, 999, 1000]) {
-      plain[line - 1] = line + 100;
-      expect(heights.set(line, line + 100)).toBe(true);
-      expect(heights.set(line, line + 100)).toBe(false);
-    }
-    check();
-    expect([heights.at(-5), heights.at(1e9)]).toEqual([1, count]);
-  });
-
-  test('of equal lines need no list', () => {
-    const heights = evenHeights(50_000, 20);
-    expect(heights.top(50_001)).toBe(heights.total());
-    expect(heights.at(heights.top(35_000))).toBe(35_000);
-    expect([heights.at(-1), heights.at(1e9)]).toEqual([1, 50_000]);
-  });
 });
 
 describe('the HTML of a line', () => {
@@ -150,17 +115,23 @@ test('lines that are gone have a place in the file, also some at the same one', 
   expect([placeOf(-3, 10), placeOf(4.5, 10), placeOf(900, 10)]).toEqual([1, 4, 11]);
 });
 
-test('marks cut the tokens, also over the end of a token', () => {
-  const [first, second] = [
-    { line: 1, from: 1, to: 5 },
-    { line: 1, from: 6, to: 7 },
-  ];
-  expect(cutMarks([{ text: 'abc', kind: 'keyword' }, { text: 'defgh' }], [first, second], second)).toEqual([
-    { text: 'a', kind: 'keyword' },
-    { text: 'bc', kind: 'keyword', mark: 'found' },
-    { text: 'de', mark: 'found' },
-    { text: 'f' },
-    { text: 'g', mark: 'current' },
-    { text: 'h' },
+test('a changed word and a found text cut the tokens, also over the end of a token', () => {
+  const pieces = cutPieces(
+    [{ text: 'abc', kind: 'keyword' }, { text: 'defgh' }],
+    [[4, 8]],
+    [
+      [1, 5],
+      [6, 7],
+    ],
+    [6, 7],
+  );
+  expect(pieces.map(({ token, changed, mark }) => [token.text, token.kind, changed, mark])).toEqual([
+    ['a', 'keyword', false, undefined],
+    ['bc', 'keyword', false, 'found'],
+    ['d', undefined, false, 'found'],
+    ['e', undefined, true, 'found'],
+    ['f', undefined, true, undefined],
+    ['g', undefined, true, 'current'],
+    ['h', undefined, true, undefined],
   ]);
 });

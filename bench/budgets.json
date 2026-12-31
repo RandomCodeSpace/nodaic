@@ -21,7 +21,15 @@
     "ChoicePopup": { "elements": 20, "listeners": 5, "shared": 4, "observers": 1, "observed": 1, "reads": 2 },
     "Code": { "elements": 1 },
     "CodeBlock": { "elements": 7, "shared": 2, "pieces": 2, "observed": 2 },
-    "CodeView": { "elements": 45, "shared": 2, "pieces": 12, "observers": 1, "observed": 2, "reads": 1 },
+    "CodeFiles": {
+      "elements": 48,
+      "listeners": 7,
+      "shared": 4,
+      "pieces": 8,
+      "observers": 2,
+      "observed": 4,
+      "reads": 3
+    },
     "ColorChoice": { "elements": 23, "listeners": 3, "shared": 1, "pieces": 5 },
     "ColorInput": { "elements": 12, "listeners": 2, "shared": 1, "pieces": 4 },
     "Combobox": { "elements": 4, "listeners": 2, "shared": 4, "pieces": 2, "openReads": 4 },
@@ -66,16 +74,7 @@
     "DateRangePicker": { "elements": 9, "listeners": 3, "shared": 4, "pieces": 2, "openReads": 4 },
     "DescriptionList": { "elements": 7 },
     "Dialog": { "elements": 1, "shared": 3, "pieces": 1, "openReads": 1 },
-    "DialogClose": { "elements": 1, "shared": 18 },
-    "Diff": {
-      "elements": 97,
-      "listeners": 1,
-      "shared": 14,
-      "pieces": 6,
-      "observers": 2,
-      "observed": 2,
-      "reads": 2
-    },
+    "DialogClose": { "elements": 1, "shared": 5 },
     "DiffCount": { "elements": 4, "pieces": 1 },
     "DiffMeter": { "elements": 3, "pieces": 2 },
     "Disclosure": { "elements": 5, "listeners": 1 },
@@ -125,6 +124,8 @@
     "InputGroup": { "elements": 5, "listeners": 1, "pieces": 2 },
     "Kbd": { "elements": 1, "pieces": 1 },
     "Lightbox": { "elements": 1, "shared": 3, "pieces": 1, "openReads": 2 },
+    "LineRemark": { "elements": 6 },
+    "LineRemarkField": { "elements": 5, "listeners": 1, "pieces": 1 },
     "Link": { "elements": 3, "pieces": 1 },
     "List": { "elements": 10 },
     "ListItem": { "elements": 8, "pieces": 1 },
@@ -272,7 +273,7 @@
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 2627, "selectors": 3132, "has": 119, "general": 664 },
+    "ui": { "rules": 2604, "selectors": 3120, "has": 116, "general": 664 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }

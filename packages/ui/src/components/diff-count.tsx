@@ -3,7 +3,7 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
-import { useDiffWords } from './diff-words.ts';
+import { useCodeFilesWords } from './code-files-words.ts';
 import type { NativeProps } from './native-props.ts';
 import { withRef } from './with-ref.ts';
 
@@ -19,7 +19,7 @@ export const DiffCount = withRef(function DiffCount(
   { added, removed, className, ...rest }: DiffCountProps,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
-  const words = useDiffWords();
+  const words = useCodeFilesWords();
   const [plus, minus] = [added > 0, removed > 0];
   return (
     <span {...rest} ref={ref} className={cx('nd-diff-count', className)}>

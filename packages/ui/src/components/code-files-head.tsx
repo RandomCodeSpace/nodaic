@@ -1,0 +1,142 @@
+import type { ReactElement, ReactNode } from 'react';
+import type { CodeFile, FilePlan } from './code-files-plan.ts';
+import type { CodeFilesWords } from './code-files-words.ts';
+import { useCountText } from './count-text.ts';
+import { DiffCount } from './diff-count.tsx';
+import type { DiffStatus } from './diff-parse.ts';
+import { Dot } from './dot.tsx';
+import { cutName, EdgeFolder, FileName, FullName } from './file-name.tsx';
+import { ArrowRightIcon } from './icons.tsx';
+import { oneOf } from './one-of.ts';
+import { Tag } from './tag.tsx';
+import type { Tone } from './tone.ts';
+
+const tones: Record<DiffStatus, Tone> = {
+  changed: 'neutral',
+  added: 'success',
+  removed: 'danger',
+  renamed: 'info',
+};
+
+/** The path and the facts of a file. The button that folds it lies below the text, so a person can still select the path. */
+export function FileHead({
+  plan: { file, added, removed },
+  words,
+  small,
+  folded,
+  statusTag,
+  aside,
+}: {
+  plan: FilePlan;
+  words: CodeFilesWords & { loading: string };
+  small: boolean;
+  /** Nothing if the file cannot fold. */
+  folded: boolean | undefined;
+  statusTag: boolean | undefined;
+  aside: ((file: CodeFile) => ReactNode) | undefined;
+}): ReactElement {
+  const { path, oldPath } = file;
+  const status = oneOf<DiffStatus>(
+    file.status ?? 'changed',
+    ['changed', 'added', 'removed', 'renamed'],
+    'changed',
+  );
+  const moved = oldPath !== undefined && oldPath !== '' && oldPath !== path;
+  // They stand directly behind the name, because they are about this file. `aside` is alone at the end.
+  const counts = <DiffCount added={added} removed={removed} />;
+  const more = aside?.(file);
+  return (
+    <div className="nd-listing-head nd">
+      {folded === undefined ? null : (
+        <button type="button" className="nd-listing-fold nd" aria-expanded={!folded} aria-label={path} />
+      )}
+      {(statusTag ?? status !== 'changed') ? (
+        <Tag tone={tones[status]}>
+          {
+            {
+              changed: words.diffChanged,
+              added: words.diffAdded,
+              removed: words.diffRemoved,
+              renamed: words.diffRenamed,
+            }[status]
+          }
+        </Tag>
+      ) : null}
+      {small ? (
+        <span className="nd-listing-path nd" title={path} translate="no">
+          <span className="nd-listing-names nd" dir="ltr">
+            {moved ? (
+              <>
+                <span className="nd-listing-from nd">{oldPath}</span>
+                {/* An icon, because `→` is in a font file of its own, and the line would move when it comes. */}
+                <span className="nd-listing-to nd">
+                  <ArrowRightIcon />
+                </span>
+              </>
+            ) : null}
+            <FileName path={path} onEdge />
+          </span>
+          {counts}
+        </span>
+      ) : moved ? (
+        <span className="nd-listing-path nd" data-full="" dir="ltr" translate="no">
+          <span className="nd-listing-from nd">
+            <FullName path={oldPath} />
+          </span>{' '}
+          <span className="nd-listing-to nd">
+            <ArrowRightIcon />
+          </span>{' '}
+          <FullName path={path}>{counts}</FullName>
+        </span>
+      ) : (
+        <OneName path={path} added={added} removed={removed}>
+          {counts}
+        </OneName>
+      )}
+      {/* Many files can load at the same time, so this mark stands still. */}
+      {file.state === 'loading' ? <Dot tone="work" label={words.loading} /> : null}
+      {more ? <span className="nd-listing-aside nd">{more}</span> : null}
+    </div>
+  );
+}
+
+/**
+ * The path and its counts in one line. The attribute has the shortest form that a person can use: the name without its folder,
+ * and the counts. CSS takes its width to know if the head needs a second line.
+ */
+function OneName({
+  path,
+  added,
+  removed,
+  children,
+}: {
+  path: string;
+  added: number;
+  removed: number;
+  children: ReactElement;
+}): ReactElement {
+  const { folder, start, end } = cutName(path);
+  const text = useCountText();
+  const shortest = [start + end, added > 0 && `+${text(added)}`, removed > 0 && `−${text(removed)}`];
+  return (
+    <span
+      className="nd-listing-path nd"
+      data-nd-name={shortest.filter(Boolean).join(' ')}
+      title={path}
+      translate="no"
+    >
+      <span className="nd-listing-names nd" dir="ltr">
+        {/* A screen reader and a copy would take the parts as different words. */}
+        <span className="nd-hidden nd">{path}</span>
+        {folder === '' ? null : <EdgeFolder folder={folder} />}
+        <span className="nd-listing-own nd">
+          <span className="nd-cut-name-own nd" aria-hidden="true">
+            <span className="nd-cut-name-start nd">{start}</span>
+            {end === '' ? null : <span className="nd-cut-name-end nd">{end}</span>}
+          </span>
+          {children}
+        </span>
+      </span>
+    </span>
+  );
+}

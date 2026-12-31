@@ -1,0 +1,246 @@
+import { describe, expect, test } from 'vitest';
+import {
+  codePlanner,
+  expressionOf,
+  findIn,
+  findLine,
+  linesIn,
+  runsOf,
+  sliceSize,
+  withMoreLines,
+  type CodeFile,
+  type CodePiece,
+  type PlanInput,
+  type Slice,
+} from '../src/components/code-files-plan.ts';
+import type { DiffHunk, DiffLine } from '../src/components/diff-parse.ts';
+
+const context = (from: number, to: number): DiffLine[] =>
+  Array.from({ length: to - from + 1 }, (_, at) => ({ kind: 'context', text: `line ${String(from + at)}` }));
+const hunk = (oldStart: number, newStart: number, ...lines: DiffLine[]): DiffHunk => ({
+  oldStart,
+  newStart,
+  lines,
+});
+const nothing: ReadonlySet<string> = new Set();
+const input = (files: readonly CodeFile[], more: Partial<PlanInput> = {}): PlanInput => ({
+  files,
+  folds: nothing,
+  open: nothing,
+  places: [],
+  heads: true,
+  bars: false,
+  ...more,
+});
+const slicesOf = (pieces: readonly CodePiece[]): Slice[] =>
+  pieces.filter((piece): piece is Slice => piece.kind === 'lines');
+const textsOf = (pieces: readonly CodePiece[]): string[] =>
+  slicesOf(pieces).flatMap((slice) => linesIn(slice).map(({ text }) => text));
+
+describe('the pieces', () => {
+  test('are a head, a bar for each hunk that has something to say, and slices with the right numbers', () => {
+    const lines: DiffLine[] = [
+      ...context(10, 12),
+      { kind: 'removed', text: 'old' },
+      { kind: 'added', text: 'one' },
+      { kind: 'added', text: 'two' },
+      ...context(14, 40),
+    ];
+    const files: CodeFile[] = [
+      { path: 'a.ts', hunks: [hunk(10, 10, ...lines), hunk(90, 91, { kind: 'added', text: 'x' })] },
+      { path: 'b.ts', hunks: [hunk(1, 1, { kind: 'added', text: 'new' })] },
+      { path: 'c.png', state: 'binary' },
+    ];
+    const { pieces, files: plans } = codePlanner()(input(files));
+    expect(pieces.map(({ kind }) => kind)).toEqual([
+      'head',
+      'bar',
+      'lines',
+      'lines',
+      'bar',
+      'lines',
+      'head',
+      'lines',
+      'head',
+      'note',
+    ]);
+    const [first, second] = slicesOf(pieces);
+    expect(first && linesIn(first)).toHaveLength(sliceSize);
+    expect(first && linesIn(first)[4]).toEqual({ kind: 'added', text: 'one', old: 0, new: 13 });
+    expect(second && linesIn(second)[0]).toEqual({ kind: 'context', text: 'line 28', old: 28, new: 29 });
+    const plan = plans.get('a.ts');
+    expect(plan && [plan.added, plan.removed, plan.digits]).toEqual([3, 1, 2]);
+    expect(plan && findLine(plan, { side: 'old', line: 13 })).toBe(3);
+    expect(plan && findLine(plan, { side: 'new', line: 91 })).toBe(33);
+    expect(plan && findLine(plan, { side: 'new', line: 60 })).toBeUndefined();
+    expect(plan && runsOf(plan)).toEqual([
+      [3, 5],
+      [33, 33],
+    ]);
+  });
+
+  test('of a folded file are only its head, and a file that a person read starts so', () => {
+    const plan = codePlanner();
+    const file: CodeFile = { path: 'a', code: 'a\nb', viewed: true };
+    expect(plan(input([file])).pieces).toHaveLength(1);
+    expect(plan(input([file], { folds: new Set(['a\ntrue']) })).pieces).toHaveLength(2);
+    // A new answer ends what they opened.
+    expect(plan(input([{ ...file, viewed: false }], { folds: new Set(['a\ntrue']) })).pieces).toHaveLength(2);
+  });
+
+  test('of a complete file have one number for each line, and the lines that are gone between them', () => {
+    const code = 'a\nb\nc\nd\n';
+    const gone = [
+      { before: 3, lines: ['x', 'y'] },
+      { before: 5, lines: ['z'] },
+    ];
+    const { pieces } = codePlanner()(input([{ path: 'a', code, removedLines: [2], gone }]));
+    expect(pieces.map((piece) => (piece.kind === 'gone' ? piece.spot : piece.kind))).toEqual([
+      'head',
+      'lines',
+      3,
+      'lines',
+      5,
+    ]);
+    const [first, second] = slicesOf(pieces);
+    expect(first && linesIn(first).map(({ kind, new: fresh }) => [kind, fresh])).toEqual([
+      ['context', 1],
+      ['removed', 2],
+    ]);
+    expect(second?.short).toBe(true);
+    expect(second && linesIn(second)[0]?.new).toBe(3);
+  });
+});
+
+const long = (...lines: DiffLine[]): CodeFile[] => [{ path: 'a', hunks: [hunk(1, 1, ...lines)] }];
+
+describe('a file that changes', () => {
+  test('keeps the slices with the same lines as the same objects', () => {
+    const plan = codePlanner();
+    const before = slicesOf(plan(input(long(...context(1, 100)))).pieces);
+    expect(slicesOf(plan(input(long(...context(1, 100)))).pieces)).toEqual(before);
+    const changed = context(1, 100);
+    changed[50] = { kind: 'added', text: 'new' };
+    const after = slicesOf(plan(input(long(...changed))).pieces);
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
+    expect(after.map(({ key }) => key)).toEqual(before.map(({ key }) => key));
+    expect(textsOf(after)).toHaveLength(100);
+  });
+
+  test('keeps the names of the slices when lines come above them', () => {
+    const plan = codePlanner();
+    const before = slicesOf(plan(input(long(...context(1, 100)))).pieces);
+    const more = [{ kind: 'added', text: 'first' }, ...context(1, 100)] satisfies DiffLine[];
+    const after = slicesOf(plan(input(long(...more))).pieces);
+    expect(after.slice(1).map(({ key }) => key)).toEqual(before.map(({ key }) => key));
+    expect(after[1]?.new).toBe(2);
+    expect(textsOf(after)).toEqual(more.map(({ text }) => text));
+  });
+
+  test('draws a word again if the line that it is compared with is in a different slice', () => {
+    const plan = codePlanner();
+    const removed = Array.from({ length: 20 }, (_, at) => ({
+      kind: 'removed' as const,
+      text: `one ${String(at)}`,
+    }));
+    const added = (word: string): DiffLine[] =>
+      removed.map((_, at) => ({ kind: 'added', text: `${at === 3 ? word : 'two'} ${String(at)}` }));
+    const [before] = slicesOf(plan(input(long(...removed, ...added('two')))).pieces);
+    const [after] = slicesOf(plan(input(long(...removed, ...added('three')))).pieces);
+    expect(after).not.toBe(before);
+    expect(after?.key).toBe(before?.key);
+  });
+
+  test('has all its lines after each change, and never two pieces with one name', () => {
+    const plan = codePlanner();
+    let lines = context(1, 90);
+    for (let turn = 0; turn < 200; turn += 1) {
+      const at = (turn * 37) % (lines.length + 1);
+      const text = turn % 3 === 0 ? '}' : `new ${String(turn)}`;
+      lines =
+        turn % 4 === 3
+          ? [...lines.slice(0, at), ...lines.slice(at + 7)]
+          : [...lines.slice(0, at), { kind: 'context', text }, ...lines.slice(at)];
+      const { pieces } = plan(input(long(...lines)));
+      expect(textsOf(pieces)).toEqual(lines.map((line) => line.text));
+      expect(new Set(pieces.map(({ key }) => key)).size).toBe(pieces.length);
+      const own = slicesOf(pieces).flatMap((slice) => linesIn(slice).map((line) => line.new));
+      expect(own).toEqual(lines.map((_, index) => index + 1));
+    }
+  });
+
+  test('with 30,000 equal lines is planned fast', () => {
+    const plan = codePlanner();
+    const equal = Array.from({ length: 30_000 }, (): DiffLine => ({ kind: 'context', text: '' }));
+    plan(input(long(...equal)));
+    const start = performance.now();
+    plan(input(long({ kind: 'added', text: 'x' }, ...equal)));
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+});
+
+const place = (id: string, line: number) => ({ id, path: 'a', side: 'new' as const, line });
+
+describe('a place', () => {
+  const file: CodeFile = { path: 'a', hunks: [hunk(1, 1, ...context(1, 30))] };
+
+  test('stands below its line, and the other slices stay', () => {
+    const plan = codePlanner();
+    const before = plan(input([file])).pieces;
+    const after = plan(input([file], { places: [place('one', 5), place('two', 30)] })).pieces;
+    expect(after.map((piece) => (piece.kind === 'place' ? piece.place.id : piece.kind))).toEqual([
+      'head',
+      'lines',
+      'one',
+      'lines',
+      'lines',
+      'two',
+    ]);
+    expect(slicesOf(after)[0]?.key).toBe(slicesOf(before)[0]?.key);
+    expect(slicesOf(after)[2]).toBe(slicesOf(before)[1]);
+    expect(textsOf(after)).toEqual(textsOf(before));
+    expect(plan(input([file])).pieces).toEqual(before);
+  });
+
+  test('without its line stands at the start of the file, but not while the lines load', () => {
+    const lost = codePlanner()(input([file], { places: [place('one', 99)] })).pieces;
+    expect(lost[1]).toMatchObject({ kind: 'place', lost: true });
+    const waiting = codePlanner()(input([{ path: 'a', state: 'loading' }], { places: [place('one', 99)] }));
+    expect(waiting.pieces[1]).toMatchObject({ kind: 'place', lost: false });
+  });
+});
+
+test('a search finds each place in all files, without the size of the letters and with signs', () => {
+  const { files } = codePlanner()(
+    input(
+      [
+        { path: 'a', code: 'İ Set(x)\nset(x) set(x)' },
+        { path: 'b', code: 'reset(x' },
+      ],
+      { folds: new Set(['b\nfalse']) },
+    ),
+  );
+  const found = findIn(files.values(), expressionOf('set(x') ?? /./gu);
+  expect(found.map(({ path, at, from, to }) => [path, at, from, to])).toEqual([
+    ['a', 0, 2, 7],
+    ['a', 1, 0, 5],
+    ['a', 1, 7, 12],
+    ['b', 0, 2, 7],
+  ]);
+  expect(expressionOf('')).toBeUndefined();
+});
+
+test('more lines join the hunks that they touch', () => {
+  const hunks = [hunk(1, 1, ...context(1, 3)), hunk(10, 11, ...context(11, 12))];
+  const texts = (from: number, to: number): string[] => context(from, to).map(({ text }) => text ?? '');
+  const above = withMoreLines(hunks, 9, texts(9, 10));
+  expect(above.map(({ oldStart, newStart, lines }) => [oldStart, newStart, lines.length])).toEqual([
+    [1, 1, 3],
+    [8, 9, 4],
+  ]);
+  const all = withMoreLines(hunks, 4, texts(4, 10));
+  expect(all).toHaveLength(1);
+  expect(all[0]?.lines.map(({ text }) => text)).toEqual(texts(1, 12));
+  expect(withMoreLines(hunks, 6, texts(6, 7))).toBe(hunks);
+});

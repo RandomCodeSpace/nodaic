@@ -35,8 +35,12 @@ export interface NearListOptions<Item> {
   loose?: ((key: string) => boolean) | undefined;
   /** A list that stands at its start stays there when items come in above, if this is true. Else its first item stays. */
   staysAtStart?: boolean | undefined;
-  /** The elements of the items, if they are not the children of the body. */
+  /** The elements of the items, if they are not the children of the body. An element can have the ones after it in itself. */
   elements?: ((body: HTMLElement) => ArrayLike<Element>) | undefined;
+  /** All items are in the page, and no engine runs: a short list in a text, which does not scroll itself. */
+  whole?: boolean | undefined;
+  /** The caller keeps an item in the page that has the focus or selected text, also far away from the view. */
+  keepsUsed?: boolean | undefined;
   onAtEndChange?: ((atEnd: boolean) => void) | undefined;
   /** The list rests, and these items are in view. */
   onRest?: ((range: NearRange) => void) | undefined;
@@ -50,6 +54,8 @@ export interface NearControl {
   /** The reader left the list at its start. */
   isAtStart: () => boolean;
   place: () => NearPlace;
+  /** The items in view, or nothing while the list moves. */
+  inView: () => NearRange | undefined;
 }
 
 export interface NearList<View extends HTMLElement, Body extends HTMLElement> {
@@ -94,7 +100,9 @@ function firstRange<Item>({
   start,
   steps,
   memory,
+  whole = false,
 }: NearListOptions<Item>): NearRange {
+  if (whole) return { first: 0, end: items.length };
   const width = memory?.width || unknown.width;
   const view = memory?.view || unknown.view;
   const more = view * (steps?.first ?? usualSteps.first);
@@ -132,7 +140,7 @@ export function useNearView<
   View extends HTMLElement = HTMLDivElement,
   Body extends HTMLElement = HTMLDivElement,
 >(options: NearListOptions<Item>): NearList<View, Body> {
-  const { items, keyOf } = options;
+  const { items, keyOf, whole = false } = options;
   const view = useRef<View>(null);
   const body = useRef<Body>(null);
   const [link] = useState(() => new Link());
@@ -140,7 +148,7 @@ export function useNearView<
   let { range } = state;
   if (state.items !== items) {
     range =
-      state.items.length === 0
+      state.items.length === 0 || options.whole
         ? firstRange({ ...options, start: undefined })
         : options.staysAtStart && link.isAtStart()
           ? rangeAtStart(state.range, state.items.length, items.length)
@@ -159,7 +167,7 @@ export function useNearView<
   });
   useLayoutEffect(() => {
     const [box, content] = [view.current, body.current];
-    if (!box || !content) return undefined;
+    if (!box || !content || whole) return undefined;
     const now = (): NearListOptions<Item> => latest.current;
     const own = nearView(
       box,
@@ -174,6 +182,7 @@ export function useNearView<
         loose: (key) => now().loose?.(key) ?? false,
         staysAtStart: () => now().staysAtStart === true,
         elements: () => now().elements?.(content) ?? content.children,
+        keepsUsed: () => now().keepsUsed === true,
         draw: (next, soon) => {
           const change = (): void => setState((last) => ({ ...last, range: next }));
           if (soon && !inCommit.current) flushSync(change);
@@ -191,7 +200,7 @@ export function useNearView<
       own.stop();
       link.set(undefined);
     };
-  }, [link]);
+  }, [link, whole]);
   useLayoutEffect(() => {
     if (drawn.current === items && lastRange.current === range) return;
     const changed = drawn.current !== items;
@@ -214,6 +223,7 @@ export function useNearView<
     },
     isAtStart: () => link.isAtStart(),
     place: () => link.engine?.place() ?? { end: true },
+    inView: () => (link.engine ? link.engine.inView() : { first: 0, end: latest.current.items.length }),
   }));
   return { view, body, range, control };
 }
