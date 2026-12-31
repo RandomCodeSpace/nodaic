@@ -21,6 +21,7 @@
 @import '../components/code-block.css';
 @import '../components/code-token.css';
 @import '../components/code-files.css';
+@import '../components/command-log.css';
 @import '../components/mark-choice.css';
 @import '../components/color-choice.css';
 @import '../components/icon-choice.css';

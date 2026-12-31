@@ -238,6 +238,23 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       entries={[{ command: 'pnpm install', output: 'Done in 4.1s' }, { command: 'pnpm build --mode "a"' }]}
     />
   ),
+  CommandLog: (
+    <ui.CommandLog
+      label="The terminal"
+      entries={[
+        { id: 'a', command: 'pnpm build', output: 'built 214 pages\n', result: '1.9 s' },
+        {
+          id: 'b',
+          command: 'pnpm check --all',
+          output: ['3 pages', '1 fault'],
+          state: 'failed',
+          result: 'exit 1',
+        },
+      ]}
+      actions={<ui.Button size="small">Send</ui.Button>}
+    />
+  ),
+  CommandPrompt: <ui.CommandPrompt label="Command" value="" onValueChange={nothing} onRun={nothing} />,
   ColorChoice: (
     <ui.ColorChoice
       label="Color of the label"

@@ -1,0 +1,56 @@
+---
+title: Command log
+description: Commands with their output, as in a terminal. Fast for outputs of many thousand lines.
+order: 404
+---
+
+[Commands and a line for the next one](../../../examples/command-log/basic.tsx)
+
+Use it for the commands of a session that a person follows, for example in the panel of a
+[Workspace](../layout/workspace.md). Each command stays at the top while its output scrolls. The log fills its place and scrolls
+by itself, so give this place a height. For a short run of commands in a text, use a [Shell block](shell-block.md).
+
+## Give the commands
+
+Each entry has an `id`, a `command` without the `$`, and its `output`, as one text or as a list of lines. `state` is `running`,
+`done`, `failed` or `stopped`, and `result` is a short text at the end of the head, for example "exit 1, 0.3 s".
+
+The output is a plain text. Take the control codes of a terminal out of it, for example the ones for colors.
+
+`actions` are your buttons below the output of the last command. "Copy" comes after them and copies all of this output.
+
+## Follow a command
+
+[10,000 lines that come while you look](../../../examples/command-log/live.tsx)
+
+While a command runs, give its longer output again. Only the last lines draw again, and only the lines near the reader are in the
+page. So 50 commands with 10,000 lines each are as fast as one. Give a new list for new lines, and do not change the old one.
+Keep the same `output` for each command that did not change. For a long output, a list of lines
+is better than one text: a new line then costs half as much.
+
+The log starts at its end and follows it. If the reader goes up, it stays there, and at the end it follows again. After a person
+started a command, call `control.current.toEnd()`.
+
+## Add a line for a command
+
+`CommandPrompt` is the line where a person types the next command. Put it in a [PaneFoot](../layout/pane.md#add-a-foot). It calls
+`onRun` when the person presses Enter. Your application keeps the text in `value`, so it can also bring back an old command.
+
+## Help a screen reader
+
+Give the log a name with `label`. A screen reader hears the end of a command with its state and its `result`, and not each new
+line. The log is a stop for the Tab key, and the arrow keys scroll it. The output goes from left to right in each language.
+
+The search of the browser finds only the lines near the reader. A person can select text over some thousand lines.
+
+## Properties
+
+The log also accepts the attributes of a `div`, and the prompt those of an `input`.
+
+[CommandLogProps](../../../../packages/ui/src/components/command-log.tsx#CommandLogProps)
+
+[CommandEntry](../../../../packages/ui/src/components/command-log-plan.ts#CommandEntry)
+
+[CommandLogControl](../../../../packages/ui/src/components/command-log.tsx#CommandLogControl)
+
+[CommandPromptProps](../../../../packages/ui/src/components/command-log.tsx#CommandPromptProps)

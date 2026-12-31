@@ -113,6 +113,7 @@ file of the family. All icons are in `icons.css`.
 | --- | --- |
 | `avatar.css` | `Avatar`, `AvatarGroup` |
 | `button.css` | `Button`, `IconButton`, `ButtonLink`, `IconLink` |
+| `command-log.css` | `CommandLog`, `CommandPrompt` |
 | `dialog.css` | `Dialog`, `DialogClose` |
 | `document-tabs.css` | `DocumentTabs`, `DocumentTabPanel` |
 | `group.css` | `Group`, `Actions` |

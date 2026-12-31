@@ -1,0 +1,293 @@
+// Commands with their output, and the line where a person types the next one.
+import { createRef, useState, type ReactElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import {
+  Button,
+  CommandLog,
+  CommandPrompt,
+  type CommandEntry,
+  type CommandLogControl,
+  type CommandLogProps,
+} from '../src/index.ts';
+import './rooms.css';
+import { expectNoFaultsInAnyLook, setLook } from './setup.ts';
+
+const linesOf = (name: string, count: number): string =>
+  Array.from({ length: count }, (_, at) => `${name} line ${String(at + 1)} end`).join('\n');
+const entry = (name: string, count: number, more: Partial<CommandEntry> = {}): CommandEntry => ({
+  id: name,
+  command: `run ${name}`,
+  output: linesOf(name, count),
+  result: '1.9 s',
+  ...more,
+});
+const Log = (props: Omit<CommandLogProps, 'label'>): ReactElement => (
+  <CommandLog label="The terminal" className="test-box" {...props} />
+);
+const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
+const find = (selector: string): HTMLElement => {
+  const [element] = all(selector);
+  if (!element) throw new Error(`No ${selector}`);
+  return element;
+};
+const view = (): HTMLElement => find('.nd-log');
+const topOf = (element: Element | undefined): number =>
+  (element?.getBoundingClientRect().top ?? Number.NaN) - view().getBoundingClientRect().top;
+const headOf = (name: string): HTMLElement | undefined =>
+  all('.nd-log-head').find((head) => head.textContent.startsWith(`run ${name}`));
+const toGo = (): number => view().scrollHeight - view().scrollTop - view().clientHeight;
+const frames = async (count = 3): Promise<void> => {
+  for (let at = 0; at < count; at += 1) await new Promise((done) => requestAnimationFrame(done));
+};
+const rest = async (): Promise<void> => {
+  await new Promise((done) => {
+    setTimeout(done, 260);
+  });
+  await frames();
+};
+/** Where a line stands in the view. */
+const lineTop = (text: string): number => {
+  for (const pre of all('.nd-log-lines')) {
+    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = (node.nodeValue ?? '').indexOf(text);
+      if (at < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + text.length);
+      return range.getBoundingClientRect().top - view().getBoundingClientRect().top;
+    }
+  }
+  return Number.NaN;
+};
+/** A person scrolls. */
+const goUp = async (by: number): Promise<void> => {
+  view().dispatchEvent(new WheelEvent('wheel', { deltaY: -by, bubbles: true }));
+  view().scrollTop -= by;
+  await rest();
+};
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(700, 700);
+});
+afterEach(() => {
+  document.documentElement.removeAttribute('dir');
+});
+
+const grows = (count: number, more: Partial<CommandEntry> = {}): ReactElement => (
+  <Log entries={[entry('one', 30), entry('two', count, { state: 'running', result: undefined, ...more })]} />
+);
+
+function Prompt({ onRun }: { onRun: (command: string) => void }): ReactElement {
+  const [value, setValue] = useState('');
+  return (
+    <CommandPrompt
+      label="Command"
+      value={value}
+      onValueChange={setValue}
+      onRun={(command) => {
+        onRun(command);
+        setValue('');
+      }}
+    />
+  );
+}
+
+describe('a log', () => {
+  test('has a head of 32 px for each command, its result in words, and buttons below the last output', async () => {
+    const press = vi.fn();
+    await render(
+      <Log
+        entries={[
+          entry('build', 2),
+          entry('empty', 0, { output: undefined }),
+          entry('check', 2, { state: 'failed', result: 'exit 1, 0.3 s' }),
+        ]}
+        actions={
+          <Button size="small" onClick={press}>
+            Add to the message
+          </Button>
+        }
+      />,
+    );
+    await expect.element(page.getByRole('group', { name: 'The terminal' })).toBeVisible();
+    expect(all('.nd-log-command').map((command) => command.textContent)).toEqual([
+      'run build',
+      'run empty',
+      'run check',
+    ]);
+    expect(find('.nd-log-command').clientHeight).toBe(20);
+    expect(headOf('build')?.offsetHeight).toBe(32);
+    expect(all('.nd-log-result').map((result) => result.textContent)).toEqual([
+      'done1.9 s',
+      'done1.9 s',
+      'failedexit 1, 0.3 s',
+    ]);
+    await page.getByRole('button', { name: 'Add to the message' }).click();
+    expect(press).toHaveBeenCalledOnce();
+    expect(all('.nd-log-foot')).toHaveLength(1);
+    await expect.element(page.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
+    await expectNoFaultsInAnyLook();
+  });
+
+  test('the head stays at the top while its output scrolls, also when its start is not in the page', async () => {
+    await render(<Log entries={[entry('one', 900), entry('two', 5)]} />);
+    await rest();
+    await goUp(5000);
+    expect(headOf('one')).toBeDefined();
+    expect(topOf(headOf('one'))).toBeCloseTo(1, 0);
+    expect(find('.nd-log-entry').hasAttribute('data-nd-over')).toBe(true);
+    // The head takes no room from the lines below it.
+    const [first, second] = all('.nd-log-lines');
+    expect(second?.getBoundingClientRect().top).toBeCloseTo(first?.getBoundingClientRect().bottom ?? 0, 0);
+  });
+
+  test('a command of many lines does not cover its output', async () => {
+    await render(<Log entries={[entry('one', 90, { command: `cat <<END\n${linesOf('text', 60)}` })]} />);
+    await rest();
+    expect(find('.nd-log-head').offsetHeight).toBeLessThan(140);
+  });
+
+  test('draws only what is near the view, and has no empty place in it', async () => {
+    const entries = Array.from({ length: 50 }, (_, at) => entry(`c${String(at)}`, 10_000));
+    await render(<Log entries={entries} />);
+    await rest();
+    expect(toGo()).toBeLessThan(2);
+    expect(lineTop('c49 line 10000 end')).toBeGreaterThan(400);
+    expect(view().querySelectorAll('*').length).toBeLessThan(150);
+    // All of them are there: 500,000 lines of 20 px.
+    expect(view().scrollHeight).toBeGreaterThan(9_000_000);
+    for (const place of [0.5, 0.1, 0]) {
+      view().scrollTop = view().scrollHeight * place;
+      await rest();
+      const { left, top } = view().getBoundingClientRect();
+      for (let y = 40; y < 560; y += 60)
+        expect(document.elementFromPoint(left + 40, top + y)?.closest('.nd-log-entry')).not.toBeNull();
+      expect(view().querySelectorAll('*').length).toBeLessThan(150);
+    }
+    expect(lineTop('c0 line 1 end')).toBeCloseTo(40, 0);
+  });
+
+  test('an output with a line of a million letters does not stop the page, and a copy has all of them', async () => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    const output = `start\n${'x'.repeat(1_000_000)}\nend`;
+    await render(<Log entries={[entry('long', 0, { output })]} />);
+    await rest();
+    expect(find('.nd-log-lines').textContent).toContain('… 900,000 more letters');
+    await page.getByRole('button', { name: 'Copy', exact: true }).click();
+    expect(write.mock.lastCall?.[0]).toBe(output);
+    write.mockRestore();
+  });
+});
+
+describe('an output that grows', () => {
+  test('stays at its end, and only its last element gets a new text', async () => {
+    const screen = await render(grows(120));
+    await rest();
+    expect(toGo()).toBeLessThan(2);
+    await expect.element(page.getByText('Running. New lines appear here.')).toBeVisible();
+    const changed = new Set<Node | null>();
+    const watch = new MutationObserver((records) => {
+      for (const { target } of records) changed.add(target.parentElement?.closest('.nd-log-lines') ?? target);
+    });
+    watch.observe(find('.nd-log-body'), { childList: true, characterData: true, subtree: true });
+    for (let count = 121; count < 140; count += 1) await screen.rerender(grows(count));
+    await frames();
+    expect([...changed]).toEqual([all('.nd-log-lines').at(-1)]);
+    watch.disconnect();
+    // Over the end of an element of 50 lines too
+    for (let count = 140; count < 260; count += 7) await screen.rerender(grows(count));
+    await frames();
+    expect(lineTop('two line 259 end')).toBeGreaterThan(400);
+    expect(toGo()).toBeLessThan(2);
+  });
+
+  test('does not move the reader who went up, and follows again at the end', async () => {
+    const screen = await render(grows(400));
+    await rest();
+    await goUp(1500);
+    const seen = 'two line 330 end';
+    const top = lineTop(seen);
+    expect(top).toBeGreaterThan(-600);
+    for (let count = 401; count < 520; count += 9) await screen.rerender(grows(count));
+    await rest();
+    expect(lineTop(seen)).toBeCloseTo(top, 0);
+    view().scrollTop = view().scrollHeight;
+    await rest();
+    await screen.rerender(grows(600));
+    await frames();
+    expect(toGo()).toBeLessThan(2);
+  });
+
+  test('the application goes to the end, for example after a person started a command', async () => {
+    const control = createRef<CommandLogControl>();
+    const entries = [entry('one', 400)];
+    const screen = await render(<Log entries={entries} control={control} />);
+    await rest();
+    await goUp(3000);
+    await screen.rerender(<Log entries={[...entries, entry('two', 1)]} control={control} />);
+    await frames();
+    expect(toGo()).toBeGreaterThan(1000);
+    control.current?.toEnd();
+    await frames();
+    expect(toGo()).toBeLessThan(2);
+  });
+
+  test('a screen reader hears the end of a command, and no line of it', async () => {
+    const screen = await render(grows(3));
+    await rest();
+    expect(view().closest('[aria-live]')).toBeNull();
+    expect(view().querySelector('[aria-live], [role="log"], [role="status"]')).toBeNull();
+    await screen.rerender(grows(4));
+    await screen.rerender(grows(5, { state: 'failed', result: 'exit 1' }));
+    await expect
+      .poll(() => all('[role="status"]').map((region) => region.textContent))
+      .toContain('run two, failed, exit 1');
+  });
+
+  test('the focus stays in the log when a new command takes the buttons away', async () => {
+    const screen = await render(<Log entries={[entry('one', 3)]} />);
+    await rest();
+    const copy = page.getByRole('button', { name: 'Copy', exact: true }).element();
+    if (copy instanceof HTMLElement) copy.focus();
+    await screen.rerender(<Log entries={[entry('one', 3), entry('two', 3)]} />);
+    await expect.poll(() => document.activeElement).toBe(view());
+  });
+});
+
+test('from right to left, the output still goes from left to right', async () => {
+  document.documentElement.dir = 'rtl';
+  await render(<Log entries={[entry('one', 3)]} actions={<Button size="small">Send</Button>} />);
+  expect(getComputedStyle(find('.nd-log-output')).direction).toBe('ltr');
+  expect(getComputedStyle(find('.nd-log-head')).direction).toBe('ltr');
+  expect(getComputedStyle(find('.nd-log-foot')).direction).toBe('rtl');
+});
+
+test('the HTML of a server has the end of the last command, and no style', () => {
+  const html = renderToString(<Log entries={[entry('one', 5000), entry('two', 5000)]} />);
+  expect(html).toContain('two line 5000 end');
+  expect(html).not.toContain('two line 100 end');
+  expect(html).not.toContain('style=');
+});
+
+describe('the line for a command', () => {
+  test('runs with Enter, is 32 px high, and has a sign that nobody hears', async () => {
+    const run = vi.fn();
+    await render(<Prompt onRun={run} />);
+    const field = page.getByRole('textbox', { name: 'Command', exact: true });
+    await field.click();
+    await userEvent.keyboard('{Enter}');
+    expect(run).not.toHaveBeenCalled();
+    await userEvent.keyboard('git status{Enter}');
+    expect(run).toHaveBeenCalledExactlyOnceWith('git status');
+    await expect.element(field).toHaveValue('');
+    expect(field.element().getBoundingClientRect().height).toBe(32);
+    expect(getComputedStyle(find('.nd-log-prompt'), '::before').content).toContain('$');
+    expect(field.element().getAttribute('spellcheck')).toBe('false');
+    await expectNoFaultsInAnyLook();
+  });
+});

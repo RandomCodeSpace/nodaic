@@ -1898,3 +1898,24 @@ export const settings = [
   // @ts-expect-error -- a path has a name
   <ui.PathField key="" label="" value="/" onValueChange={(path: string) => path} />,
 ];
+
+export const commands = [
+  <ui.CommandLog
+    key=""
+    label="Terminal"
+    entries={[
+      { id: 'a', command: 'ls', output: text, state: 'running' },
+      { id: 'b', command: 'ls', output: [text], result: text },
+    ]}
+    control={{ current: null }}
+  />,
+  // @ts-expect-error -- it needs a name
+  <ui.CommandLog key="" entries={[]} />,
+  // @ts-expect-error -- a command has one of four states
+  <ui.CommandLog key="" label="Terminal" entries={[{ id: 'a', command: 'ls', state: 'ok' }]} />,
+  // @ts-expect-error -- a command keeps its id while it runs
+  <ui.CommandLog key="" label="Terminal" entries={[{ command: 'ls' }]} />,
+  <ui.CommandPrompt key="" label="Command" value={text} onValueChange={run} onRun={run} />,
+  // @ts-expect-error -- the application keeps the text
+  <ui.CommandPrompt key="" label="Command" onRun={run} />,
+];

@@ -30,6 +30,7 @@ export const styleFiles = {
     'color-choice': 'base mark-choice radio-group visually-hidden',
     'color-input': 'base field input-group',
     combobox: 'base field icons popup spinner',
+    'command-log': 'base copy-button dot icons input visually-hidden',
     'command-palette': 'base button kbd search-dialog',
     'confirm-dialog': 'base button dialog icons scroll-body scroll-more window-head',
     'context-menu': 'base button dialog icons menu menu-sheet popup scroll-body scroll-more',

@@ -23,6 +23,7 @@ export * from './components/code-files.tsx';
 export * from './components/color-choice.tsx';
 export * from './components/color-input.tsx';
 export * from './components/combobox.tsx';
+export * from './components/command-log.tsx';
 export * from './components/command-palette.tsx';
 export * from './components/confirm-dialog.tsx';
 export * from './components/context-menu.tsx';

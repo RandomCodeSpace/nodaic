@@ -7,7 +7,8 @@ order: 404
 [Three commands](../../../examples/shell-block/basic.tsx)
 
 Use it for a run of commands that belong together. For one command without an output, or for lines of code, use a
-[Code block](code-block.md).
+[Code block](code-block.md). For a panel where a person works with commands, or for an output of thousands of lines, use a
+[Command log](command-log.md).
 
 Give the commands in `entries`, each with its `command` and its `output`. A command has no `$`: the block draws it, and a
 person who copies the text does not get it. Long lines break, so nothing scrolls to the side.
