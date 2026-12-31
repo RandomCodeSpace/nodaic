@@ -89,7 +89,7 @@ export const CopyButton = withRef(function CopyButton(
   const name = label || words.copy;
   const icon =
     result === 'copied' ? (
-      <CheckIcon className="nd-copy-done" />
+      <CheckIcon className="nd-copy-done nd" />
     ) : result === 'failed' ? (
       <CloseIcon />
     ) : (
