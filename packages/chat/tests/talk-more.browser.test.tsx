@@ -6,6 +6,8 @@ import { render } from 'vitest-browser-react';
 import { markdown } from '../src/markdown.ts';
 import { Conversation, type ConversationControl, type OpenEntries } from '../src/components/talk.tsx';
 import type { Entry, OwnEntry, StepEntry } from '../src/components/talk-entries.ts';
+import { plainText } from '../src/components/plain-text.tsx';
+import type { TextFormat } from '../src/components/text-format.ts';
 import './talk.css';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -217,6 +219,86 @@ const turnWith = (state: 'running' | 'failed'): Entry[] => [
   { kind: 'turn', id: 'now', state, text: 'The provider is not there' },
 ];
 const said = (): string => document.querySelector('[role=status], [aria-live]')?.textContent ?? '';
+
+const breaks: TextFormat = {
+  ...plainText,
+  Block: ({ block }) => {
+    if (block.text === 'bad') throw new Error('No form');
+    return <p>{block.text}</p>;
+  },
+};
+
+const talk = (text: string): Entry[] => [
+  { kind: 'user', id: 'asks', text },
+  { kind: 'answer', id: 'says', text },
+  { kind: 'answer', id: 'good', text: 'All is well' },
+];
+
+test('a fault in the words of one entry leaves all others', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  onTestFinished(() => errors.mockRestore());
+  const screen = await render(<Conversation entries={talk('bad')} format={breaks} userFormat={breaks} />, {
+    wrapper: Box,
+  });
+  await expect.element(page.getByText('All is well')).toBeVisible();
+  expect(page.getByText('This part cannot be shown.').elements()).toHaveLength(2);
+  await page.getByRole('button', { name: 'Try again' }).first().click();
+  // It has the same fault again, and the focus stays in the list.
+  expect(document.activeElement?.closest('.nd-conversation-view')).not.toBeNull();
+  await screen.rerender(<Conversation entries={talk('Better')} format={breaks} userFormat={breaks} />);
+  expect(page.getByText('Better').elements()).toHaveLength(2);
+  await expectNoFaults();
+});
+
+test('a message keeps its elements when its start comes later', async () => {
+  const late: Entry[] = [
+    step('two', { bar: { at: 5, took: 5 } }),
+    { kind: 'answer', id: 'words', text: 'The words that a person selects' },
+    { kind: 'turn', id: 'turn', text: 'Done', open: true, scale: { length: 10 }, steps: [step('in')] },
+  ];
+  const screen = await render(<Conversation entries={late} />, { wrapper: Box });
+  const words = page.getByText('The words that a person selects').element();
+  getSelection()?.selectAllChildren(words);
+  const [article, two] = [words.closest('article'), byId('two')];
+  const early: Entry[] = [
+    { kind: 'user', id: 'asks', text: 'A question' },
+    { kind: 'answer', id: 'first', text: 'The first words' },
+    step('one'),
+  ];
+  await screen.rerender(<Conversation entries={[...early, ...late]} />);
+  await expect.element(page.getByText('The first words')).toBeVisible();
+  expect(page.getByText('The words that a person selects').element()).toBe(words);
+  expect(byId('two')).toBe(two);
+  expect(byId('one').closest('article')).toBe(article);
+  expect(String(getSelection())).toBe('The words that a person selects');
+  expect(byId('in').querySelector('.nd-lane')).not.toBeNull();
+});
+
+test('a file can be a link, and a press is still an action', async () => {
+  const onAction = vi.fn();
+  const files = [{ id: 'f', name: 'report.pdf', href: '#report' }];
+  const entries: Entry[] = [{ kind: 'user', id: 'asks', text: 'Read it', files }];
+  const screen = await render(<Conversation entries={entries} onAction={onAction} />, { wrapper: Box });
+  const link = page.getByRole('link', { name: 'report.pdf' });
+  expect(link.element().getAttribute('href')).toBe('#report');
+  const goes = vi.fn();
+  const hear = (event: MouseEvent): void => {
+    goes(!event.defaultPrevented);
+    event.preventDefault();
+  };
+  window.addEventListener('click', hear);
+  onTestFinished(() => window.removeEventListener('click', hear));
+  await link.click();
+  expect(onAction).toHaveBeenLastCalledWith('f', entries[0], { target: link.element() });
+  expect(goes).toHaveBeenLastCalledWith(false);
+  // A new tab
+  link.element().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+  expect(onAction).toHaveBeenCalledTimes(1);
+  expect(goes).toHaveBeenLastCalledWith(true);
+  await screen.rerender(<Conversation entries={entries} />);
+  await link.click();
+  expect(goes).toHaveBeenLastCalledWith(true);
+});
 
 describe('lines and messages', () => {
   test('a line counts down without a new list, and a screen reader hears it one time', async () => {

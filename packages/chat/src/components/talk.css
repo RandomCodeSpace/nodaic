@@ -160,6 +160,7 @@
     background: var(--nd-fill);
     color: var(--nd-ink);
     font: var(--nd-weight-medium) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
+    text-decoration: none;
     cursor: pointer;
 
     &:focus-visible {

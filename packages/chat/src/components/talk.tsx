@@ -375,7 +375,7 @@ function drawPieces<Item extends Entry>(
     const alone =
       piece?.kind === 'side' ||
       piece?.kind === 'slot' ||
-      (piece?.kind === 'entry' && piece.key === message && inMessage.length === 1 && isBetween(piece.entry));
+      (piece?.kind === 'entry' && inMessage.length === 1 && isBetween(piece.entry));
     if (alone && only) all.push(<Fragment key={message}>{only}</Fragment>);
     else {
       // The toolbar of an answer stands in the line of its turn, and comes when the pointer is on the answer.
@@ -780,6 +780,11 @@ export function Conversation<Item extends Entry = Entry>({
     const part = target instanceof Element ? target.closest<HTMLElement>('[data-act], [data-do]') : null;
     const { act, do: wish, id = '' } = part?.dataset ?? {};
     if (wish !== undefined) {
+      if (part instanceof HTMLAnchorElement) {
+        // The person wants a new tab or a window, or the application has nothing for the press.
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !onAction) return;
+        event.preventDefault();
+      }
       run(wish, id, part);
       return;
     }

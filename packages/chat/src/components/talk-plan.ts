@@ -112,9 +112,39 @@ export const newerKey = ' newer';
 
 const isNode = (node: ReactNode): boolean => node !== undefined && node !== null && node !== false;
 
+/**
+ * A message has the name that it had in the last plan, also if its start comes later with an older page: with a new name, all of
+ * its elements would be new ones, and a selection in it would go. The same for the boxes in it. `last` gets the new names.
+ */
+function keepNames(pieces: readonly Piece[], names: readonly string[], last: Map<string, string>): string[] {
+  const kept: string[] = [];
+  const used = new Set<string>();
+  while (kept.length < names.length) {
+    const from = kept.length;
+    let end = from + 1;
+    while (end < names.length && names[end] === names[from]) end += 1;
+    let name = names[from] ?? '';
+    for (let at = from; at < end; at += 1) {
+      const old = last.get(pieces[at]?.key ?? '');
+      if (old === undefined || used.has(old)) continue;
+      name = old;
+      break;
+    }
+    // An entry can go to a different message, and its name can be the one of the old one.
+    if (used.has(name)) name = `${name} ${String(from)}`;
+    used.add(name);
+    while (kept.length < end) kept.push(name);
+  }
+  last.clear();
+  for (const [at, { key }] of pieces.entries()) last.set(key, kept[at] ?? key);
+  return kept;
+}
+
 /** The pieces of the last plan stay the same objects, so that they do not draw again. */
 export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => Plan<Item> {
   let last = new Map<string, Piece<Item>>();
+  const lastMessages = new Map<string, string>();
+  const lastBoxes = new Map<string, string>();
   return ({ entries, isOpen, wordsOf, older, newer, start, end }) => {
     const now = new Map<string, Piece<Item>>();
     const pieces: Piece<Item>[] = [];
@@ -122,7 +152,8 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
     const boxes: string[] = [];
     const holders: Holder[] = [];
     const owners: string[] = [];
-    const scales = new Map<string, StepScale>();
+    /** The scale of each piece that is in a list with bars */
+    const scaled: [index: number, scale: StepScale][] = [];
     const byId = new Map<string, Item | InnerEntry>();
     let message = '';
     /** The turn whose steps come now, and its scale. */
@@ -151,7 +182,7 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
       owners.push(owner);
       const box = joins ? (boxes[before] ?? same.key) : same.key;
       boxes.push(box);
-      if (scale && holder === 'steps') scales.set(box, scale);
+      if (scale && holder === 'steps') scaled.push([pieces.length - 1, scale]);
     };
     const addInner = (inner: readonly InnerEntry[], depth: number): void => {
       for (const entry of inner) {
@@ -236,7 +267,15 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
     if (newer) addAlone({ key: newerKey, depth: 0, kind: 'side', side: 'newer', ...newer });
     if (isNode(end)) addAlone({ key: ' end', depth: 0, kind: 'slot', node: end });
     last = now;
-    return { pieces, messages, boxes, holders, scales, byId };
+    const boxNames = keepNames(pieces, boxes, lastBoxes);
+    return {
+      pieces,
+      messages: keepNames(pieces, messages, lastMessages),
+      boxes: boxNames,
+      holders,
+      scales: new Map(scaled.map(([at, own]) => [boxNames[at] ?? '', own])),
+      byId,
+    };
   };
 }
 

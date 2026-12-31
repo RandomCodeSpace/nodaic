@@ -28,6 +28,11 @@ export interface EntryFile {
   detail?: string | undefined;
   /** The address of the picture, if it is one. Only an address that you trust: the browser loads it at once. */
   picture?: string | undefined;
+  /**
+   * The address of a file that is no picture. A press is still the action with the id of the file, but a person can also open a
+   * new tab or copy the link. Without `onAction`, the browser goes there.
+   */
+  href?: string | undefined;
   /** The size of the picture in pixels. With both, it has its form before it is there. */
   width?: number | undefined;
   height?: number | undefined;

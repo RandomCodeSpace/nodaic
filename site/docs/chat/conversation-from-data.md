@@ -58,7 +58,8 @@ ends of the scale. A narrow conversation, for example on a phone, has no bars.
 [Steps with bars](../../examples/conversation-data/bars.tsx)
 
 If an entry has `opens`, it opens, and `detail` gives its content. The list asks for it only while the entry is open and near
-the view, so load the content there. If `own` or `detail` has a fault, only this one part says so. All others stay.
+the view, so load the content there. If one entry has a fault, for example in `own`, `detail` or a rule for its
+words, only this one part says so. All others stay.
 
 `own` and `detail` draw again only when their entry has other values. If they show something that is not in the entry, for
 example a file that arrives later, give a component that reads it itself.
@@ -98,6 +99,8 @@ click on them stays the one of the browser.
 
 The second value is the entry. The third one has the `target` of the press, for example to open a
 [Popover](../components/overlays/popover.md) there.
+
+With `href`, a file of a message is a link, so a person can also open it in a new tab.
 
 ## Use the keyboard
 
@@ -206,7 +209,6 @@ The words of each entry have their own direction, so an English message in an Ar
 [EntryPlace](../../../packages/chat/src/components/talk-place.ts#EntryPlace)
 
 [ConversationStepsProps](../../../packages/chat/src/components/talk-steps.tsx#ConversationStepsProps)
-
 
 [UserEntry](../../../packages/chat/src/components/talk-entries.ts#UserEntry)
 

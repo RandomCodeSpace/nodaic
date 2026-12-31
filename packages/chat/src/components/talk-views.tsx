@@ -313,21 +313,33 @@ function Files({ id, files }: { id: string; files: readonly EntryFile[] }): Reac
       ) : null}
       {others.length > 0 ? (
         <div className="nd-talk-group nd">
-          {others.map(({ id: act, name, detail, tone }) => (
-            <button key={act} type="button" className="nd-talk-file nd" data-do={act} data-id={id}>
-              {isPicture(name) ? <ImageIcon /> : <FileIcon />}
-              {nameParts(name)}
-              {detail ? (
-                <>
-                  {' '}
-                  <small className="nd-talk-size nd" data-tone={tone}>
-                    {detail}
-                  </small>
-                </>
-              ) : null}
-              {'\n'}
-            </button>
-          ))}
+          {others.map(({ id: act, name, detail, tone, href }) => {
+            const own = { className: 'nd-talk-file nd', 'data-do': act, 'data-id': id };
+            const content = (
+              <>
+                {isPicture(name) ? <ImageIcon /> : <FileIcon />}
+                {nameParts(name)}
+                {detail ? (
+                  <>
+                    {' '}
+                    <small className="nd-talk-size nd" data-tone={tone}>
+                      {detail}
+                    </small>
+                  </>
+                ) : null}
+                {'\n'}
+              </>
+            );
+            return href === undefined ? (
+              <button key={act} type="button" {...own}>
+                {content}
+              </button>
+            ) : (
+              <a key={act} href={href} {...own}>
+                {content}
+              </a>
+            );
+          })}
         </div>
       ) : null}
     </div>
@@ -904,40 +916,54 @@ function Side({ side, state, words: own }: SideLine & { side: string }): ReactEl
   );
 }
 
-/** Keeps a fault of the application in one entry. All other entries stay. */
+/** Keeps a fault in one piece: of the application, or of a rule for the words. All others stay. */
 class Border extends Component<
-  { children: ReactNode; words: ChatWords; entry: Entry },
-  { entry: Entry | undefined; failed: boolean }
+  { children: ReactNode; of: object; id?: string; inList?: boolean },
+  { of: object | undefined; failed: boolean }
 > {
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true };
   }
   /** A new entry with the same id can have what was missing. */
   static getDerivedStateFromProps(
-    { entry }: { entry: Entry },
-    last: { entry: Entry | undefined },
-  ): { entry: Entry; failed: boolean } | null {
-    return entry === last.entry ? null : { entry, failed: false };
+    { of: now }: { of: object },
+    last: { of: object | undefined },
+  ): { of: object; failed: boolean } | null {
+    return now === last.of ? null : { of: now, failed: false };
   }
-  override state = { entry: undefined, failed: false };
+  override state = { of: undefined, failed: false };
   /** The button goes away, and the focus must not go to the start of the page. */
   private readonly again = ({ currentTarget }: MouseEvent): void => {
-    const box = currentTarget.closest('[data-id]');
+    const list = currentTarget.closest('.nd-talk-list');
+    const id = currentTarget.closest<HTMLElement>('[data-id]')?.dataset['id'] ?? '';
     flushSync(() => this.setState({ failed: false }));
-    if (nothingHasFocus()) focusOn(box);
+    if (nothingHasFocus()) focusOn(list?.querySelector(`[data-id="${CSS.escape(id)}"]`) ?? list);
   };
   override render(): ReactNode {
-    const { children, words } = this.props;
-    if (!this.state.failed) return children;
-    return (
-      <p className="nd-talk-fault nd">
-        {words.notShown}{' '}
-        <button type="button" className="nd-talk-fix nd" onClick={this.again}>
-          {words.tryAgain}
-        </button>
-      </p>
-    );
+    const { children, id, inList } = this.props;
+    return this.state.failed ? <Fault id={id} inList={inList} onAgain={this.again} /> : children;
   }
+}
+
+function Fault({
+  id,
+  inList,
+  onAgain,
+}: {
+  /** Without it, the element around it has it. */
+  id: string | undefined;
+  inList: boolean | undefined;
+  onAgain: (event: MouseEvent) => void;
+}): ReactElement {
+  const words = useChatWords();
+  return (
+    <p className="nd-talk-fault nd" data-id={id} {...(inList && listItem)}>
+      {words.notShown}{' '}
+      <button type="button" className="nd-talk-fix nd" onClick={onAgain}>
+        {words.tryAgain}
+      </button>
+    </p>
+  );
 }
 
 /** An open content of this height needs a button at its end, in pixels. */
@@ -991,7 +1017,7 @@ const Own = memo(
         {...innerOf(depth)}
         {...(usable && usedAs(id, menu, true))}
       >
-        <Border words={words} entry={entry}>
+        <Border of={entry}>
           <Draw draw={draw} />
         </Border>
         {isHigh ? <Less id={id} /> : null}
@@ -1008,6 +1034,27 @@ const isOwn = <Item extends Entry>(entry: Item | InnerEntry): entry is Extract<I
 
 /** One piece of the plan, as exactly one element. */
 export function drawPiece<Item extends Entry>(
+  piece: Piece<Item>,
+  drawing: Drawing<Item>,
+): ReactElement | null {
+  const drawn = drawOne(piece, drawing);
+  // What the application draws has its border inside of its element.
+  if (!drawn || !('entry' in piece) || piece.kind === 'detail' || piece.entry.kind === 'own') return drawn;
+  return (
+    <Border
+      key={piece.key}
+      of={piece}
+      id={piece.entry.id}
+      inList={
+        piece.kind !== 'block' && (piece.kind !== 'entry' || piece.inner === true || isRow(piece.entry))
+      }
+    >
+      {drawn}
+    </Border>
+  );
+}
+
+function drawOne<Item extends Entry>(
   piece: Piece<Item>,
   { format, userFormat, own, detail, menu, hasActions, touch, filesAt }: Drawing<Item>,
 ): ReactElement | null {
