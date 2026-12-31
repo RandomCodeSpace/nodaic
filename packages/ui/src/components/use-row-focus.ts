@@ -47,6 +47,8 @@ export function useRowFocus(
     return () => {
       element.removeEventListener('focusin', enter);
       element.removeEventListener('focusout', leave);
+      // The list is hidden, and it takes no focus when it shows again.
+      held.current = undefined;
     };
   }, [list]);
 }

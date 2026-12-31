@@ -6,6 +6,7 @@ import { given } from './given.ts';
 import type { NativeProps } from './native-props.ts';
 import { cancelOnEscape } from './question.tsx';
 import { isAfter, nothingHasFocus, tabStops } from './tab-stops.ts';
+import { useFirst } from './use-first.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { withRef } from './with-ref.ts';
@@ -61,11 +62,17 @@ export const InlineForm = withRef(function InlineForm(
   const joined = useJoinedRef(root, ref);
   // The fields that a person wrote in
   const written = useRef(new Set<HTMLInputElement | HTMLTextAreaElement>());
+  const isFirst = useFirst();
+  const opener = useRef<Element>(null);
   useLayoutEffect(() => {
     const form = root.current;
-    const before = document.activeElement;
-    // An application can give a field the focus with `autoFocus`.
-    if (form && !form.contains(before)) tabStops(form, () => true)[0]?.focus();
+    if (isFirst()) {
+      const { activeElement } = document;
+      opener.current = activeElement;
+      // An application can give a field the focus with `autoFocus`.
+      if (form && !form.contains(activeElement)) tabStops(form, () => true)[0]?.focus();
+    }
+    const { current: before } = opener;
     return () => {
       const places = form ? placesOf(form) : [];
       const isMine = nothingHasFocus() || form?.contains(document.activeElement) === true;
@@ -76,7 +83,7 @@ export const InlineForm = withRef(function InlineForm(
         if (nothingHasFocus()) stopAt(places)?.focus({ preventScroll: true });
       });
     };
-  }, []);
+  }, [isFirst]);
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape in a field takes the form away
     <form

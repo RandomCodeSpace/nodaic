@@ -180,6 +180,8 @@ function createStops(start: StopsOptions): Stops {
         element.removeEventListener('keydown', press);
         element.removeEventListener('focusin', enter);
         element.removeEventListener('focusout', leave);
+        // The list is hidden, and it takes no focus when it shows again.
+        held = undefined;
       };
     },
   };

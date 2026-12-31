@@ -1242,6 +1242,15 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     });
   });
 
+  // The view is hidden, and it takes no focus when it shows again.
+  useLayoutEffect(
+    () => () => {
+      focusedFile.current = undefined;
+      usedFile.current = undefined;
+    },
+    [],
+  );
+
   // The button that took a file back goes away with the head, or its menu closes without a place for the focus.
   const lastBacks = useRef(plan.backs);
   useLayoutEffect(() => {

@@ -221,6 +221,8 @@ export function AskPart({
   useLayoutEffect(
     () => () => {
       if (!held.current) return;
+      // A field that was hidden takes no focus when it shows again.
+      held.current = null;
       // Now the part is still in the page. A different part can take the focus in the same change.
       queueMicrotask(() => {
         if (nothingHasFocus()) focusQuestion(area);

@@ -4,6 +4,7 @@ import { useRef, useState, type ReactElement } from 'react';
 import { IconButton } from './button.tsx';
 import type { Off } from './closed-types.ts';
 import { Tooltip } from './tooltip.tsx';
+import { useFirst } from './use-first.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
 /** A name that the user can change in the row. */
@@ -84,6 +85,7 @@ export function RowInput({ label, value, onDone, suggest }: RowRename): ReactEle
   const [first] = useState(value);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const isFirst = useFirst();
   const ended = useRef(false);
   const end = (name: string | null): void => {
     if (ended.current) return;
@@ -102,13 +104,15 @@ export function RowInput({ label, value, onDone, suggest }: RowRename): ReactEle
   useLayoutEffect(() => {
     ended.current = false;
     const field = input.current;
-    field?.focus();
-    field?.select();
+    if (isFirst()) {
+      field?.focus();
+      field?.select();
+    }
     if (!field) return undefined;
     const press = followPress(field, () => latest.current());
     waits.current = press.waits;
     return press.stop;
-  }, []);
+  }, [isFirst]);
   const find = async (): Promise<void> => {
     const result = suggest?.run();
     if (result) setBusy(true);

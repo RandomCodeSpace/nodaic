@@ -3,10 +3,13 @@ import * as React from 'react';
 import { StrictMode, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { CodeFiles, Rows } from '@nodaic/ui';
+import { Button, CodeFiles, Rows } from '@nodaic/ui';
+import { canHide, Kept as KeptInPage, pressOnce, takers } from '../../ui/tests/focus-return.tsx';
+import { Composer, ConversationList } from '../src/index.ts';
 import { Conversation, type Entry } from '../src/next.ts';
+import { parts as all } from './parts.tsx';
 import { setLook } from './setup.ts';
 import './story.css';
 
@@ -15,13 +18,16 @@ const { Activity }: Partial<typeof React> = { ...React };
 /** When the box comes back into the page: after the effects of all that is in it, or before the application draws. */
 type Order = 'after' | 'before';
 
+/** Usually the box is in the page while its content shows. An application can also put it back before that. */
 function Kept({
   shown,
   order = 'after',
+  isThere = shown || order === 'before',
   children,
 }: {
   shown: boolean;
   order?: Order;
+  isThere?: boolean;
   children: ReactNode;
 }): ReactElement {
   const [box] = useState(() => {
@@ -30,11 +36,10 @@ function Kept({
     return element;
   });
   const place = useRef<HTMLDivElement>(null);
-  const isIn = shown || order === 'before';
   useLayoutEffect(() => {
-    if (isIn) place.current?.append(box);
+    if (isThere) place.current?.append(box);
     else box.remove();
-  }, [isIn, box]);
+  }, [isThere, box]);
   if (!Activity) throw new Error('No Activity');
   return (
     <div ref={place} data-place="">
@@ -61,6 +66,7 @@ const pictures = async (count: number): Promise<void> => {
   for (let at = 0; at < count; at += 1) await new Promise(requestAnimationFrame);
 };
 
+const nothing = (): void => undefined;
 const talk = (count: number): Entry[] =>
   Array.from({ length: count }, (_, at): Entry[] => [
     { kind: 'user', id: `u${String(at)}`, text: `Question ${String(at)}` },
@@ -99,6 +105,15 @@ const files = (count: number): ReactElement => (
         },
       ],
     }))}
+  />
+);
+
+const chats = (): ReactElement => (
+  <ConversationList
+    items={[{ id: 'a', title: 'Build' }]}
+    onSelect={nothing}
+    onAction={nothing}
+    actions={[{ value: 'rename', label: 'Rename' }]}
   />
 );
 
@@ -228,4 +243,113 @@ describe.skipIf(!Activity)('a kept page that comes back', () => {
       await expect.element(screen.getByText('The words of the file')).toBeInTheDocument();
     },
   );
+
+  const answers = { yes: <Button>This one</Button>, no: <Button>No</Button> };
+  const question = (): ReactElement => (
+    <Composer onSend={nothing} ask={{ id: 'a', question: 'Which one?', ...answers }} />
+  );
+  const used: [string, (count: number) => ReactElement, string][] = [
+    ['Conversation', conversation, '.nd-talk-steps button'],
+    ['Rows', rows, '.nd-items-press'],
+    ['CodeFiles', files, '.nd-listing button'],
+    ['Composer', question, '.nd-composer-yes button'],
+    ['ConversationList', chats, '.nd-chats-more'],
+  ];
+  describe.each([false, true])('its box is there before its content: %s', (isFirst) => {
+    test.each(used)('takes no focus, also if the person was in it: %s', async (_, part, control) => {
+      const kept = (shown: boolean, count: number, isThere = shown): ReactElement => (
+        <Kept shown={shown} isThere={isThere}>
+          {part(count)}
+        </Kept>
+      );
+      const screen = await render(kept(true, 5));
+      await pictures(4);
+      const controls = document.querySelectorAll<HTMLElement>(control);
+      const last = controls[controls.length - 1];
+      last?.focus();
+      expect(document.activeElement).toBe(last);
+      if (last?.getAttribute('aria-haspopup') === 'menu') {
+        last.click();
+        await expect.poll(() => document.activeElement?.getAttribute('role')).toBe('menuitem');
+      }
+      await screen.rerender(kept(false, 5));
+      await pictures(3);
+      expect(document.activeElement).toBe(document.body);
+      // What had the focus goes away in the meantime.
+      await screen.rerender(kept(false, 4, isFirst));
+      await screen.rerender(kept(true, 4));
+      await pictures(6);
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+});
+
+test.runIf(canHide)(
+  'no part takes the focus when it shows again',
+  async () => {
+    await pressOnce();
+    expect(await takers(all)).toEqual([]);
+  },
+  120_000,
+);
+
+test.runIf(canHide)('no part that a person uses takes the focus when it shows again', async () => {
+  await pressOnce();
+  const focused: string[] = [];
+  const see = (): void => void focused.push(document.activeElement?.textContent ?? '');
+  const found = await takers(
+    {
+      'a question': (
+        <Composer
+          onSend={nothing}
+          ask={{ id: 'a', question: 'Which one?', yes: <Button>This one</Button>, no: <Button>No</Button> }}
+        />
+      ),
+      'the menu of a conversation': (
+        <ConversationList
+          items={[{ id: 'a', title: 'Build' }]}
+          onSelect={nothing}
+          onAction={nothing}
+          actions={[{ value: 'rename', label: 'Rename' }]}
+        />
+      ),
+    },
+    {
+      'a question': async () => {
+        page.getByRole('button', { name: 'This one' }).element().focus();
+        await pictures(1);
+        see();
+      },
+      'the menu of a conversation': async () => {
+        await userEvent.click(find('.nd-chats-more'));
+        await expect.element(page.getByRole('menuitem', { name: 'Rename' })).toHaveFocus();
+        see();
+      },
+    },
+  );
+  expect(focused).toEqual(['This one', 'Rename']);
+  expect(found).toEqual([]);
+});
+
+const covered = (over: boolean, shown = true): ReactElement => (
+  <KeptInPage hidden={!shown}>
+    <Conversation
+      entries={talk(3)}
+      detail={words}
+      over={over ? <button type="button">First file</button> : undefined}
+    />
+  </KeptInPage>
+);
+
+test.runIf(canHide)('a view over the conversation takes the focus only when it opens', async () => {
+  const screen = await render(covered(false));
+  await pictures(4);
+  find('.nd-conversation-view').focus();
+  await screen.rerender(covered(true));
+  expect(document.activeElement).toBe(find('.nd-conversation-over'));
+  await screen.rerender(covered(true, false));
+  await expect.poll(() => document.activeElement).toBe(document.body);
+  await screen.rerender(covered(true));
+  await pictures(3);
+  expect(document.activeElement).toBe(document.body);
 });

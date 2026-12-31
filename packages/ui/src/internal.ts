@@ -67,6 +67,7 @@ export { moveBeside, roomBeside } from './components/place-beside.ts';
 export { isRtl } from './components/direction.ts';
 export { isOff } from './components/off.ts';
 export { useEdge } from './components/use-edge.ts';
+export { useFirst } from './components/use-first.ts';
 export { useHidden } from './components/use-hidden.ts';
 export { useLayoutEffect } from './components/use-layout-effect.ts';
 export { giveBarWidth, watchScroll } from './components/scroll-mark.ts';

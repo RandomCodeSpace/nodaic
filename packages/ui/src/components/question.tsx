@@ -16,6 +16,7 @@ import { given } from './given.ts';
 import { AlertIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { tabStops } from './tab-stops.ts';
+import { useFirst } from './use-first.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -43,13 +44,15 @@ export function useFocusInPlace(
   row: string,
   back?: RefObject<HTMLElement | null>,
 ): void {
+  const isFirst = useFirst();
   useLayoutEffect(() => {
     const own = button.current;
     const place = back?.current ?? own?.parentElement;
     const around = own?.closest<HTMLElement>(row);
     if (!own || !place || !around) return undefined;
     // Only the person who pressed something in this row waits for it.
-    if (isFree() || around.contains(document.activeElement)) own.focus({ preventScroll: true });
+    if (isFirst() && (isFree() || around.contains(document.activeElement)))
+      own.focus({ preventScroll: true });
     return () => {
       // The browser takes the focus away together with the button, and the next control of the row is there a moment later.
       const had = isFree(around);
@@ -60,7 +63,7 @@ export function useFocusInPlace(
         (control ?? around).focus({ preventScroll: true });
       });
     };
-  }, [button, row, back]);
+  }, [button, row, back, isFirst]);
 }
 
 /** Nothing has the focus, or something in `around` that can lose it. */

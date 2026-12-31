@@ -17,6 +17,7 @@ import { cx } from './cx.ts';
 import { ArrowLeftIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { useEdge } from './use-edge.ts';
+import { useFirst } from './use-first.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { withRef } from './with-ref.ts';
@@ -59,6 +60,7 @@ export const PanePage = withRef(function PanePage<Heading extends string>(
   const [openers] = useState(() =>
     typeof document === 'undefined' ? [] : openersOf(document.activeElement),
   );
+  const isFirst = useFirst();
   const last = useRef(opener);
   useLayoutEffect(() => {
     last.current = opener;
@@ -66,7 +68,7 @@ export const PanePage = withRef(function PanePage<Heading extends string>(
   useLayoutEffect(() => {
     const button = back.current;
     // The page that an application starts with takes no focus.
-    if (navigator.userActivation.hasBeenActive) button?.focus({ preventScroll: true });
+    if (isFirst() && navigator.userActivation.hasBeenActive) button?.focus({ preventScroll: true });
     const page = button?.closest('.nd-pane-page');
     return () => {
       if (!focusIsNowhere() && !page?.contains(document.activeElement)) return;
@@ -77,7 +79,7 @@ export const PanePage = withRef(function PanePage<Heading extends string>(
         [...openers, last.current?.current].find(isUsable)?.focus({ preventScroll: true });
       });
     };
-  }, [openers]);
+  }, [openers, isFirst]);
 
   // The arrow keys scroll a text without a control only if it is a stop of the Tab key.
   useEffect(() => {

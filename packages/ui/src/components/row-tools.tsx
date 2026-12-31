@@ -112,8 +112,11 @@ export function RowTools({
   /** While the focus can be in the toolbar, its way is no stop. If it is one, Shift and Tab would not leave the row. */
   const way = useRef<{ element: HTMLElement; tabIndex?: number }>(undefined);
   const [entered, setEntered] = useState(0);
+  const wasEntered = useRef(0);
   useLayoutEffect(() => {
-    const first = entered > 0 ? place?.querySelector<HTMLElement>('button, a') : null;
+    const isNew = entered !== wasEntered.current;
+    wasEntered.current = entered;
+    const first = isNew ? place?.querySelector<HTMLElement>('button, a') : null;
     if (!first || !way.current) return;
     way.current.tabIndex ??= way.current.element.tabIndex;
     way.current.element.tabIndex = -1;

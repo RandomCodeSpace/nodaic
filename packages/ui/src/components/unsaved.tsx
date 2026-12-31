@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactElement, type RefObject }
 import { Button } from './button.tsx';
 import type { Handlers } from './join-handlers.ts';
 import type { Leave, OpenReason } from './popup.ts';
+import { useFirst } from './use-first.ts';
 import { useWords } from './words.tsx';
 import { fieldOf, watchWritten, type Written } from './written.ts';
 
@@ -153,7 +154,10 @@ function Question({
   const words = useWords();
   const id = useId();
   const keep = useRef<HTMLButtonElement>(null);
-  useEffect(() => keep.current?.focus({ preventScroll: true }), []);
+  const isFirst = useFirst();
+  useEffect(() => {
+    if (isFirst()) keep.current?.focus({ preventScroll: true });
+  }, [isFirst]);
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
     <div ref={box} role="group" aria-labelledby={id} className="nd-unsaved nd">

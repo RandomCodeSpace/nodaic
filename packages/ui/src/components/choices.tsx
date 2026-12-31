@@ -18,6 +18,7 @@ import {
   type RefObject,
 } from 'react';
 import { useScrollMark } from './use-scroll-mark.ts';
+import { useFirst } from './use-first.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -632,7 +633,10 @@ function NewName({ label, onDone }: ChoiceNewName): ReactElement {
   const input = useRef<HTMLInputElement>(null);
   /** The application has the name. It can keep the field, for example to show a fault. */
   const sent = useRef(false);
-  useLayoutEffect(() => input.current?.focus(), []);
+  const isFirst = useFirst();
+  useLayoutEffect(() => {
+    if (isFirst()) input.current?.focus();
+  }, [isFirst]);
   const done = (name: string | null): void => {
     if (sent.current) return;
     sent.current = true;
