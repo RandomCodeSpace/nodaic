@@ -8,7 +8,11 @@ import {
   Button,
   CopyButton,
   Dialog,
+  IconLink,
   Note,
+  Row,
+  RowList,
+  SettingsIcon,
   SkipLink,
   Stack,
   TextInput,
@@ -16,6 +20,7 @@ import {
   Toaster,
   Workspace,
 } from '../src/index.ts';
+import { finger } from './finger.ts';
 import { wait } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -511,5 +516,50 @@ describe('SkipLink', () => {
     expect(document.activeElement?.tagName).toBe('MAIN');
     await userEvent.tab();
     await expect.element(button('In the content')).toHaveFocus();
+  });
+});
+
+const ground = (selector: string): string => {
+  const element = document.querySelector(selector);
+  if (!element) throw new Error(`No ${selector}`);
+  return getComputedStyle(element).backgroundColor;
+};
+
+describe('a quiet button of the present page', () => {
+  const line = (
+    <Stack direction="row" gap="s">
+      <IconLink href="#settings" label="Settings" size="small" aria-current="page">
+        <SettingsIcon />
+      </IconLink>
+      <Button variant="quiet" size="small" aria-current="page">
+        Usage
+      </Button>
+      <Button variant="quiet" size="small">
+        Help
+      </Button>
+      <RowList label="Pages">
+        <Row chosen onClick={() => undefined}>
+          Home
+        </Row>
+      </RowList>
+    </Stack>
+  );
+  test.each(['light', 'dark'])('has the ground of a chosen row, %s', async (scheme) => {
+    setLook('paper', scheme);
+    await render(line);
+    const row = ground('.nd-row[data-chosen]');
+    expect(ground('a.nd-button')).toBe(row);
+    expect(ground('button.nd-button[aria-current]')).toBe(row);
+    expect(ground('button.nd-button:not([aria-current])')).toBe('rgba(0, 0, 0, 0)');
+    await expectNoFaults();
+  });
+
+  test.runIf(navigator.userAgent.includes('Chrome'))('with a finger, only the area grows', async () => {
+    onTestFinished(() => finger(false));
+    await finger(true);
+    await render(line);
+    const settings = page.getByRole('link', { name: 'Settings' }).element();
+    expect(settings.getBoundingClientRect().height).toBe(28);
+    expect(Number.parseFloat(getComputedStyle(settings, '::after').height)).toBe(44);
   });
 });

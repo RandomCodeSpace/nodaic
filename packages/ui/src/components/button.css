@@ -238,6 +238,7 @@
         &:where(
           :not(
             [aria-pressed='true'],
+            [aria-current='page'],
             [data-raised],
             :focus-visible,
             [data-nd-lifted],
@@ -330,6 +331,18 @@
       @media (forced-colors: active) {
         --nd-pressed: Highlight;
         --nd-on-pressed: HighlightText;
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+    }
+
+    /* The page that is open, as the chosen row of a list. The ground is only as high as the button, also for a finger. */
+    &[data-variant='quiet'][aria-current='page'] {
+      background: var(--nd-row-selected);
+      color: var(--nd-ink);
+
+      @media (forced-colors: active) {
         background: Highlight;
         color: HighlightText;
         forced-color-adjust: none;

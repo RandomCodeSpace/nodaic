@@ -68,6 +68,9 @@ tab.
 
 `IconLink` is a link that looks as an icon button.
 
+In a line of small `quiet` buttons that open pages, set `aria-current="page"` on the one of the present page. It has the ground of
+the chosen row in a list, and a screen reader says it.
+
 ## Put a button over content
 
 A button that lies over content that scrolls needs a solid surface. Set `raised`.
