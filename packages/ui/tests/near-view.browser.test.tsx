@@ -303,6 +303,23 @@ describe('a long list', () => {
     expectFull();
   });
 
+  test.each([0, 300, 2700])('the End key goes to the end, from item %i', async (id) => {
+    await render(<List items={list(0, 3000)} />);
+    await rest();
+    control.goTo(String(id), { to: 'start' });
+    await rest();
+    view().focus({ preventScroll: true });
+    await userEvent.keyboard('{End}');
+    const toGo = (): number => view().scrollHeight - view().scrollTop - view().clientHeight;
+    await expect.poll(() => lastSeen(), { timeout: 3000 }).toBe(2999);
+    await rest();
+    expect(toGo()).toBeLessThan(2);
+    // The place is of the reader again.
+    view().scrollTop -= 40;
+    await rest();
+    expect(toGo()).toBeCloseTo(40, -0.5);
+  });
+
   test('puts an item at a distance from the start, and says what is in view at rest', async () => {
     await render(<List items={list(0, 3000)} />);
     await rest();

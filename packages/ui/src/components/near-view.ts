@@ -133,6 +133,9 @@ const farthest = 100;
 /** With these, a person scrolls. */
 const inputs = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
 
+const isField = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest('input, textarea, select, [contenteditable]') !== null;
+
 export function nearView(
   view: HTMLElement,
   body: HTMLElement,
@@ -165,6 +168,8 @@ export function nearView(
   let after = 0;
   /** Where the script scrolled to. */
   let written = -1;
+  /** The End key was the last input. The browser goes to the end that it knows, and the last items can move the real one away. */
+  let wantsEnd = false;
   /** The item of the last press. Until then, it stays in its place. */
   let press: { key: string; until: number } | undefined;
   /** Where the list starts, until it is there. */
@@ -377,6 +382,14 @@ export function nearView(
     const index = firstInView();
     if (follows()) toBottom();
     else hold(index, topOf(index));
+    if (wantsEnd) {
+      wantsEnd = false;
+      // This is a scroll again, so the list rests a second time.
+      if (toGo(view) >= exact) {
+        toEnd();
+        return;
+      }
+    }
     look(true, isNew ? 0 : Math.max(least, early));
     host.rest?.({ first: index, end: itemAt(viewHeight) + 1 });
   };
@@ -522,6 +535,7 @@ export function nearView(
 
   const act = (event: Event): void => {
     input = performance.now();
+    wantsEnd = event instanceof KeyboardEvent && event.key === 'End' && !isField(event.target);
     if (event.type === 'click') {
       const index = event.target instanceof Node ? indexOf(event.target) : -1;
       press = index < 0 ? undefined : { key: keys[index] ?? '', until: input + pressed };
@@ -552,6 +566,7 @@ export function nearView(
 
   const jump = (index: number, arrive: () => void): void => {
     following = false;
+    wantsEnd = false;
     rise.stop();
     const place = heights.before(index);
     const next = {
