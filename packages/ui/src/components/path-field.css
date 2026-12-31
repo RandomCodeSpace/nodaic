@@ -59,7 +59,12 @@
     /* Only the last one gives way, if it alone is too long. */
     &:last-of-type {
       flex: 0 1 auto;
-      min-inline-size: 0;
+      /* The least width of its button. Below this, the button would lie on the words. */
+      min-inline-size: 1.5625rem;
+
+      @media (pointer: coarse) {
+        min-inline-size: 3.0625rem;
+      }
     }
 
     &:not([data-first], [data-first] + *)::before {
@@ -144,7 +149,8 @@
   .nd-path-input {
     flex: 1;
     align-self: stretch;
-    min-inline-size: 3rem;
+    /* Large letters need the room for the chosen part. */
+    min-inline-size: min(3rem, 48px);
     margin: 0;
     padding: var(--nd-nudge) 0.375rem 0;
     border: 0;

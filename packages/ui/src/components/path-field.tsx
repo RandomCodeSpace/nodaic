@@ -46,10 +46,18 @@ export interface PathFieldProps<Label extends string = string> extends Omit<
   disabled?: boolean | undefined;
 }
 
-/** The least room for the words of the person, in CSS pixels. */
+/** The least room for the words of the person, in CSS pixels with letters of 100 %. */
 const forWords = 112;
 /** The width of the button for the parts without room, with its space. For a finger it is wider. */
 const forMore = (): number => (matchMedia('(pointer: coarse)').matches ? 44 : 30);
+/** How large the letters of the page are. All sizes in the field grow with them. */
+const scale = (): number => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+
+/** `away` parts at the start have no room. If the words have none, the placeholder would only show a letter. */
+interface Fit {
+  away: number;
+  hasWords: boolean;
+}
 
 /** The last part can already be cut, so the words in it count and not only the box. */
 function widthOf(part: HTMLElement): number {
@@ -57,9 +65,9 @@ function widthOf(part: HTMLElement): number {
   return part.offsetWidth + (press ? press.scrollWidth - press.clientWidth : 0);
 }
 
-/** Counts the parts that have no room. A part keeps its width, so it is measured one time. */
-function useAway(root: RefObject<HTMLElement | null>, parts: readonly PathPart[], path: string): number {
-  const [found, setFound] = useState<{ path: string; widths: readonly number[]; away: number }>();
+/** Finds what has room. A part keeps its width, so it is measured one time. */
+function useFit(root: RefObject<HTMLElement | null>, parts: readonly PathPart[], path: string): Fit {
+  const [found, setFound] = useState<Fit & { path: string; widths: readonly number[] }>();
   const known = found?.path === path ? found : undefined;
   useLayoutEffect(() => {
     const field = root.current;
@@ -72,8 +80,13 @@ function useAway(root: RefObject<HTMLElement | null>, parts: readonly PathPart[]
             : [...field.querySelectorAll<HTMLElement>('.nd-path-part')].map(widthOf);
         // A part that nobody sees has no width. The observer tells when it has one.
         if (!widths.some((width) => width > 0)) return last;
-        const away = awayFor(widths, field.clientWidth - forWords, forMore());
-        return last?.path === path && last.away === away ? last : { path, widths, away };
+        const [size, room] = [scale(), field.clientWidth - forWords * scale()];
+        const away = awayFor(widths, room, forMore() * size);
+        const used = widths.slice(away).reduce((sum, width) => sum + width, away > 0 ? forMore() * size : 0);
+        const hasWords = used <= room;
+        return last?.path === path && last.away === away && last.hasWords === hasWords
+          ? last
+          : { path, widths, away, hasWords };
       });
     };
     look();
@@ -81,7 +94,10 @@ function useAway(root: RefObject<HTMLElement | null>, parts: readonly PathPart[]
     sizes.observe(field);
     return () => sizes.disconnect();
   }, [root, path]);
-  return Math.min(known?.away ?? 0, Math.max(0, parts.length - 1));
+  return {
+    away: Math.min(known?.away ?? 0, Math.max(0, parts.length - 1)),
+    hasWords: known?.hasWords ?? true,
+  };
 }
 
 /**
@@ -112,7 +128,7 @@ export const PathField = withRef(function PathField<Label extends string>(
   const [own, setOwn] = useState('');
   const text = given ?? own;
   const parts = partsOf(value);
-  const away = useAway(root, parts, value);
+  const { away, hasWords } = useFit(root, parts, value);
   const whole = isWhole(text);
   const wrong = isGiven(error);
   const write = (next: string): void => {
@@ -267,7 +283,7 @@ export const PathField = withRef(function PathField<Label extends string>(
           type="text"
           className="nd-path-input nd"
           value={text}
-          placeholder={placeholder}
+          placeholder={hasWords ? placeholder : undefined}
           disabled={disabled}
           autoComplete="off"
           autoCapitalize="none"

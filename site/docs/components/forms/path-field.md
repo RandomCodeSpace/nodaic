@@ -7,7 +7,7 @@ order: 223
 [Choose a folder](../../../examples/path-field/basic.tsx)
 
 Each part of the path is a button that goes to its folder. The last part is the chosen one. Parts that have no room are in a menu
-at the start.
+at the start, and the placeholder shows only if it has room.
 
 ## Read what a person writes
 

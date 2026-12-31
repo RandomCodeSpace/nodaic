@@ -269,3 +269,26 @@ test('an `error` says why, and marks the field without a new input', async () =>
   await screen.rerender(faulty());
   await expect.element(input()).not.toHaveAttribute('aria-invalid');
 });
+
+test.runIf(navigator.userAgent.includes('Chrome')).each([318, 288])(
+  'in %i px with large letters on a phone, the chosen part keeps its room, and no letters lie on others',
+  async (width) => {
+    await finger(true);
+    document.documentElement.style.fontSize = '200%';
+    onTestFinished(async () => {
+      document.documentElement.style.fontSize = '';
+      await finger(false);
+    });
+    await render(<Folder start="/home/ada/projects" width={width} />);
+    await expect.poll(names).toEqual(['projects']);
+    await expect.element(page.getByRole('button', { name: 'Start of the path' })).toBeVisible();
+    await expect.element(input()).not.toHaveAttribute('placeholder');
+    const [part, field, words] = ['.nd-path-press', '.nd-path', '.nd-path-input'].map((name) =>
+      document.querySelector(name)?.getBoundingClientRect(),
+    );
+    if (!part || !field || !words) throw new Error('No field');
+    expect(part.width).toBeGreaterThanOrEqual(88);
+    expect(part.right).toBeLessThanOrEqual(words.left + 1);
+    expect(words.right).toBeLessThanOrEqual(field.right);
+  },
+);
