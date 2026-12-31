@@ -60,6 +60,11 @@ application also does its work only then.
 Set `open` and `onOpenChange` to control it. `below` is content that also shows when the step is closed, for example a
 picture.
 
+## Use it with the keyboard
+
+The list is one stop of the Tab key. The up and down arrow keys, Home and End go from step to step, also into an open group. A
+link in `control`, the `actions` and what is in an open step keep their own stops.
+
 ## Put steps in a group
 
 Set `steps`. The steps show below the group, with a space at the start.

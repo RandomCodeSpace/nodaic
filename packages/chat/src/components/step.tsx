@@ -16,6 +16,7 @@ import {
 import { contentOf, given, textOf, type Filled, type Fold, type StepContent } from './step-content.ts';
 import { placeOf, StepContext } from './step-context.ts';
 import { headParts, StepLane, useScale, type StepHead, type StepScale } from './step-lane.tsx';
+import { useLineStops } from './step-stops.ts';
 import { useChatWords, type ChatWords } from './words.tsx';
 import type { NativeProps, Tone } from '@nodaic/ui';
 
@@ -211,6 +212,8 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
     </>
   );
   const press = {
+    // The list makes one of its lines a stop of the Tab key.
+    tabIndex: list ? -1 : undefined,
     'aria-expanded': shown,
     // Closed, the details and the steps have no element.
     'aria-controls':
@@ -333,14 +336,27 @@ export type StepListProps = StepListBase & Scaled;
 
 /** The steps of an agent, one line for each. Put `Step`, `EarlierSteps` and `StepPause` in it. */
 export const StepList = withRef(function StepList(
-  { label, clocks = false, joined = false, scale, head, className, children, ...rest }: StepListProps,
+  {
+    label,
+    clocks = false,
+    joined = false,
+    scale,
+    head,
+    className,
+    onFocus,
+    onKeyDown,
+    children,
+    ...rest
+  }: StepListProps,
   ref: ForwardedRef<HTMLUListElement>,
 ): ReactElement {
   const words = useChatWords();
   const list = useRef<HTMLUListElement>(null);
   useScale(list, scale);
+  const stops = useLineStops(list);
   const place = placeOf(Boolean(clocks), scale !== undefined);
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys are for the buttons in it
     <ul
       {...rest}
       ref={useJoinedRef(list, ref)}
@@ -351,6 +367,14 @@ export const StepList = withRef(function StepList(
       data-clocks={clocks === 'long' ? 'long' : undefined}
       data-joined={joined ? '' : undefined}
       data-scaled={scale ? '' : undefined}
+      onFocus={(event) => {
+        onFocus?.(event);
+        stops.onFocus(event);
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        stops.onKeyDown(event);
+      }}
     >
       {scale && head ? <li className="nd-lane-head nd">{headParts(head)}</li> : null}
       <StepContext.Provider value={place}>{children}</StepContext.Provider>
@@ -376,7 +400,7 @@ export const EarlierSteps = withRef(function EarlierSteps(
   useFocusAfter(button);
   return (
     <li {...rest} ref={ref} className={cx('nd-work', className)} data-clock={list?.clocks ? '' : undefined}>
-      <button ref={button} type="button" className="nd-work-line nd" onClick={onShow}>
+      <button ref={button} type="button" tabIndex={-1} className="nd-work-line nd" onClick={onShow}>
         {list?.clocks ? <span className="nd-work-clock nd" /> : null}
         <span className="nd-work-mark nd" />
         <span className="nd-work-title nd">{words.earlierSteps(count)}</span>{' '}
