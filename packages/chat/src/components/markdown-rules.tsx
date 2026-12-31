@@ -155,14 +155,15 @@ export function MarkdownProvider({ rules, children }: MarkdownProviderProps): Re
   );
 }
 
-const joined = new WeakMap<MarkdownRules, { page: MarkdownRules; all: MarkdownRules }>();
+const joined = new WeakMap<MarkdownRules, WeakMap<MarkdownRules, MarkdownRules>>();
 
 /** The same object for all blocks and for each visit, because a finished block stays only for the same rules. */
 function join(page: MarkdownRules, own: MarkdownRules): MarkdownRules {
-  const known = joined.get(own);
-  if (known?.page === page) return known.all;
-  const all = { ...page, ...own };
-  joined.set(own, { page, all });
+  // One format can be on many pages, each one with its own rules.
+  const pages = joined.get(own) ?? new WeakMap<MarkdownRules, MarkdownRules>();
+  joined.set(own, pages);
+  const all = pages.get(page) ?? { ...page, ...own };
+  pages.set(page, all);
   return all;
 }
 

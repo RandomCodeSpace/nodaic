@@ -1037,7 +1037,8 @@ const isSame = (one: PenBase, two: PenBase): boolean =>
   one.rules === two.rules &&
   one.words === two.words &&
   one.locale === two.locale &&
-  one.place.entry === two.place.entry;
+  // An application makes new entries for each visit.
+  sameValue(one.place.entry, two.place.entry);
 const isStillTrue = ({ source, link }: Answer): boolean => sameValue(source.read(), link);
 
 /** The same elements as from React. They stay with the text, so the next drawing needs no parser. */

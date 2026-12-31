@@ -7,7 +7,8 @@ import { render } from 'vitest-browser-react';
 import { drawBlock, stillOf } from '../src/components/markdown-block.tsx';
 import { cut, type MarkdownBlock } from '../src/components/markdown-cut.ts';
 import { markdownEnglish as words } from '../src/components/markdown-words.tsx';
-import { Markdown, type MarkdownRules } from '../src/markdown.ts';
+import { Markdown, MarkdownProvider, markdownWith, type MarkdownRules } from '../src/markdown.ts';
+import { Conversation, type Entry } from '../src/next.ts';
 import { htmlText, texts } from './markdown-texts.ts';
 import './setup.ts';
 
@@ -103,5 +104,28 @@ describe('a block that is complete', () => {
     const strong = done.container.querySelector('strong');
     await done.rerender(<Markdown text="Four **five**" className="other" />);
     expect(done.container.querySelector('strong')).toBe(strong);
+  });
+
+  test('is ready at the next visit, with new entries and one format for pages with different rules', async () => {
+    const answers = vi.fn(() => undefined);
+    // An application has these outside of its components.
+    const format = markdownWith({ lineBreaks: true });
+    const pages = ['one', 'two'].map((name): [string, MarkdownRules] => [name, { code: answers }]);
+    const visit = async ([name, own]: [string, MarkdownRules]): Promise<number> => {
+      answers.mockClear();
+      const entries: Entry[] = [{ kind: 'answer', id: name, text: `The file \`${name}.ts\` is new.` }];
+      const screen = await render(
+        <MarkdownProvider rules={own}>
+          <Conversation entries={entries} format={format} />
+        </MarkdownProvider>,
+      );
+      await expect.element(page.getByText(`${name}.ts`)).toBeVisible();
+      await screen.unmount();
+      return answers.mock.calls.length;
+    };
+    const calls: number[] = [];
+    for (const each of [...pages, ...pages, ...pages]) calls.push(await visit(each));
+    expect(calls.slice(0, 2).every((count) => count > 0)).toBe(true);
+    expect(calls.slice(2)).toEqual([0, 0, 0, 0]);
   });
 });
