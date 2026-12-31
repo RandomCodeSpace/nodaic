@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useRef,
   useState,
   type ForwardedRef,
@@ -32,6 +33,10 @@ export function LayerPlace({
 }): ReactElement | null {
   const target = usePortalPlace();
   const [place, setPlace] = useState<HTMLElement | null>(null);
+  // A closed window that stays in the page keeps its place.
+  const stand = useCallback((element: HTMLElement | null) => {
+    if (element) setPlace(element);
+  }, []);
   if (!target) return null;
   const presses = onOutside && {
     // The focus stays in the window, also at its place in a text.
@@ -43,7 +48,7 @@ export function LayerPlace({
     },
   };
   return createPortal(
-    <div ref={setPlace} className="nd-part nd" {...{ [portalAttribute]: '' }} {...presses}>
+    <div ref={stand} className="nd-part nd" {...{ [portalAttribute]: '' }} {...presses}>
       <PortalContext.Provider value={place ?? false}>{children}</PortalContext.Provider>
     </div>,
     target,

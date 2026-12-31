@@ -6,6 +6,7 @@ import {
   useId,
   useMemo,
   useRef,
+  useState,
   type ForwardedRef,
   type ReactElement,
   type RefObject,
@@ -15,6 +16,7 @@ import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import type { firstFocus } from './first-focus.ts';
 import { joinHandlers } from './join-handlers.ts';
+import { canKeep, Kept, useKeptPlace } from './kept.tsx';
 import { LayerPlace, Trigger } from './layer-place.tsx';
 import type { NativeProps } from './native-props.ts';
 import { controlOf } from './open-control.ts';
@@ -33,7 +35,7 @@ import {
 import { tabStops } from './tab-stops.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
-import { useLayer } from './use-layer.ts';
+import { startsNow, useLayer } from './use-layer.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { standOnKeyboard } from './keyboard.ts';
 import type { followPull } from './window-place.ts';
@@ -84,6 +86,8 @@ interface PanelProps extends Omit<NativeProps<'div'>, 'title'>, InitialFocus, Fi
   first?: typeof firstFocus;
   /** `followPull`. On a phone, a pull down closes the window. */
   pull?: typeof followPull;
+  /** The content stays in the page while the window is closed, if React can do it: `kept.tsx`. */
+  keepMounted?: boolean | undefined;
 }
 
 /** How dark the page behind a window is. `strong` is for a picture or a drawing, so that a bright page does not take the eye. */
@@ -96,13 +100,19 @@ interface WindowProps extends PanelProps {
 
 /** All windows above the page: a dialog, a question, a drawer, a reader and a search. */
 export const Window = withRef(function Window(
-  { trigger, state, shade, kind, ...panel }: WindowProps,
+  { trigger, state, shade, kind, keepMounted = false, ...panel }: WindowProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   useScrollMark();
   const button = useRef<HTMLElement>(null);
   const byTouch = useRef(false);
   const joined = useJoinedRef(state.read, button);
+  const keeps = keepMounted && canKeep;
+  const [start, setStart] = useState<{ shown: boolean; from: readonly Element[] }>({
+    shown: false,
+    from: [],
+  });
+  if (state.shown !== start.shown) setStart({ shown: state.shown, from: state.shown ? startsNow() : [] });
   return (
     <>
       {trigger ? (
@@ -119,7 +129,7 @@ export const Window = withRef(function Window(
           {trigger}
         </Trigger>
       ) : null}
-      {state.shown ? (
+      <Kept open={state.shown} keeps={keeps}>
         <LayerPlace onOutside={() => void state.leave('outside')}>
           {/* The newest window is the last one in the page, so its shade is above each window below it. See `shades.ts`. */}
           <div
@@ -127,9 +137,18 @@ export const Window = withRef(function Window(
             role="presentation"
             data-picture={shade === 'strong' || kind === 'lightbox' ? '' : undefined}
           />
-          <Panel {...panel} kind={kind} state={state} button={button} byTouch={byTouch} ref={ref} />
+          <Panel
+            {...panel}
+            keepMounted={keeps}
+            kind={kind}
+            state={state}
+            button={button}
+            byTouch={byTouch}
+            from={start.from}
+            ref={ref}
+          />
         </LayerPlace>
-      ) : null}
+      </Kept>
     </>
   );
 });
@@ -137,9 +156,11 @@ export const Window = withRef(function Window(
 interface OpenPanelProps extends PanelProps {
   button: RefObject<HTMLElement | null>;
   byTouch: RefObject<boolean>;
+  /** What had the focus before this opening. */
+  from: readonly Element[];
 }
 
-/** It is in the page only while the window is there, so a closed window follows nothing. */
+/** Its effects run only while the window is open, so a closed window follows nothing. */
 const Panel = withRef(function Panel(
   {
     kind,
@@ -154,6 +175,8 @@ const Panel = withRef(function Panel(
     finalFocus,
     button,
     byTouch,
+    from,
+    keepMounted = false,
     className,
     children,
     ...rest
@@ -166,6 +189,7 @@ const Panel = withRef(function Panel(
   useLayoutEffect(() => {
     latest.current = state;
   });
+  useKeptPlace(popup, kind, keepMounted);
   useLayoutEffect(() => (popup.current ? standOnKeyboard(popup.current) : undefined), []);
   useLayoutEffect(
     () => (pull && popup.current ? pull(popup.current, () => void latest.current.leave('pull')) : undefined),
@@ -179,6 +203,7 @@ const Panel = withRef(function Panel(
   const layer = useLayer({
     popup,
     modal: true,
+    from,
     leave: state.leave,
     first: (element) =>
       start === false

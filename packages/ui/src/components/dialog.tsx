@@ -2,15 +2,14 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useMemo,
   useRef,
   useState,
-  type Dispatch,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
-  type SetStateAction,
 } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import type { ChoiceHint } from './choices.tsx';
@@ -21,6 +20,7 @@ import { DialogFrame, Hints, type DialogFrameProps } from './dialog-frame.tsx';
 import { firstFocus } from './first-focus.ts';
 import type { SearchInputProps } from './input.tsx';
 import { joinHandlers } from './join-handlers.ts';
+import { canKeep } from './kept.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
@@ -49,6 +49,12 @@ interface DialogSize {
 
 interface PlainDialogBase<Label extends string>
   extends Omit<NativeProps<'div'>, 'title' | 'aria-label' | 'children'>, BackClosing, UnsavedText {
+  /**
+   * After the first opening, the content stays in the page while the dialog is closed, so that a large one opens at once.
+   * Closed, it is hidden and its effects are off. Its state, its words and its places stay, so the dialog does not ask about
+   * text that is not saved. It needs React 19.2. With an older one, the content is new at each opening.
+   */
+  keepMounted?: boolean;
   /** The content brings its own head and its own padding, and each part of it scrolls alone. */
   header: false;
   /** The name of the window, for a screen reader. */
@@ -190,14 +196,15 @@ const SearchedDialog = withRef(function SearchedDialog(
 });
 
 /** Counts the buttons in the content that close the dialog. */
-const ClosersContext = createContext<Dispatch<SetStateAction<number>> | null>(null);
+const ClosersContext = createContext<((closer: object, there: boolean) => void) | null>(null);
 
 function useCloser(): void {
   const count = useContext(ClosersContext);
+  const closer = useRef({});
   useLayoutEffect(() => {
-    if (!count) return undefined;
-    count((all) => all + 1);
-    return () => count((all) => all - 1);
+    const { current } = closer;
+    count?.(current, true);
+    return () => count?.(current, false);
   }, [count]);
 }
 
@@ -227,6 +234,7 @@ const PlainDialog = withRef(function PlainDialog(
     onClosed,
     closeOnBack,
     unsaved,
+    keepMounted = false,
     className,
     children,
     ...rest
@@ -238,9 +246,20 @@ const PlainDialog = withRef(function PlainDialog(
   const { state, handlers, line } = useWrittenWindow(
     popup,
     { open, defaultOpen, onOpenChange, onClosed, closeOnBack },
-    unsaved,
+    // Nothing is lost.
+    unsaved ?? (keepMounted && canKeep ? false : undefined),
   );
-  const [closers, setClosers] = useState(0);
+  const { shown } = state;
+  const closers = useRef(new Set<object>());
+  const [bare, setBare] = useState(false);
+  const count = useCallback((closer: object, there: boolean) => {
+    closers.current[there ? 'add' : 'delete'](closer);
+    setBare(closers.current.size === 0);
+  }, []);
+  // The buttons in the content said it already.
+  useLayoutEffect(() => {
+    setBare(shown && closers.current.size === 0);
+  }, [shown]);
   return (
     <Window
       {...joinHandlers(rest, handlers)}
@@ -248,13 +267,14 @@ const PlainDialog = withRef(function PlainDialog(
       kind="dialog"
       first={firstFocus}
       state={state}
+      keepMounted={keepMounted}
       className={cx('nd-sheet nd-dialog nd-modal-bare nd-dialog-plain', className)}
     >
-      <ClosersContext.Provider value={setClosers}>
-        {typeof children === 'function' ? children(<OwnClose />) : children}
+      <ClosersContext.Provider value={count}>
+        {typeof children === 'function' ? shown && children(ownClose) : children}
       </ClosersContext.Provider>
       {line}
-      {closers === 0 ? <OwnClose className="nd-modal-close nd" /> : null}
+      {bare ? <OwnClose className="nd-modal-close nd" /> : null}
     </Window>
   );
 });
@@ -264,6 +284,9 @@ function OwnClose({ word = false, className }: { word?: boolean; className?: str
   const close = useCloseWindow(true);
   return word ? <CloseWord onClick={close} /> : <CloseButton className={className} onClick={close} />;
 }
+
+/** Always the same element, so that React draws it one time. */
+const ownClose = <OwnClose />;
 
 /** A button that closes the `Dialog`, the `Drawer` or the `Reader` around it, also with text that is not saved. */
 export const DialogClose = withRef(function DialogClose(

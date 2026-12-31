@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type RefObject } from 'react';
 import { escape, goOn, markPress, openLayer, type OpenLayer } from './layers.ts';
 import type { Handlers } from './join-handlers.ts';
+import { comesBefore } from './kept.tsx';
 import { ownKeys, type FinalFocusTarget, type Leave } from './popup.ts';
 import { portalAttribute } from './portal-context.ts';
 import { nothingHasFocus } from './tab-stops.ts';
@@ -16,12 +17,16 @@ interface Layer {
   finalFocus: FinalFocusTarget | undefined;
   control?: () => Element | null;
   closesOnControl?: boolean;
+  /** `startsNow` of this opening, for a window that stays in the page. */
+  from?: readonly Element[];
 }
 
 /** Where the focus was before each open layer. If this place goes away with its own layer, the one before it is next. */
-const starts = new WeakMap<Element, Element[]>();
+const starts = new WeakMap<Element, readonly Element[]>();
 
-function startsOf(element: Element | null): Element[] {
+/** What has the focus, before a layer opens. */
+export function startsNow(): readonly Element[] {
+  const element = typeof document === 'undefined' ? null : document.activeElement;
   if (!element || element === document.body) return [];
   const around = element.closest('[data-nd-popup]');
   return [element, ...((around && starts.get(around)) ?? [])];
@@ -38,7 +43,9 @@ export function useLayer(given: Layer): Handlers {
     latest.current = given;
   });
   // Before React adds the popup. A field with `autoFocus` takes the focus in the same moment.
-  const [from] = useState(() => startsOf(document.activeElement));
+  const [first] = useState(startsNow);
+  /** What took the focus itself at the first opening. */
+  const auto = useRef<Element | null>(null);
   const own = useRef<OpenLayer | null>(null);
   /** The focus is in the layer. A popover that the pointer opened never had it. */
   const has = useRef(false);
@@ -48,70 +55,90 @@ export function useLayer(given: Layer): Handlers {
     const popup = latest.current.popup.current;
     const place = popup?.closest<HTMLElement>(`[${portalAttribute}]`);
     if (!popup || !place) return undefined;
-    const { modal, closesOnControl = false } = latest.current;
-    const layer: OpenLayer = {
-      place,
-      popup,
-      modal,
-      closesOnControl,
-      control: () => latest.current.control?.() ?? null,
-      leave: (reason) => {
-        why.current = reason;
-        return latest.current.leave(reason);
-      },
-    };
-    own.current = layer;
-    starts.set(popup, from);
-    const close = openLayer(layer);
-    const isIn = (): boolean => place.contains(document.activeElement);
-    const start = (): void => {
-      if (isIn()) return;
-      const target = latest.current.first(popup);
-      if (target === false) {
-        // The control that had the focus waits with the page and cannot keep it.
-        if (modal) popup.focus({ preventScroll: true });
-        return;
-      }
-      (target ?? popup).focus({ preventScroll: !target || target === popup });
-      if (!isIn()) popup.focus({ preventScroll: true });
-    };
-    start();
-    // If the button of the mouse is still down, the browser moves the focus to the pressed part after this.
-    const again = setTimeout(() => {
-      if (nothingHasFocus() || isPressed(layer)) start();
-    });
-    // The control with the focus can go away. Then the keys must stay in the window.
-    const changes = new MutationObserver(() => {
-      if (nothingHasFocus() && (modal || has.current)) popup.focus({ preventScroll: true });
-    });
-    changes.observe(popup, { childList: true, subtree: true });
-    return () => {
-      own.current = null;
-      clearTimeout(again);
-      changes.disconnect();
-      close();
-      const { finalFocus } = latest.current;
-      const { current: reason } = why;
-      queueMicrotask(() => {
-        // React can run an effect two times, and then the layer is still there.
-        if (popup.isConnected || finalFocus === false) return;
-        // The person or the application went to a different place, and the focus stays there.
-        const isLost = nothingHasFocus();
-        if (!isLost && (finalFocus === undefined || reason === 'outside' || reason === 'focus')) return;
-        const wished = typeof finalFocus === 'function' ? finalFocus() : finalFocus?.current;
-        if (!isLost && !wished) return;
-        const control = latest.current.control?.();
-        for (const target of [wished, control, ...from])
-          if (target instanceof HTMLElement || target instanceof SVGElement) {
-            target.focus({
-              preventScroll: true,
-              ...(reason === 'escape' ? { focusVisible: true } : undefined),
-            });
-            if (document.activeElement === target) return;
-          }
+    const open = (): (() => void) => {
+      const { modal, closesOnControl = false, from = first } = latest.current;
+      const layer: OpenLayer = {
+        place,
+        popup,
+        modal,
+        closesOnControl,
+        control: () => latest.current.control?.() ?? null,
+        leave: (reason) => {
+          why.current = reason;
+          return latest.current.leave(reason);
+        },
+      };
+      own.current = layer;
+      starts.set(popup, from);
+      const close = openLayer(layer);
+      const isIn = (): boolean => place.contains(document.activeElement);
+      if (isIn()) auto.current ??= document.activeElement;
+      else if (auto.current instanceof HTMLElement && popup.contains(auto.current))
+        auto.current.focus({ preventScroll: true });
+      const start = (): void => {
+        if (isIn()) return;
+        const target = latest.current.first(popup);
+        if (target === false) {
+          // The control that had the focus waits with the page and cannot keep it.
+          if (modal) popup.focus({ preventScroll: true });
+          return;
+        }
+        (target ?? popup).focus({ preventScroll: !target || target === popup });
+        if (!isIn()) popup.focus({ preventScroll: true });
+      };
+      start();
+      // If the button of the mouse is still down, the browser moves the focus to the pressed part after this.
+      const again = setTimeout(() => {
+        if (nothingHasFocus() || isPressed(layer)) start();
       });
+      // The control with the focus can go away. Then the keys must stay in the window.
+      const changes = new MutationObserver(() => {
+        if (nothingHasFocus() && (modal || has.current)) popup.focus({ preventScroll: true });
+      });
+      changes.observe(popup, { childList: true, subtree: true });
+      return () => {
+        own.current = null;
+        clearTimeout(again);
+        changes.disconnect();
+        close();
+        const { finalFocus } = latest.current;
+        const { current: reason } = why;
+        queueMicrotask(() => {
+          // React can run an effect two times, and then the layer is still there.
+          if (own.current) return;
+          // The hidden content of a window that stays in the page cannot keep the focus.
+          const { activeElement: active } = document;
+          if (active instanceof HTMLElement && place.contains(active)) active.blur();
+          if (finalFocus === false) return;
+          // The person or the application went to a different place, and the focus stays there.
+          const isLost = nothingHasFocus();
+          if (!isLost && (finalFocus === undefined || reason === 'outside' || reason === 'focus')) return;
+          const wished = typeof finalFocus === 'function' ? finalFocus() : finalFocus?.current;
+          if (!isLost && !wished) return;
+          const control = latest.current.control?.();
+          for (const target of [wished, control, ...from])
+            if (target instanceof HTMLElement || target instanceof SVGElement) {
+              target.focus({
+                preventScroll: true,
+                ...(reason === 'escape' ? { focusVisible: true } : undefined),
+              });
+              if (document.activeElement === target) return;
+            }
+        });
+      };
     };
-  }, [from]);
+    if (!comesBefore(place)) return open();
+    // It is open in a window that opens again, and the window is first.
+    let end: (() => void) | undefined;
+    let gone = false;
+    queueMicrotask(() => {
+      if (!gone) end = open();
+    });
+    return () => {
+      gone = true;
+      end?.();
+    };
+  }, [first]);
   return useMemo<Handlers>(
     () => ({
       onKeyDown: (event) => {

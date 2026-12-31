@@ -242,7 +242,7 @@ export const places = [
   <ui.Dialog key="" trigger={button} />,
   // @ts-expect-error -- it has two names
   <ui.Drawer key="" trigger={button} title="Details" aria-label="Details" />,
-  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" size="large">
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" size="large" keepMounted>
     {(close) => <header>{close}</header>}
   </ui.Dialog>,
   // @ts-expect-error -- without a head, the content must have a place for the button that closes it

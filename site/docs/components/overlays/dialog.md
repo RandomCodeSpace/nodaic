@@ -59,6 +59,15 @@ title is there.
 The size is `full` or `large`, with a fixed height. On a phone, the dialog takes the complete window, and stays away from
 the camera and from the line at the bottom.
 
+### Keep a large content
+
+With `keepMounted`, the content stays in the page after the first opening, so a window with many parts opens at once the
+next time. The words in its fields, its state and the place of each part that scrolls stay too. While the dialog is closed,
+its content is hidden, its effects are off, and React does not draw it. The dialog does not ask about text that is not
+saved, because nothing is lost.
+
+This needs React 19.2. With an older version, the content is new at each opening.
+
 ## Search for something
 
 Give a [Search input](../forms/text-input.md) as `search`. It is the first line of the dialog and gets the focus. The
@@ -84,6 +93,9 @@ line at the bottom.
 `DialogClose` is a [Button](../actions/button.md) that closes the dialog. `Escape`, the button at the top
 and a press outside close it too. The focus goes back to the button that opened it. A dialog without `open` needs a `trigger`, or
 `defaultOpen` to open one time.
+
+While it is open, the page behind it gets no key, no press and no focus, and a screen reader does not find it. The search
+of the browser and "Select all" still find its text.
 
 To refuse the closing, to wait for its end, or to move the focus, see [Open and close](open-and-close.md).
 
