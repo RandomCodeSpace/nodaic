@@ -78,6 +78,7 @@ test('letters are a name in the folder, and a complete path takes the place of t
   expect(names()).toEqual([]);
   await page.getByRole('button', { name: 'Open' }).click();
   expect(change.mock.lastCall).toEqual(['/srv/data']);
+  await expect.element(input()).toHaveFocus();
   expect(names()).toEqual(['/', 'srv', 'data']);
   await userEvent.keyboard('{Backspace}');
   expect(names()).toEqual(['/', 'srv']);

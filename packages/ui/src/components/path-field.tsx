@@ -134,8 +134,12 @@ export const PathField = withRef(function PathField<Label extends string>(
     if (wanted === '') return;
     const path = whole ? wanted : pathTo(value, wanted);
     // The words stay until the path changes, so a person can correct what the application refuses.
-    if (path === value) go(path);
-    else onValueChange(path);
+    if (path === value) {
+      go(path);
+      return;
+    }
+    input.current?.focus({ preventScroll: true });
+    onValueChange(path);
   };
   const buttons = (): HTMLElement[] => [
     ...(root.current?.querySelectorAll<HTMLElement>('.nd-path-more, .nd-path-press') ?? []),
