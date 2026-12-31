@@ -641,7 +641,7 @@ export function Conversation<Item extends Entry = Entry>({
     // In a complete list, an entry that is not there is gone.
     if (to || isComplete) reader.leave();
     // The jump draws, and React permits that only after this step. It is still before the picture.
-    if (to) queueMicrotask(() => near.control.goTo(to.key, { to: spaceOf(near.body.current) - to.above }));
+    if (to) queueMicrotask(() => near.control.goTo(to.key, { ...to, to: spaceOf(near.body.current) }));
   }, [reader, planned, list, isComplete, near.control, near.body]);
   /** Opens the entries around this one. The page has it then. */
   const reveal = (id: string, itself = false, bySearch = false): void => {

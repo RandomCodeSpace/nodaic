@@ -165,4 +165,24 @@ describe('the place of the reader', () => {
     expect(control.current?.place()).toBe('end');
     expect(toGo()).toBeLessThan(2);
   });
+
+  test.each([true, false])('stops at the end of its entry, and the entry is there: %s', async (isThere) => {
+    const place = { id: 'a20', offset: 99_999 };
+    const screen = await render(
+      <Conversation
+        place={place}
+        entries={isThere ? turns(0, 40) : turns(30, 40)}
+        older={{ state: 'more', onLoad: () => undefined }}
+      />,
+      { wrapper: Box },
+    );
+    if (!isThere) {
+      await rest();
+      await screen.rerender(<Conversation place={place} entries={turns(0, 40)} />);
+    }
+    await rest();
+    const next = topOf('Question 21');
+    expect(next).toBeGreaterThanOrEqual(-2);
+    expect(next).toBeLessThan(80);
+  });
 });

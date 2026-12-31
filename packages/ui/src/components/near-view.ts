@@ -77,6 +77,8 @@ export type NearPlace =
       key: string;
       /** How far the start of this item is above the start of the view, in pixels. */
       above: number;
+      /** The place goes no farther than the end of this item, also if `above` says more. */
+      last?: string | undefined;
     };
 
 export interface NearJump {
@@ -85,6 +87,9 @@ export interface NearJump {
    * the view, and nothing moves if all of it is in view. A function is asked when the item is in the page and somebody sees it.
    */
   to?: 'start' | 'middle' | number | (() => 'start' | 'middle' | number) | undefined;
+  /** The item goes so many pixels higher than `to` says, but no farther than the end of `last`. */
+  above?: number | undefined;
+  last?: string | undefined;
   /** What of the item goes there. It is asked when the item is in the page. */
   part?: ((element: Element) => Element | Range | null) | undefined;
 }
@@ -263,6 +268,12 @@ export function nearView(
 
   /** From the start of the view to the start of an item in the page. */
   const topOf = (index: number): number => above + heights.before(index) - roomAbove() - lastTop;
+
+  /** The pixels above the start of the view, if the place is not after the end of the item `last`. */
+  const upTo = (index: number, hidden: number, last: string | undefined): number => {
+    const end = last === undefined ? -1 : keys.indexOf(last, index);
+    return end < 0 ? hidden : Math.min(hidden, heights.before(end + 1) - heights.before(index));
+  };
 
   /** The item at a distance from the start of the view. In the page, it is exact. */
   const itemAt = (distance: number): number => heights.at(roomAbove() + lastTop - above + distance);
@@ -725,12 +736,12 @@ export function nearView(
     }
   };
 
-  const goTo = (index: number, { to, part }: NearJump = {}): void => {
+  const goTo = (index: number, { to, above: hidden = 0, last, part }: NearJump = {}): void => {
     if (index < 0 || index >= keys.length) return;
     if (!isShown()) {
       const key = keys[index] ?? '';
       hide();
-      arrival = () => goTo(keys.indexOf(key), { ...(to !== undefined && { to }), ...(part && { part }) });
+      arrival = () => goTo(keys.indexOf(key), { to, above: hidden, last, part });
       return;
     }
     jump(index, () => {
@@ -750,7 +761,7 @@ export function nearView(
       // The start of the view can have a space before the first item.
       const inList = box.top - top + view.scrollTop - above + roomAbove();
       pad(roomAbove(), roomBelow());
-      scrollTo(inList - room);
+      scrollTo(inList - room + upTo(index, hidden, last));
       aim = keys[index];
       isHome = lastTop < exact;
       if (follow) setFollowing(toGo(view) < exact);
@@ -820,11 +831,11 @@ export function nearView(
       if (following || (follow && !goal)) toBottom();
       else if (goal) {
         const own = keys.indexOf(goal.key);
-        const { above: hidden } = goal;
+        const { above: hidden, last } = goal;
         jump(own, () => {
           goal = undefined;
           if (!inPage(own)) return;
-          hold(own, -hidden);
+          hold(own, -upTo(own, hidden, last));
           aim = keys[own];
         });
       } else pad(roomAbove(), roomBelow());

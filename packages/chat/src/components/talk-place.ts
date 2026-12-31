@@ -7,7 +7,10 @@ import { around, type Piece, type Side } from './talk-plan.ts';
 /** A place in an entry. It is plain data, so you can keep it as JSON. */
 export interface EntryPlace {
   id: string;
-  /** How far the start of the entry went up, in pixels. With 0, it is at the start of the view, below the usual space. */
+  /**
+   * How far the start of the entry went up, in pixels. With 0, it is at the start of the view, below the usual space. The place
+   * is never after the end of the entry.
+   */
   offset: number;
   /**
    * Which part of the entry it is, for example a paragraph of a long answer. `offset` is then from the start of this part, so
@@ -39,12 +42,13 @@ export function nearOf<Item extends Entry>(
   { id, offset, part }: EntryPlace,
 ): Exclude<NearPlace, { end: true }> | undefined {
   const key = part === undefined ? id : `${id} ${part}`;
+  const last = pieces.findLast((piece) => 'entry' in piece && piece.entry.id === id)?.key;
   const own = pieces.find((piece) => piece.key === key);
-  if (own) return { key, above: offset };
+  if (own) return { key, above: offset, last };
   // The first part of the entry, or the closed line that has it.
   const line = around<Item>(entries, id)?.[0]?.id ?? id;
   const first = pieces.find((piece) => 'entry' in piece && piece.entry.id === line);
-  return first && { key: first.key, above: line === id && part === undefined ? offset : 0 };
+  return first && { key: first.key, above: line === id && part === undefined ? offset : 0, last };
 }
 
 /** After this time, a new move asks for the same page again, and an old move asks for no page any more, in milliseconds. */
