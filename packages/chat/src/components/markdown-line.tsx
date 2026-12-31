@@ -11,6 +11,8 @@ import { useMarkdownWords } from './markdown-words.tsx';
 interface LineProps {
   text: string;
   about?: unknown;
+  /** Nothing in it opens something. */
+  inButton?: boolean | undefined;
 }
 
 /** The words of a line without the signs, as a person sees them. */
@@ -18,11 +20,11 @@ export const lineWords = (text: string): string => lineOf(text).map(wordsIn).joi
 
 /** Makes the component for the words of one line. It has no element of its own. */
 export function lineWith(own?: MarkdownRules): ComponentType<LineProps> {
-  return memo(function MarkdownLine({ text, about }: LineProps): ReactElement {
+  return memo(function MarkdownLine({ text, about, inButton = false }: LineProps): ReactElement {
     const rules = useRules(own);
     const words = useMarkdownWords();
     const { locale } = useWords();
     const nodes = useMemo(() => lineOf(text), [text]);
-    return <>{drawLine(nodes, { rules, words, locale, entry: about })}</>;
+    return <>{drawLine(nodes, { rules, words, locale, entry: about }, inButton)}</>;
   });
 }

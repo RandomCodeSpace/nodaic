@@ -127,3 +127,17 @@ describe('what a rule gives', () => {
     expect(html('With Tool A.', word(false))).not.toContain('nd-markdown-gone');
   });
 });
+
+const link = (): { kind: 'link'; href: string } => ({ kind: 'link', href: '/a' });
+
+test('in a button, a line has its code and its bold words, and a link is only its words', () => {
+  const { line } = markdownWith({ words: [{ find: /42/, link }], code: link, bold: link, link, image: link });
+  const draw = (inButton?: boolean): string =>
+    renderToStaticMarkup(
+      <>{line('**Run** `ls` of 42, [the *log*](/b) and ![a chart](c.png)', undefined, inButton)}</>,
+    );
+  expect(draw(true)).toBe(
+    '<strong class="nd-markdown-strong nd">Run</strong> <code class="nd-code nd">ls</code> of 42, the <em>log</em> and a chart',
+  );
+  expect(draw().match(/<a /g)).toHaveLength(5);
+});

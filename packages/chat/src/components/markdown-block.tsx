@@ -1198,11 +1198,12 @@ const lineBlock: MarkdownBlock = {
   defines: false,
 };
 
-/** The parts of one line, without an element around them. */
-export const drawLine = (nodes: readonly Nodes[], base: PenBase): ReactNode[] =>
+/** The parts of one line, without an element around them. In a button, nothing is a link, as in a link. */
+export const drawLine = (nodes: readonly Nodes[], base: PenBase, inButton: boolean): ReactNode[] =>
   drawAll(nodes, {
     ...penOf(lineBlock, base),
     rules: { ...base.rules, forms: false, lineBreaks: false },
     line: nodes,
+    inLink: inButton,
     isLine: true,
   });

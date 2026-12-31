@@ -47,7 +47,7 @@ export function markdownWith(rules?: MarkdownRules): MarkdownFormat {
     words: hasForm(rules?.forms, 'formulas') ? seenWords : bareWords,
     has: hasPlace,
     Block: blockWith(rules),
-    line: (text, about) => <Line text={text} about={about} />,
+    line: (text, about, inButton) => <Line text={text} about={about} inButton={inButton} />,
     lineWords,
   };
 }

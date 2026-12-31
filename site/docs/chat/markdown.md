@@ -286,6 +286,9 @@ picture is a link: the one of your rule, or its own address.
 
 [Lines with code and links](../../examples/markdown/lines.tsx)
 
+In a button, no part of the line can be a link. Give `true` as the third argument, and a link is only its words:
+`markdown.line(text, undefined, true)`.
+
 `markdown.lineWords` gives the same line without its signs, for a `title` or a search.
 
 ## Translate the texts
