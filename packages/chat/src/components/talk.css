@@ -865,6 +865,11 @@
 
     &[data-act] {
       cursor: pointer;
+
+      /* The complete line takes the press. A short time such as "0s" is too narrow for a finger. */
+      @media (pointer: coarse) {
+        min-inline-size: 2.75rem;
+      }
     }
 
     /* The space before its steps */
@@ -884,13 +889,6 @@
     padding-block-start: var(--nd-nudge);
     overflow: hidden;
     text-overflow: ellipsis;
-
-    /* With its arrow, also a short time such as "0s" has the width for a finger. */
-    &:is(button) {
-      @media (pointer: coarse) {
-        min-inline-size: 1.625rem;
-      }
-    }
 
     [data-state='running'] > & {
       display: flex;
