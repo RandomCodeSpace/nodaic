@@ -15,6 +15,8 @@ export interface RowLeave {
   icon?: ReactElement | undefined;
   /** The person wants it back. */
   onUndo: () => void;
+  /** Its place went away, and nobody can take it back any more. It does not run after `onUndo`. */
+  onEnd?: (() => void) | undefined;
 }
 
 /** Most lists never need it, and no row leaves a list before the first picture. */

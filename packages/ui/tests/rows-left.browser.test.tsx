@@ -72,6 +72,11 @@ function withClock(): void {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   onTestFinished(() => void vi.useRealTimers());
 }
+/** The toolbar comes to a pointer that rests. */
+async function restOn(name: string): Promise<void> {
+  await userEvent.hover(li(name));
+  await vi.advanceTimersByTimeAsync(100);
+}
 const leaveList = (): Promise<void> => userEvent.hover(page.getByRole('button', { name: 'After' }));
 
 beforeEach(async () => {
@@ -122,7 +127,7 @@ describe('a row that leaves the list', () => {
     withClock();
     await render(<Threads />);
     for (const name of ['Row 2', 'Row 5']) {
-      await userEvent.hover(li(name));
+      await restOn(name);
       await page.getByRole('button', { name: 'Settle', exact: true }).click();
     }
     await vi.advanceTimersByTimeAsync(20_000);
@@ -130,7 +135,7 @@ describe('a row that leaves the list', () => {
     await leaveList();
     await vi.advanceTimersByTimeAsync(100);
     expect(names()).toEqual(['Row 0', 'Row 1', 'Row 3', 'Row 4', 'Row 6', 'Row 7']);
-    await userEvent.hover(li('Row 3'));
+    await restOn('Row 3');
     await page.getByRole('button', { name: 'Settle', exact: true }).click();
     await leaveList();
     await vi.advanceTimersByTimeAsync(5000);
@@ -167,6 +172,64 @@ describe('a row that leaves the list', () => {
     expect(names().filter((name) => name === 'Row 0')).toHaveLength(1);
     expect(isGone('Row 0')).toBe(false);
     expect(control.current?.leave('no row', { text: 'Settled', onUndo: () => undefined })).toBe(false);
+  });
+
+  test('has the focus also if it comes back later and at a different place', async () => {
+    const control = createRef<RowsControl>();
+    const list = (settled: readonly RowItem[], pinned: readonly RowItem[]): ReactElement => (
+      <div className="rows-box">
+        <Rows
+          label="Threads"
+          sections={[
+            { id: 'pinned', title: 'Pinned', rows: [row(9), ...pinned] },
+            {
+              id: 'open',
+              title: 'Open',
+              rows: settled.length + pinned.length > 0 ? [row(1)] : [row(0), row(1)],
+            },
+            { id: 'settled', title: 'Settled', rows: settled },
+          ]}
+          control={control}
+        />
+      </div>
+    );
+    const screen = await render(list([], []));
+    const calls: string[] = [];
+    const leave = { text: 'Settled', onUndo: () => calls.push('undo'), onEnd: () => calls.push('end') };
+    expect(control.current?.leave('r0', leave)).toBe(true);
+    await screen.rerender(list([row(0)], []));
+    const button = page.getByRole('button', { name: 'Undo: Row 0, Settled' });
+    await button.click();
+    // The application did not answer yet, so the row is still where it went.
+    await screen.rerender(list([row(0)], []));
+    await expect.element(button).toHaveFocus();
+    await screen.rerender(list([], [row(0)]));
+    await expect.poll(names).toEqual(['Row 9', 'Row 0', 'Row 1']);
+    expect(document.activeElement).toBe(li('Row 0').querySelector('.nd-items-press'));
+    expect(calls).toEqual(['undo']);
+  });
+
+  test('says when its place goes away', async () => {
+    withClock();
+    const control = createRef<RowsControl>();
+    const list = (rows: readonly RowItem[]): ReactElement => (
+      <>
+        <div className="rows-box">
+          <Rows label="Threads" rows={rows} control={control} />
+        </div>
+        <button type="button">After</button>
+      </>
+    );
+    const screen = await render(list(many(3)));
+    await leaveList();
+    const [onUndo, onEnd] = [vi.fn<() => void>(), vi.fn<() => void>()];
+    control.current?.leave('r1', { text: 'Settled', onUndo, onEnd });
+    await screen.rerender(list([row(0), row(2)]));
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(onEnd).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect.poll(names).toEqual(['Row 0', 'Row 2']);
+    expect([onUndo.mock.calls.length, onEnd.mock.calls.length]).toEqual([0, 1]);
   });
 
   test('a row of one line, and the last row of a section', async () => {

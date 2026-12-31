@@ -45,6 +45,8 @@ export interface Left extends RowPlace {
   until: number;
   /** The person took it back. It waits for the row. */
   undone: boolean;
+  /** Where the row was at that moment, for example in the section of the settled ones. */
+  from?: string | undefined;
 }
 
 type Around = Pick<RowPlace, 'id' | 'row' | 'path' | 'before'>;
@@ -119,11 +121,15 @@ export function withLeft(sections: readonly RowSection[], lefts: readonly Left[]
   return all;
 }
 
-/** If the row is at its place again. */
-export function isBack(sections: readonly RowSection[], { id, path, section: { id: own } }: Left): boolean {
-  const section = sections.find((one) => one.id === own);
-  const found = section && findIn(section.rows, id, []);
-  return found !== undefined && found.path.join('\n') === path.join('\n');
+const whereIs = ({ section, path }: Pick<RowPlace, 'section' | 'path'>): string =>
+  [section.id, ...path].join('\n');
+
+/** If the row is in the list again: at its old place, or at a different one than the one where the person took it back. */
+export function isBack(sections: readonly RowSection[], left: Left): boolean {
+  const place = placeOf(sections, left.id);
+  if (!place) return false;
+  const now = whereIs(place);
+  return now === whereIs(left) || now !== left.from;
 }
 
 /** So long a person can take it back, in milliseconds. It stays longer while the pointer or a key uses the list. */
@@ -170,18 +176,22 @@ export function startLeave(
 }
 
 /** The person took the row with this key back. */
-export function startUndo({ next, lefts, setLefts }: LeftList, key: string): void {
+export function startUndo({ next, lefts, setLefts, given }: LeftList, key: string): void {
   const left = lefts.find(({ inPlace }) => inPlace.id === key);
   if (!left || left.undone) return;
   next.current = left.id;
-  const undone: Left = { ...left, undone: true, until: performance.now() + least };
+  const place = placeOf(given, left.id);
+  const from = place && whereIs(place);
+  const undone: Left = { ...left, undone: true, from, until: performance.now() + least };
   setLefts((all) => all.map((one) => (one === left ? undone : one)));
   left.inPlace.leave.onUndo();
 }
 
-function focusNext({ view, next, controlOf }: LeftList): void {
+function focusNext({ view, next, controlOf, lefts, given }: LeftList): void {
   const key = next.current;
-  if (key === undefined) return;
+  // The row can still be where it went. The focus would go away with it.
+  if (key === undefined || lefts.some((left) => left.undone && left.id === key && !isBack(given, left)))
+    return;
   const { activeElement } = document;
   // The person went on somewhere else.
   if (!isFree(activeElement) && !view.current?.contains(activeElement)) next.current = undefined;
@@ -215,7 +225,9 @@ export function LeftWatch({ list }: { list: LeftList }): null {
       const focused = lastInput.byKey ? document.activeElement : null;
       const stays = ({ until, undone, inPlace }: Left): boolean =>
         now < until || (!undone && (over || (focused !== null && focused === latest.current(inPlace.id))));
-      if (!lefts.every(stays)) setLefts((all) => all.filter(stays));
+      const ended = lefts.filter((left) => !stays(left));
+      if (ended.length > 0) setLefts((all) => all.filter((left) => !ended.includes(left)));
+      for (const { undone, inPlace } of ended) if (!undone) inPlace.leave.onEnd?.();
       const soon = Math.min(...lefts.map(({ until }) => until).filter((until) => until > now));
       if (Number.isFinite(soon)) timer = setTimeout(look, soon - now);
     };
