@@ -103,6 +103,18 @@
     block-size: 8px;
     background: color-mix(in srgb, var(--nd-bar-color, currentcolor) 24%, transparent);
   }
+
+  /*
+   * Chromium paints a complete box again in each step if its bar has a design of its own. So the bar goes away while the
+   * content moves, and a border has its room. With a padding, what has its place at the edge of the box would move.
+   */
+  .nd[data-nd-scrolls='now'] {
+    border-inline-end: 8px solid transparent;
+
+    &::-webkit-scrollbar {
+      width: 0;
+    }
+  }
 }
 
 /* The place of the mark in a scroll bar. Not for what is in the box: a new value would give new styles to all of it. */

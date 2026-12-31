@@ -1,14 +1,16 @@
 // The mark of a vertical scroll bar: `styles/scroll-bar.css`. It shows while the content moves. One listener for the page.
 
-import { onPage } from './page-events.ts';
+import { onPage, onPageAll } from './page-events.ts';
 
 /** How long the mark stays after the last step, in milliseconds */
 const rest = 600;
+/** When the bar itself comes back after the last step, in milliseconds */
+const back = 200;
 /** The least height of the thumb. The mark with its space fills it, so there it moves only with the thumb. */
 const least = 28;
 /** The space above and below the mark, and beside it in the bar */
 const space = 10;
-const side = 3;
+const beside = 3;
 /** The width of a bar in `scroll-bar.css` */
 const wide = 8;
 
@@ -56,6 +58,8 @@ declare global {
 
 /** A box that moves, and its mark */
 interface Moving {
+  /** It says `data-nd-scrolls="now"`: a border is in place of its bar. */
+  isAway?: boolean;
   /** The last height of the box */
   view: number;
   /** The place of the mark in the thumb, from 0 to 1 */
@@ -87,24 +91,25 @@ function createFrame(): HTMLElement {
  * The mark lies over the bar in the top layer, and the browser moves it together with the content. If the script moves it, or a
  * picture in the thumb, each step draws all of the box two times: for the content, and then for the mark.
  */
-function markOf(box: Element): Moving {
+function markOf(box: HTMLElement): Moving {
   const frame = free.pop() ?? createFrame();
   let movement: Animation | undefined;
   let place = 0;
   const show = (all: DOMRectReadOnly, seen: DOMRectReadOnly): void => {
     const { clientLeft, clientTop, clientWidth, clientHeight } = box;
+    const { color, direction } = getComputedStyle(box);
     // From right to left, the bar is at the left, and `clientLeft` has its width too.
-    const isLeft = clientLeft >= wide && getComputedStyle(box).direction === 'rtl';
+    const left = clientLeft + (direction === 'rtl' ? -wide : clientWidth);
     const start = all.top + clientTop + space;
     // What is around the box can cut the bar.
     const top = Math.max(start, seen.top);
     const height = Math.min(start + clientHeight - 2 * space, seen.bottom) - top;
     if (height <= 0) return;
     const { style } = frame;
-    style.left = `${String(all.left + clientLeft + (isLeft ? -wide : clientWidth) + side)}px`;
+    style.left = `${String(all.left + left + beside)}px`;
     style.top = `${String(top)}px`;
     style.height = `${String(height)}px`;
-    style.setProperty('--nd-bar-color', getComputedStyle(box).color);
+    style.setProperty('--nd-bar-color', color);
     movement?.cancel();
     movement = frame.firstElementChild?.animate(
       // Only this movement shows it, so it goes away together with its box.
@@ -160,6 +165,22 @@ function setPicture(part: HTMLElement, at: number): void {
   if (part.style.getPropertyValue('--nd-scroll-at') !== next) part.style.setProperty('--nd-scroll-at', next);
 }
 
+/** The part whose bar a person pulls */
+let held: Element | undefined;
+
+/** The bar must stay while a person has it. No event says when they let it go, but the next one of the pointer does. */
+function hold(event: PointerEvent): void {
+  const { target, offsetX } = event;
+  held = undefined;
+  if (!(target instanceof HTMLElement) || (offsetX >= 0 && offsetX < target.clientWidth)) return;
+  held = target;
+  const end = onPageAll(['wheel', 'keydown', 'pointermove'], (next) => {
+    if (next instanceof PointerEvent && next.buttons > 0) return;
+    held = undefined;
+    end();
+  });
+}
+
 function follow(): (event: Event) => void {
   /** The last place of each part that moved */
   const tops = new WeakMap<Element, number>();
@@ -167,15 +188,33 @@ function follow(): (event: Event) => void {
   let last = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  /** The boxes that a border makes wider, for example one of two equal parts in a line. They keep their bar. */
+  const fixed = new WeakSet<Element>();
+
+  /** The rule for `now` is in `base.css`. */
+  const say = (part: HTMLElement, one: Moving, isAway: boolean): void => {
+    if (one.isAway === isAway) return;
+    const { offsetWidth, clientWidth } = part;
+    one.isAway = isAway;
+    part.setAttribute('data-nd-scrolls', isAway ? 'now' : '');
+    // The browser needs this layout for the next picture, so it costs nothing more.
+    if (!isAway || (part.offsetWidth === offsetWidth && part.clientWidth === clientWidth)) return;
+    fixed.add(part);
+    say(part, one, false);
+  };
   const end = (part: HTMLElement): void => {
     moving.get(part)?.end();
     moving.delete(part);
     part.removeAttribute('data-nd-scrolls');
   };
   const stop = (): void => {
-    const left = last + rest - performance.now();
-    timer = left > 0 ? setTimeout(stop, left) : undefined;
-    if (timer !== undefined) return;
+    const since = performance.now() - last;
+    timer = since < rest ? setTimeout(stop, (since < back ? back : rest) - since) : undefined;
+    if (since < back) return;
+    if (since < rest) {
+      for (const [part, one] of moving) say(part, one, false);
+      return;
+    }
     for (const [part, { at }] of moving) {
       end(part);
       setPicture(part, at);
@@ -194,16 +233,18 @@ function follow(): (event: Event) => void {
     tops.set(part, top);
     // Without a change, it moved only to the side.
     if (all <= view || was === undefined || was === top) return;
+    const room = (isPage ? innerWidth : part.offsetWidth) - clientWidth;
     let one = moving.get(part);
     if (!one) {
       // The part has no bar.
-      if ((isPage ? innerWidth : part.offsetWidth) - clientWidth < wide) return;
+      if (room < wide) return;
       // Their places are different now.
       for (const other of moving.keys()) if (!other.isConnected || part.contains(other)) end(other);
-      one = isPage ? markOfPage() : markOf(box);
+      one = isPage ? markOfPage() : markOf(part);
       moving.set(part, one);
-      part.setAttribute('data-nd-scrolls', '');
     }
+    // A box with a border of its own keeps its bar too.
+    say(part, one, !isPage && part !== held && room === wide && !fixed.has(part));
     if (one.view !== view) {
       one.view = view;
       one.put();
@@ -211,8 +252,8 @@ function follow(): (event: Event) => void {
     const place = Math.min(1, Math.max(0, top / (all - view)));
     one.goTo(place);
     // The thumb goes through the bar with the content. In a short content it is long, and the mark goes through it too.
-    const room = (view * view) / all - least;
-    one.at = room > 1 ? place : 0;
+    const way = (view * view) / all - least;
+    one.at = way > 1 ? place : 0;
     if (isPage) setPicture(part, one.at);
     last = performance.now();
     timer ??= setTimeout(stop, rest);
@@ -230,7 +271,10 @@ export function watchScroll(): void {
   const change = (): void => {
     bar = undefined;
     end?.();
-    end = own.matches ? onPage('scroll', hear) : undefined;
+    const stops = own.matches ? [onPage('scroll', hear), onPage('pointerdown', hold)] : [];
+    end = () => {
+      for (const stop of stops) stop();
+    };
     if (own.matches && free.length === 0) free.push(createFrame());
   };
   own.addEventListener('change', change);

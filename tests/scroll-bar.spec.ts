@@ -33,6 +33,8 @@ test('a pointer takes the bar and pulls the content', async ({ page, browserName
   const bar = await open(page);
   await bar.view.evaluate((view) => view.scrollTo(0, view.scrollHeight));
   await expect.poll(() => place(bar.view)).toBeGreaterThan(0.99);
+  // The bar is away while the content moves.
+  await expect(page.locator('[data-nd-scrolls="now"]')).toHaveCount(0);
   await page.mouse.move(bar.x, bar.y + bar.height - 14);
   await page.mouse.down();
   await page.mouse.move(bar.x - 80, bar.y + bar.height / 2, { steps: 6 });

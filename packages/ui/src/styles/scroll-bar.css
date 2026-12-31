@@ -4,7 +4,8 @@
  * `scroll-mark.ts` makes.
  *
  * The native thumb stays, without a color. So the bar moves, and a pointer takes it, as each bar of the browser. Below a
- * pointer it shows the same mark as a picture in it, at the place `--nd-scroll-at`.
+ * pointer it shows the same mark as a picture in it, at the place `--nd-scroll-at`. While the content of a part of Nodaic
+ * moves, the bar is away: `data-nd-scrolls='now'` in `base.css`.
  *
  * No CSS file has these rules. The build puts them where a rule has `--nd-bars: own`, and `:--bar` is the selector of that
  * rule: see `addBars` in `scripts/closed-css.ts`. `scrollbar-width` and `scrollbar-color` switch them off, so only a browser
