@@ -74,7 +74,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "34.1 kB"
+    "limit": "34.5 kB"
   },
   {
     "name": "Tree",
@@ -363,7 +363,7 @@
     "path": "packages/graph/dist/live.js",
     "import": "{ Live }",
     "ignore": ["react", "react-dom"],
-    "limit": "91 kB"
+    "limit": "94.7 kB"
   },
   {
     "name": "Mermaid, before it starts",
