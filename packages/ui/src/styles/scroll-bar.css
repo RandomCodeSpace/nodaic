@@ -1,9 +1,10 @@
 /*
  * Each scroll bar. At rest, nothing of it shows. While the content moves, one small mark goes from the top to the end of
- * the bar. Its size never changes, also if the content gets longer in the meantime.
+ * the bar. Its size never changes, also if the content gets longer in the meantime. It is an element, `nd-bar-mark`, which
+ * `scroll-mark.ts` makes.
  *
- * The native thumb stays, without a color. So the bar moves, and a pointer takes it, as each bar of the browser. The mark
- * is a picture in this thumb: its place in it is `--nd-scroll-at`, see `scroll-mark.ts`.
+ * The native thumb stays, without a color. So the bar moves, and a pointer takes it, as each bar of the browser. Below a
+ * pointer it shows the same mark as a picture in it, at the place `--nd-scroll-at`.
  *
  * No CSS file has these rules. The build puts them where a rule has `--nd-bars: own`, and `:--bar` is the selector of that
  * rule: see `addBars` in `scripts/closed-css.ts`. `scrollbar-width` and `scrollbar-color` switch them off, so only a browser
@@ -22,23 +23,12 @@
       background: transparent;
     }
 
+    /* TRAP: also a picture without a color makes the browser draw all of the box a second time after each step of a scroll. */
     :--bar::-webkit-scrollbar-thumb:vertical {
       --nd-scroll-at: inherit;
-      --nd-bar-ink: transparent;
       min-height: 28px;
       border: solid transparent;
       border-width: 10px 3px;
-      background: linear-gradient(var(--nd-bar-ink) 0 0) center var(--nd-scroll-at) / 2px 8px no-repeat
-        content-box;
-    }
-
-    /* Safari draws a bar again only if a value of the box itself is new. */
-    :--bar[data-nd-scrolls] {
-      --nd-scrolls: 1;
-    }
-
-    :--bar[data-nd-scrolls]::-webkit-scrollbar-thumb:vertical {
-      --nd-bar-ink: color-mix(in srgb, var(--nd-ink) 24%, transparent);
     }
 
     :--bar::-webkit-scrollbar-thumb:horizontal {
@@ -52,6 +42,17 @@
     :--bar::-webkit-scrollbar-thumb:hover,
     :--bar::-webkit-scrollbar-thumb:active {
       --nd-bar-ink: color-mix(in srgb, var(--nd-ink) 50%, transparent);
+    }
+
+    :--bar::-webkit-scrollbar-thumb:vertical:hover,
+    :--bar::-webkit-scrollbar-thumb:vertical:active {
+      background: linear-gradient(var(--nd-bar-ink) 0 0) center var(--nd-scroll-at) / 2px 8px no-repeat
+        content-box;
+    }
+
+    /* The other mark is there. */
+    :--bar[data-nd-scrolls]::-webkit-scrollbar-thumb:vertical {
+      background: none;
     }
   }
 }

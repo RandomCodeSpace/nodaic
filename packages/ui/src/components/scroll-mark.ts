@@ -6,8 +6,11 @@ import { onPage } from './page-events.ts';
 const rest = 600;
 /** The least height of the thumb. The mark with its space fills it, so there it moves only with the thumb. */
 const least = 28;
-/** The mark can be this far from its place, in pixels. Each correction costs a calculation of the styles of the box. */
-const near = 1;
+/** The space above and below the mark, and beside it in the bar */
+const space = 10;
+const side = 3;
+/** The width of a bar in `scroll-bar.css` */
+const wide = 8;
 
 let watched = false;
 
@@ -17,6 +20,10 @@ let bar: { ratio: number; width: number } | undefined;
 /** The same as in `scroll-bar.css`. Elsewhere, the browser or the system has a bar of its own. */
 const ownBars =
   '(hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference)';
+
+/** The bar of the page is the one of `body`, but another element scrolls. */
+const boxOf = (part: HTMLElement): Element =>
+  part === document.body ? (document.scrollingElement ?? part) : part;
 
 const hasThumb = (): boolean => CSS.supports('selector(::-webkit-scrollbar)');
 
@@ -40,42 +47,153 @@ export function giveBarWidth(box: HTMLElement | null): void {
   if (bar.width > 0) box.parentElement?.style.setProperty('--nd-own-bar', `${String(bar.width)}px`);
 }
 
+declare global {
+  /** TypeScript does not know it yet. */
+  interface Window {
+    ScrollTimeline?: new (options: { source: Element; axis: 'block' }) => AnimationTimeline;
+  }
+}
+
+/** A box that moves, and its mark */
+interface Moving {
+  /** The last height of the box */
+  view: number;
+  /** The place of the mark in the thumb, from 0 to 1 */
+  at: number;
+  /** Puts the mark in the bar, in the next picture. */
+  put: () => void;
+  /** The place of the reader, from 0 to 1 */
+  goTo: (place: number) => void;
+  end: () => void;
+}
+
+/**
+ * The mark lies over the bar in the top layer, and the browser moves it together with the content. If the script moves it, or a
+ * picture in the thumb, each step draws all of the box two times: for the content, and then for the mark.
+ */
+function markOf(box: Element, isPage: boolean): Moving {
+  const frame = document.createElement('i');
+  const ink = document.createElement('i');
+  frame.className = 'nd-bar-mark nd';
+  ink.className = 'nd-bar-mark-ink nd';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.popover = 'manual';
+  frame.append(ink);
+  let movement: Animation | undefined;
+  let place = 0;
+  const show = (all: DOMRectReadOnly, seen: DOMRectReadOnly): void => {
+    const { clientLeft, clientTop, clientWidth, clientHeight } = box;
+    // From right to left, the bar is at the left, and `clientLeft` has its width too.
+    const isLeft = !isPage && clientLeft >= wide && getComputedStyle(box).direction === 'rtl';
+    const start = all.top + clientTop + space;
+    // What is around the box can cut the bar.
+    const top = Math.max(start, seen.top);
+    const height = Math.min(start + clientHeight - 2 * space, seen.bottom) - top;
+    if (height <= 0) return;
+    const { style } = frame;
+    style.left = `${String(all.left + clientLeft + (isLeft ? -wide : clientWidth) + side)}px`;
+    style.top = `${String(top)}px`;
+    style.height = `${String(height)}px`;
+    style.setProperty('--nd-bar-color', getComputedStyle(box).color);
+    movement?.cancel();
+    movement = ink.animate(
+      [0, clientHeight - least].map((at) => ({ transform: `translateY(${String(start - top + at)}px)` })),
+      {
+        fill: 'both',
+        // Between two pixels, the mark would be soft.
+        easing: `steps(${String(Math.max(1, clientHeight - least))})`,
+        ...(window.ScrollTimeline
+          ? { timeline: new window.ScrollTimeline({ source: box, axis: 'block' }) }
+          : { duration: 1 }),
+      },
+    );
+    if (!window.ScrollTimeline) {
+      movement.pause();
+      movement.currentTime = place;
+    }
+    if (frame.isConnected) return;
+    document.body.append(frame);
+    frame.showPopover();
+  };
+  // It says what a person sees of the box, and it costs no layout.
+  const watcher = new IntersectionObserver(([entry]) => {
+    watcher.disconnect();
+    if (entry?.isIntersecting) show(entry.boundingClientRect, entry.intersectionRect);
+  });
+  return {
+    view: 0,
+    at: 0,
+    put: () => {
+      if (isPage) {
+        const all = new DOMRectReadOnly(0, 0, innerWidth, innerHeight);
+        show(all, all);
+      } else watcher.observe(box);
+    },
+    goTo: (next) => {
+      place = next;
+      if (movement && !window.ScrollTimeline) movement.currentTime = next;
+    },
+    end: () => {
+      watcher.disconnect();
+      movement?.cancel();
+      frame.remove();
+    },
+  };
+}
+
 function follow(): (event: Event) => void {
-  /** The last place of each part that moved, and of the mark in its thumb */
-  const places = new WeakMap<Element, { top: number; at: number }>();
-  const moving = new Set<Element>();
+  /** The last place of each part that moved */
+  const tops = new WeakMap<Element, number>();
+  const moving = new Map<HTMLElement, Moving>();
   let last = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const end = (part: HTMLElement): void => {
+    moving.get(part)?.end();
+    moving.delete(part);
+    part.removeAttribute('data-nd-scrolls');
+  };
   const stop = (): void => {
     const left = last + rest - performance.now();
     timer = left > 0 ? setTimeout(stop, left) : undefined;
     if (timer !== undefined) return;
-    for (const part of moving) part.removeAttribute('data-nd-scrolls');
-    moving.clear();
+    for (const [part, { at }] of moving) {
+      end(part);
+      // A pointer can come to the thumb now, and the mark in it is where the other one was.
+      part.style.setProperty('--nd-scroll-at', `${String(Math.round(at * 1000) / 10)}%`);
+    }
   };
 
   return ({ target }) => {
-    // The bar of the page is the one of `body`.
-    const part = target === document ? document.body : target;
-    const box = target === document ? document.scrollingElement : target;
-    if (!(part instanceof HTMLElement && box instanceof Element)) return;
+    const isPage = target === document;
+    const part = isPage ? document.body : target;
+    if (!(part instanceof HTMLElement)) return;
+    const box = boxOf(part);
     // This event comes before all other work of the picture, so the layout is ready and these cost nothing.
-    const { clientHeight: view, scrollHeight: all, scrollTop: top } = box;
-    const was = places.get(part);
-    // It moved only to the side.
-    if (all <= view || was?.top === top) return;
-    // The thumb goes through the bar with the content. In a short content it is long, and the mark must go through it too.
-    const room = (view * view) / all - least;
-    const place = Math.min(1, Math.max(0, top / (all - view)));
-    const at = room > near ? Math.min(1, (Math.round((place * room) / 2 / near) * 2 * near) / room) : 0;
-    if (at !== (was?.at ?? 0))
-      part.style.setProperty('--nd-scroll-at', `${String(Math.round(at * 1000) / 10)}%`);
-    places.set(part, { top, at });
-    if (!moving.has(part)) {
-      moving.add(part);
+    const { clientHeight: view, clientWidth, scrollHeight: all, scrollTop: top } = box;
+    const was = tops.get(part);
+    tops.set(part, top);
+    // It moved only to the side. Or it is the first move, which is mostly the one of a new conversation to its end.
+    if (all <= view || was === undefined || was === top) return;
+    let one = moving.get(part);
+    if (!one) {
+      // The part has no bar.
+      if ((isPage ? innerWidth : part.offsetWidth) - clientWidth < wide) return;
+      // Their places are different now.
+      for (const other of moving.keys()) if (!other.isConnected || part.contains(other)) end(other);
+      one = markOf(box, isPage);
+      moving.set(part, one);
       part.setAttribute('data-nd-scrolls', '');
     }
+    if (one.view !== view) {
+      one.view = view;
+      one.put();
+    }
+    const place = Math.min(1, Math.max(0, top / (all - view)));
+    one.goTo(place);
+    // The thumb goes through the bar with the content. In a short content it is long, and the mark goes through it too.
+    const room = (view * view) / all - least;
+    one.at = room > 1 ? place : 0;
     last = performance.now();
     timer ??= setTimeout(stop, rest);
   };

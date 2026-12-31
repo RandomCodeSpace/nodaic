@@ -104,8 +104,8 @@ describe('a conversation from data', () => {
     const changes: string[] = [];
     const observer = new MutationObserver((all) => {
       for (const { type, attributeName, target } of all)
-        // The mark of the scroll bar goes away after a moment.
-        if (attributeName !== 'data-nd-scrolls')
+        // The mark of the scroll bar goes away after a moment, and the box then knows its last place.
+        if (target !== view() || !/^(?:data-nd-scrolls|style)$/.test(attributeName ?? ''))
           changes.push(`${type} ${attributeName ?? ''} ${target.parentElement?.className ?? ''}`);
     });
     observer.observe(view(), { subtree: true, childList: true, attributes: true, characterData: true });

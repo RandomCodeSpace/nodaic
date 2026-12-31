@@ -82,16 +82,31 @@
   }
 }
 
+@layer nodaic.parts {
+  /* The room in a scroll bar where its mark goes from the top to the end: `scroll-mark.ts`. */
+  .nd-bar-mark {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    inline-size: 2px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: clip;
+    background: none;
+    pointer-events: none;
+  }
+
+  .nd-bar-mark-ink {
+    display: block;
+    block-size: 8px;
+    background: color-mix(in srgb, var(--nd-bar-color) 24%, transparent);
+  }
+}
+
 /* The place of the mark in a scroll bar. Not for what is in the box: a new value would give new styles to all of it. */
 @property --nd-scroll-at {
   syntax: '<percentage>';
   inherits: false;
   initial-value: 0%;
-}
-
-/* The content moves now. */
-@property --nd-scrolls {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
 }

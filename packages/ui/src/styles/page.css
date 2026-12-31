@@ -35,7 +35,8 @@
 
   /* A page without a script of Nodaic shows its mark always. TRAP: with `:where(html) body::-webkit-…`, no browser finds it. */
   html:not([data-nd-bars]) body::-webkit-scrollbar-thumb:vertical {
-    --nd-bar-ink: color-mix(in srgb, var(--nd-ink) 24%, transparent);
+    background: linear-gradient(color-mix(in srgb, var(--nd-ink) 24%, transparent) 0 0) center top / 2px 8px
+      no-repeat content-box;
   }
 
   /* Firefox has only these two properties. A part of Nodaic sets them itself. */

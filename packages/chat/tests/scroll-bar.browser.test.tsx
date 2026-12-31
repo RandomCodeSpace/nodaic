@@ -103,6 +103,9 @@ describe.skipIf(old)('the bar of a list', () => {
     await page.viewport(900, 700);
     const screen = await render(talk(30, 300));
     const list = view();
+    // The first move is the one of the list to its end. It has no mark.
+    await expect.poll(() => list.scrollTop).toBeGreaterThan(0);
+    await wait(100);
     expect(await goTo(list, 0.4)).toMatchObject({ high: 8, wide: 2 });
     for (const more of [60, 120, 240]) {
       await screen.rerender(talk(30 + more, 300 - more));
@@ -166,8 +169,10 @@ test('other parts have the same bar', async () => {
   for (const name of ['.nd-scroll-area', '.nd-tree']) {
     const part = document.querySelector<HTMLElement>(name);
     if (!part) throw new Error(`No ${name}`);
-    part.scrollTop = 40;
-    await wait(80);
+    for (const top of [20, 40]) {
+      part.scrollTop = top;
+      await wait(80);
+    }
     if (old) {
       // The Firefox of the test hides each bar itself, so only the color can tell.
       await userEvent.unhover(part);
