@@ -7,6 +7,7 @@ import type * as Code from '../src/components/menu-code.ts';
 import type { Late } from '../src/components/late.ts';
 import type * as Open from '../src/components/menu-open.ts';
 import { Button, ContextMenu, Menu, MenuItem, SharedMenu, useMenu } from '../src/index.ts';
+import { menuCode } from '../src/components/menu-code.ts';
 import './setup.ts';
 
 /** Each test starts with a page that has no code of a menu yet, and says when it comes. */
@@ -38,6 +39,7 @@ vi.mock('../src/components/menu-code.ts', async (): Promise<typeof Code> => {
   const mock: Late<typeof Open> = {
     use: (wanted) => now.use(wanted),
     useLost: () => now.useLost(),
+    isLost: () => now.isLost(),
     now: () => now.now(),
     load: async () => now.load(),
   };
@@ -131,6 +133,7 @@ function OpenByApplication({
   );
 }
 
+const lost = 'Loading failed. Open it again to try once more.';
 const find = (selector: string): HTMLElement => {
   const element = document.querySelector<HTMLElement>(selector);
   if (!element) throw new Error(`No ${selector}`);
@@ -142,6 +145,8 @@ const send = (target: Element, type: string, more: PointerEventInit = {}): boole
   target.dispatchEvent(
     new PointerEvent(type, { bubbles: true, cancelable: true, clientX: 60, clientY: 70, ...more }),
   );
+
+const rightClick = (): boolean => send(area(), 'contextmenu', { button: 2 });
 
 beforeEach(async () => {
   network.reset();
@@ -324,6 +329,32 @@ describe('a press before the code is here', () => {
     expect(menus()).toBe(1);
   });
 
+  test('says that it waits, but not for a short time', async () => {
+    await render(
+      <>
+        <Actions />
+        <Area />
+      </>,
+    );
+    const color = (): string => getComputedStyle(button.element()).color;
+    const { width } = button.element().getBoundingClientRect();
+    const rest = color();
+    await button.click();
+    await expect.element(button).not.toHaveAttribute('aria-busy');
+    await after(350);
+    await expect.element(button).toHaveAttribute('aria-busy', 'true');
+    // The words stay, and nothing gets a different size.
+    expect([color(), button.element().getBoundingClientRect().width]).toEqual([rest, width]);
+    expect(button.element().getAnimations({ subtree: true })).toEqual([]);
+    send(area(), 'pointerdown', { button: 2 });
+    await expect.element(button).not.toHaveAttribute('aria-busy');
+    send(area(), 'contextmenu', { button: 2 });
+    await after(350);
+    expect(area().dataset['ndAreaOpen']).toBe('true');
+    await userEvent.keyboard('{Escape}');
+    expect(area().dataset['ndAreaOpen']).toBeUndefined();
+  });
+
   test('of a second button opens only that one', async () => {
     await render(<Rows />);
     await page.getByRole('button', { name: 'Row a' }).click();
@@ -355,10 +386,36 @@ test('without a network the button stays usable, and the next press tries again'
   await after(50);
   expect(menus()).toBe(0);
   await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+  await expect.element(page.getByRole('status')).toHaveTextContent(lost);
   await button.click();
+  await expect.element(page.getByRole('status')).toHaveTextContent('');
   expect(network.asked).toBe(asked + 1);
   await come();
   expect(menus()).toBe(1);
+});
+
+test('without a network, a right click shows the menu of the browser after the first try', async () => {
+  await render(<Area />);
+  expect(rightClick()).toBe(false);
+  network.fail();
+  await expect.element(page.getByRole('status')).toHaveTextContent(lost);
+  const { asked } = network;
+  // It also tries the code again, and the menu does not come over that of the browser.
+  expect(rightClick()).toBe(true);
+  expect(network.asked).toBe(asked + 1);
+  await come();
+  expect(menus()).toBe(0);
+  expect(rightClick()).toBe(false);
+  expect(menus()).toBe(1);
+});
+
+test('a person who does something else says nothing about a lost code', async () => {
+  await render(<Actions />);
+  await button.click();
+  await userEvent.keyboard('a');
+  network.fail();
+  await after(200);
+  expect(document.querySelector('.nd-say')).toBeNull();
 });
 
 test.each(['starts open', 'opened by the application'])(
@@ -376,6 +433,18 @@ test.each(['starts open', 'opened by the application'])(
     expect(change.mock.lastCall?.[0]).toBe(false);
   },
 );
+
+test('a menu of the application says at its button that its code is lost, and does not come later', async () => {
+  await render(<OpenByApplication start onChange={() => undefined} />);
+  network.fail();
+  await expect.element(page.getByRole('status')).toHaveTextContent(lost);
+  // A different menu loads it.
+  void menuCode.load();
+  await come();
+  expect(menus()).toBe(0);
+  await button.click();
+  expect(menus()).toBe(1);
+});
 
 test('a menu that is open from the start comes with the code, and moves nothing', async () => {
   await render(

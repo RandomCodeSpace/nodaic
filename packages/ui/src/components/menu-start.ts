@@ -3,7 +3,7 @@
 // `menu-control.ts` has the listeners of an open menu.
 
 import { flushSync } from 'react-dom';
-import { areaAttribute, buttonAttribute } from './menu-attributes.ts';
+import { areaAttribute, buttonAttribute, openAttribute } from './menu-attributes.ts';
 import { menuCode } from './menu-code.ts';
 import type { OpenReason } from './popup.ts';
 import { guardPress, isGuarded, swallow, watchPresses } from './press-guard.ts';
@@ -43,15 +43,22 @@ export interface Layer {
   change: Change;
 }
 
-const menus = new Map<string, Change>();
+interface Entry {
+  change: Change;
+  /** Says at the control that the code of the menu did not load. Null takes the words away. */
+  sayLost: (control: Element | null) => void;
+}
+
+const menus = new Map<string, Entry>();
 let listens = false;
 export const layers: Layer[] = [];
 
-export function addMenu(name: string, change: Change): () => void {
-  menus.set(name, change);
+export function addMenu(name: string, change: Change, sayLost: Entry['sayLost']): () => void {
+  const entry = { change, sayLost };
+  menus.set(name, entry);
   listen();
   return () => {
-    if (menus.get(name) !== change) return;
+    if (menus.get(name) !== entry) return;
     menus.delete(name);
     // Each drawing adds it again in the same step. If not, its page is hidden or gone, and it must not open at the return.
     queueMicrotask(() => {
@@ -121,8 +128,14 @@ interface Wish {
 /** The menu that opens when its code is here. A person wants only the last one, and only if they do nothing else. */
 let wish: Wish | null = null;
 let endWait: (() => void) | undefined;
+let markSoon: ReturnType<typeof setTimeout> | undefined;
+let isMarked = false;
+/** A control says that the code did not load. */
+let hasWords = false;
 
 function open(next: Wish): void {
+  if (hasWords) menus.get(nameOf(next))?.sayLost(null);
+  hasWords = false;
   if (menuCode.now()) {
     show(next);
     return;
@@ -130,11 +143,27 @@ function open(next: Wish): void {
   forget();
   wish = next;
   endWait = onSomethingElse(forget);
+  // A mark for a shorter time would only flash.
+  markSoon = setTimeout(mark, 300);
   void showLater();
+}
+
+/** The control looks as with its open menu. */
+function mark(): void {
+  if (!wish || wish.control.hasAttribute(markOf(wish))) return;
+  isMarked = true;
+  wish.control.setAttribute(markOf(wish), 'true');
+}
+
+function markOf({ attribute }: Wish): string {
+  return attribute === areaAttribute ? openAttribute : 'aria-busy';
 }
 
 function forget(): void {
   endWait?.();
+  clearTimeout(markSoon);
+  if (wish && isMarked) wish.control.removeAttribute(markOf(wish));
+  isMarked = false;
   wish = null;
 }
 
@@ -145,8 +174,13 @@ async function showLater(): Promise<void> {
   forget();
   const control = present(last.control);
   if (!control || controlOf(control, last.attribute) !== control) return;
-  // Without the code, for example without a network, the next press tries it again.
-  if (code) show({ ...last, control });
+  if (code) {
+    show({ ...last, control });
+    return;
+  }
+  // For example without a network. The next press tries it again.
+  hasWords = true;
+  menus.get(nameOf(last))?.sayLost(control);
 }
 
 /** The name of the menu. The attribute of a control has it before the key for the items. */
@@ -158,10 +192,9 @@ function show(next: Wish): void {
   const { control, attribute, opening } = next;
   const [, ...key] = (control.getAttribute(attribute) ?? '').split(' ');
   flushSync(() =>
-    menus.get(nameOf(next))?.(
-      { control, area: attribute === areaAttribute, ...opening, key: key.join(' ') },
-      'press',
-    ),
+    menus
+      .get(nameOf(next))
+      ?.change({ control, area: attribute === areaAttribute, ...opening, key: key.join(' ') }, 'press'),
   );
   const { drag } = press;
   if (!drag) return;
@@ -248,7 +281,7 @@ function listen(): void {
     }
     const area = controlOf(event.target, areaAttribute);
     // The menu of the browser can paste.
-    if (!area || isField(event.target)) return;
+    if (!area || isField(event.target) || isLost()) return;
     event.preventDefault();
     const point = { x: event.clientX, y: event.clientY };
     guardPress(byFinger);
@@ -266,7 +299,7 @@ function listen(): void {
       if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
         const row = rowWithFocus(event.target);
         const area = controlOf(row, areaAttribute);
-        if (!area || isField(event.target)) return;
+        if (!area || isField(event.target) || isLost()) return;
         event.preventDefault();
         keyed = performance.now();
         openArea(area, undefined);
@@ -300,6 +333,13 @@ function loadEarly(): void {
   // What the first picture needs loads first.
   if (document.readyState === 'complete') later();
   else window.addEventListener('load', later, { once: true });
+}
+
+/** Then a right click shows the menu of the browser, and the next one can have the menu of the area again. */
+function isLost(): boolean {
+  if (menuCode.now() || !menuCode.isLost()) return false;
+  void menuCode.load();
+  return true;
 }
 
 function startDrag({ x, y }: Point, isFinger: boolean): void {
@@ -342,6 +382,7 @@ function waitForHold(event: PointerEvent): void {
     window.addEventListener(type, end, options);
   hold = setTimeout(() => {
     end();
+    if (isLost()) return;
     // The finger comes up over the row, and this is no press of the row.
     guardPress(true);
     startDrag(now, true);

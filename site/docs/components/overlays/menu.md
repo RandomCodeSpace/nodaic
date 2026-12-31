@@ -111,10 +111,12 @@ A closed menu has nothing in the page. If the children are a function, their ele
 rows of a long list, use one [Shared menu](shared-menu.md).
 
 The code of an open menu is not in the first load of a page. It loads when the page has time, or when the pointer or the focus
-comes near a menu. A press before that opens the menu as soon as the code is there.
+comes near a menu. A press before that opens the menu as soon as the code is there. The button has `aria-busy` after 300 ms.
 
 A key, a text or a press at a different place in this time means that the person does something else. Then the menu does not
-open, and it takes no key. This is also true for a menu with `open` or `defaultOpen`: `onOpenChange` gets `false`.
+open, and it takes no key. This is also true for a menu with `open` or `defaultOpen`: `onOpenChange` gets `false`. If the code
+does not load, for example without a network, the button says it in a few words, and the next press tries again. A right click
+then shows the menu of the browser until the code is there.
 
 ## Use the keyboard
 

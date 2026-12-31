@@ -19,6 +19,7 @@ import { buttonProps } from './menu-attributes.ts';
 import { isNothing, Item, leaveMenu, OwnItem, OwnSeparator, OwnSubmenu } from './menu-item.tsx';
 import { LayerContext } from './menu-layer.ts';
 import { MenuPopup } from './menu-popup.tsx';
+import { useSayLost } from './menu-lost.ts';
 import { addMenu } from './menu-start.ts';
 import { useMenuState, wishOf, type MenuItems, type MenuPhone, type MenuPlace } from './menu-state.ts';
 import type { NativeProps } from './native-props.ts';
@@ -67,7 +68,8 @@ export const Menu = withRef(function Menu<Heading extends ReactNode>(
 ): ReactElement {
   const id = useId();
   const state = { open, defaultOpen, onOpenChange, onClosed, finalFocus };
-  const shown = useMenuState({ ...state, add: (change) => addMenu(id, change) });
+  const sayLost = useSayLost();
+  const shown = useMenuState({ ...state, add: (change) => addMenu(id, change, sayLost) });
   return (
     <>
       {cloneElement(trigger, buttonProps(id))}

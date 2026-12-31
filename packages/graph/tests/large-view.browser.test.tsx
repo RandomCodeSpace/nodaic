@@ -10,6 +10,7 @@ import { ready } from './parts.tsx';
 
 const network = vi.hoisted(() => ({
   come: (): void => undefined,
+  fail: (): void => undefined,
 }));
 
 // Only the first press waits for the code, so each try waits for the test here.
@@ -18,8 +19,9 @@ vi.mock('@nodaic/ui/internal', async (original): Promise<typeof Internal> => {
   const late: typeof Internal.late = (load) => {
     if (!load.toString().includes('large-view')) return all.late(load);
     return all.late(async () => {
-      await new Promise<void>((come) => {
+      await new Promise<void>((come, fail) => {
         network.come = come;
+        network.fail = () => fail(new Error('offline'));
       });
       return load();
     });
@@ -42,6 +44,15 @@ beforeEach(async () => {
     </>,
   );
   await ready(screen.container);
+});
+
+// In this order: the code stays in the page when it is there.
+test('without a network the button says it, and the page stays', async () => {
+  await button.click();
+  network.fail();
+  await expect.element(page.getByText('Loading failed. Open it again to try once more.')).toBeInTheDocument();
+  await expect.element(dialog).not.toBeInTheDocument();
+  await expect.element(button).toBeVisible();
 });
 
 test('a person who types on keeps the keys, and the next press opens the window', async () => {

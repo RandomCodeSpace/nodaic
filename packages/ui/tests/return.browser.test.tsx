@@ -45,6 +45,7 @@ vi.mock('../src/components/menu-code.ts', async (): Promise<typeof Code> => {
     menuCode: {
       use: (wanted) => now.use(wanted),
       useLost: () => now.useLost(),
+      isLost: () => now.isLost(),
       now: () => now.now(),
       load: async () => now.load(),
     },

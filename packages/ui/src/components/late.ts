@@ -5,6 +5,8 @@ export interface Late<Module> {
   use: (wanted: boolean) => Module | undefined;
   /** The last try found nothing, for example without a network. */
   useLost: () => boolean;
+  /** The same for an event. It stays true while the next try runs. */
+  isLost: () => boolean;
   /** The module, if it is here. */
   now: () => Module | undefined;
   /** For an event that cannot wait for the next drawing. `undefined`: the module did not load. */
@@ -37,6 +39,7 @@ export function late<Module>(load: () => Promise<Module>): Late<Module> {
   };
   const start = async (): Promise<Module | undefined> => module ?? (loading ??= ask());
   return {
+    isLost: () => lost,
     useLost: () =>
       useSyncExternalStore(
         watch,

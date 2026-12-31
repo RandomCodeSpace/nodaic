@@ -1,7 +1,7 @@
 'use client';
 
-import { ExpandIcon, CopyButton, IconButton, Segmented, type NativeProps } from '@nodaic/ui';
-import { cx, late, onSomethingElse, useHidden, useJoinedRef, withRef } from '@nodaic/ui/internal';
+import { ExpandIcon, CopyButton, IconButton, say, Segmented, type NativeProps } from '@nodaic/ui';
+import { cx, late, onSomethingElse, useHidden, useJoinedRef, useWords, withRef } from '@nodaic/ui/internal';
 import {
   lazy,
   Suspense,
@@ -135,6 +135,8 @@ export const MermaidBlock = withRef(function MermaidBlock(
   // A press that waits for a drawing ends with a mistake. The view must not open later by itself.
   if (large && fault) setLarge(false);
   const largeCode = largeView.use(large);
+  const opener = useRef<HTMLButtonElement>(null);
+  const { loadingFailed } = useWords();
   const isWaiting = large && !(largeCode && loaded && !growing);
   // The window takes the focus. A person who does something else now must not lose the next keys to it.
   useEffect(() => {
@@ -142,14 +144,16 @@ export const MermaidBlock = withRef(function MermaidBlock(
     let waits = true;
     const stop = onSomethingElse(() => setLarge(false));
     const wait = async (): Promise<void> => {
-      if (!(await largeView.load()) && waits) setLarge(false);
+      if ((await largeView.load()) || !waits) return;
+      setLarge(false);
+      say(opener.current, loadingFailed);
     };
     void wait();
     return () => {
       waits = false;
       stop();
     };
-  }, [isWaiting]);
+  }, [isWaiting, loadingFailed]);
   useHidden(() => {
     if (isWaiting) setLarge(false);
   });
@@ -212,6 +216,7 @@ export const MermaidBlock = withRef(function MermaidBlock(
         ) : null}
         <span className="nd-diagram-buttons nd">
           <IconButton
+            ref={opener}
             size="small"
             label={words.largeView}
             // While the drawing is not there, a press waits for it. A button that changes after each drawing costs time while a

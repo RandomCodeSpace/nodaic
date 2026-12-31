@@ -2,6 +2,7 @@
 
 import { useId, useMemo, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { areaAttribute, buttonProps, type MenuButton } from './menu-attributes.ts';
+import { useSayLost } from './menu-lost.ts';
 import { addMenu } from './menu-start.ts';
 import { MenuPopup } from './menu-popup.tsx';
 import { useMenuState, wishOf, type Closable, type MenuPhone, type MenuPlace } from './menu-state.ts';
@@ -70,7 +71,12 @@ export const SharedMenu = withRef(function SharedMenu<Key extends string, Headin
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement | null {
   const state = { open, onOpenChange, onClosed, finalFocus };
-  const shown = useMenuState({ ...state, needsPress: true, add: (change) => addMenu(id, change) });
+  const sayLost = useSayLost();
+  const shown = useMenuState({
+    ...state,
+    needsPress: true,
+    add: (change) => addMenu(id, change, sayLost),
+  });
   const { opening, latestRef } = shown;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `button` and `area` give a key
   const items = opening && children(opening.key as Key);

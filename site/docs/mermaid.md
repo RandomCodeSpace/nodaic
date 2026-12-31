@@ -52,6 +52,7 @@ A flowchart with 60 steps or less has a switch with three views:
 `live`. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
 
 The code of the large view loads with its first press. If the person does something else before it is there, it does not open.
+If the code does not load, the button says it, and the next press tries again.
 
 A flowchart in a text is at most 320 pixels high. If it needs a little more space, it becomes smaller, but its
 letters keep 10 pixels or more. If it needs more space, it starts at its first step, its edge is soft where it goes on, and the large view shows the rest. All other kinds

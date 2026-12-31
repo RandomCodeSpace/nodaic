@@ -4,6 +4,7 @@ import { cloneElement, useId, type ForwardedRef, type ReactElement, type ReactNo
 import { Control } from './control.tsx';
 import { cx } from './cx.ts';
 import { areaAttribute } from './menu-attributes.ts';
+import { useSayLost } from './menu-lost.ts';
 import { addMenu } from './menu-start.ts';
 import { MenuPopup } from './menu-popup.tsx';
 import { useMenuState, wishOf, type Closable, type MenuItems, type MenuPhone } from './menu-state.ts';
@@ -34,7 +35,12 @@ export const ContextMenu = withRef(function ContextMenu<Heading extends ReactNod
 ): ReactElement {
   const id = useId();
   const state = { open, onOpenChange, onClosed, finalFocus };
-  const shown = useMenuState({ ...state, needsPress: true, add: (change) => addMenu(id, change) });
+  const sayLost = useSayLost();
+  const shown = useMenuState({
+    ...state,
+    needsPress: true,
+    add: (change) => addMenu(id, change, sayLost),
+  });
   const given = { [areaAttribute]: id, className: 'nd-context-area' };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an element can have a class
   const area = trigger as ReactElement<{ className?: string }>;

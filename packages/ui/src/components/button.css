@@ -242,7 +242,7 @@
             :focus-visible,
             [data-nd-lifted],
             [data-popup-open],
-            [aria-haspopup][aria-expanded='true'],
+            [aria-haspopup]:is([aria-expanded='true'], [aria-busy]:not([data-disabled])),
             :hover
           )
         ) {
@@ -288,7 +288,12 @@
         [aria-pressed='true'],
         [data-disabled]
       ) {
-      &:is(:focus-visible, :active, [data-popup-open], [aria-haspopup][aria-expanded='true']) {
+      &:is(
+        :focus-visible,
+        :active,
+        [data-popup-open],
+        [aria-haspopup]:is([aria-expanded='true'], [aria-busy]:not([data-disabled]))
+      ) {
         color: var(--nd-ink);
       }
 
@@ -382,7 +387,7 @@
     }
 
     /* Its popup is open. A button that shows a part of the page has no `aria-haspopup`, and it can stay open all day. */
-    &:is([data-popup-open], [aria-haspopup][aria-expanded='true']) {
+    &:is([data-popup-open], [aria-haspopup]:is([aria-expanded='true'], [aria-busy]:not([data-disabled]))) {
       &[data-variant='secondary'] {
         background: var(--nd-field-fill-hover);
       }
@@ -453,9 +458,10 @@
       cursor: progress;
     }
 
-    /* The spinner is over the text, so the button keeps its width. A screen reader still says the text. */
+    /* The spinner is over the text, so the button keeps its width. A screen reader still says the text. A button that only waits
+       for its menu has no spinner. */
     @media not (forced-colors: active) {
-      &[aria-busy] {
+      &[aria-busy][data-disabled] {
         color: transparent;
 
         & > .nd-button-busy {
