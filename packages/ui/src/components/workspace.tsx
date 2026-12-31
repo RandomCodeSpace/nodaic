@@ -376,9 +376,9 @@ export const Workspace = withRef(function Workspace<
   const isSeen = (): boolean => seen ?? (root.current !== null && isShown(root.current));
   const sheet = shown && open && panelAt !== 'beside';
   const sideModal = shown && sideOpen && sideAt === 'modal';
-  const latest = useRef({ panel, open, sheet, sideOver, changeSide });
+  const latest = useRef({ panel, open, sheet, sideOver, changeSide, isSeen });
   useLayoutEffect(() => {
-    latest.current = { panel, open, sheet, sideOver, changeSide };
+    latest.current = { panel, open, sheet, sideOver, changeSide, isSeen };
   });
   useBackButton(sideModal && (sidebar?.closeOnBack ?? true), () => latest.current.changeSide(false, 'back'));
   useBackButton(sheet && (panel?.closeOnBack ?? true), () =>
@@ -392,6 +392,11 @@ export const Workspace = withRef(function Workspace<
     fallback: () => [panel?.focusFallback?.current],
     always: true,
   });
+  // Nobody opened the panel, or that control is gone. The focus must not go to the page.
+  useLayoutEffect(() => {
+    if (!open && place.current?.contains(document.activeElement) && latest.current.isSeen())
+      main.current?.closest('main')?.focus({ preventScroll: true });
+  }, [open]);
   useFocusBack(sideOpen, bar, {
     before,
     isSeen,

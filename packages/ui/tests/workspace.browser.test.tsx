@@ -170,6 +170,18 @@ function prevent(event: Event): void {
   event.preventDefault();
 }
 
+/** Its panel is open from the start, so no button opened it. */
+function Open(): ReactElement {
+  const [open, setOpen] = useState(true);
+  return (
+    <Workspace
+      panel={{ id: 'p', label: 'Details', open, onOpenChange: setOpen, content: <Button>File</Button> }}
+    >
+      <Workspace>Text</Workspace>
+    </Workspace>
+  );
+}
+
 describe('the sizes', () => {
   test('are the normal ones, and stay inside the limits', async () => {
     await page.viewport(1600, 800);
@@ -611,6 +623,17 @@ describe('the panel', () => {
     await screen.getByRole('button', { name: 'Remove the link' }).click();
     await userEvent.keyboard('{Escape}');
     await expect.element(screen.getByRole('button', { name: 'Chat' })).toHaveFocus();
+  });
+
+  test('gives the focus to the content if nobody opened it', async () => {
+    await page.viewport(1600, 800);
+    const screen = await render(<Open />);
+    await still();
+    const file = screen.getByRole('button', { name: 'File' }).element();
+    if (file instanceof HTMLElement) file.focus();
+    await userEvent.keyboard('{Escape}');
+    await still();
+    await expect.element(screen.getByRole('main')).toHaveFocus();
   });
 
   test('gives the focus to the button of a menu that opened it', async () => {
