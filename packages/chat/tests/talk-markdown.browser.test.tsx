@@ -59,14 +59,23 @@ test('a rule gets the entry of its text, and news and questions have the form of
   const entries: Entry[] = [
     { kind: 'answer', id: 'answer', text: 'Look at `claim.go`.' },
     { kind: 'line', id: 'line', text: 'Stopped: you denied `rm -rf build`' },
-    { kind: 'asked', id: 'asked', question: 'Keep the **old** cache?', answer: 'Yes, `v1` too', opens: true },
+    {
+      kind: 'asked',
+      id: 'asked',
+      question: 'Keep the **old** `cache`?',
+      answer: 'Yes, `v1` too',
+      opens: true,
+    },
   ];
   await render(<Conversation entries={entries} format={markdownWith({ code })} />, { wrapper: Box });
   await expect.element(page.getByText('rm -rf build')).toBeVisible();
-  expect(code.mock.calls).toContainEqual(['claim.go', { entry: entries[0] }]);
-  expect(code.mock.calls).toContainEqual(['rm -rf build', { entry: entries[1] }]);
-  // A button has only the words.
-  await expect.element(page.getByRole('button', { name: 'Keep the old cache?' })).toBeVisible();
+  expect(code).toHaveBeenCalledWith('claim.go', expect.objectContaining({ entry: entries[0] }));
+  expect(code).toHaveBeenCalledWith('rm -rf build', expect.objectContaining({ entry: entries[1] }));
+  // In a button, code and bold words keep their form, and no rule can make a link of them.
+  const button = page.getByRole('button', { name: 'Keep the old cache?' });
+  await expect.element(button.getByText('cache', { exact: true })).toHaveClass('nd-code');
+  expect(button.element().querySelectorAll('strong, a, button')).toHaveLength(1);
+  expect(code.mock.calls.some(([text]) => text === 'cache')).toBe(false);
   await expectNoFaults();
 });
 

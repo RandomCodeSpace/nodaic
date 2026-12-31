@@ -772,9 +772,9 @@ const Turn = memo(function Turn({
   );
 });
 
-/** The words of one line, with the form of the answers. In a button, nothing else can be a link. */
+/** The words of one line, with the form of the answers. In a button, a link is only its words. */
 const lineOf = (format: TextFormat, text: string, entry: Entry, inButton: boolean | undefined): ReactNode =>
-  (inButton ? format.lineWords?.(text) : format.line?.(text, entry)) ?? text;
+  format.line?.(text, entry, inButton) ?? text;
 
 interface LineProps {
   open: boolean;
