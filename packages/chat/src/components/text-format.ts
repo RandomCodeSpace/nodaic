@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 /** A part of a text that draws the same alone as in the complete text. It stays the same object until it changes. */
 export interface TextBlock {
@@ -19,4 +19,11 @@ export interface TextFormat {
   guess: (block: TextBlock, width: number) => number;
   /** The words of a block as a person sees them, for "Find". Without it, these are the letters of the text. */
   words?: (block: TextBlock) => string;
+  /**
+   * The words of one line, for example with code, bold words and links. It adds no element around them, so it can stand in
+   * any part that takes text and links.
+   */
+  line?: (text: string, about?: unknown) => ReactNode;
+  /** The words of such a line without its signs, for "Find", a title or a screen reader. */
+  lineWords?: (text: string) => string;
 }

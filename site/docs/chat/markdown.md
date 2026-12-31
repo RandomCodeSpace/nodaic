@@ -232,6 +232,20 @@ const { blocks } = markdown.cut(answer, false);
 const height = markdown.guess(blocks[0], 720);
 ```
 
+## Write one line
+
+`markdown.line` draws the code, the bold words and the links of one line, for example in a title or in a question. It adds
+no element around them, and the rules of the page work in it. Signs for a list, a title or a formula stay a text, and a
+picture is a link.
+
+```tsx
+<Text>{markdown.line('Stopped: you denied `rm -rf build`')}</Text>
+```
+
+[Lines with code and links](../../examples/markdown/lines.tsx)
+
+`markdown.lineWords` gives the same line without its signs, for a `title` or a search.
+
 ## Translate the texts
 
 `MarkdownTranslation` translates the titles of the notes and the names for a screen reader. See

@@ -17,24 +17,31 @@ import { seenWords } from './markdown-seen.ts';
 import type { TextFormat } from './text-format.ts';
 import { blockWith, goTo, isOwnLink } from './markdown-block.tsx';
 import { hasForm, type MarkdownForms } from './markdown-forms.ts';
+import { lineWith, lineWords } from './markdown-line.tsx';
 import { mostBlocks, useNear } from './markdown-near.ts';
 import { MarkdownProvider, useRules, type MarkdownRules } from './markdown-rules.tsx';
+
+/** Markdown as a `TextFormat`, also for one line. */
+export type MarkdownFormat = Required<TextFormat>;
 
 const hasNoParts = (forms: MarkdownForms | undefined): boolean =>
   !hasForm(forms, 'index') && !hasForm(forms, 'lead');
 
 /** Markdown with rules of its own, for a part that takes a `TextFormat`. Call it outside of your components. */
-export function markdownWith(rules?: MarkdownRules): TextFormat {
+export function markdownWith(rules?: MarkdownRules): MarkdownFormat {
+  const Line = lineWith(rules);
   return {
     cut: hasNoParts(rules?.forms) ? (text, growing, last) => cut(text, growing, last, true) : cut,
     guess,
     words: seenWords,
     Block: blockWith(rules),
+    line: (text, about) => <Line text={text} about={about} />,
+    lineWords,
   };
 }
 
 /** Markdown for a part that takes a `TextFormat`. It has the rules of `MarkdownProvider`. */
-export const markdown: TextFormat = /* @__PURE__ */ markdownWith();
+export const markdown: MarkdownFormat = /* @__PURE__ */ markdownWith();
 
 const Block = /* @__PURE__ */ blockWith();
 

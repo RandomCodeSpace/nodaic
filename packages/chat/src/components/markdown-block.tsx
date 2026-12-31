@@ -78,6 +78,8 @@ interface Pen {
   /** How many marks of each footnote this block has drawn */
   marks: Map<string, number>;
   depth: number;
+  /** It is one line in a part of Nodaic. There, an element of the text needs a class for its look. */
+  isLine?: boolean;
   /** The sentence is the report of a run. */
   isReport?: boolean;
 }
@@ -213,6 +215,25 @@ function drawText(text: string, isLast: boolean, pen: Pen): ReactNode {
   );
 }
 
+function plainLink(
+  href: string,
+  title: string | null | undefined,
+  content: ReactNode,
+  key: number,
+  { isLine }: Pen,
+): ReactElement {
+  const all = { href, title: title ?? undefined, ...outside(href) };
+  return isLine === true ? (
+    <Link key={key} {...all}>
+      {content}
+    </Link>
+  ) : (
+    <a key={key} {...all}>
+      {content}
+    </a>
+  );
+}
+
 function drawLink(
   address: string,
   title: string | null | undefined,
@@ -227,13 +248,7 @@ function drawLink(
   const content = drawAll(children, { ...pen, inLink: true });
   const href = safeHref(address);
   const plain =
-    href === undefined ? (
-      <Fragment key={key}>{content}</Fragment>
-    ) : (
-      <a key={key} href={href} title={title ?? undefined} {...outside(href)}>
-        {content}
-      </a>
-    );
+    href === undefined ? <Fragment key={key}>{content}</Fragment> : plainLink(href, title, content, key, pen);
   return targetOf(target, key, words, plain, pen, content);
 }
 
@@ -245,7 +260,8 @@ function drawImage(
   key: number,
   pen: Pen,
 ): ReactNode {
-  const given = pen.rules.image?.(address, alt, pen.place);
+  // A picture is higher than a line.
+  const given = pen.isLine === true ? undefined : pen.rules.image?.(address, alt, pen.place);
   const picture = typeof given === 'string' ? { src: given } : given;
   // A picture in a link cannot be a button.
   if (picture && pen.inLink)
@@ -261,11 +277,7 @@ function drawImage(
   const href = pen.inLink ? undefined : safeHref(address);
   const words = alt || address;
   if (href === undefined) return words;
-  return (
-    <a key={key} href={href} title={title ?? undefined} {...outside(href)}>
-      {words}
-    </a>
-  );
+  return plainLink(href, title, words, key, pen);
 }
 
 /** The start of the address of each footnote and of each mark */
@@ -547,7 +559,8 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
       const asks = pen.rules.bold !== undefined && !pen.inLink && !isOpen(node, pen);
       const words = asks ? wordsIn(node) : '';
       const target = asks ? pen.rules.bold?.(words, pen.place) : undefined;
-      const plain = element('strong', key, node.children, pen);
+      const own = pen.isLine === true ? 'nd-markdown-strong nd' : undefined;
+      const plain = createElement('strong', { key, className: own }, drawAll(node.children, pen));
       if (!target) return plain;
       const inside = (
         <strong className="nd-markdown-strong nd">{drawAll(node.children, { ...pen, inLink: true })}</strong>
@@ -580,8 +593,13 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
     case 'inlineCode': {
       const target = pen.inLink || isOpen(node, pen) ? undefined : pen.rules.code?.(node.value, pen.place);
       // In a part of Nodaic, a plain `code` is not an element of the text any more, so it needs its class.
-      const inside = target && <code className="nd-code nd">{node.value}</code>;
-      return targetOf(target, key, node.value, <code key={key}>{node.value}</code>, pen, inside);
+      const inside = (
+        <code key={key} className="nd-code nd">
+          {node.value}
+        </code>
+      );
+      const plain = pen.isLine === true ? inside : <code key={key}>{node.value}</code>;
+      return targetOf(target, key, node.value, plain, pen, inside);
     }
     case 'code':
       return drawCode(node.value, node.lang, node, key, pen);
@@ -803,3 +821,22 @@ export function blockWith(own?: MarkdownRules): ComponentType<BlockProps> {
     return createElement(made.tag, { ...made.attributes, ref: made.fill, onClick: made.onClick });
   });
 }
+
+const lineBlock: MarkdownBlock = {
+  at: 0,
+  kind: 'text',
+  text: '',
+  source: '',
+  end: 1,
+  growing: false,
+  isPlain: false,
+  defines: false,
+};
+
+/** The parts of one line, without an element around them. */
+export const drawLine = (nodes: readonly Nodes[], base: PenBase): ReactNode[] =>
+  drawAll(nodes, {
+    ...penOf(lineBlock, base),
+    rules: { ...base.rules, forms: false, lineBreaks: false },
+    isLine: true,
+  });

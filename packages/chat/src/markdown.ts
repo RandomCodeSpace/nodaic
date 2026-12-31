@@ -1,4 +1,5 @@
-export { Markdown, markdown, markdownWith, type MarkdownProps } from './components/markdown.tsx';
+export { Markdown, markdown, markdownWith } from './components/markdown.tsx';
+export type { MarkdownFormat, MarkdownProps } from './components/markdown.tsx';
 export {
   MarkdownProvider,
   type LinkSource,

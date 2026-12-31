@@ -1,12 +1,39 @@
-import type { Nodes, Root, RootContent } from 'mdast';
+import type { Nodes, PhrasingContent, Root, RootContent } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
 import type { MarkdownBlock } from './markdown-cut.ts';
 import { mathSyntax, mathTree } from './markdown-math.ts';
+import { isTooDense } from './markdown-structure.ts';
 import { shape } from './markdown-shape.ts';
 
 const options = { extensions: [gfm(), mathSyntax], mdastExtensions: [gfmFromMarkdown(), mathTree] };
+
+/** For one line: no block, no HTML and no formula. These signs stay a text. */
+const lineOptions = {
+  extensions: [
+    gfm(),
+    {
+      disable: {
+        null: [
+          'blockQuote',
+          'codeFenced',
+          'codeIndented',
+          'definition',
+          'gfmFootnoteDefinition',
+          'headingAtx',
+          'htmlFlow',
+          'htmlText',
+          'list',
+          'setextUnderline',
+          'table',
+          'thematicBreak',
+        ],
+      },
+    },
+  ],
+  mdastExtensions: [gfmFromMarkdown()],
+};
 
 /** In one line without these signs, there is only text. Most paragraphs need no parser. */
 const hasSigns = /[\\`*_~[\]<&$@\n]|:\/|www\./i;
@@ -44,6 +71,24 @@ function read(source: string, labels: readonly string[] = []): { root: Root; fro
     // Thousands of signs in each other: more than a function can call itself.
     return { root: asText(source), from: 0 };
   }
+}
+
+/** A longer text is no line, and it is drawn as it is. */
+const mostLetters = 20_000;
+const emptyLine: readonly PhrasingContent[] = [];
+
+/** The parts of a text that is only one line. A new line in it is a space. */
+export function lineOf(text: string): readonly PhrasingContent[] {
+  const line = text.replaceAll(/\s*\n\s*/g, ' ').trim();
+  let root = asText(line);
+  if (line.length <= mostLetters && hasSigns.test(line) && !isTooDense(line))
+    try {
+      root = fromMarkdown(line, lineOptions);
+    } catch {
+      // As in `read`
+    }
+  const [first] = root.children;
+  return first?.type === 'paragraph' ? first.children : emptyLine;
 }
 
 export interface BlockTree {
