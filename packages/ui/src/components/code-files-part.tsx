@@ -221,6 +221,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
                   key={piece.key}
                   reverted={piece.reverted}
                   onUndo={host.undo}
+                  isChange={plan.isCode}
                   words={words}
                   place={place}
                 />
@@ -410,17 +411,26 @@ export function GroupHead({
 function Reverted({
   reverted,
   onUndo,
+  isChange,
   words,
   place,
 }: {
   reverted: CodeReverted;
   onUndo: Host['undo'];
+  /** It takes the place of the bar of a change, and is as high. */
+  isChange: boolean;
   words: BaseWords & CodeFilesWords;
   place: PlaceAttributes;
 }): ReactElement {
   const id = useId();
   return (
-    <div role="listitem" className="nd-listing-bar nd" translate="yes" data-nd-reverted="" {...place}>
+    <div
+      role="listitem"
+      className="nd-listing-bar nd"
+      translate="yes"
+      data-nd-reverted={isChange ? 'change' : ''}
+      {...place}
+    >
       <UndoIcon />
       <span id={id} className="nd-listing-said nd">
         {words.codeReverted}

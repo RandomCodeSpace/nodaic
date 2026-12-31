@@ -238,7 +238,7 @@ screen reader hears "12 added, 3 removed". For a small bar, use a [DiffMeter](me
 [A part that a person takes back](../../../examples/code-files/revert.tsx)
 
 When a person takes a hunk back, take it out of the file and put the part into `reverted`, with the `oldStart` of the hunk as its
-`line`. A line of 32 px stands in its place, with "Undo", and what the reader looks at does not move. Keep the file in the list,
+`line`. One line stands in its place, with "Undo", and what the reader looks at does not move. Keep the file in the list,
 also without a hunk. On `onUndoRevert`, give the hunk again.
 
 For a complete file, leave the `line` out. The head of the file is then its only line, with "Undo" at the end. You can take the file

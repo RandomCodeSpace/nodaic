@@ -1292,6 +1292,15 @@
       background: var(--nd-neutral-wash);
       color: var(--nd-text);
 
+      /* As high as the bar of the change that stood here, so the lines below it stay. */
+      &[data-nd-reverted='change'] {
+        min-block-size: 1.75rem;
+
+        @media (pointer: coarse) {
+          min-block-size: 2.75rem;
+        }
+      }
+
       & > .nd-listing-said {
         font-size: var(--nd-text-s);
         line-height: var(--nd-text-s-line);

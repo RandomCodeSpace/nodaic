@@ -2188,6 +2188,8 @@ describe('the changes of a complete file', () => {
     press.click();
     await rest();
     expect(topOf(revertedLine())).toBeCloseTo(place, 0);
+    // As high as the bar that stood there
+    expect(revertedLine().offsetHeight).toBe(28);
     expect(textOf(revertedLine().nextElementSibling?.firstElementChild ?? undefined)).toBe('old 4 end');
     expect(changeBars()).toEqual(['Change 1 of 1']);
     // The line is a different one now, but the old lines are the same.
