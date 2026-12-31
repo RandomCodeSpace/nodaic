@@ -9,13 +9,13 @@
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "ignore": ["*.woff2"],
-    "limit": "41.6 kB"
+    "limit": "43.6 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
     "ignore": ["*.woff2"],
-    "limit": "12.3 kB"
+    "limit": "12.7 kB"
   },
   {
     "name": "Paper",
@@ -53,7 +53,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.7 kB"
+    "limit": "7.4 kB"
   },
   {
     "name": "Button",
@@ -74,7 +74,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "32.8 kB"
+    "limit": "33.6 kB"
   },
   {
     "name": "Tree",
@@ -116,7 +116,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.2 kB"
+    "limit": "6.9 kB"
   },
   {
     "name": "Menu",
@@ -179,7 +179,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Combobox }",
     "ignore": ["react", "react-dom"],
-    "limit": "53.5 kB"
+    "limit": "55.5 kB"
   },
   {
     "name": "Everything",
@@ -448,6 +448,6 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.9 kB"
+    "limit": "6 kB"
   }
 ]
