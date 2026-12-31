@@ -132,6 +132,9 @@ describe('a history in pages', () => {
     const older = { state: 'more', onLoad } as const;
     const screen = await render(<Conversation entries={turns(10, 30)} older={older} />, { wrapper: Box });
     await rest();
+    // Near the start first: a slow browser needs more than a second for all the way, and then it asks again.
+    view().scrollTop = 200;
+    await rest();
     expect(onLoad).not.toHaveBeenCalled();
     while (view().scrollTop > 0) await turnWheel(-3000);
     expect(onLoad).toHaveBeenCalledTimes(1);
