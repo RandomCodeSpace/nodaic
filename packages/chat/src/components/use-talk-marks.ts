@@ -63,7 +63,8 @@ function wordsOf<Item extends Entry>(piece: Piece<Item>, format: TextFormat): st
   }
   if (piece.kind !== 'entry') return '';
   const entry: Entry = piece.entry;
-  if (entry.kind === 'user' || entry.kind === 'line') return entry.text;
+  if (entry.kind === 'user') return entry.text;
+  if (entry.kind === 'line') return format.lineWords?.(entry.text) ?? entry.text;
   if (entry.kind === 'step') return [entry.action, entry.subject, entry.result].filter(Boolean).join(' ');
   if (entry.kind === 'turn') return `${entry.text}${entry.parts?.map(({ text }) => text).join('') ?? ''}`;
   return entry.kind === 'asked' ? `${entry.question} ${entry.answer}` : '';

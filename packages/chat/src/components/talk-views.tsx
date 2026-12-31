@@ -66,15 +66,17 @@ const never = (): (() => void) => () => undefined;
 
 const Words = memo(function Words({
   block,
+  entry,
   tail,
   format: { Block },
 }: {
   block: TextBlock;
+  entry: Entry;
   tail: Tail | undefined;
   format: TextFormat;
 }): ReactElement {
   const read = tail?.read ?? (() => block);
-  return <Block block={useSyncExternalStore(tail?.watch ?? never, read, read)} />;
+  return <Block block={useSyncExternalStore(tail?.watch ?? never, read, read)} about={entry} />;
 });
 
 const formats = new Map<string, Intl.DateTimeFormat>();
@@ -217,7 +219,7 @@ const User = memo(function User({
   const drawn = blocks.map((block, at) => (
     // A block has only its place.
     // oxlint-disable-next-line react/no-array-index-key
-    <format.Block key={at} block={block} />
+    <format.Block key={at} block={block} about={entry} />
   ));
   const hasFiles = files !== undefined && files.length > 0;
   const prose = 'nd-prose nd-flow nd';
@@ -541,8 +543,17 @@ const Turn = memo(function Turn({
   );
 });
 
+/** The words of one line, with the form of the answers. In a button, nothing else can be a link. */
+const lineOf = (format: TextFormat, text: string, entry: Entry, inButton: boolean | undefined): ReactNode =>
+  (inButton ? format.lineWords?.(text) : format.line?.(text, entry)) ?? text;
+
+interface LineProps {
+  open: boolean;
+  format: TextFormat;
+}
+
 /** A question that has its answer: a line as a step, and the answer is the strong part of it. */
-const Asked = memo(function Asked({ entry, open }: { entry: AskedEntry; open: boolean }): ReactElement {
+const Asked = memo(function Asked({ entry, open, format }: { entry: AskedEntry } & LineProps): ReactElement {
   const { id, question, answer } = entry;
   const folds = entry.opens === true;
   return (
@@ -553,25 +564,25 @@ const Asked = memo(function Asked({ entry, open }: { entry: AskedEntry; open: bo
       data-open={folds ? open : undefined}
     >
       <CircleQuestionIcon />
-      <Title open={folds ? open : undefined}>{question}</Title>
+      <Title open={folds ? open : undefined}>{lineOf(format, question, entry, folds)}</Title>
       <b className="nd-talk-result nd" data-strong="">
-        {answer}
+        {lineOf(format, answer, entry, false)}
       </b>
     </div>
   );
 });
 
-const Line = memo(function Line({ entry, open }: { entry: LineEntry; open: boolean }): ReactElement {
+const Line = memo(function Line({ entry, open, format }: { entry: LineEntry } & LineProps): ReactElement {
   const { id, text, icon, tone, border, fix } = entry;
   return (
     <p className={border ? 'nd-talk-border nd' : 'nd-talk-news nd'} data-id={id} data-tone={tone}>
       {icon}
       {entry.opens ? (
         <button type="button" className="nd-talk-open nd" data-act={opens} data-id={id} aria-expanded={open}>
-          {text}
+          {lineOf(format, text, entry, true)}
         </button>
       ) : (
-        <span className="nd-part nd">{text}</span>
+        <span className="nd-part nd">{lineOf(format, text, entry, false)}</span>
       )}
       <Fix id={id} fix={fix} />
     </p>
@@ -626,7 +637,9 @@ export function drawPiece<Item extends Entry>(
   { format, userFormat, own, detail, menu, touch }: Drawing<Item>,
 ): ReactElement | null {
   if (piece.kind === 'block')
-    return <Words key={piece.key} block={piece.block} tail={piece.tail} format={format} />;
+    return (
+      <Words key={piece.key} block={piece.block} entry={piece.entry} tail={piece.tail} format={format} />
+    );
   if (piece.kind === 'side') return <SideLine key={piece.key} side={piece.side} state={piece.state} />;
   if (piece.kind === 'slot')
     return (
@@ -670,9 +683,9 @@ export function drawPiece<Item extends Entry>(
         <Turn key={key} entry={known} open={open} live={piece.live === true} menu={menu} touch={touch} />
       );
     case 'asked':
-      return <Asked key={key} entry={known} open={open} />;
+      return <Asked key={key} entry={known} open={open} format={format} />;
     case 'line':
-      return <Line key={key} entry={known} open={open} />;
+      return <Line key={key} entry={known} open={open} format={format} />;
     default:
       return null;
   }

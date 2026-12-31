@@ -496,7 +496,30 @@ export function Conversation<Item extends Entry = Entry>({
     const entry = planned.byId.get(id);
     if (entry) onAction?.(value, entry);
   };
-  const press = ({ target, clientX, clientY }: MouseEvent): void => {
+  /** A link to a place in the same text, for example a title. The part with it can be far from the view. */
+  const follow = (event: MouseEvent): boolean => {
+    const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+    const { current: element } = near.body;
+    if (!link || !element || !format.has || event.defaultPrevented) return false;
+    const id = link.getAttribute('href')?.slice(1) ?? '';
+    const from = planned.pieces[first + elementsOf(element).findIndex((one) => one.contains(link))];
+    if (from?.kind !== 'block') return false;
+    const to = planned.pieces.find(
+      (one) => one.kind === 'block' && one.entry === from.entry && format.has?.(one.block, id),
+    );
+    if (!to) return false;
+    event.preventDefault();
+    return near.control.goTo(to.key, {
+      to: 'start',
+      part: (one) => {
+        arriveAt(one.querySelector(`#${CSS.escape(id)}`) ?? one);
+        return null;
+      },
+    });
+  };
+  const press = (event: MouseEvent): void => {
+    if (follow(event)) return;
+    const { target, clientX, clientY } = event;
     const part = target instanceof Element ? target.closest<HTMLElement>('[data-act]') : null;
     const act = part?.dataset['act'];
     if (act === undefined) {

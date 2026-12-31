@@ -19,6 +19,8 @@ export interface TextFormat {
   guess: (block: TextBlock, width: number) => number;
   /** The words of a block as a person sees them, for "Find". Without it, these are the letters of the text. */
   words?: (block: TextBlock) => string;
+  /** The block has the element with this id. A link in the text leads to it, also while it is not in the page. */
+  has?: (block: TextBlock, id: string) => boolean;
   /**
    * The words of one line, for example with code, bold words and links. It adds no element around them, so it can stand in
    * any part that takes text and links.

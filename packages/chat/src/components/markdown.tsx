@@ -15,7 +15,7 @@ import { cut, cutter } from './markdown-cut.ts';
 import { guess } from './markdown-guess.ts';
 import { seenWords } from './markdown-seen.ts';
 import type { TextFormat } from './text-format.ts';
-import { blockWith, goTo, isOwnLink } from './markdown-block.tsx';
+import { blockWith, goTo, hasPlace, isOwnLink } from './markdown-block.tsx';
 import { hasForm, type MarkdownForms } from './markdown-forms.ts';
 import { lineWith, lineWords } from './markdown-line.tsx';
 import { mostBlocks, useNear } from './markdown-near.ts';
@@ -34,6 +34,7 @@ export function markdownWith(rules?: MarkdownRules): MarkdownFormat {
     cut: hasNoParts(rules?.forms) ? (text, growing, last) => cut(text, growing, last, true) : cut,
     guess,
     words: seenWords,
+    has: hasPlace,
     Block: blockWith(rules),
     line: (text, about) => <Line text={text} about={about} />,
     lineWords,

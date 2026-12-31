@@ -154,6 +154,7 @@ export interface TurnEntry extends EntryBase {
 /** A question of the assistant that has its answer. One that waits stands above the message field. */
 export interface AskedEntry extends EntryBase {
   kind: 'asked';
+  /** Both can have code, bold words and links in the form of the answers. */
   question: string;
   answer: string;
   opens?: boolean | undefined;
@@ -162,6 +163,7 @@ export interface AskedEntry extends EntryBase {
 /** News, or a border: "Since you left", "The start of this conversation". */
 export interface LineEntry extends EntryBase {
   kind: 'line';
+  /** With code, bold words and links in the form of the answers. A line that opens is a button, so there it has only words. */
   text: string;
   icon?: ReactElement | undefined;
   tone?: Tone | undefined;

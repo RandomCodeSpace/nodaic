@@ -290,6 +290,13 @@ const markId = (scope: string, number: number, mark: number): string =>
 export const isOwnLink = ({ hash }: HTMLAnchorElement): boolean =>
   hash.startsWith(noteStart) || hash.startsWith(`#${partStart}`);
 
+/** This block has the title or the footnotes of a link. */
+export function hasPlace(given: TextBlock, id: string): boolean {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is always a block of the own `cut`
+  const { part, kind } = given as MarkdownBlock;
+  return part === id || (kind === 'notes' && id.startsWith(noteStart.slice(1)));
+}
+
 /** The address of the page stays, because some applications use it for their own pages. */
 export function goTo(event: MouseEvent): void {
   const { target: pressed } = event;
