@@ -12,7 +12,7 @@ export function columnsOf(options: readonly { label: ReactNode }[]): '' | 'wide'
 
 /**
  * The arrow keys in a group of choices that stands in columns: left and right to the next one, up and down in the same
- * column. Radio buttons in one row have no column, so up and down go to the one before and after. A radio button is chosen with it, as in the browser, and a checkbox only gets the focus.
+ * column, and around at the ends. Radio buttons in one row have no column, so up and down go to the one before and after. A radio button is chosen with it, as in the browser, and a checkbox only gets the focus.
  */
 export function moveInColumns(event: KeyboardEvent<HTMLElement>): void {
   const { key, target, currentTarget } = event;
@@ -26,15 +26,13 @@ export function moveInColumns(event: KeyboardEvent<HTMLElement>): void {
   const inRow = tops.findIndex((top) => top > (tops[0] ?? 0) + 1);
   const columns = inRow < 0 ? inputs.length : inRow;
   const isAcross = key === 'ArrowLeft' || key === 'ArrowRight';
-  const step = isAcross
-    ? (key === 'ArrowRight') === isRtl(currentTarget)
-      ? -1
-      : 1
-    : (key === 'ArrowDown' ? 1 : -1) *
-      (columns === inputs.length && inputs[at]?.type === 'radio' ? 1 : columns);
-  let next = at + step;
-  while (inputs[next]?.disabled) next += step;
-  const input = inputs[next];
+  const isBack = isAcross ? (key === 'ArrowRight') === isRtl(currentTarget) : key === 'ArrowUp';
+  const isLine = isAcross || (columns === inputs.length && inputs[at]?.type === 'radio');
+  // From the last one it goes to the first one, as in a group of the browser.
+  const around = [...inputs.slice(at + 1), ...inputs.slice(0, at)].filter(
+    (input) => !input.disabled && (isLine || (inputs.indexOf(input) - at) % columns === 0),
+  );
+  const input = around.at(isBack ? -1 : 0);
   if (!input) return;
   input.focus();
   if (input.type === 'radio') input.click();

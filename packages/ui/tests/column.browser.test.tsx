@@ -271,9 +271,16 @@ describe('choices in columns', () => {
     // One that is off is not there for the keys.
     await userEvent.keyboard(next);
     expect(focused()).toBe('g');
+    // Around in the same column, and around all of them
     await userEvent.keyboard('{ArrowDown}');
+    expect(focused()).toBe('a');
+    await userEvent.keyboard('{ArrowUp}');
     expect(focused()).toBe('g');
-    await userEvent.keyboard(`{ArrowUp}${back}`);
+    await userEvent.keyboard(next + next);
+    expect(focused()).toBe('a');
+    await userEvent.keyboard(back);
+    expect(focused()).toBe('h');
+    await userEvent.keyboard(`{ArrowUp}{ArrowUp}${next}`);
     expect(focused()).toBe('c');
     await expect.element(page.getByRole('radio', { name: 'Choice c' })).toBeChecked();
   });
@@ -288,6 +295,10 @@ describe('choices in columns', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(focused()).toBe('b');
     await userEvent.keyboard('{ArrowDown}{ArrowUp}{ArrowUp}');
+    expect(focused()).toBe('a');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(focused()).toBe('c');
+    await userEvent.keyboard('{ArrowDown}');
     expect(focused()).toBe('a');
   });
 

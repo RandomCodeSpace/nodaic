@@ -23,7 +23,8 @@ Set `value` and `onValueChange`.
 With `columns`, short options stand beside each other. A cell is 168 px wide or wider, and wider still if a name
 has 20 letters or more. Only a `label` that is a text counts: for a long name in an element, the cells do not get wider. So a
 narrow place has one column. Left and right go to the next option, and up and down go to the one in the same column. If all
-options are in one row, up and down go to the one before and after too.
+options are in one row, up and down go to the one before and after too. At the ends, the keys go around, as in a group of the
+browser.
 
 ## Show an error
 
