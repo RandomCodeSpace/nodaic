@@ -22,6 +22,10 @@ export interface BudgetPage {
   forced: () => Record<string, number>;
   /** Each kind of listener that waits now, with its place, and how many there are */
   listeners: () => Record<string, number>;
+  /** Draws one of them in an `Activity`, which hides it and shows it again. False if React cannot do it. */
+  show: (name: string, isVisible: boolean) => boolean;
+  /** Each attribute, text or element that changed since the last call. Not the `style` that React hides a part with. */
+  writes: () => string[];
   /** Opens the part of the first control, as a mouse does. False if it has none. */
   press: () => boolean;
   isOpen: () => boolean;

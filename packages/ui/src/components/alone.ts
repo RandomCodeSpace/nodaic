@@ -1,6 +1,6 @@
 // What a part needs to be a modal window without a second element for it, so that its content stays mounted.
 
-import { useRef, useState, type RefObject } from 'react';
+import { useInsertionEffect, useRef, useState, type RefObject } from 'react';
 import { focusOn, putBehind } from './behind.ts';
 import { isOff } from './off.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -113,7 +113,17 @@ export function standAlone(element: HTMLElement, end: Element, popup = element):
 
 /** Takes an element out of the use of the pointer, the keys and a screen reader. */
 export function useInert(element: RefObject<HTMLElement | null>, active: boolean): void {
-  useLayoutEffect(() => (active && element.current ? hold(element.current) : undefined), [element, active]);
+  const release = useRef<() => void>(undefined);
+  // Before all layout effects, because one of them can give the focus to a part in it.
+  useInsertionEffect(() => {
+    if (active) return;
+    release.current?.();
+    release.current = undefined;
+  }, [active]);
+  // Without an end: a part that is hidden for a time keeps it, and nothing changes when it shows again.
+  useLayoutEffect(() => {
+    if (active && element.current) release.current ??= hold(element.current);
+  }, [element, active]);
 }
 
 /** Takes the rest of the page out of use, or only the rest of the element `within`. */

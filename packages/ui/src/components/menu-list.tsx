@@ -31,6 +31,7 @@ import { popupTarget } from './place-beside.ts';
 import { finalOf, useBack, type FinalFocus } from './popup.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
+import { useReturn } from './use-return.ts';
 
 /** The focus after a close */
 export function giveFocus(
@@ -125,13 +126,16 @@ function List({
   // On a phone, the Back button closes the newest list first.
   useBack(true, () => void latestRef.current(null, 'back'));
   const layer = useRef<Layer | null>(null);
+  const { leave, isBack } = useReturn();
+  /** It closes after a hidden time. Then it takes no focus and reads no place. */
+  const closesRef = useRef(false);
   const side = useRef<ReturnType<typeof place>>(undefined);
   const { point, area, start } = opening;
   const { side: wished, align } = wish;
 
   const update = useCallback(
     (again: boolean): void => {
-      if (!free || !box.current || !list.current || !control.isConnected) return;
+      if (closesRef.current || !free || !box.current || !list.current || !control.isConnected) return;
       side.current = place(
         box.current,
         list.current,
@@ -158,6 +162,13 @@ function List({
     };
     layer.current = own;
     lostRef.current = false;
+    // It was hidden for a time, and the person was at a different place.
+    const wasHidden = isBack();
+    closesRef.current = wasHidden !== false;
+    if (wasHidden) {
+      if (wasHidden === 'first') latestRef.current(null, 'outside');
+      return undefined;
+    }
     const remove = addLayer(own);
     // The code of the application does not draw the button again for this.
     if (area) control.setAttribute(openAttribute, '');
@@ -167,6 +178,7 @@ function List({
       if (label) element.setAttribute('aria-label', label);
     }
     return () => {
+      leave();
       // In a sheet, the buttons of the head are not in the list.
       lostRef.current = hasFocus(own) || around.contains(document.activeElement) || nothingHasFocus();
       if (area) control.removeAttribute(openAttribute);
@@ -174,12 +186,12 @@ function List({
       remove();
       layer.current = null;
     };
-  }, [control, area, latestRef, lostRef, parent, wished]);
+  }, [control, area, latestRef, lostRef, parent, wished, leave, isBack]);
 
   // The stops ask if each item is drawn. So they come before the list gets its place, and the browser does its layout once.
   const stops = useRef<HTMLElement[]>([]);
   useLayoutEffect(() => {
-    if (list.current && start !== 'nothing') stops.current = stopsOf(list.current);
+    if (list.current && start !== 'nothing' && !closesRef.current) stops.current = stopsOf(list.current);
   }, [start]);
 
   // The content can have a new size, and the button a new place.
@@ -195,7 +207,7 @@ function List({
   }, [asSheet, control]);
 
   useLayoutEffect(() => {
-    if (list.current) startFocus(list.current, start, stops.current);
+    if (list.current && !closesRef.current) startFocus(list.current, start, stops.current);
   }, [start]);
 
   useEffect(() => {

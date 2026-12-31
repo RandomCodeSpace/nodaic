@@ -15,6 +15,7 @@ import '../packages/ui/src/looks/paper.css';
 import '../packages/chat/src/styles.css';
 import '../packages/table/src/styles.css';
 import '../packages/dates/src/styles.css';
+import * as React from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { watchClock } from '../packages/ui/src/components/clock.ts';
@@ -34,6 +35,16 @@ const root = createRoot(box);
 /** What opens a part above the page. */
 const controls = '[aria-haspopup], [role=combobox], [data-nd-tip], [data-nd-hover]';
 
+// A bundler refuses the name in an import, if this React does not have it.
+const { Activity }: Partial<typeof React> = { ...React };
+const nameOf = (node: Node): string =>
+  node instanceof Element
+    ? `${node.localName}.${(node.getAttribute('class') ?? '').replace(/ nd$/, '')}`
+    : 'text';
+const written: MutationRecord[] = [];
+const writes = new MutationObserver((all) => written.push(...all));
+writes.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+
 const page: BudgetPage = {
   names: Object.keys(forms),
   missing,
@@ -41,6 +52,22 @@ const page: BudgetPage = {
     const form = forms[name];
     if (form) flushSync(() => root.render(draw(form, number)));
   },
+  show: (name, isVisible) => {
+    const form = forms[name];
+    if (!form || !Activity) return false;
+    flushSync(() =>
+      root.render(<Activity mode={isVisible ? 'visible' : 'hidden'}>{draw(form, 1)}</Activity>),
+    );
+    return true;
+  },
+  writes: () =>
+    [...written.splice(0), ...writes.takeRecords()]
+      .filter(({ target, attributeName }) => attributeName !== 'style' || target.parentElement !== box)
+      .map(({ type, target, attributeName, addedNodes, removedNodes }) =>
+        type === 'childList'
+          ? `${nameOf(target)} +${[...addedNodes].map(nameOf).join()} -${[...removedNodes].map(nameOf).join()}`
+          : `${nameOf(target)} ${attributeName ?? 'text'}=${target instanceof Element ? (target.getAttribute(attributeName ?? '') ?? 'none') : ''}`,
+      ),
   count: () => ({
     elements: document.querySelectorAll('*').length,
     listeners: countListeners(),

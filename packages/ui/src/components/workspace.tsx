@@ -192,11 +192,15 @@ function useSize(
 }
 
 /**
- * Marks the panes around an inner workspace. Its panel can cover all of the window, so these panes must not hold it.
- * A pane can have more than one inner workspace.
+ * Marks the panes around an inner workspace that covers more than its place, because these panes must not hold it. A pane can
+ * have more than one inner workspace. TRAP: a new mark gives the pane a new layout, so it comes only with the first cover, and
+ * then it stays.
  */
-function useNested(root: RefObject<HTMLElement | null>): void {
+function useNested(root: RefObject<HTMLElement | null>, covers: boolean): void {
+  const [needs, setNeeds] = useState(covers);
+  if (covers && !needs) setNeeds(true);
   useLayoutEffect(() => {
+    if (!needs) return undefined;
     const panes: HTMLElement[] = [];
     let pane = root.current?.closest<HTMLElement>('.nd-workspace-main, .nd-workspace-scroll');
     while (pane) {
@@ -212,7 +216,7 @@ function useNested(root: RefObject<HTMLElement | null>): void {
     };
     count(1);
     return () => count(-1);
-  }, [root]);
+  }, [root, needs]);
 }
 
 /** Keeps a panel over the complete outer workspace. The parts between them scroll and cut, so it has a fixed place. */
@@ -355,7 +359,6 @@ export const Workspace = withRef(function Workspace<
     () => taken,
   );
   const outerRoot = outer?.root ?? root;
-  useNested(root);
   const around = useMemo(() => ({ root: outerRoot, taken: sidebars }), [outerRoot, sidebars]);
   const panelAt = useSyncExternalStore(
     onResize,
@@ -371,6 +374,7 @@ export const Workspace = withRef(function Workspace<
   // A hidden document keeps its panel open, but it uses no key, no focus and no history. Only a part that covers something
   // follows this. All others ask at the time of an event, so the start of a workspace needs one picture.
   const covers = (open && (covering || panelAt !== 'beside')) || (sideOpen && sideAt === 'modal');
+  useNested(root, covers);
   const seen = useShown(root, covers);
   const shown = seen === true;
   const isSeen = (): boolean => seen ?? (root.current !== null && isShown(root.current));

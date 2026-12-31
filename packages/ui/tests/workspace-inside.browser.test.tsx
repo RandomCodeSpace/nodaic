@@ -927,14 +927,22 @@ function Documents({ count }: { count: number }): ReactElement {
   );
 }
 
-test('the content holds its parts again when no inner workspace is in it', async () => {
+test('the content lets its parts go only for an inner workspace that covered more than its place', async () => {
   await page.viewport(1600, 800);
-  const { container, rerender } = await render(<Documents count={2} />);
-  const main = container.querySelector('main');
+  const screen = await render(<Documents count={2} />);
+  const main = screen.container.querySelector('main');
   if (!main) throw new Error('No content');
-  expect(getComputedStyle(main).contain).toBe('none');
-  await rerender(<Documents count={1} />);
-  expect(getComputedStyle(main).contain).toBe('none');
-  await rerender(<Documents count={0} />);
-  expect(getComputedStyle(main).contain).toBe('strict');
+  const held = (): string => getComputedStyle(main).contain;
+  expect(held()).toBe('strict');
+  await press(screen, 'Open Report');
+  expect(held()).toBe('strict');
+  await press(screen, 'Expand Report');
+  expect(held()).toBe('none');
+  // A second change would give all of the content a new layout.
+  await press(screen, 'Expand Report');
+  expect(held()).toBe('none');
+  await screen.rerender(<Documents count={1} />);
+  expect(held()).toBe('none');
+  await screen.rerender(<Documents count={0} />);
+  expect(held()).toBe('strict');
 });

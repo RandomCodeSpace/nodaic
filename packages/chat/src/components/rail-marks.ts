@@ -80,6 +80,8 @@ export function railMarks(
   let start = 0;
   const box = { width: 0, height: 0 };
   let content = 0;
+  /** The size of a letter of the page. It is 0 until the browser says the sizes, which is before the first picture. */
+  let rem = 0;
 
   const numberOf = (id: string | undefined): number | undefined =>
     id === undefined ? undefined : numbers.get(id);
@@ -153,8 +155,8 @@ export function railMarks(
   };
 
   const measure = (): void => {
+    if (rem === 0) return;
     const count = messages.length;
-    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     const was = ready;
     const width = madeRoom && matchMedia('(pointer: fine)').matches ? room.narrow : room.width;
     ready =
@@ -187,6 +189,8 @@ export function railMarks(
       if (target === list) content = contentRect.height;
       else [box.width, box.height] = [contentRect.width, contentRect.height];
     }
+    // Here the styles are ready. Before, this read would be a pass through the styles of the complete page.
+    rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     measure();
   });
   sizes.observe(place);

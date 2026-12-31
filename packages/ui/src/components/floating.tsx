@@ -93,6 +93,7 @@ const Panel = withRef(function Panel(
     finalFocus: finalOf(finalFocus),
     control,
     closesOnControl,
+    closesHidden: true,
   });
   return (
     <div className={cx(around)} dir={direction}>

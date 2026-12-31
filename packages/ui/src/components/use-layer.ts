@@ -6,6 +6,7 @@ import { ownKeys, type FinalFocusTarget, type Leave } from './popup.ts';
 import { portalAttribute } from './portal-context.ts';
 import { nothingHasFocus } from './tab-stops.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
+import { useReturn } from './use-return.ts';
 
 interface Layer {
   popup: RefObject<HTMLElement | null>;
@@ -17,6 +18,8 @@ interface Layer {
   finalFocus: FinalFocusTarget | undefined;
   control?: () => Element | null;
   closesOnControl?: boolean;
+  /** It closes when the part around it was hidden for a time, for example in an `Activity`. */
+  closesHidden?: boolean;
   /** `startsNow` of this opening, for a window that stays in the page. */
   from?: readonly Element[];
 }
@@ -51,10 +54,12 @@ export function useLayer(given: Layer): Handlers {
   const has = useRef(false);
   /** Why it closes. After a press at a different place, the focus stays there. */
   const why = useRef('');
+  const { leave, isBack } = useReturn();
   useLayoutEffect(() => {
     const popup = latest.current.popup.current;
     const place = popup?.closest<HTMLElement>(`[${portalAttribute}]`);
     if (!popup || !place) return undefined;
+    const wasHidden = latest.current.closesHidden === true && isBack();
     const open = (): (() => void) => {
       const { modal, closesOnControl = false, from = first } = latest.current;
       const layer: OpenLayer = {
@@ -73,7 +78,7 @@ export function useLayer(given: Layer): Handlers {
       const close = openLayer(layer);
       const isIn = (): boolean => place.contains(document.activeElement);
       if (isIn()) auto.current ??= document.activeElement;
-      else if (auto.current instanceof HTMLElement && popup.contains(auto.current))
+      else if (!wasHidden && auto.current instanceof HTMLElement && popup.contains(auto.current))
         auto.current.focus({ preventScroll: true });
       const start = (): void => {
         if (isIn()) return;
@@ -86,17 +91,20 @@ export function useLayer(given: Layer): Handlers {
         (target ?? popup).focus({ preventScroll: !target || target === popup });
         if (!isIn()) popup.focus({ preventScroll: true });
       };
-      start();
+      if (!wasHidden) start();
       // If the button of the mouse is still down, the browser moves the focus to the pressed part after this.
       const again = setTimeout(() => {
-        if (nothingHasFocus() || isPressed(layer)) start();
+        if (!wasHidden && (nothingHasFocus() || isPressed(layer))) start();
       });
       // The control with the focus can go away. Then the keys must stay in the window.
       const changes = new MutationObserver(() => {
         if (nothingHasFocus() && (modal || has.current)) popup.focus({ preventScroll: true });
       });
       changes.observe(popup, { childList: true, subtree: true });
+      // The person was at a different place. As for a press there, words that are not saved keep it open.
+      if (wasHidden === 'first') layer.leave('outside');
       return () => {
+        leave();
         own.current = null;
         clearTimeout(again);
         changes.disconnect();
@@ -138,7 +146,7 @@ export function useLayer(given: Layer): Handlers {
       gone = true;
       end?.();
     };
-  }, [first]);
+  }, [first, leave, isBack]);
   return useMemo<Handlers>(
     () => ({
       onKeyDown: (event) => {
