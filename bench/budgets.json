@@ -3,7 +3,7 @@
     "Actions": { "elements": 2, "pieces": 1 },
     "Avatar": { "elements": 1 },
     "AvatarGroup": { "elements": 4 },
-    "BackProvider": { "elements": 1, "shared": 2, "pieces": 1 },
+    "BackProvider": { "elements": 1, "shared": 1, "pieces": 1 },
     "Banner": { "elements": 7 },
     "Bar": { "elements": 3 },
     "Breadcrumbs": { "elements": 7 },
@@ -335,7 +335,7 @@
     "Workspace": {
       "elements": 35,
       "listeners": 1,
-      "shared": 22,
+      "shared": 21,
       "pieces": 15,
       "observers": 12,
       "observed": 17,
@@ -349,7 +349,7 @@
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 3252, "selectors": 3855, "has": 114, "general": 703 },
+    "ui": { "rules": 3275, "selectors": 3881, "has": 114, "general": 703 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }
