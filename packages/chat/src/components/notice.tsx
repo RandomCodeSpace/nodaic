@@ -51,7 +51,10 @@ export const Notice = withRef(function Notice<Words extends ReactNode>(
   const line = (
     <>
       {icon ? <span className="nd-work-mark nd">{icon}</span> : null}
-      <span className="nd-work-title nd">{children}</span>{' '}
+      <span className="nd-work-title nd">
+        {children}
+        {folds ? <span className="nd-notice-arrow nd" /> : null}
+      </span>{' '}
       {given(time) ? <span className="nd-work-time nd">{time}</span> : null}
     </>
   );

@@ -39,6 +39,37 @@ test.each([
   if (below) expect(buttons.left).toBeCloseTo(words.left, 0);
 });
 
+const words = 'The conversation was long, so the assistant made it shorter for the next question.';
+test.each(['ltr', 'rtl'])(
+  'the arrow stands behind the last word, also in the second line: %s',
+  async (dir) => {
+    document.documentElement.dir = dir;
+    onTestFinished(() => document.documentElement.removeAttribute('dir'));
+    await page.viewport(390, 700);
+    await render(
+      <Notice time="11:25" detail="The last 40 messages">
+        {words}
+      </Notice>,
+    );
+    const text = document.createRange();
+    const [node] = document.querySelector('.nd-work-title')?.childNodes ?? [];
+    if (!node) throw new Error('No words');
+    text.selectNodeContents(node);
+    const lines = [...text.getClientRects()];
+    const last = lines.at(-1);
+    const arrow = boxOf('.nd-notice-arrow');
+    if (!last) throw new Error('No line');
+    expect(new Set(lines.map(({ top }) => top)).size).toBeGreaterThan(1);
+    const away = dir === 'rtl' ? last.left - arrow.right : arrow.left - last.right;
+    expect(away).toBeGreaterThan(3);
+    expect(away).toBeLessThan(12);
+    expect(arrow.top + arrow.height / 2).toBeGreaterThan(last.top);
+    expect(arrow.top + arrow.height / 2).toBeLessThan(last.bottom);
+    // The box of the words has the room for it.
+    expect(arrow.right).toBeLessThanOrEqual(boxOf('.nd-work-line').right);
+  },
+);
+
 test.runIf(navigator.userAgent.includes('Chrome'))(
   'a finger has 44 px for the tiny buttons of a notice, and they do not get higher',
   async () => {
