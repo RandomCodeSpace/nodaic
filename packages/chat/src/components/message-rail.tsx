@@ -198,6 +198,7 @@ function Rail({
                 list.current,
                 () => latest.current(),
                 box.sides ?? false,
+                box.inPage,
               ),
             }
           : undefined;
@@ -249,8 +250,8 @@ function Rail({
     marks.current?.all.wait(index);
     try {
       const result = (onGo ?? box.find)?.(id, { signal: own.signal });
-      if (!result) {
-        end(true);
+      if (typeof result !== 'object') {
+        end(result !== false);
         return;
       }
       setWaiting(id);

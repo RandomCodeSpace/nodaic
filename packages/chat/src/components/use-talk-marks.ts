@@ -25,6 +25,8 @@ interface Search {
   hits: readonly Hit[];
   /** The hit in view, from 0. */
   at: number;
+  /** There is no hit yet, and the list still gets older or newer entries. The first hit in them comes to the view. */
+  waits: boolean;
 }
 
 export interface MarksOptions<Item extends Entry> {
@@ -33,6 +35,8 @@ export interface MarksOptions<Item extends Entry> {
   pieces: readonly Piece<Item>[];
   range: NearRange;
   voice: Voice;
+  /** More of the history comes. */
+  loads: boolean;
   elementsOf: (body: HTMLElement) => readonly Element[];
   /** All pieces, also the steps in entries that are closed. */
   everything: () => readonly Piece<Item>[];
@@ -49,7 +53,8 @@ export interface MarksOptions<Item extends Entry> {
 export interface Marks {
   /** Looks for a text, and goes to the first hit after the start of the view. An empty text ends it. */
   find: (text: string) => Found;
-  findNext: (by: 1 | -1) => Found;
+  /** With 0, it goes to the same hit again. */
+  findNext: (by: 1 | -1 | 0) => Found;
   /** Where the hit in view is, in the window. */
   place: () => DOMRect | undefined;
   /** The mark of an answer below a point. */
@@ -165,8 +170,16 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
       const hits = hitsOf(now.text);
       const old = now.hits[now.at];
       const at = hits.findIndex(({ key, nth }) => key === old?.key && nth === old.nth);
-      search = { ...now, hits, at: Math.max(at, 0) };
-      draw();
+      const comes = now.waits && hits.length > 0;
+      search = {
+        ...now,
+        hits,
+        // The nearest one of the older entries is the last one.
+        at: comes ? hits.length - 1 : Math.max(at, 0),
+        waits: now.waits && !comes && latest.loads,
+      };
+      if (comes) show();
+      else draw();
       latest.onFound(foundNow());
     }, pause);
   };
@@ -200,11 +213,12 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
           hits.findIndex(({ key }) => from.has(key)),
           0,
         ),
+        waits: hits.length === 0 && latest.loads,
       };
       draw();
       return show();
     },
-    findNext: (by: 1 | -1): Found => {
+    findNext: (by: 1 | -1 | 0): Found => {
       const now = search;
       if (now && now.hits.length > 0) now.at = (now.at + by + now.hits.length) % now.hits.length;
       return show();

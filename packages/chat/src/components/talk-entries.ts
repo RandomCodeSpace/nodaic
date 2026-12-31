@@ -97,6 +97,11 @@ export interface StepEntry extends EntryBase {
   /** In a few words: "Exit 1", "24 lines". */
   result?: string | undefined;
   tone?: Tone | undefined;
+  /** What failed in it, after the result, for example "1 failed" after "14 passed". It is red. */
+  failed?: string | undefined;
+  /** Lines of changed files. They stand at the end of the result, in green and red. */
+  added?: number | undefined;
+  removed?: number | undefined;
   /** How long it took, in milliseconds. */
   took?: number | undefined;
   bar?: StepBar | undefined;

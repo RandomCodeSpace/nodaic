@@ -48,11 +48,22 @@ import type {
   OwnEntry,
   StepEntry,
   TurnEntry,
+  TurnPart,
   UserEntry,
 } from './talk-entries.ts';
 import { isRow, type HistoryState, type Piece, type Tail } from './talk-plan.ts';
 import { wordsOf } from './talk-words.ts';
-import { endOf, isLong, lengthOf, lineParts, startOf, stateWords, turnSaid } from './talk-said.ts';
+import {
+  andFailed,
+  endOf,
+  hasLines,
+  isLong,
+  lengthOf,
+  lineParts,
+  startOf,
+  stateWords,
+  turnSaid,
+} from './talk-said.ts';
 import { focusOn, itemStop } from './talk-stops.ts';
 import type { TextBlock, TextFormat } from './text-format.ts';
 
@@ -361,6 +372,16 @@ function pathParts(path: string): ReactElement {
   );
 }
 
+/** The number of changed lines, after the words. */
+function Lines({ of: entry, spaced }: { of: StepEntry | TurnPart; spaced: boolean }): ReactElement | null {
+  return hasLines(entry) ? (
+    <>
+      {spaced ? ' ' : null}
+      <DiffCount added={entry.added ?? 0} removed={entry.removed ?? 0} />
+    </>
+  ) : null;
+}
+
 /** The title of a step, which is a button if the step opens. The complete line takes the press too. */
 function Title({ open, children }: { open: boolean | undefined; children: ReactNode }): ReactElement {
   return open === undefined ? (
@@ -411,6 +432,7 @@ const Step = memo(function Step({
   const point = running && !scaled;
   const counts = running && since !== undefined;
   const end = endOf(words, entry);
+  const isEmpty = end === undefined && !point && entry.failed === undefined && !hasLines(entry);
   const form = file ? 'nd-talk-path nd' : 'nd-talk-target nd';
   const content =
     subject === undefined ? null : file ? (
@@ -432,7 +454,7 @@ const Step = memo(function Step({
       data-depth={depth > 0 ? Math.min(depth, 4) : undefined}
       data-scaled={scaled ? '' : undefined}
       data-quiet={quiet ? '' : undefined}
-      data-short={end === undefined && !point ? '' : undefined}
+      data-short={isEmpty ? '' : undefined}
       data-act={folds ? opens : undefined}
       data-open={folds ? open : undefined}
       aria-current={running ? 'step' : undefined}
@@ -446,7 +468,7 @@ const Step = memo(function Step({
       ) : null}
       {icon ?? <i className="nd-talk-point nd" />}
       <Title open={folds ? open : undefined}>
-        {scaled ? <span className="nd-talk-did nd">{action}</span> : action}
+        <span className="nd-talk-did nd">{action}</span>
         {isBeside || content === null ? null : ' '}
         {isBeside ? null : content}
         {/* The name of the button says all that a person who hears only the buttons must know. */}
@@ -469,16 +491,26 @@ const Step = memo(function Step({
           {content}
         </span>
       ) : null}
-      {end === undefined ? null : ' '}
-      {end === undefined && !point ? null : (
+      {isEmpty ? null : ' '}
+      {isEmpty ? null : (
         <span
           className="nd-talk-result nd"
           data-tone={tone}
-          data-long={end !== undefined && end.length > 12 ? '' : undefined}
-          aria-hidden={folds && result === undefined ? true : undefined}
+          data-long={`${end ?? ''}${entry.failed ?? ''}`.length > 12 ? '' : undefined}
+          // The name of the button has the word of the state.
+          aria-hidden={
+            folds && result === undefined && entry.failed === undefined && !hasLines(entry) ? true : undefined
+          }
         >
           {point ? <Dot tone="work" /> : null}
           {end}
+          {entry.failed === undefined ? null : (
+            <>
+              {end === undefined ? null : andFailed}
+              <span className="nd-talk-failed nd">{entry.failed}</span>
+            </>
+          )}
+          <Lines of={entry} spaced={end !== undefined || entry.failed !== undefined} />
         </span>
       )}
       {/* The color of the mark says it to the eye. */}
@@ -615,16 +647,10 @@ const Turn = memo(function Turn({
         <span className="nd-talk-open nd">{line}</span>
       )}
       {parts?.map((part, at) => {
-        const { added = 0, removed = 0 } = part;
         const content = (
           <>
             {part.text}
-            {added > 0 || removed > 0 ? (
-              <>
-                {' '}
-                <DiffCount added={added} removed={removed} />
-              </>
-            ) : null}
+            <Lines of={part} spaced />
           </>
         );
         const own = { className: 'nd-talk-part nd', 'data-tone': part.tone };

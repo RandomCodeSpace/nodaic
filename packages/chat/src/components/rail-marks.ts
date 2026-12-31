@@ -54,6 +54,8 @@ export function railMarks(
   onPresent: () => void,
   /** The text of a `Conversation` makes room for the marks. */
   madeRoom: boolean,
+  /** The messages in the page, if their id is not the one of their element. All of them are children of the list. */
+  inPage?: () => ReadonlyMap<string, Element>,
 ): RailMarks {
   let messages: readonly Own[] = [];
   let numbers = new Map<string, number>();
@@ -207,10 +209,11 @@ export function railMarks(
     const root = list.getRootNode();
     const page = root instanceof ShadowRoot ? root : document;
     const last = known[passed]?.element;
+    const byId = inPage?.();
     known = [];
     for (const [index, { id }] of messages.entries()) {
       // It is much faster than a selector for thousands of messages.
-      const element = page.getElementById(id);
+      const element = byId ? byId.get(id) : page.getElementById(id);
       if (element && list.contains(element)) known.push({ element, index });
     }
     places = new Map(known.map(({ element }, at) => [element, at]));
@@ -227,12 +230,12 @@ export function railMarks(
   // The application can load a page of messages without a new rail.
   const changes = new MutationObserver((records) => {
     if (
-      records.some(({ addedNodes }) => [...addedNodes].some(isOwn)) ||
+      records.some(({ addedNodes }) => addedNodes.length > 0 && (inPage || [...addedNodes].some(isOwn))) ||
       known.some(({ element }) => !element.isConnected)
     )
       find();
   });
-  changes.observe(list, { childList: true, subtree: true });
+  changes.observe(list, { childList: true, subtree: !inPage });
 
   return {
     update: (next, nextGiven) => {

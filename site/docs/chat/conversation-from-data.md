@@ -63,6 +63,9 @@ the view, so load the content there. If `own` or `detail` has a fault, only this
 `own` and `detail` draw again only when their entry has other values. If they show something that is not in the entry, for
 example a file that arrives later, give a component that reads it itself.
 
+`result` says in a few words how a step ended. `failed` is the part of it that went wrong, in red, and `added` and `removed` are
+the changed lines, in green and red.
+
 `below` is one line under a step that runs, for example the last line of the output of a command. Give it a source of
 `createTexts`, and a new line draws no component.
 
@@ -108,10 +111,28 @@ that a person reads keeps its place when the older messages come in.
 moment. It gives `false` if the list does not have the entry. Then load its part of the history, and call it again. `toEnd` goes
 to the end, `open(id)` opens an entry, and `open(id, false)` closes it.
 
+## Show marks at the side
+
+With `rail`, a long conversation has thin marks at its side, one for each message of the person. A card shows the start of the
+message and of the last answer to it, and a press goes there. The marks need room beside the text, so a phone has none. The page
+loads their code after the conversation.
+
+[Marks at the side](../../examples/conversation-data/rail.tsx)
+
+If `entries` has only a part of the history, give all messages of the person as `messages`, and load the missing ones in `onGo`.
+Give `true` when they come. The list then goes to the message as soon as `entries` has it, and until then its mark waits.
+
+```tsx
+<Conversation entries={entries} rail={{ messages, onGo: (id, { signal }) => loadPartWith(id, signal) }} />
+```
+
 ## Search
 
 The search of a browser finds only what is near the view. So the conversation has a search of its own, and Ctrl or Cmd with F
 opens it. With `search="none"`, the keys are for the browser, and `openFind` of the `control` opens the search.
+
+It looks in all entries. If `older` or `newer` says that there is more, it loads one part after the other, and until the last one
+the count has a plus: "3 of 41+". The place in view stays.
 
 It also finds words in closed turns, and opens them. At the end of the search, they close again. Only the one with the last place
 stays open. The search does not know what your application draws with `own` and `detail`.

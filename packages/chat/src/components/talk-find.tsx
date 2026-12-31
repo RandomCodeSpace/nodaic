@@ -36,6 +36,16 @@ function isFor(root: Element | null | undefined, target: EventTarget | null): ro
   return target === document.body || target === document.documentElement || root.contains(target);
 }
 
+const roomAttribute = 'data-nd-find-room';
+/** The room at the start of the list goes away, and the text stays where it is if the list can scroll so far. */
+function leaveRoom(view: HTMLElement | null): void {
+  if (!view?.hasAttribute(roomAttribute)) return;
+  const before = view.scrollHeight;
+  const { scrollTop } = view;
+  view.removeAttribute(roomAttribute);
+  view.scrollTop = scrollTop - (before - view.scrollHeight);
+}
+
 export function TalkFind({
   view,
   control,
@@ -43,15 +53,19 @@ export function TalkFind({
   find,
   findNext,
   place,
+  missing,
 }: {
   view: RefObject<HTMLElement | null>;
   control: Ref<FindControl>;
   /** The keys of the browser open it. */
   keys: boolean;
   find: (text: string) => Found;
-  findNext: (by: 1 | -1) => Found;
+  /** With 0, it goes to the same hit again. */
+  findNext: (by: 1 | -1 | 0) => Found;
   /** Where the hit in view is. */
   place: () => DOMRect | undefined;
+  /** The list has only a part of the entries. `loads`: the others come. */
+  missing: 'loads' | 'failed' | undefined;
 }): ReactElement | null {
   const words = useChatWords();
   const [shown, setShown] = useState(false);
@@ -76,6 +90,7 @@ export function TalkFind({
     const hadFocus = bar.current?.contains(document.activeElement) === true;
     find('');
     setShown(false);
+    leaveRoom(view.current);
     if (!hadFocus) return;
     const { current: last } = before;
     const back =
@@ -85,20 +100,19 @@ export function TalkFind({
   const move = (by: 1 | -1): void => setFound(findNext(by));
   useImperativeHandle(control, () => ({ open, show: setFound }));
 
-  // A list that cannot scroll more has the hit below the bar. Then the bar goes to the other end.
+  const latest = useRef({ open, move, shown, findNext });
   useLayoutEffect(() => {
-    const { current } = bar;
-    if (!current) return;
-    current.removeAttribute('data-low');
-    const [own, hit] = [current.getBoundingClientRect(), place()];
-    if (hit && hit.top < own.bottom && hit.bottom > own.top && hit.left < own.right && hit.right > own.left)
-      current.setAttribute('data-low', '');
-  }, [found, place]);
-
-  const latest = useRef({ open, move, shown });
-  useEffect(() => {
-    latest.current = { open, move, shown };
+    latest.current = { open, move, shown, findNext };
   });
+  // The bar stays in one place. At its start, a list cannot scroll more, so it gets some room there for the time of the search.
+  useLayoutEffect(() => {
+    const [own, hit] = [bar.current?.getBoundingClientRect(), place()];
+    if (!own || !hit || view.current?.hasAttribute(roomAttribute)) return;
+    if (hit.top >= own.bottom || hit.bottom <= own.top || hit.left >= own.right || hit.right <= own.left)
+      return;
+    view.current?.setAttribute(roomAttribute, '');
+    latest.current.findNext(0);
+  }, [found, place, view]);
   useEffect(() => {
     if (!keys) return undefined;
     return onPage('keydown', (event) => {
@@ -121,6 +135,18 @@ export function TalkFind({
     event.stopPropagation();
   };
   const isNothing = text.trim() !== '' && found.count === 0;
+  const count =
+    found.count > 0
+      ? missing
+        ? words.placeOfMore(found.at, found.count)
+        : words.placeOf(found.at, found.count)
+      : isNothing
+        ? missing === 'loads'
+          ? words.searching
+          : missing === 'failed'
+            ? words.notAllLoaded
+            : words.noResult
+        : null;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys of the field and of its buttons
     <search ref={bar} className="nd-talk-find nd" aria-label={words.find} onKeyDown={press}>
@@ -139,8 +165,12 @@ export function TalkFind({
           setFound(find(target.value));
         }}
       />
-      <output className="nd-talk-find-count nd" data-tone={isNothing ? 'danger' : undefined}>
-        {isNothing ? words.noResult : found.count > 0 ? words.placeOf(found.at, found.count) : null}
+      <output
+        className="nd-talk-find-count nd"
+        data-tone={isNothing && missing !== 'loads' ? 'danger' : undefined}
+        title={missing === 'failed' ? words.notAllLoaded : undefined}
+      >
+        {count}
       </output>
       <IconButton
         size="small"

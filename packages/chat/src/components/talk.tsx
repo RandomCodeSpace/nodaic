@@ -34,6 +34,8 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { Over } from './conversation-over.tsx';
+import { late } from './late.ts';
+import type { ConversationRail } from './talk-rail.tsx';
 import { useChatWords } from './words.tsx';
 import type { Entry, InnerEntry, OwnEntry } from './talk-entries.ts';
 import {
@@ -66,6 +68,8 @@ import {
 import type { TextFormat } from './text-format.ts';
 import { useMarks, type Found } from './use-talk-marks.ts';
 
+const rails = late(() => import('./talk-rail.tsx'));
+
 export interface GoToOptions {
   to?: 'start' | 'middle';
   /** The entry lights up for a moment, so that a person sees where they are. `false`: it does not. */
@@ -83,7 +87,10 @@ export interface ConversationControl {
   open: (id: string, open?: boolean) => void;
   /** Opens the search, for example for a command of your application. Its keys do the same. */
   openFind: () => void;
-  /** Looks for a text in all entries, marks each place, and goes to the next one. An empty text ends it. */
+  /**
+   * Looks for a text in all entries, marks each place, and goes to the next one. An empty text ends it. Until then, the list
+   * loads all older and newer entries with `onLoad`.
+   */
   find: (text: string) => Found;
   /** Goes to the next place, or to the one before it. */
   findNext: (by: 1 | -1) => Found;
@@ -93,7 +100,7 @@ export interface ConversationControl {
 export interface History {
   /** `more`: there is more, and `onLoad` can load it. Without a history, the list is complete. */
   state: HistoryState;
-  /** The reader comes near this end. The list calls it one time for each `more`. */
+  /** The reader comes near this end, or looks for a text. The list calls it one time for each `more`. */
   onLoad: () => void;
 }
 
@@ -139,6 +146,11 @@ export interface ConversationProps<Item extends Entry = Entry> {
    * `write`, your application can keep the open entries for longer than the page.
    */
   memory?: string | ConversationMemory | undefined;
+  /**
+   * Thin marks at the side, one for each message of the person. A press goes to the message, and a card shows its start and
+   * the start of its answer. They show in a long conversation with room beside the text, and never on a phone.
+   */
+  rail?: boolean | ConversationRail | undefined;
   /** Where the files of a message stand: before its words, or after them if the words say what the files are for. */
   filesAt?: 'start' | 'end' | undefined;
   /** What a screen reader hears without a press: each finished answer, or only what has `alert`. */
@@ -251,8 +263,18 @@ function guessOf<Item extends Entry>(
   return 36;
 }
 
+/** The last message of the person before a piece. */
+function ownBefore(pieces: readonly Piece[], end: number): string | undefined {
+  for (let at = end - 1; at >= 0; at -= 1) {
+    const piece = pieces[at];
+    if (piece?.kind === 'entry' && piece.entry.kind === 'user') return piece.key;
+  }
+  return undefined;
+}
+
 const keyOf = (piece: { key: string }): string => piece.key;
 
+const noOptions: ConversationRail = {};
 const noEntries: ReadonlySet<string> = new Set();
 /** The person says it, or the entry itself. */
 const isOpenIn = (open: ReadonlyMap<string, boolean>, entry: Entry): boolean =>
@@ -378,6 +400,7 @@ export function Conversation<Item extends Entry = Entry>({
   older,
   newer,
   memory,
+  rail = false,
   filesAt = 'start',
   says = 'answers',
   start,
@@ -450,6 +473,8 @@ export function Conversation<Item extends Entry = Entry>({
   // On a touch screen, no pointer brings the toolbar, so the lines have their buttons themselves.
   const isTouch = useSyncExternalStore(watchPointer, hasTouch, noTouch);
   const button = useRef<(atEnd: boolean) => void>(null);
+  const railEnd = useRef<(atEnd: boolean) => void>(null);
+  const endNow = useRef(true);
   const docked = useRef<HTMLDivElement>(null);
   const near = useNearView<Piece<Item>, HTMLElement>({
     items: planned.pieces,
@@ -464,7 +489,9 @@ export function Conversation<Item extends Entry = Entry>({
     // Older entries come in below their line, and the reader must not see them push the text away.
     loose: (key) => key === olderKey || key === newerKey,
     onAtEndChange: (atEnd) => {
+      endNow.current = atEnd;
       button.current?.(atEnd);
+      railEnd.current?.(atEnd);
       docked.current?.toggleAttribute('data-edge', !atEnd);
       if (atEnd) visit.keepPlace({ end: true });
       onAtEndChange?.(atEnd);
@@ -538,6 +565,12 @@ export function Conversation<Item extends Entry = Entry>({
   const count = useCountText();
   const voice: Voice = { words, count, format, userFormat, filesAt };
   const [planAll] = useState(() => planner<Item>());
+  const states = [olderState, newerState];
+  const missing = states.some((state) => state === 'more' || state === 'loading')
+    ? 'loads'
+    : states.includes('failed')
+      ? 'failed'
+      : undefined;
   const finder = useRef<FindControl>(null);
   const marks = useMarks({
     view,
@@ -545,6 +578,7 @@ export function Conversation<Item extends Entry = Entry>({
     pieces: planned.pieces,
     range,
     voice,
+    loads: missing === 'loads',
     elementsOf,
     everything: () =>
       planAll({ entries: list, isOpen: () => true, wordsOf: (entry) => answers.live.of(entry.text) }).pieces,
@@ -569,6 +603,12 @@ export function Conversation<Item extends Entry = Entry>({
     },
   });
 
+  // A search is only complete with all entries. So it loads them, one part after the other.
+  const [searches, setSearches] = useState(false);
+  const find = (text: string): Found => {
+    setSearches(text.trim() !== '');
+    return marks.find(text);
+  };
   // Older and newer entries, as soon as their line is in the page.
   const asked = useRef<{ older?: History | undefined; newer?: History | undefined }>({});
   useEffect(() => {
@@ -578,13 +618,13 @@ export function Conversation<Item extends Entry = Entry>({
         return;
       }
       const at = planned.pieces.findIndex((piece) => piece.kind === 'side' && piece.side === side);
-      if (at < first || at >= last || asked.current[side]) return;
+      if ((!searches && (at < first || at >= last)) || asked.current[side]) return;
       asked.current[side] = history;
       history.onLoad();
     };
     ask('older', older);
     ask('newer', newer);
-  }, [older, newer, planned, first, last]);
+  }, [older, newer, planned, first, last, searches]);
 
   /** With no wish, it changes. */
   const setOpenOf = (id: string, wish?: boolean): void => {
@@ -609,7 +649,7 @@ export function Conversation<Item extends Entry = Entry>({
     },
     open: (id, wish = true) => setOpenOf(id, wish),
     openFind: () => finder.current?.open(),
-    find: marks.find,
+    find,
     findNext: marks.findNext,
   }));
 
@@ -683,6 +723,18 @@ export function Conversation<Item extends Entry = Entry>({
   }));
 
   const copyAll = useCopyAll(near.body, () => textOfAll(list, voice, isOpen), range);
+  const { TalkRail } = rails.use(rail !== false) ?? {};
+  /** The message of the person above the first piece in the page. */
+  const above = TalkRail ? ownBefore(planned.pieces, first) : undefined;
+  const goToOwn = (id: string): boolean =>
+    latest.current.planned.byId.has(id) &&
+    near.control.goTo(id, {
+      to: 'start',
+      part: (element) => {
+        light(element);
+        return null;
+      },
+    });
   const names = { answer: words.assistantMessage, steps: words.steps };
   const covered = isThere(over);
   const toEnd = (
@@ -760,11 +812,26 @@ export function Conversation<Item extends Entry = Entry>({
         view={view}
         control={finder}
         keys={search === 'keys' && !covered}
-        find={marks.find}
+        find={find}
         findNext={marks.findNext}
         place={marks.place}
+        missing={missing}
       />
       {covered ? <Over view={view}>{over}</Over> : null}
+      {TalkRail ? (
+        <TalkRail
+          view={view}
+          list={near.body}
+          entries={list}
+          rail={typeof rail === 'object' ? rail : noOptions}
+          format={format}
+          userFormat={userFormat}
+          above={above}
+          change={railEnd}
+          isAtEnd={() => endNow.current}
+          goTo={goToOwn}
+        />
+      ) : null}
       {isThere(dock) ? (
         <div ref={docked} className="nd-edge nd-conversation-dock nd" data-side="bottom" data-nd-dock="">
           {toEnd}
@@ -777,9 +844,11 @@ export function Conversation<Item extends Entry = Entry>({
   );
 }
 
+const light = (element: Element): void => flash(element.querySelector('.nd-talk-card') ?? element);
+
 /** After a jump: a light shows the place, and after a key, the focus goes there too. */
 function arriveAt(element: Element): void {
-  flash(element.querySelector('.nd-talk-card') ?? element);
+  light(element);
   if (focusCameByKey()) focusOn(element);
 }
 

@@ -1,9 +1,10 @@
-import { StrictMode, type ReactElement, type ReactNode } from 'react';
+import { StrictMode, useState, type ReactElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Conversation, type ConversationControl } from '../src/components/talk.tsx';
 import type { Entry, StepEntry } from '../src/components/talk-entries.ts';
+import type { HistoryState } from '../src/components/talk-plan.ts';
 import './talk.css';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -129,7 +130,7 @@ describe('the search of a conversation', () => {
     document.removeEventListener('keydown', last);
   });
 
-  test('the bar does not cover the place in a list that cannot scroll', async () => {
+  test('the bar stays in its place, and a list that cannot scroll makes room for it', async () => {
     const two = 'A queue and more words, so that the message is wide enough for the bar above it';
     const short: Entry[] = [
       { kind: 'user', id: 'short', text: two },
@@ -137,13 +138,91 @@ describe('the search of a conversation', () => {
     ];
     await render(<Conversation entries={short} width="full" />, { wrapper: Box });
     view().focus();
+    const before = byId('short')?.getBoundingClientRect().top;
     await openFind();
-    const { top } = bar();
-    await userEvent.keyboard('more words');
+    const { top, bottom } = bar();
+    await field.fill('One queue');
     await expect.element(page.getByText('1 of 1')).toBeVisible();
-    await expect.poll(() => bar().top).toBeGreaterThan(top + 300);
-    await userEvent.keyboard('{Control>}a{/Control}One queue');
-    await expect.poll(() => bar().top).toBe(top);
+    // No place is below the bar, so nothing moves.
+    expect(byId('short')?.getBoundingClientRect().top).toBe(before);
+    await field.fill('more words');
+    await expect.poll(() => byId('short')?.getBoundingClientRect().top).toBeGreaterThanOrEqual(bottom);
+    expect(bar().top).toBe(top);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => byId('short')?.getBoundingClientRect().top).toBe(before);
+  });
+
+  test('at the start of a long list too, and at the end of the search the text stays', async () => {
+    const wide = 'A first word and more words, so that the message is wide enough for the bar above it';
+    const long: Entry[] = [{ kind: 'user', id: 'first', text: wide }, ...talk.slice(1)];
+    await render(<Conversation entries={long} />, { wrapper: Box });
+    view().focus();
+    await openFind();
+    const { top, bottom } = bar();
+    await field.fill('above it');
+    await expect.poll(() => byId('first')?.getBoundingClientRect().top).toBeGreaterThanOrEqual(bottom);
+    expect(bar().top).toBe(top);
+    await userEvent.keyboard('{Control>}a{/Control}Question 3{Enter}');
+    await expect.element(page.getByText('2 of 11')).toBeVisible();
+    await expect.poll(() => isInView(byId('t30 user'))).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const place = byId('t30 user')?.getBoundingClientRect().top ?? 0;
+    await userEvent.keyboard('{Escape}');
+    expect(Math.abs((byId('t30 user')?.getBoundingClientRect().top ?? 0) - place)).toBeLessThan(1);
+  });
+
+  test('loads all parts of the history, and says until then that the count is not complete', async () => {
+    const parts = [talk.slice(300, 450), talk.slice(150, 300), talk.slice(0, 150)];
+    const waits: (() => void)[] = [];
+    const Parts = ({ fails = false }: { fails?: boolean }): ReactElement => {
+      const [shown, setShown] = useState(0);
+      const [state, setState] = useState<HistoryState>('more');
+      const load = (): void => {
+        setState('loading');
+        waits.push(() => {
+          setShown(shown + 1);
+          setState(fails ? 'failed' : 'more');
+        });
+      };
+      const entries = [...parts.slice(0, shown).toReversed().flat(), ...talk.slice(450)];
+      return (
+        <Conversation
+          entries={entries}
+          older={shown === parts.length ? undefined : { state, onLoad: load }}
+        />
+      );
+    };
+    const next = async (): Promise<void> => {
+      await expect.poll(() => waits.length).toBe(1);
+      waits.pop()?.();
+    };
+    const screen = await render(<Parts />, { wrapper: Box });
+    view().focus();
+    expect(waits).toHaveLength(0);
+    await openFind();
+    await userEvent.keyboard('queue');
+    await expect.element(page.getByText('1 of 10+', { exact: true })).toBeVisible();
+    await next();
+    await expect.element(page.getByText('12 of 21+', { exact: true })).toBeVisible();
+    await next();
+    await expect.element(page.getByText('22 of 31+', { exact: true })).toBeVisible();
+    await next();
+    await expect.element(page.getByText('32 of 41', { exact: true })).toBeVisible();
+    await expect.poll(() => isInView(byId('t150 user'))).toBe(true);
+    await screen.unmount();
+
+    // The word is only in an older part.
+    await render(<Parts fails />, { wrapper: Box });
+    view().focus();
+    await openFind();
+    await userEvent.keyboard('Question 120');
+    await expect.element(page.getByText('Searching')).toBeVisible();
+    await next();
+    await expect.element(page.getByText('1 of 1+', { exact: true })).toBeVisible();
+    await expect.poll(() => isInView(byId('t120 user'))).toBe(true);
+    await userEvent.keyboard('{Control>}a{/Control}Question 2 ');
+    await expect.element(page.getByText('Not all loaded')).toBeVisible();
+    await expectNoFaults();
   });
 
   test('new entries change the count, and the place stays', async () => {

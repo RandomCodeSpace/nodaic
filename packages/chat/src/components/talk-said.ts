@@ -24,9 +24,19 @@ export const stateWords = (words: ChatWords, state: StepEntry['state']): string 
           ? words.stopped
           : undefined;
 
+/** It changed lines of files. */
+export const hasLines = ({ added = 0, removed = 0 }: StepEntry | TurnPart): boolean =>
+  added > 0 || removed > 0;
+
 /** The words at the end of a step. The point or the bar says that it runs. */
-export const endOf = (words: ChatWords, { result, state }: StepEntry): string | undefined =>
-  result ?? (state === 'running' ? undefined : stateWords(words, state));
+export const endOf = (words: ChatWords, entry: StepEntry): string | undefined =>
+  entry.result ??
+  (entry.state === 'running' || entry.failed !== undefined || hasLines(entry)
+    ? undefined
+    : stateWords(words, entry.state));
+
+/** Between the result of a step and what failed in it */
+export const andFailed = ', ';
 
 /** A time that a person can read. A wrong one of the application shows nothing. */
 export const lengthOf = (took: number | undefined): number | undefined =>
@@ -47,9 +57,9 @@ export function turnSaid(
 }
 
 /** `DiffCount` has the same letters, without a space between them. */
-function partSaid({ text, added = 0, removed = 0 }: TurnPart, count: Voice['count']): string {
+function linesSaid({ added = 0, removed = 0 }: StepEntry | TurnPart, count: Voice['count']): string {
   const plus = added > 0 ? `+${count(added)}` : '';
-  return joined(text, `${plus}${removed > 0 ? `−${count(removed)}` : ''}`);
+  return `${plus}${removed > 0 ? `−${count(removed)}` : ''}`;
 }
 
 /** The place of the time in the words of a line that counts down. */
@@ -130,9 +140,17 @@ export function saidOf(
           ].join('');
     }
     case 'step':
-      return joined(entry.action, entry.subject, endOf(words, entry));
+      return joined(
+        entry.action,
+        entry.subject,
+        [endOf(words, entry), entry.failed].filter(Boolean).join(andFailed),
+        linesSaid(entry, count),
+      );
     case 'turn':
-      return joined(turnSaid(words, entry), ...(entry.parts ?? []).map((part) => partSaid(part, count)));
+      return joined(
+        turnSaid(words, entry),
+        ...(entry.parts ?? []).map((part) => joined(part.text, linesSaid(part, count))),
+      );
     case 'asked':
       return askedSaid(format, entry);
     default:

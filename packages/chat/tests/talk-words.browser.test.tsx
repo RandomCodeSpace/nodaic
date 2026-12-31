@@ -90,7 +90,9 @@ const entries: Entry[] = [
         subject: 'c.ts',
         file: true,
         subjectOpens: true,
-        result: '+1 −2',
+        result: '2 parts',
+        added: 1204,
+        removed: 2,
       },
       {
         kind: 'step',
@@ -107,9 +109,11 @@ const entries: Entry[] = [
         action: 'Ran',
         subject: 'npm lint',
         state: 'failed',
-        result: 'Exit 1',
+        result: '14 passed',
+        failed: '1 failed',
         opens: true,
       },
+      { kind: 'step', id: 's5b', action: 'Edited', subject: 'd.ts', removed: 3 },
       { kind: 'step', id: 's6', action: 'Thought', state: 'stopped', clock: true, since: Date.now() },
       { kind: 'step', id: 's7', action: 'Runs', subject: 'a build', state: 'running', since: Date.now() },
       { kind: 'line', id: 's8', text: 'A quiet line', opens: true },
@@ -161,7 +165,7 @@ describe('the words of an entry', () => {
       expect(seenText(byId(entry.id)).text.trim(), entry.id).toBe(saidOf(entry, false, voice).trim());
       count += 1;
     }
-    expect(count).toBe(19);
+    expect(count).toBe(20);
     const { blocks } = wordsOf(markdown, answer).cut;
     const drawn = [...document.querySelectorAll('.nd-talk-words > *')];
     expect(drawn).toHaveLength(blocks.length);

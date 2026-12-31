@@ -54,6 +54,8 @@ const turnFor = (length: number): Entry[] => [
   },
 ];
 const lane = (id: string): HTMLElement => part(id, '.nd-lane');
+const color = (id: string, name: string): string => getComputedStyle(part(id, name)).color;
+const said = (id: string): string => part(id, '.nd-talk-result').innerText;
 const weight = (id: string): string => getComputedStyle(part(id, '.nd-talk-did')).fontWeight;
 
 beforeEach(async () => {
@@ -245,6 +247,37 @@ describe('the steps of a conversation from data', () => {
     expect(changed.filter((node) => !(node instanceof Element && node.matches('.nd-time')))).toEqual([]);
   });
 
+  test('the first word has one rule in a list with bars and in one without them', async () => {
+    for (const scale of [undefined, { length: 10_000 }]) {
+      const [turn] = turnFor(10_000);
+      const screen = await render(
+        <Conversation entries={turn?.kind === 'turn' ? [{ ...turn, scale, open: true }] : []} />,
+        { wrapper: Box },
+      );
+      expect(Number(weight('first'))).toBeGreaterThan(Number(weight('news')));
+      expect(weight('runs')).toBe(weight('first'));
+      expect(color('runs', '.nd-talk-did')).not.toBe(color('runs', '.nd-talk-title'));
+      expect(color('first', '.nd-talk-did')).toBe(color('first', '.nd-talk-title'));
+      await screen.unmount();
+    }
+  });
+
+  test('a result says what failed in red, and has the changed lines in green and red', async () => {
+    const results = [
+      step('test', { result: '14 passed', failed: '1 failed', opens: true }),
+      step('edit', { added: 1204, removed: 3 }),
+      step('both', { state: 'failed', removed: 3 }),
+    ];
+    await render(<Conversation entries={results} />, { wrapper: Box });
+    expect(said('test')).toBe('14 passed, 1 failed');
+    expect(color('test', '.nd-talk-failed')).not.toBe(color('test', '.nd-talk-result'));
+    expect(said('edit')).toContain('+1,204');
+    expect(color('edit', '.nd-diff-plus')).not.toBe(color('edit', '.nd-diff-minus'));
+    // The mark is red, and a screen reader hears it.
+    expect(byId('both').textContent).toContain('Failed');
+    await expectNoFaults();
+  });
+
   test('an icon of an application has the size, the space and the color of our own', async () => {
     const icon = (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
@@ -266,9 +299,9 @@ describe('the steps of a conversation from data', () => {
     expect(['own', 'foreign', 'fails', 'none'].map(start)).toEqual([24, 24, 24, 24]);
     const svg = part('foreign', 'svg');
     expect([boxOf(svg).width, boxOf(svg).height]).toEqual([14, 14]);
-    const color = (id: string): string => getComputedStyle(part(id, 'svg, .nd-icon')).color;
-    expect(color('foreign')).toBe(color('own'));
-    expect(color('fails')).not.toBe(color('own'));
+    const ink = (id: string): string => getComputedStyle(part(id, 'svg, .nd-icon')).color;
+    expect(ink('foreign')).toBe(ink('own'));
+    expect(ink('fails')).not.toBe(ink('own'));
     // The line between two marks touches none of them.
     const line = getComputedStyle(byId('fails'), '::before');
     const top = Number.parseFloat(line.insetBlockStart);

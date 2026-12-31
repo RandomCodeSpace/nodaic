@@ -19,6 +19,10 @@
     [data-nd-over] ~ & {
       visibility: hidden;
     }
+
+    @media print {
+      display: none;
+    }
   }
 
   .nd-message-rail {
