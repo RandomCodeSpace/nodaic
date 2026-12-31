@@ -161,7 +161,8 @@
   }
 
   .nd-live-counts {
-    display: none;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.25rem 1.125rem;
     padding: 0.5rem var(--nd-conversation-inset, 0.9375rem);
     border-block-start: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
@@ -175,11 +176,6 @@
   }
 
   @container nd-live (inline-size < 30rem) {
-    .nd-live-counts {
-      display: flex;
-      flex-wrap: wrap;
-    }
-
     /* Without room, the text of now is a part of a word. The press on the line shows it. */
     .nd-live-row:has(> .nd-live-far) .nd-live-text {
       display: none;

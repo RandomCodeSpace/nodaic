@@ -268,7 +268,7 @@
     }
   },
   "css": {
-    "chat": { "rules": 885, "selectors": 1170, "has": 38, "general": 256 },
+    "chat": { "rules": 884, "selectors": 1169, "has": 38, "general": 256 },
     "dates": { "rules": 62, "selectors": 75, "general": 15 },
     "graph": { "rules": 384, "selectors": 613, "has": 3, "general": 298 },
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },

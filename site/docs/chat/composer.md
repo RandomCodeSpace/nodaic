@@ -50,7 +50,8 @@ The point in this line is the one mark in a page that moves. So give the `Conver
 [Dot](../components/data/dot.md) with the tone `work` for all other work. Keep the same object in `live` while nothing changes:
 then a letter in the draft does not draw the line again.
 
-On a phone, a page often has no room for a panel with more facts. A narrow field shows `counts` in a second line.
+On a phone, a page often has no room for a panel with more facts. Then set `counts`: the field shows them in a second line.
+Leave them out while a different part of the page shows the same facts.
 
 ## Open the steps above the field
 

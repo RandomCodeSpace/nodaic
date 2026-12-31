@@ -56,7 +56,7 @@ interface LiveBase {
   /** What a press on the line does, for a screen reader, for example "Show the steps". */
   openLabel?: string | undefined;
   progress?: ComposerProgress | undefined;
-  /** A second line for a narrow field, for example on a phone, where the page has no other place for these facts. */
+  /** A second line, for facts that no other part of the page shows now, for example on a phone: "3 agents, 1 failed". */
   counts?: ReactNode;
 }
 

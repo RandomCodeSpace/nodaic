@@ -26,7 +26,6 @@ export default function Live(): ReactElement {
         items: tasks,
         onOpen: () => setPressed('The list of tasks opens.'),
       },
-      counts: '3 agents, 2 files',
     }),
     [since],
   );

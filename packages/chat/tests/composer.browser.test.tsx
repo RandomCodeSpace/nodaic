@@ -404,8 +404,8 @@ describe('what works now', () => {
       items: ['open', 'done', 'runs'],
       onOpen: vi.fn(),
     },
-    counts: '3 agents, 1 failed',
   };
+  const counts = '3 agents, 1 failed';
   const Page = ({ width, ...props }: Partial<ComposerProps> & { width: number }): ReactElement => (
     <div
       ref={(element) => {
@@ -437,7 +437,7 @@ describe('what works now', () => {
     expect(live.onOpen).toHaveBeenCalledOnce();
     await page.getByRole('button', { name: 'Todos: 1 of 3' }).click();
     expect(live.progress?.onOpen).toHaveBeenCalledOnce();
-    expect(find('.nd-live-counts').getClientRects()).toHaveLength(0);
+    expect(document.querySelector('.nd-live-counts')).toBeNull();
     // The words start where the draft starts.
     const start = (part: string): number => {
       const element = find(part);
@@ -447,10 +447,16 @@ describe('what works now', () => {
     await expectNoFaults();
   });
 
-  test('a narrow field shows the counts in a second line, and no part of the text', async () => {
-    await render(<Page width={358} />);
+  test('the counts are a second line at each width, and a narrow field shows no part of the text', async () => {
+    const screen = await render(<Page width={700} live={{ ...live, counts }} />);
+    const [row, second] = ['.nd-live-row', '.nd-live-counts'].map((part) =>
+      find(part).getBoundingClientRect(),
+    );
+    expect(second?.top).toBeCloseTo(row?.bottom ?? 0, 0);
+    expect(find('.nd-live-text').getClientRects()).toHaveLength(1);
+    await screen.rerender(<Page width={358} live={{ ...live, counts }} />);
     expect(find('.nd-live-text').getClientRects()).toHaveLength(0);
-    await expect.element(page.getByText('3 agents, 1 failed')).toBeVisible();
+    await expect.element(page.getByText(counts)).toBeVisible();
     const { scrollWidth, clientWidth } = find('.nd-live');
     expect(scrollWidth).toBe(clientWidth);
   });
