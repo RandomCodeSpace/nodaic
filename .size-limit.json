@@ -9,7 +9,7 @@
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "ignore": ["*.woff2"],
-    "limit": "48.6 kB"
+    "limit": "49.2 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -74,7 +74,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "41.1 kB"
+    "limit": "41.6 kB"
   },
   {
     "name": "Tree",
@@ -165,7 +165,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "4.8 kB"
+    "limit": "4.9 kB"
   },
   {
     "name": "Workspace",

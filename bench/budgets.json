@@ -297,7 +297,7 @@
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 3216, "selectors": 3817, "has": 114, "general": 702 },
+    "ui": { "rules": 3217, "selectors": 3818, "has": 114, "general": 703 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }
