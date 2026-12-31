@@ -1,13 +1,14 @@
 'use client';
 
-import { ProseImage, ProseTable, type Tone } from '@nodaic/ui';
-import { safeHref } from '@nodaic/ui/internal';
+import { FileLink, Link, ProseImage, ProseTable, type Tone } from '@nodaic/ui';
+import { safeHref, still, useStarted, type Still } from '@nodaic/ui/internal';
 import type { ListItem, Nodes, RootContent, Table } from 'mdast';
 import {
   createElement,
   Fragment,
   memo,
   useEffect,
+  useState,
   type ComponentType,
   type MouseEvent,
   type ReactElement,
@@ -167,8 +168,10 @@ const markId = (scope: string, number: number, mark: number): string =>
   `${noteId(scope, number)}-${String(mark)}`;
 
 /** The address of the page stays, because some applications use it for their own pages. */
-export function goTo(event: MouseEvent, link: HTMLAnchorElement): void {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+export function goTo(event: MouseEvent): void {
+  const { target: pressed } = event;
+  const link = pressed instanceof Element ? pressed.closest('a') : null;
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const target = document.getElementById(link.hash.slice(1));
   if (!target) return;
   event.preventDefault();
@@ -189,7 +192,7 @@ function drawMark(id: string, label: string, key: number, pen: Pen): ReactNode {
         id={markId(scope, mark.number, place)}
         href={`#${noteId(scope, mark.number)}`}
         aria-label={pen.words.footnote(mark.number)}
-        onClick={(event) => goTo(event, event.currentTarget)}
+        onClick={goTo}
       >
         {mark.number}
       </a>
@@ -361,7 +364,7 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
   }
 }
 
-type PenBase = Pick<Pen, 'rules' | 'words'>;
+export type PenBase = Pick<Pen, 'rules' | 'words'>;
 
 const penOf = (block: MarkdownBlock, base: PenBase): Pen => ({
   ...base,
@@ -393,7 +396,7 @@ function drawNotes({ notes = [], scope = '' }: MarkdownBlock, base: PenBase): Re
               <a
                 href={`#${markId(scope, number, at + 1)}`}
                 aria-label={base.words.backToText(number, at + 1)}
-                onClick={(event) => goTo(event, event.currentTarget)}
+                onClick={goTo}
               >
                 ↩{at > 0 ? <sup>{at + 1}</sup> : null}
               </a>
@@ -418,7 +421,7 @@ function drawNotes({ notes = [], scope = '' }: MarkdownBlock, base: PenBase): Re
   );
 }
 
-function drawBlock(block: MarkdownBlock, base: PenBase): ReactElement {
+export function drawBlock(block: MarkdownBlock, base: PenBase): ReactElement {
   if (block.kind === 'notes') return drawNotes(block, base);
   const nodes = treeOf(block).root.children.filter(isShown);
   const [only, more] = drawAll(nodes, penOf(block, base));
@@ -430,6 +433,42 @@ function drawBlock(block: MarkdownBlock, base: PenBase): ReactElement {
   );
 }
 
+/** What a block can have that is no element. None of them has hooks. */
+const pure: ReadonlySet<unknown> = new Set([FileLink, Link, RuleLink]);
+
+/** A block that is complete: React knows only its first element. */
+interface StillBlock extends Still {
+  tag: string;
+  attributes: object;
+}
+/** Without `made`, React must draw all of it. */
+const stills = new WeakMap<MarkdownBlock, PenBase & { made: StillBlock | undefined }>();
+
+function makeStill(block: MarkdownBlock, base: PenBase): StillBlock | undefined {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each element of a block has these properties
+  const { type: tag, props } = drawBlock(block, base) as ReactElement<{ children?: ReactNode }>;
+  const { children, ...attributes } = props;
+  if (typeof tag !== 'string' || children === undefined) return undefined;
+  const content = still(children, pure);
+  return content && { ...content, tag, attributes };
+}
+
+/** The same elements as from React. They stay with the text, so the next drawing needs no parser. */
+export function stillOf(block: MarkdownBlock, base: PenBase): StillBlock | undefined {
+  const known = stills.get(block);
+  if (known && known.rules === base.rules && known.words === base.words) return known.made;
+  const made = makeStill(block, base);
+  stills.set(block, { ...base, made });
+  // Nothing needs the tree any more.
+  if (made) holdTree(block)();
+  return made;
+}
+
+function Live({ block, rules, words }: PenBase & { block: MarkdownBlock }): ReactElement {
+  useEffect(() => holdTree(block), [block]);
+  return drawBlock(block, { rules, words });
+}
+
 /** Makes the component that draws one block. It draws again only for a new block or for new rules. */
 export function blockWith(own?: MarkdownRules): ComponentType<{ block: TextBlock }> {
   return memo(function MarkdownBlock({ block: given }: { block: TextBlock }): ReactElement {
@@ -437,7 +476,11 @@ export function blockWith(own?: MarkdownRules): ComponentType<{ block: TextBlock
     const block = given as MarkdownBlock;
     const rules = useRules(own);
     const words = useMarkdownWords();
-    useEffect(() => holdTree(block), [block]);
-    return drawBlock(block, { rules, words });
+    const isStarted = useStarted();
+    // HTML of a server, and a block that grew, stay as they are until they leave the page. So a selected text stays too.
+    const [isLive] = useState(block.growing || !isStarted);
+    const made = isLive ? undefined : stillOf(block, { rules, words });
+    if (!made) return <Live block={block} rules={rules} words={words} />;
+    return createElement(made.tag, { ...made.attributes, ref: made.fill, onClick: made.onClick });
   });
 }

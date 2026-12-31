@@ -10,5 +10,6 @@ export function icon(name: string, glyph: string) {
   const Icon = withRef<IconProps, HTMLSpanElement>(({ className, ...rest }, ref) => (
     <span {...rest} ref={ref} className={cx('nd-icon', className)} aria-hidden="true" data-icon={glyph} />
   ));
-  return Object.assign(Icon, { displayName: name });
+  // With `glyph`, `still.ts` knows an icon.
+  return Object.assign(Icon, { displayName: name, glyph });
 }

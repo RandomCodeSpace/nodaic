@@ -5,7 +5,7 @@ import { cutName } from './file-name.tsx';
 import { FileIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { safeHref } from './safe-href.ts';
-import { SoftBreak } from './soft-break.tsx';
+import { softBreak } from './soft-break.tsx';
 import { Spinner } from './spinner.tsx';
 import { withRef } from './with-ref.ts';
 
@@ -106,7 +106,7 @@ function pieces(path: string, mark: ReactElement, lines: string | undefined): Re
     // The pieces of one path never change their order.
     // oxlint-disable-next-line react/no-array-index-key
     <Fragment key={index}>
-      {index === 0 ? null : <SoftBreak />}
+      {index === 0 ? null : softBreak()}
       <span className="nd-file-link-piece nd">
         {index === 0 ? mark : null}
         {index === all.length - 1 ? (
@@ -142,17 +142,12 @@ function wordsOf(label: string, mark: ReactElement, lines: string | undefined): 
 }
 
 /** The parts of a long name are boxes, so that CSS can cut them. A copy, and "Find", take the complete name before them. */
-function Long({
-  path,
-  lines,
-  note,
-  mark,
-}: {
-  path: string;
-  lines: string | undefined;
-  note: string | undefined;
-  mark: ReactElement;
-}): ReactElement {
+function long(
+  path: string,
+  mark: ReactElement,
+  lines: string | undefined,
+  note: string | undefined,
+): ReactElement {
   const { folder, start, end } = cutName(path);
   const last = lines ? lastLetters(end || start) : '';
   const rest = (end || start).slice(0, (end || start).length - last.length);
@@ -228,7 +223,7 @@ export const FileLink = withRef(function FileLink<Path extends string>(
         {quiet}
       </span>
     ) : (
-      <Long path={path} lines={lines} note={note} mark={mark} />
+      long(path, mark, lines, note)
     );
   if (plain || waiting) {
     // An application in JavaScript can give a handler too.

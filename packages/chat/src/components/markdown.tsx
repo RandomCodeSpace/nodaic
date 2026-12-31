@@ -67,7 +67,7 @@ export const Markdown: ForwardRefExoticComponent<MarkdownProps> = forwardRef(fun
         if (!isLong || event.defaultPrevented || !link?.hash.startsWith(noteStart)) return;
         // The footnotes are not on the page yet.
         near.showAll();
-        goTo(event, link);
+        goTo(event);
       }}
     >
       {isLong ? <div key="above" ref={near.above} className="nd-markdown-far nd" aria-hidden="true" /> : null}
