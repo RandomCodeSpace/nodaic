@@ -75,6 +75,25 @@ are darker. Each of them gives its own values to `--nd-surface` (the ground), `-
 (the edge of a card) and `--nd-code` (the ground of code). So your own box is right in each pane if it uses these names, and not
 `--nd-canvas` or `--nd-panel`. A column that is not a part of the workspace gets the same with a [Pane](components/layout/pane.md).
 
+## Load the fonts first
+
+The browser finds the fonts only when it shows the first words. Each font that arrives later gives the page a new layout. To
+have one layout, name the fonts of the first picture in the head of the page. With Vite, use the path of the package: Vite
+gives this line and the CSS the same file.
+
+```html
+<link rel="preload" as="font" type="font/woff2" crossorigin
+  href="/node_modules/@nodaic/ui/dist/fonts/figtree-latin-wght-normal.woff2" />
+```
+
+| Look | Text | Icons | Code |
+| --- | --- | --- | --- |
+| Paper | `figtree-latin-wght-normal` | `icons-thin` | `jetbrains-mono-latin-wght-normal` |
+| Transit | `overpass-latin-wght-normal` | `icons` | `overpass-mono-latin-wght-normal` |
+
+Name only the look that the page starts with, because the browser loads these files immediately. Name the font for code only
+if the first picture has code.
+
 ## Use a font in a picture
 
 A picture in SVG that an `<img>` shows can use only a font that is inside it. The files of the fonts are in
