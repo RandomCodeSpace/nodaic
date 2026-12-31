@@ -177,6 +177,7 @@ export function useClosed(shown: boolean, onClosed: (() => void) | undefined): v
 
 /** What is open. The name is public: an application reads it in `data-nd-popup`. */
 export type PopupKind =
+  | 'choice-menu'
   | 'choices'
   | 'combobox'
   | 'confirm'

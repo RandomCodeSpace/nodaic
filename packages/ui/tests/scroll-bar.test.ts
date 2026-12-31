@@ -41,7 +41,14 @@ test('no part has a bar of its own', () => {
 });
 
 /** Parts that are always in a different part, or have one in them that does it */
-const inside = new Set(['composer-live.tsx', 'message.tsx', 'menu-sheet.tsx', 'table.tsx']);
+const inside = new Set([
+  'choice-menu-list.tsx',
+  'choice-menu-values.tsx',
+  'composer-live.tsx',
+  'message.tsx',
+  'menu-sheet.tsx',
+  'table.tsx',
+]);
 
 test('each part that scrolls down starts the script for the mark', () => {
   const names = new Set<string>();

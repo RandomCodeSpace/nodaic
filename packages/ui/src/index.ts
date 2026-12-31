@@ -14,6 +14,7 @@ export * from './components/checkbox.tsx';
 export * from './components/checkbox-group.tsx';
 export * from './components/choice-cards.tsx';
 export * from './components/choice-list.tsx';
+export * from './components/choice-menu.tsx';
 export * from './components/choice-popup.tsx';
 export * from './components/code.tsx';
 export * from './components/code-block.tsx';

@@ -74,6 +74,63 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
     />
   ),
+  ChoiceMenu: (
+    <ui.ChoiceMenu
+      defaultOpen
+      label="Printer"
+      searchLabel="Search printers"
+      trigger={<ui.Button>Office printer</ui.Button>}
+      defaultValue="office"
+      groups={[
+        {
+          label: 'Second floor',
+          hint: 'pages a minute',
+          options: [
+            {
+              value: 'office',
+              label: 'Office printer',
+              icon: <ui.FileIcon />,
+              mark: <ui.StarIcon />,
+              hint: 30,
+            },
+            { value: 'photo', label: 'Photo printer', note: 'It needs photo paper.' },
+            { value: 'old', label: 'Old printer', disabled: true, reason: 'No paper' },
+          ],
+        },
+      ]}
+      values={(printer) =>
+        printer === 'office'
+          ? [
+              {
+                label: 'Paper',
+                value: 'a4',
+                onValueChange: nothing,
+                options: [
+                  { value: 'a4', label: 'A4', hint: 'Default' },
+                  { value: 'a3', label: 'A3', disabled: true, reason: 'Not in the tray' },
+                ],
+              },
+            ]
+          : []
+      }
+      foot="2 hidden printers"
+      settings={[
+        {
+          label: 'Color',
+          value: 'black',
+          onValueChange: nothing,
+          options: [
+            { value: 'black', label: 'Black' },
+            { value: 'full', label: 'Full color', icon: <ui.AlertIcon />, tone: 'attention' },
+          ],
+          note: 'Uses only black ink.',
+          warning: 'The ink is low.',
+        },
+        { text: '2 jobs wait', actions: <ui.Link href="/jobs">Show</ui.Link> },
+        { label: 'Two sides', detail: 'saves paper', checked: true, onCheckedChange: nothing },
+      ]}
+    />
+  ),
   ChoiceCards: (
     <ui.ChoiceCards
       multiple

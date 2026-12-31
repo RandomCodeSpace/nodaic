@@ -997,6 +997,66 @@ export const accessible = [
   <ui.ChoiceList key="" label="Results" options={folders} onTake={run} field={field} defaultValue="a" />,
   // @ts-expect-error -- the digits are for a field, because the list jumps to a name
   <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} numbered />,
+  <ui.ChoiceMenu
+    key=""
+    label="Printer"
+    searchLabel="Search printers"
+    trigger={button}
+    anchor={element}
+    groups={[{ label: 'All', options: sizes }]}
+    defaultValue="s"
+    values={(size) => [
+      {
+        label: 'Paper',
+        value: size,
+        onValueChange: (paper: 's' | 'l') => paper,
+        options: [
+          { value: 's', label: 'Small', hint: 'Default' },
+          { value: 'l', label: 'Large', disabled: on, reason: why },
+        ],
+      } satisfies ui.ChoiceMenuValues<'s' | 'l'>,
+    ]}
+    settings={[
+      {
+        label: 'Color',
+        value: 'a',
+        onValueChange: run,
+        options: [{ value: 'a', label: 'All' }],
+        note: 'All',
+      },
+      { label: 'Two sides', checked: on, onCheckedChange: run },
+      { text: '2 jobs wait', actions: button },
+    ]}
+  />,
+  <ui.ChoiceMenu
+    key=""
+    label="Printer"
+    searchLabel="Search printers"
+    trigger={button}
+    groups={[{ options: sizes }]}
+    // @ts-expect-error -- this is no option
+    defaultValue="m"
+  />,
+  // @ts-expect-error -- without `onValueChange`, the user could not change the value
+  <ui.ChoiceMenu key="" label="Printer" searchLabel="Search" trigger={button} groups={[]} value="s" />,
+  <ui.ChoiceMenu
+    key=""
+    label="Printer"
+    searchLabel="Search"
+    trigger={button}
+    groups={[]}
+    values={() => [
+      {
+        label: 'Paper',
+        value: 's',
+        // @ts-expect-error -- with its type, it knows only its own values
+        options: [{ value: 'm', label: 'Medium' }],
+        onValueChange: run,
+      } satisfies ui.ChoiceMenuValues<'s' | 'l'>,
+    ]}
+  />,
+  // @ts-expect-error -- nothing opens it
+  <ui.ChoiceMenu key="" label="Printer" searchLabel="Search" groups={[]} />,
   <ui.ChoicePopup
     key=""
     label="Files"

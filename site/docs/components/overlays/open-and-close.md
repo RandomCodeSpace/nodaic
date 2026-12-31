@@ -120,8 +120,8 @@ alone takes no part.
 
 ## Find what is open
 
-Each open part has the attribute `data-nd-popup` with its kind: `choices`, `combobox`, `confirm`, `dialog`, `drawer`,
-`hover-card`, `lightbox`, `menu`, `popover`, `reader`, `search` or `tour`. The attribute goes away when the closing starts.
+Each open part has the attribute `data-nd-popup` with its kind: `choice-menu`, `choices`, `combobox`, `confirm`, `dialog`,
+`drawer`, `hover-card`, `lightbox`, `menu`, `popover`, `reader`, `search` or `tour`. The attribute goes away when the closing starts.
 A tooltip does not have it.
 
 ```ts

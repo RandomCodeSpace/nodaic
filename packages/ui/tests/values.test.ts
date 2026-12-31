@@ -39,6 +39,7 @@ const texts = [
   'placeholder',
   'query',
   'railLabel',
+  'searchLabel',
   'reason',
   'shortcut',
   'src',

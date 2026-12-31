@@ -52,6 +52,17 @@ const usual: Record<string, Form> = {
     around: (all) => <ui.SettingGroup>{all}</ui.SettingGroup>,
   },
   Button: { one: () => <ui.Button onClick={nothing}>Save</ui.Button> },
+  ChoiceMenu: {
+    one: () => (
+      <ui.ChoiceMenu
+        label="Printer"
+        searchLabel="Search printers"
+        trigger={<ui.Button>Printer</ui.Button>}
+        groups={[{ options: choices }]}
+        defaultValue="a"
+      />
+    ),
+  },
   CodeBlock: { one: () => <ui.CodeBlock label="Code" code={code.join('\n')} /> },
   CodeFiles: {
     one: () => <ui.CodeFiles label="Files" files={[{ path: 'src/session.ts', code }]} />,

@@ -20,6 +20,7 @@ export const styleFiles = {
     choice: 'base',
     'choice-cards': 'base choice field radio-group',
     'choice-list': 'base icons kbd popup row row-input spinner',
+    'choice-menu': 'base button dialog icons input menu-sheet popover popup segmented switch tone visually-hidden window-head',
     'choice-popup': 'base choice-list icons kbd popup row row-input spinner',
     code: 'base',
     'code-block': 'base code-token copy-button tone',
