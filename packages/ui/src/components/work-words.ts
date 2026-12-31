@@ -8,6 +8,7 @@ const english = {
   fileDeleted: 'Deleted',
   fileNew: 'New',
   fileRenamed: 'Renamed',
+  fileComments: (count: number): string => (count === 1 ? '1 comment' : `${countText(count)} comments`),
   fileViewed: 'Viewed',
   showMore: (count: number): string => `Show ${countText(count)} more`,
   taskDone: 'Done',

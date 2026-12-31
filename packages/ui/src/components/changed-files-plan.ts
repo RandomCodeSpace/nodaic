@@ -12,6 +12,8 @@ export interface ChangedFile {
   kind?: 'new' | 'deleted' | 'renamed' | 'binary' | undefined;
   /** The person looked at it. It has a tick, and its name is quiet. */
   viewed?: boolean | undefined;
+  /** The number of comments in it. With one or more, a sign for comments stands before the name, in the place of the tick. */
+  comments?: number | undefined;
 }
 
 /** Some files with a title that folds them, for example "Not committed". */

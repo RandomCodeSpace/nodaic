@@ -287,6 +287,29 @@ describe('changed files in groups', () => {
     expect(lines()).toHaveLength(4);
   });
 
+  test('a file with comments has their sign in the place of the tick', async () => {
+    const files = [
+      { path: 'one.ts', added: 1, removed: 0, comments: 1 },
+      { path: 'two.ts', added: 2, removed: 0, comments: 1204, viewed: true },
+      { path: 'three.ts', added: 3, removed: 0, comments: 0 },
+    ];
+    await render(<ChangedFiles label="Changes" files={files} onOpen={() => undefined} />);
+    await expect.element(page.getByRole('button', { name: /one\.ts \+1.* 1 comment$/ })).toBeVisible();
+    await expect
+      .element(page.getByRole('button', { name: /two\.ts .* 1,204 comments, Viewed$/ }))
+      .toBeVisible();
+    const [first, second, ...more] = document.querySelectorAll<HTMLElement>('.nd-changed-mark');
+    expect(more).toHaveLength(0);
+    expect(first?.dataset['icon']).toBe(second?.dataset['icon']);
+    // It stands before the names, and all names start on one line.
+    const starts = [...document.querySelectorAll('.nd-changed-name')].map(
+      (name) => name.getBoundingClientRect().left,
+    );
+    expect(new Set(starts).size).toBe(1);
+    expect(first?.getBoundingClientRect().right).toBeLessThanOrEqual(starts[0] ?? 0);
+    await expectNoFaultsInAnyLook();
+  });
+
   test.each(['ltr', 'rtl'])('the keys go through groups and files, and fold (%s)', async (dir) => {
     document.documentElement.setAttribute('dir', dir);
     const [on, off] = dir === 'rtl' ? ['{ArrowLeft}', '{ArrowRight}'] : ['{ArrowRight}', '{ArrowLeft}'];

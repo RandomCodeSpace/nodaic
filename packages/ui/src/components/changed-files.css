@@ -250,6 +250,11 @@
     inset-inline-start: 0.4375rem;
     color: var(--nd-dim);
     font-size: 0.875rem;
+
+    /* What the person wrote is not sent or not done, so it is stronger than a tick. */
+    &[data-comments] {
+      color: var(--nd-accent);
+    }
   }
 
   .nd-changed-row[data-viewed] > .nd-changed-name {

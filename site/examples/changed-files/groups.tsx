@@ -7,7 +7,7 @@ const groups: ChangedGroup[] = [
     id: 'open',
     title: 'Not committed',
     files: [
-      { path: 'assets/theme.css', added: 7, removed: 2 },
+      { path: 'assets/theme.css', added: 7, removed: 2, comments: 1 },
       { path: 'assets/theme.dark.css', added: 1, removed: 1 },
       { path: 'docs/colors.md', added: 64, removed: 0, viewed: true },
       ...Array.from({ length: 40 }, (_, at) => ({

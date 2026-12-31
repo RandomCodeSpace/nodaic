@@ -24,7 +24,7 @@ import type { Name } from './closed-types.ts';
 import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
 import { isRtl } from './direction.ts';
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, MessageIcon } from './icons.tsx';
 import { SearchInput } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
 import { RowTools, rowAttribute, type ItemAction } from './row-tools.tsx';
@@ -138,7 +138,7 @@ export const ChangedFiles = withRef(function ChangedFiles<Label extends string>(
   const inPage = pieces.slice(near.range.first, near.range.end);
   const all = useMemo(() => files ?? (groups ?? []).flatMap((group) => group.files), [files, groups]);
   const largest = useMemo(() => all.reduce((max, file) => Math.max(max, linesOf(file)), 1), [all]);
-  const hasMarks = useMemo(() => all.some(({ viewed }) => viewed), [all]);
+  const hasMarks = useMemo(() => all.some(({ viewed, comments = 0 }) => viewed || comments > 0), [all]);
 
   // One row is the stop of the Tab key: the last one with the focus, or the current one, or the first one in the page.
   const opens = onOpen !== undefined;
@@ -341,6 +341,8 @@ const FileLine = memo(function FileLine({
 }: FileLineProps): ReactElement {
   const words = useWorkWords();
   const { path, kind, viewed } = file;
+  const comments = amount(file.comments ?? 0);
+  const marks = [comments > 0 && words.fileComments(comments), viewed && words.fileViewed].filter(Boolean);
   const word = kind && Object.hasOwn(kinds, kind) ? words[kinds[kind]] : undefined;
   const [added, removed] = [amount(file.added), amount(file.removed)];
   const folder = folderOf(path);
@@ -363,13 +365,14 @@ const FileLine = memo(function FileLine({
         {removed > 0 ? `−${countText(removed, words.locale)}` : ''}
       </span>
       {largest === undefined ? null : <ChangedBar added={added} removed={removed} largest={largest} />}
-      {viewed ? (
+      {marks.length > 0 ? (
         <span
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a letter of the font of the icons
           role="img"
-          aria-label={words.fileViewed}
+          aria-label={marks.join(', ')}
           className="nd-changed-mark nd-icon nd"
-          data-icon={CheckIcon.glyph}
+          data-icon={(comments > 0 ? MessageIcon : CheckIcon).glyph}
+          data-comments={comments > 0 ? '' : undefined}
         />
       ) : null}
     </>

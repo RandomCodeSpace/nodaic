@@ -34,7 +34,8 @@ Without such a place, it is as high as its files, and all of them are in the pag
 - `filterLabel` shows a field with this name above the files. It keeps the paths that have the typed letters, also in a group that is closed. The
   field stays while the files scroll.
 
-`viewed` marks a file that the person looked at: it has a tick, and its name is quiet.
+`viewed` marks a file that the person looked at: it has a tick, and its name is quiet. `comments` is the number of comments in a
+file. Its sign takes the place of the tick, and a screen reader hears both.
 
 ## Properties
 
