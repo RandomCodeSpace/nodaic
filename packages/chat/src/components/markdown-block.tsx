@@ -49,7 +49,7 @@ import {
   fileLines,
   formOf,
   hasForm,
-  isLog,
+  logIn,
   isPair,
   isReport,
   lineCounts,
@@ -511,10 +511,10 @@ function drawForm(node: Paragraph, key: number, pen: Pen): ReactElement | undefi
   const [first, ...others] = node.children;
   // While a block of the text grows, its last line waits until it is sure. In a list, all of it waits.
   const isSure = !block.growing || depth === 1;
-  if (first?.type !== 'strong')
-    return isSure && isLog(node) && hasForm(forms, 'log') ? (
-      <p key={key}>{drawLines(linesIn(node.children), (line) => drawAll(line, pen))}</p>
-    ) : undefined;
+  if (first?.type !== 'strong') {
+    const log = isSure && hasForm(forms, 'log') ? logIn(node) : undefined;
+    return log && <p key={key}>{drawLines(log, (line) => drawAll(line, pen))}</p>;
+  }
   const { form, names, point } = depth === 1 ? block : {};
   const lines = isSure ? linesIn(node.children) : [];
   if (lines.length > 1 && hasForm(forms, 'pairs') && lines.every((line) => isPair(line)))

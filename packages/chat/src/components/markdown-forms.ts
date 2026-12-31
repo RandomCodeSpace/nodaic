@@ -292,12 +292,13 @@ export function linesIn(nodes: readonly PhrasingContent[]): readonly (readonly P
   return lines;
 }
 
-/** `git log --oneline` or `wc -l` in a paragraph. A line can have code in it, but not at its start. */
-export function isLog({ children }: Pick<Paragraph, 'children'>): boolean {
+/** The lines of `git log --oneline` or `wc -l` in a paragraph. A line can have code in it, but not at its start. */
+export function logIn({ children }: Pick<Paragraph, 'children'>): ReturnType<typeof linesIn> | undefined {
   const [first] = children;
-  if (first?.type !== 'text' || !logLead.test(first.value)) return false;
+  if (first?.type !== 'text' || !logLead.test(first.value)) return undefined;
   const lines = linesIn(children);
-  return lines.length > 1 && lines.every(([start]) => start?.type === 'text' && logLead.test(start.value));
+  const isLog = lines.every(([start]) => start?.type === 'text' && logLead.test(start.value));
+  return isLog && lines.length > 1 ? lines : undefined;
 }
 
 const none: ListItem = { type: 'listItem', children: [] };

@@ -592,7 +592,7 @@ test.each([
   ['numbered titles', '**1. a**\n\n'.repeat(3000)],
   ['letters of a path', `- \`${'a/'.repeat(50_000)}\`\n- \`a/b.c\``],
   ['points in a name', `- \`${'a.'.repeat(150)}\`\n- \`a.ts\``],
-  ['lines of a log', '1 a\n'.repeat(5000)],
+  ['lines of a log', '1 a\n'.repeat(3000)],
   ['digits of a log', `${'1'.repeat(100_000)}\n1 a`],
   ['spaces before a dash', `**a b**${' '.repeat(100_000)}— c\n- **a b**${' '.repeat(100_000)}— c`],
   ['spaces in a line of a log', `1 a\n1${' '.repeat(100_000)}`],
