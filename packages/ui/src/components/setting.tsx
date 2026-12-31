@@ -33,7 +33,7 @@ interface SettingBase<Heading extends ReactNode> extends Omit<
   help?: ReactNode;
   /** The complete rule. A press on "More" opens it below the help. */
   more?: ReactNode;
-  /** What happened to the last change. `null` keeps the room for it, so that no answer moves another row. Only a reason has a line of its own. */
+  /** What happened to the last change. `null` keeps the room for it, so that no answer moves another row. A reason has a line of its own, and in a narrow place each answer. */
   answer?: Answer | null | undefined;
   /** It asks in its own place, before it does something that a person cannot take back. */
   question?: RowQuestion | null | undefined;

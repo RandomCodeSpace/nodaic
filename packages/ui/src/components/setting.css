@@ -1,4 +1,7 @@
-/* A row is 52 px and a line. "Saved" has a place of its own on the line of the name, and a reason has a line below the help. */
+/*
+ * A row is 52 px and a line. "Saved" has a place of its own on the line of the name, and a reason has a line below the help.
+ * In a narrow place, each answer has such a line.
+ */
 @layer nodaic.parts {
   .nd-settings {
     container: nd-settings / inline-size;
@@ -61,6 +64,11 @@
 
     &[data-icon] {
       grid-template-columns: 1rem [name] minmax(0, 1fr) [answer] minmax(8.5rem, auto) [control] auto;
+    }
+
+    /* The name has the height of the two lines, so an answer below it moves nothing. */
+    &:not([data-help]) {
+      grid-template-rows: minmax(2.375rem, auto);
     }
 
     & > .nd-icon,
@@ -283,7 +291,7 @@
       }
     }
 
-    /* No room beside the help. The answer stands at the end of the line of the name, or below a name without room for it. */
+    /* No room beside the name. The answer has a line below the help, and only while it is there. */
     .nd-setting {
       grid-template-columns: [name] minmax(0, 1fr) [answer control] auto;
 
@@ -293,21 +301,31 @@
     }
 
     .nd-setting-line {
-      display: flex;
-      flex-wrap: wrap;
-      grid-area: 1 / name;
-      align-items: center;
-      column-gap: 0.75rem;
+      &[data-room]::after,
+      & > .nd-reply::after {
+        content: none;
+      }
 
-      & > .nd-reply,
-      &::after {
-        margin-inline-start: auto;
+      & > .nd-reply {
+        grid-area: 3 / name / auto / control;
+        justify-self: start;
+        margin-block: 0.125rem 0;
       }
     }
 
-    /* A wide control stands below its words, so these keep the width of the place. */
+    /* A wide control stands below its words, so these keep the width of the place. An answer comes below the control. */
     .nd-setting[data-wide] {
-      & > .nd-setting-line {
+      grid-template-rows: none;
+
+      & > .nd-setting-title,
+      & > .nd-setting-line > .nd-setting-title,
+      & > .nd-setting-help {
+        grid-column-end: -1;
+      }
+
+      & > .nd-reply,
+      & > .nd-setting-line > .nd-reply {
+        grid-row: 6;
         grid-column-end: -1;
       }
 

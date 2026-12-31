@@ -81,6 +81,18 @@ function Saves({ undo }: { undo: () => void }): ReactElement {
   );
 }
 
+/** Where the parts of each row are, from the top of the row. */
+const placesInRows = (): unknown =>
+  all('.nd-setting').map((row) => {
+    const { top } = row.getBoundingClientRect();
+    return [...row.querySelectorAll('.nd-setting-title, .nd-setting-help, .nd-switch, .nd-input')].map(
+      (one) => {
+        const box = one.getBoundingClientRect();
+        return [box.left, box.top - top, box.width, box.height].map(Math.round);
+      },
+    );
+  });
+
 const withLongHelp = (answer: Answer | null | undefined): ReactElement => (
   <SettingGroup>
     <Setting title="Backups" help={'It copies all files each night. '.repeat(6)} answer={answer} />
@@ -147,17 +159,51 @@ function SignsOut(): ReactElement {
 }
 
 describe('Setting', () => {
-  test.each([900, 639, 360])(
-    'a save changes no height, and the help stays with each answer, in %s px',
-    async (width) => {
+  test('a save changes no height, and the help stays with each answer', async () => {
+    await render(<Settings />);
+    expect(heights('.nd-setting').slice(0, 3)).toEqual([53, 53, 53]);
+    for (const help of all('.nd-setting-help')) expect(getComputedStyle(help).visibility).toBe('visible');
+    // A reason has a line of its own below the help.
+    const [, , , help] = all('.nd-setting-help');
+    const reason = all('.nd-reply[data-kind="refused"]')[0]?.getBoundingClientRect();
+    expect(reason?.top).toBeGreaterThanOrEqual(help?.getBoundingClientRect().bottom ?? Infinity);
+  });
+
+  test.each([
+    [639, 'Each night.'],
+    [360, 'Each night.'],
+    [360, undefined],
+  ])(
+    'in a narrow place, an answer has a line only while it is there: %s px, help: %s',
+    async (width, help) => {
       await page.viewport(width, 700);
-      await render(<Settings />);
-      expect(heights('.nd-setting').slice(0, 3)).toEqual([53, 53, 53]);
-      for (const help of all('.nd-setting-help')) expect(getComputedStyle(help).visibility).toBe('visible');
-      // A reason has a line of its own below the help.
-      const [, , , help] = all('.nd-setting-help');
-      const reason = all('.nd-reply[data-kind="refused"]')[0]?.getBoundingClientRect();
-      expect(reason?.top).toBeGreaterThanOrEqual(help?.getBoundingClientRect().bottom ?? Infinity);
+      const long = 'A long name that needs all of its line';
+      const setting = (answer: Answer | null | undefined): ReactElement => (
+        <SettingGroup>
+          <Setting title={long} help={help} answer={answer} />
+          <Setting title={long} help={help} answer={answer}>
+            <TextInput />
+          </Setting>
+        </SettingGroup>
+      );
+      const screen = await render(setting(undefined));
+      const [before, high] = [placesInRows(), heights('.nd-setting')];
+      expect(high[0]).toBe(53);
+      await screen.rerender(setting(null));
+      expect([placesInRows(), heights('.nd-setting')]).toEqual([before, high]);
+      for (const answer of [answers[1], saved, refused]) {
+        await screen.rerender(setting(answer));
+        expect(placesInRows()).toEqual(before);
+        expect(heights('.nd-setting')[0]).toBeGreaterThan(53 + 20);
+        // It hides nothing of the row.
+        for (const row of all('.nd-setting')) {
+          const line = row.querySelector('.nd-reply')?.getBoundingClientRect();
+          for (const one of row.querySelectorAll(
+            '.nd-setting-title, .nd-setting-help, .nd-switch, .nd-input',
+          ))
+            expect(line?.top).toBeGreaterThanOrEqual(one.getBoundingClientRect().bottom);
+        }
+      }
     },
   );
 
@@ -173,7 +219,6 @@ describe('Setting', () => {
   });
 
   test('a save moves nothing also with long words', async () => {
-    await page.viewport(360, 700);
     const long = 'Überprüfung der Verzeichnisse';
     const setting = (answer: Answer | null): ReactElement => (
       <Translation words={{ saving: 'Speichert', saved: 'Gespeichert', undo: 'Rückgängig machen' }}>
@@ -196,22 +241,8 @@ describe('Setting', () => {
     await screen.rerender(setting(saved));
     expect(places()).toEqual(before);
     expect(all('.nd-reply')[0]?.getBoundingClientRect().left).toBe(start);
-    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
-  });
-
-  test('"Undo" stands at the edge above a wide control in a narrow place', async () => {
     await page.viewport(360, 700);
-    await render(
-      <SettingGroup>
-        <Setting title="Prefix" answer={saved}>
-          <TextInput />
-        </Setting>
-      </SettingGroup>,
-    );
-    const [line, group] = [...all('.nd-setting-line'), ...all('.nd-settings')].map(
-      (one) => one.getBoundingClientRect().right,
-    );
-    expect(line).toBeCloseTo(group ?? 0, 0);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
   });
 
   test('a row without a help keeps its height too', async () => {
