@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Fragment,
   memo,
   useEffect,
   useId,
@@ -20,13 +21,12 @@ import { ago, day, hour, minutesTo, nextChange } from './ago.ts';
 import { useClock, type ClockText } from './clock.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { Dot } from './dot.tsx';
 import { ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
-import { GroupMeter } from './meters.tsx';
+import { SegmentMeter } from './meters.tsx';
 import { timeOf, type Moment } from './moment.ts';
 import type { NativeProps } from './native-props.ts';
-import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
 import { oneOf } from './one-of.ts';
+import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
 import { watchClicks } from './press-guard.ts';
 import { RowInput, type RowRename } from './row-input.tsx';
 import { RowTools, rowAttribute, type ItemAction } from './row-tools.tsx';
@@ -38,10 +38,9 @@ import {
   type RowFolds,
   type RowGround,
   type RowItem,
-  type RowPart,
   type RowPiece,
   type RowSection,
-  type RowSign,
+  type RowState,
   type RowStop,
 } from './rows-plan.ts';
 import { safeHref } from './safe-href.ts';
@@ -49,12 +48,12 @@ import { sameValue } from './same-value.ts';
 import { useMenu, type MenuLink } from './shared-menu.tsx';
 import { holdRows, watchUse } from './steady-order.ts';
 import { Tile } from './tile.tsx';
-import { toneOrNone } from './tone.ts';
 import { cutParts, tipAttribute } from './tooltip-control.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useNearView } from './use-near-view.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
+import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -139,17 +138,23 @@ function visitOf(name: string | undefined): Visit {
   return visit;
 }
 
-/** The heights of the CSS, in pixels for a letter of 16. */
-function heightOf(piece: RowPiece, finger: boolean): number {
+const hasLines = ({ detail, state }: RowItem): boolean => detail !== undefined || state !== undefined;
+
+/** The heights of the CSS, in pixels for a letter of 16. A row below the head of a card is a `child`. */
+function heightOf(piece: RowPiece, finger: boolean, child = false): number {
   if (piece.kind === 'head') return (finger && piece.section.folds ? 44 : 28) + (piece.tight ? 0 : 8);
   if (piece.kind === 'row') {
-    const own = (piece.row.detail === undefined ? 32 : 52) + (piece.row.meter ? 10 : 0);
-    return finger ? Math.max(own, 44) : own;
+    const own = hasLines(piece.row) && !child ? 52 : 32;
+    // A row in a card has the line above it too.
+    return finger ? Math.max(own, child ? 45 : 44) : own;
   }
-  const inside = piece.pieces.reduce((sum, one) => sum + heightOf(one, finger), 8);
-  return inside + (piece.kind === 'tray' ? 10 : piece.tight ? 6 : 12);
+  const isCard = piece.kind === 'card';
+  const inside = piece.pieces.reduce((sum, one, at) => sum + heightOf(one, finger, isCard && at > 0), 0);
+  return inside + (isCard ? (piece.tight ? 8 : 14) : 18);
 }
 
+/** The server does not know if there is a finger, and the first picture in the browser must be the same as its HTML. */
+const guessAtStart = (piece: RowPiece): number => heightOf(piece, false);
 const guess = (piece: RowPiece): number => heightOf(piece, matchMedia('(pointer: coarse)').matches);
 const keyOf = (piece: RowPiece): string => piece.key;
 
@@ -199,6 +204,7 @@ export const Rows = withRef(function Rows<Label extends string>(
   }: RowsProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const hasStarted = useStarted();
   useScrollMark();
   useEffect(() => watchClicks(), []);
   const [visit] = useState(() => visitOf(memory));
@@ -223,7 +229,7 @@ export const Rows = withRef(function Rows<Label extends string>(
   const near = useNearView<RowPiece, HTMLDivElement, HTMLUListElement>({
     items: pieces,
     keyOf,
-    guess,
+    guess: hasStarted ? guess : guessAtStart,
     start: visit.place,
     memory: visit.near,
     onRest: () => {
@@ -410,7 +416,7 @@ export const Rows = withRef(function Rows<Label extends string>(
       </ul>
       {pieces.length === 0 ? <div className="nd-items-empty nd">{empty}</div> : null}
       <ListTip name={shared.tip} onlyIfCut side="right" textOf={cutText} />
-      <ListTip name={shared.signTip} side="top" textOf={(sign) => sign.getAttribute('aria-label') ?? ''} />
+      <ListTip name={shared.signTip} side="top" textOf={(sign) => sign.getAttribute('data-name') ?? ''} />
       {actions ? (
         <RowTools
           list={near.body}
@@ -501,8 +507,9 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
     <Row
       key={key}
       row={row}
+      isChild={inCard && level > 0}
       level={Math.min(inCard ? Math.max(level - 1, 0) : level, 6)}
-      foldsAt={open === undefined ? undefined : inCard && level === 0 ? 'end' : 'start'}
+      foldsAt={open === undefined ? undefined : inCard ? 'end' : 'start'}
       open={open}
       current={key !== now.current ? undefined : now.holds ? 'location' : 'true'}
       stop={key === now.stop}
@@ -575,6 +582,7 @@ const Head = memo(function Head({
 
 const Row = memo(function Row({
   row,
+  isChild,
   level,
   foldsAt,
   open,
@@ -584,6 +592,8 @@ const Row = memo(function Row({
   rename,
 }: {
   row: RowItem;
+  /** It is below the head of a card: one line, with the point in the place of the tile. */
+  isChild: boolean;
   level: number;
   foldsAt: 'start' | 'end' | undefined;
   open: boolean | undefined;
@@ -593,44 +603,34 @@ const Row = memo(function Row({
   rename: RowRename | undefined;
 }): ReactElement {
   const words = useWords();
-  const { id, title, tile, mark, note, detail, end, since, signs, fresh, meter, look, href } = row;
+  const { id, title, tile, detail, state, end, since, signs, meter, strong, href } = row;
   const acts = opens || href !== undefined;
+  // The spaces are for a screen reader. Without them, it reads two parts as one word.
   const content = (
     <>
-      {tile ? <Tile {...tile} icon={tile.icon} text={tile.text} className="nd-items-tile nd" /> : null}
-      {mark ? (
-        <span
-          className="nd-items-mark nd"
-          data-tone={toneOrNone(mark.tone)}
-          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an icon of a font is no picture file
-          role="img"
-          aria-label={mark.label}
-        >
-          {mark.icon}
-        </span>
+      {tile && !isChild ? (
+        <Tile
+          src={tile.src}
+          series={tile.series}
+          icon={tile.icon}
+          text={tile.text}
+          className="nd-items-tile nd"
+          {...(state && tile.label ? { [tipAttribute]: signTip, 'data-name': tile.label } : undefined)}
+        />
       ) : null}
-      {rename ? <RowInput {...rename} /> : <span className="nd-items-name nd">{title}</span>}
-      {/* The spaces are for a screen reader. Without them, it reads two parts as one word. */}
-      {note === undefined || rename ? null : (
-        <>
-          {' '}
-          <span className="nd-items-note nd">{note}</span>
-        </>
-      )}
-      {detail === undefined ? null : partsOf(detail).map((part) => <Part key={part.text} part={part} />)}{' '}
-      {fresh === undefined ? null : <Dot tone="info" label={fresh} className="nd-items-sign nd" />}
-      {signs?.map((sign) => (
-        <Sign key={sign.label} sign={sign} tip={signTip} />
-      ))}{' '}
-      {end === undefined ? null : <Part part={typeof end === 'string' ? { text: end } : end} atEnd />}
+      {rename ? <RowInput {...rename} /> : <span className="nd-items-name nd">{title}</span>}{' '}
+      {state ? <State state={state} of={tile?.label} /> : null}
+      {detail === undefined || state ? null : <span className="nd-items-detail nd">{detail}</span>}{' '}
+      {meter || signs?.length ? <Last meter={meter} signs={signs} tip={signTip} /> : null}{' '}
+      {end === undefined ? null : <span className="nd-items-end nd">{end}</span>}{' '}
       {since === undefined ? null : <Since since={since} />}
-      {meter ? <GroupMeter decorative {...meter} className="nd-items-meter nd" /> : null}
     </>
   );
   const looks = {
     className: 'nd-items-press nd',
-    'data-start': tile ? (mark ? 'both' : 'tile') : mark ? 'mark' : undefined,
-    'data-lines': detail === undefined ? undefined : 2,
+    'data-lines': hasLines(row) && !isChild ? 2 : undefined,
+    'data-tile': tile && !isChild ? '' : undefined,
+    'data-tone': state && oneOf(state.tone, stateTones, 'work'),
   };
   const own = {
     ...looks,
@@ -643,14 +643,12 @@ const Row = memo(function Row({
   return (
     <li
       className="nd-items-row nd"
-      data-look={
-        look === undefined ? undefined : oneOf<RowItem['look']>(look, ['strong', 'quiet'], undefined)
-      }
+      data-child={isChild ? '' : undefined}
+      data-strong={strong ? '' : undefined}
       data-level={level || undefined}
       data-folds={foldsAt}
       data-open={open ? '' : undefined}
       data-current={current && ''}
-      data-meter={meter && ''}
       {...(menu ? { [rowAttribute]: id, ...menu.area(id) } : undefined)}
     >
       {rename ? (
@@ -691,59 +689,43 @@ const Row = memo(function Row({
   );
 });
 
-const isQuiet = ({ live, tone }: RowPart): boolean => !live && tone === undefined;
+const stateTones = ['work', 'attention', 'danger', 'success'] as const;
 
-/** Quiet words that stand together are one text, so that they are cut one time. */
-function partsOf(detail: string | readonly RowPart[]): readonly RowPart[] {
-  if (typeof detail === 'string') return [{ text: detail }];
-  const parts: RowPart[] = [];
-  for (const part of detail) {
-    const last = parts.at(-1);
-    if (last && isQuiet(last) && isQuiet(part))
-      parts[parts.length - 1] = { text: `${last.text} · ${part.text}` };
-    else parts.push(part);
-  }
-  return parts;
-}
-
-/** A longer text can need more room than the row has. Only this one gets a cut, because each cut costs in each picture. */
-const long = 20;
-
-function Part({
-  part: { text, tone, live },
-  atEnd = false,
+/** The eye sees the reason, and a screen reader also hears the state and the name of the tile. */
+function State({
+  state: { label, text = label, more },
+  of,
 }: {
-  part: RowPart;
-  atEnd?: boolean;
+  state: RowState;
+  of: string | undefined;
 }): ReactElement {
-  const own = toneOrNone(tone ?? (live ? 'work' : undefined));
+  const all = [label, text === label ? undefined : text, more, of].filter((part) => part !== undefined);
   return (
-    <>
-      {' '}
-      <span
-        className={cx('nd-items-part', atEnd && 'nd-items-end')}
-        data-tone={own}
-        data-live={live ? '' : undefined}
-        data-cut={(own === undefined && !atEnd) || text.length > long ? '' : undefined}
-      >
-        {text}
-      </span>
-    </>
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the point and the words are one sign
+    <span className="nd-items-state nd" role="img" aria-label={all.join(', ')}>
+      {text}
+      {more === undefined ? null : <span className="nd-items-more nd"> {more}</span>}
+    </span>
   );
 }
 
-function Sign({ sign: { icon, text, tone, label }, tip }: { sign: RowSign; tip: string }): ReactElement {
+/** The end of the last line. It is one sign, so that a row has few elements. */
+function Last({ meter, signs, tip }: Pick<RowItem, 'meter' | 'signs'> & { tip: string }): ReactElement {
+  const name = [meter?.text, ...(signs ?? []).map(({ label }) => label)]
+    .filter((part) => part !== undefined)
+    .join(', ');
   return (
     <span
-      className="nd-items-sign nd"
-      data-text={text === undefined ? undefined : ''}
-      data-tone={toneOrNone(tone)}
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an icon of a font is no picture file
-      role="img"
-      aria-label={label}
-      {...{ [tipAttribute]: tip }}
+      className="nd-items-last nd"
+      {...(name === ''
+        ? { 'aria-hidden': true }
+        : { role: 'img', 'aria-label': name, 'data-name': name, [tipAttribute]: tip })}
     >
-      {icon ?? text}
+      {meter ? <SegmentMeter decorative states={meter.states} items={meter.items} /> : null}
+      {meter?.text}
+      {signs?.map(({ label, icon, text }) => (
+        <Fragment key={label}>{icon ?? text}</Fragment>
+      ))}
     </span>
   );
 }

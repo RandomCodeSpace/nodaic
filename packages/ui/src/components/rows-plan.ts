@@ -3,27 +3,25 @@ import type { MeterState } from './meters.tsx';
 import type { Moment } from './moment.ts';
 import type { Tone } from './tone.ts';
 
-/** Some words with a tone, for example a state. */
-export interface RowPart {
-  text: string;
-  tone?: Tone | undefined;
-  /** It runs now: a point that stands still is before the words, and their tone is `work`. */
-  live?: boolean | undefined;
-}
-
-/** The state of a row as an icon. */
-export interface RowMark {
-  icon: ReactElement;
-  tone?: Tone | undefined;
-  /** What it says to a screen reader, and in a tooltip. */
+/** What is with a row now, for example what it waits for. A point in the color of the tone stands before it. */
+export interface RowState {
+  /** `work` runs now, and `attention` waits for the person. */
+  tone: Extract<Tone, 'work' | 'attention' | 'danger' | 'success'>;
+  /** The state in one or two words, for example "Needs an answer". */
   label: string;
+  /** What the row shows in place of the label, for example the question. A screen reader says both. */
+  text?: string | undefined;
+  /** Quiet words after it, for example the command that runs. */
+  more?: string | undefined;
 }
 
-/** A small sign at the end of a row: an icon, or a few letters such as "+2". */
-export type RowSign = Pick<RowMark, 'tone' | 'label'> &
-  ({ icon: ReactElement; text?: undefined } | { icon?: undefined; text: string });
+/** A small sign at the end of a row: an icon, or a few letters such as "+2". The label says what it means. */
+export type RowSign = { label: string } & (
+  | { icon: ReactElement; text?: undefined }
+  | { icon?: undefined; text: string }
+);
 
-/** The mark of a thing, for example a project. It is only decoration, so write the name of the thing too. */
+/** The mark of a thing that the row belongs to, for example a project. */
 export interface RowTile {
   icon?: ReactElement | undefined;
   /** One or two letters. */
@@ -32,35 +30,29 @@ export interface RowTile {
   src?: string | undefined;
   /** A color of data. */
   series?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | undefined;
+  /** The name of the thing. While the row shows a state, it is in a tooltip, and a screen reader says it. */
+  label?: string | undefined;
 }
 
 /** One row, as data. */
 export interface RowItem {
   id: string;
   title: string;
-  /** What the row belongs to, at the start. */
+  /** At the start. */
   tile?: RowTile | undefined;
-  /** The state, as an icon at the start. */
-  mark?: RowMark | undefined;
-  /** Some quiet words beside the title. Without enough room, they go away first. */
-  note?: string | undefined;
-  /**
-   * The second line. The parts have a point between them. Without enough room, a part without a tone is cut, and a state
-   * with a tone stays.
-   */
-  detail?: string | readonly RowPart[] | undefined;
-  /** At the end of the first line, for example a count or a state. */
-  end?: string | RowPart | undefined;
+  /** Quiet words in the second line, for example the name of the project. A `state` takes their place. */
+  detail?: string | undefined;
+  state?: RowState | undefined;
+  /** At the end of the first line, for example a count. */
+  end?: string | undefined;
   /** At the end of the first line: how long ago. The text changes with the clock of the page. */
   since?: Moment | undefined;
-  /** At the end of the last line, for example for a draft. */
+  /** A small bar at the end of the last line with a part for each item, and its words, for example "3 of 8". */
+  meter?: { states: readonly MeterState[]; items: readonly string[]; text?: string | undefined } | undefined;
+  /** At the end of the last line. */
   signs?: readonly RowSign[] | undefined;
-  /** Something that the person did not see yet: a point at the end of the last line. The text says it to a screen reader. */
-  fresh?: string | undefined;
-  /** A bar below the words with the state of each part. The words must say the same. */
-  meter?: { states: readonly MeterState[]; items: readonly string[] } | undefined;
-  /** `strong` is for a row that waits for the person, `quiet` for one that is done. */
-  look?: 'strong' | 'quiet' | undefined;
+  /** The title of a row that is new, or that waits for the person, is heavier. */
+  strong?: boolean | undefined;
   /** The row is a link: a person can open it in a new tab. */
   href?: string | undefined;
   /** The rows below it. The row then opens and closes them. */

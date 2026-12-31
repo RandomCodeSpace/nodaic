@@ -15,22 +15,25 @@ value from the list, use a [Choice list](choice-list.md).
 
 ## Say what a row shows
 
-Only `id` and `title` are necessary. With a `detail`, the row has two lines. No state changes the height of a row.
+Only `id` and `title` are necessary. With a `detail` or a `state`, the row has two lines. Nothing changes the height of a row
+later.
 
 | Property | Place |
 | --- | --- |
 | `tile` | At the start: what the row belongs to |
-| `mark` | At the start: the state as an icon, with a `label` |
-| `note` | Quiet words beside the title. They go away first |
-| `detail` | The second line. A part with a `tone` is a state, and is not cut |
+| `state` | The second line: a point in the color of the `tone`, and why it is so |
+| `detail` | The second line of a row without a state: quiet words |
 | `end`, `since` | At the end of the first line: a word, or how long ago |
-| `signs`, `fresh` | At the end of the last line. `fresh` is a point for something new |
-| `meter` | A bar below the words |
+| `meter`, `signs` | At the end of the second line: how far it is, and small icons |
 
-`live` puts a point before a state that runs now. It stands still, so a list with much work costs the same as one without
-work. `since` changes by itself, at most one time in a minute.
+Give the reason as the `text` of a state, for example the question that waits, and the state itself as its `label`. The row
+shows the reason, and a screen reader says both. `more` are quiet words after it. While a row shows a state, the name of its
+`tile` is in a tooltip, so write it as the `label` of the tile.
 
-`look="strong"` is for a row that waits for the person, and `quiet` for one that is done.
+The point stands still, so a list with much work costs the same as one without work. `since` changes by itself, at most one
+time in a minute. The words of the `signs` are in one tooltip.
+
+`strong` is for a row that is new or waits for the person.
 
 ## Open a row
 
@@ -46,6 +49,9 @@ ground, for example the ones that the person pinned.
 
 A row can have `rows` below it. With `cards`, it is a card together with them, and it is open at first. Without `cards`, the
 rows below it are a tree that is closed at first. `open` changes this for one row.
+
+In a card, each row below the head has one line. The point of its state stands before the title, and the reason beside it. The
+arrow of an open card comes with the pointer or the focus. A closed card, and a finger, have it always.
 
 ## Add actions
 
@@ -87,5 +93,7 @@ a row. Letters go to the row that starts with them. Tab goes to the small button
 [RowSection](../../../../packages/ui/src/components/rows-plan.ts#RowSection)
 
 [RowItem](../../../../packages/ui/src/components/rows-plan.ts#RowItem)
+
+[RowState](../../../../packages/ui/src/components/rows-plan.ts#RowState)
 
 [ItemAction](../../../../packages/ui/src/components/row-tools.tsx#ItemAction)

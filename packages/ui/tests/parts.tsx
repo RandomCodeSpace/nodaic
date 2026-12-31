@@ -731,16 +731,20 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
             {
               id: 'a',
               title: 'Move the queue',
-              mark: { icon: <ui.CircleQuestionIcon />, tone: 'warning', label: 'Question' },
-              tile: { text: 'G', series: 2 },
-              detail: [{ text: 'gateway' }, { text: 'Question', tone: 'attention' }],
+              tile: { text: 'G', series: 2, label: 'gateway' },
+              state: { tone: 'attention', label: 'Question', text: 'Which queue may stop?', more: 'staging' },
               since: '2026-03-02T09:14:00Z',
-              signs: [{ icon: <ui.EditIcon />, label: 'Draft' }],
-              look: 'strong',
-              meter: { states: [{ value: 'done', label: 'done', tone: 'success' }], items: ['done'] },
-              rows: [
-                { id: 'b', title: 'Write the test', note: 'worker', end: { text: 'Works', live: true } },
+              signs: [
+                { icon: <ui.EditIcon />, label: 'Draft' },
+                { text: '+2', label: 'Two more' },
               ],
+              strong: true,
+              meter: {
+                states: [{ value: 'done', label: 'done', tone: 'success' }],
+                items: ['done'],
+                text: '1 of 1',
+              },
+              rows: [{ id: 'b', title: 'Write the test', detail: 'worker', end: '3' }],
             },
           ],
         },

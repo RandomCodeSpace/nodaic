@@ -1,4 +1,4 @@
-import { AlertIcon, CheckIcon, PinIcon, Rows, type RowSection } from '@nodaic/ui';
+import { PinIcon, Rows, type RowSection } from '@nodaic/ui';
 import { useState, type ReactElement } from 'react';
 import './rows.css';
 
@@ -29,13 +29,11 @@ const sections: RowSection[] = [
           items: ['done', 'failed'],
         },
         rows: [
-          { id: 'build', title: 'Build', mark: { icon: <CheckIcon />, tone: 'success', label: 'Done' } },
+          { id: 'build', title: 'Build', state: { tone: 'success', label: 'Done' } },
           {
             id: 'test',
             title: 'Test',
-            mark: { icon: <AlertIcon />, tone: 'danger', label: 'Failed' },
-            end: { text: 'Failed', tone: 'danger' },
-            look: 'strong',
+            state: { tone: 'danger', label: 'Failed', text: 'Two of 80 tests failed' },
           },
         ],
       },

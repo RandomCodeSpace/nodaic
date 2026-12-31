@@ -3,7 +3,6 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
-  CircleCheckIcon,
   CircleCrossIcon,
   PinIcon,
   Rows,
@@ -19,10 +18,7 @@ const start = Date.now();
 const row = (at: number, more: Partial<RowItem> = {}): RowItem => ({
   id: `r${String(at)}`,
   title: `Row ${String(at)}`,
-  detail: [
-    { text: `project ${String(at % 5)}` },
-    ...(at % 7 ? [] : [{ text: 'Failed', tone: 'danger' as const }]),
-  ],
+  ...(at % 7 ? { detail: `project ${String(at % 5)}` } : { state: { tone: 'danger', label: 'Failed' } }),
   since: start - at * 60_000,
   ...more,
 });
@@ -50,10 +46,10 @@ test('has few elements for each row, and only the rows near the view', async () 
   await wait(300);
   const all = document.querySelectorAll('.nd-items-row');
   expect(all.length).toBeLessThan(80);
-  // Its press, the title, the second line and the time. A state is one more.
+  // Its press, the title, the second line and the time
   expect(elements('r1')).toBe(4);
-  expect(elements('r7')).toBe(5);
-  expect(view()?.scrollHeight).toBe(3000 * 52 + 16);
+  expect(elements('r7')).toBe(4);
+  expect(view()?.scrollHeight).toBe(3000 * 52 + 14);
   await expect.element(page.getByRole('button', { name: /Row 3 / })).toHaveAttribute('aria-current', 'true');
   await expectNoFaults();
 });
@@ -163,6 +159,7 @@ test('an empty list says so', async () => {
   await expect.element(page.getByText('No threads yet.')).toBeVisible();
 });
 
+const doneState = { value: 'done', label: 'done', tone: 'success' } as const;
 const kinds: RowSection[] = [
   {
     id: 'pins',
@@ -178,22 +175,22 @@ const kinds: RowSection[] = [
     rows: [
       row(3, {
         tile: { text: 'N', series: 2 },
-        rows: [row(4, { detail: undefined }), row(5)],
-        meter: { states: [{ value: 'done', label: 'done', tone: 'success' }], items: ['done', 'done'] },
+        rows: [row(4, { detail: undefined }), row(5, { state: { tone: 'work', label: 'Works' } })],
+        meter: { states: [doneState], items: ['done', 'done'] },
       }),
       row(6, { rows: [row(8)] }),
       row(9, {
-        tile: { text: 'N', series: 2 },
-        mark: { icon: <CircleCheckIcon />, label: 'Works' },
-        note: 'a note',
-        fresh: 'Not read',
+        tile: { text: 'N', series: 2, label: 'notes' },
+        state: {
+          tone: 'attention',
+          label: 'Needs an answer',
+          text: 'Which of the two queues may stop for one minute?',
+          more: 'staging',
+        },
+        meter: { states: [doneState], items: ['done', 'done'], text: '2 of 2' },
         signs: [
           { icon: <CircleCrossIcon />, label: 'Draft' },
           { text: '+2', label: 'Two more' },
-        ],
-        detail: [
-          { text: 'A name of a project that is much too long for a list of this width' },
-          { text: 'Runs', live: true },
         ],
       }),
     ],
@@ -211,22 +208,25 @@ test.for(['paper', 'transit'])(
       </Box>,
     );
     await expect.poll(() => press('r9')).not.toBeNull();
-    expect(['r1', 'r2', 'r3', 'r4', 'r5', 'r9'].map((id) => height(press(id)))).toEqual([
-      52, 32, 62, 32, 52, 52,
+    expect(['r1', 'r2', 'r3', 'r4', 'r5', 'r9'].map((id) => height(press(id)?.closest('li')))).toEqual([
+      52, 32, 52, 32, 32, 52,
     ]);
-    // Tray: 4 around, title, rows, 10 after it. Title. Card with space on both sides, card after it, row.
+    // Tray: 4 around, title, rows, 10 after it. Title. Card with its line and space on both sides, card after it, row.
     expect([...document.querySelectorAll('.nd-items-list > li')].map(height)).toEqual([
       8 + 28 + 52 + 32 + 10,
       28,
-      8 + 62 + 32 + 52 + 12,
-      8 + 52 + 52 + 6,
+      2 + 52 + 32 + 32 + 12,
+      2 + 52 + 32 + 6,
       52,
     ]);
-    // Only what has no tone is cut.
-    const [name, state] = [...(press('r9')?.querySelectorAll<HTMLElement>('.nd-items-part') ?? [])];
-    expect(name && name.scrollWidth > name.clientWidth).toBe(true);
-    expect(state && state.scrollWidth <= state.clientWidth).toBe(true);
-    expect(state?.getBoundingClientRect().top).toBe(name?.getBoundingClientRect().top);
+    // The words are cut, and what stands after them is not.
+    const [state, last, time] = ['.nd-items-state', '.nd-items-last', '.nd-items-time'].map((part) =>
+      press('r9')?.querySelector<HTMLElement>(part),
+    );
+    expect(state && state.scrollWidth > state.clientWidth).toBe(true);
+    expect(last && last.scrollWidth <= last.clientWidth).toBe(true);
+    expect(last?.getBoundingClientRect().top).toBe(state?.getBoundingClientRect().top);
+    expect(last?.getBoundingClientRect().right).toBeCloseTo(time?.getBoundingClientRect().right ?? 0, 0);
     await expectNoFaults();
   },
 );
@@ -239,7 +239,9 @@ test('a screen reader hears the title, the state and the time', async () => {
   );
   await expect
     .element(
-      page.getByRole('button', { name: /^Works Row 9 a note A name .* Runs Not read Draft Two more \d+m$/ }),
+      page.getByRole('button', {
+        name: /^Row 9 Needs an answer, Which .* staging, notes 2 of 2, Draft, Two more \d+m$/,
+      }),
     )
     .toBeVisible();
 });
@@ -260,8 +262,9 @@ test('a row has at most three pieces for the painter', async () => {
       <Rows label="Threads" sections={kinds} cards onOpen={() => undefined} />
     </Box>,
   );
-  expect(paintPieces(press('r1')?.closest('li'))).toBe(2);
-  expect(paintPieces(press('r9')?.closest('li'))).toBe(3);
+  for (const id of ['r1', 'r3', 'r5', 'r9']) expect(paintPieces(press(id)?.closest('li'))).toBe(2);
+  // All of them together, with the icon and the letters
+  expect(elements('r9')).toBeLessThanOrEqual(11);
 });
 
 test('a closed row shows that the current one is in it, and the title of a section has no stop', async () => {
@@ -283,6 +286,34 @@ test('a closed row shows that the current one is in it, and the title of a secti
   expect(active()).toBe('r1');
   await userEvent.keyboard('{End}');
   expect(active()).toBe('r9');
+});
+
+test('an open card shows its arrow only while a person uses it, and a closed one always', async () => {
+  await render(
+    <Box>
+      <Rows label="Threads" sections={kinds} cards onOpen={() => undefined} />
+    </Box>,
+  );
+  await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
+  const arrow = page.getByRole('button', { name: 'Rows in Row 3' });
+  const shows = (): string | undefined => {
+    const icon = arrow.element().querySelector('.nd-icon');
+    return icon ? getComputedStyle(icon).visibility : undefined;
+  };
+  expect(shows()).toBe('hidden');
+  const before = press('r3')?.getBoundingClientRect().height;
+  await userEvent.hover(page.getByText('Row 3'));
+  expect(shows()).toBe('visible');
+  const place = arrow.element().getBoundingClientRect().x;
+  await arrow.click();
+  await expect.poll(() => press('r4')).toBeNull();
+  expect(arrow.element().getBoundingClientRect().x).toBe(place);
+  expect(press('r3')?.getBoundingClientRect().height).toBe(before);
+  await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
+  expect(shows()).toBe('visible');
+  // The time stands beside the arrow, and not below it.
+  const time = press('r3')?.querySelector('.nd-items-time')?.getBoundingClientRect();
+  expect(time?.right).toBeLessThanOrEqual(place);
 });
 
 test('letters go to the row that starts with them', async () => {

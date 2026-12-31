@@ -93,7 +93,7 @@ export type { RowRename } from './components/row-input.tsx';
 export * from './components/row-ground.tsx';
 export type { ItemAction } from './components/row-tools.tsx';
 export * from './components/rows.tsx';
-export type { RowItem, RowMark, RowPart, RowSection, RowSign, RowTile } from './components/rows-plan.ts';
+export type { RowItem, RowSection, RowSign, RowState, RowTile } from './components/rows-plan.ts';
 export * from './components/row-links.tsx';
 export * from './components/say.ts';
 export * from './components/scroll-area.tsx';

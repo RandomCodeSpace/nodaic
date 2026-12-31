@@ -8,18 +8,26 @@ const orders: RowItem[] = [
   {
     id: 'gateway',
     title: 'Move the queue to the new gateway',
-    tile: { text: 'G', series: 1 },
-    detail: [{ text: 'gateway' }, { text: 'Needs an answer', tone: 'attention' }],
+    tile: { text: 'G', series: 1, label: 'gateway' },
+    state: { tone: 'attention', label: 'Needs an answer', text: 'Which queue may stop first?' },
     since: start - minute,
-    look: 'strong',
+    strong: true,
   },
   {
     id: 'report',
     title: 'Write the report for March',
-    tile: { text: 'R', series: 3 },
-    detail: [{ text: 'reports' }, { text: 'Runs', live: true }],
+    tile: { text: 'R', series: 3, label: 'reports' },
+    state: { tone: 'work', label: 'Works', text: 'Reading', more: 'sales/march.csv' },
     since: start - 4 * minute,
-    signs: [{ icon: <EditIcon />, label: 'Draft' }],
+    meter: {
+      states: [
+        { value: 'done', label: 'done', tone: 'success' },
+        { value: 'works', label: 'works', tone: 'work' },
+        { value: 'open', label: 'open', tone: 'neutral' },
+      ],
+      items: ['done', 'done', 'works', 'open'],
+      text: '2 of 4',
+    },
   },
   {
     id: 'stock',
@@ -27,8 +35,10 @@ const orders: RowItem[] = [
     tile: { icon: <FolderIcon />, series: 5 },
     detail: 'warehouse',
     since: start - 300 * minute,
-    look: 'quiet',
-    fresh: 'Not read',
+    signs: [
+      { icon: <EditIcon />, label: 'Draft' },
+      { text: '+2', label: 'Two more people' },
+    ],
   },
 ];
 

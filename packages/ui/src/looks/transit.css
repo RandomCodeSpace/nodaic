@@ -135,6 +135,8 @@
     /* The line at the start of the chosen row, and the weight of its name */
     --nd-row-bar: 0.1875rem;
     --nd-row-chosen: inherit;
+    /* The words of a row that a person reads last */
+    --nd-row-quiet: var(--nd-dim);
     --nd-mark: light-dark(#ffd34d, #f7b500);
     --nd-on-mark: light-dark(#15181a, #0b0d0e);
     /* The found word that the user is at. In the dark, the accent has the color of the other words. */

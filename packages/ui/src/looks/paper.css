@@ -134,6 +134,8 @@
     /* The line at the start of the chosen row, and the weight of its name */
     --nd-row-bar: 0rem;
     --nd-row-chosen: var(--nd-weight-medium);
+    /* The words of a row that a person reads last */
+    --nd-row-quiet: var(--nd-faint);
     --nd-mark: light-dark(#f7e3a1, #5c4a12);
     --nd-on-mark: light-dark(#17212b, #fdf6e0);
     /* The found word that the user is at */

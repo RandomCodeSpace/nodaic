@@ -11,14 +11,14 @@
     box-sizing: border-box;
     min-block-size: 0;
     block-size: 100%;
-    padding: 0.5rem;
+    padding: 0.375rem 0.5rem 0.5rem;
     overscroll-behavior: contain;
     /* A ground without a hole lets the browser keep sharp letters while the list scrolls. */
     background: var(--nd-surface);
-    color: var(--nd-ink);
+    color: var(--nd-text);
     font: var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
     outline: 0;
-    scroll-padding: 0.5rem;
+    scroll-padding: 0.375rem 0.5rem 0.5rem;
     scrollbar-width: thin;
   }
 
@@ -53,19 +53,21 @@
     border-radius: var(--nd-radius-l);
     list-style: none;
 
+    /* One ground with a line around it. The rows in it stand in the same columns as the others. */
     .nd-items-ground[data-kind='card'] > & {
       --nd-surface: var(--nd-raised);
-      background: var(--nd-raised);
-      box-shadow: var(--nd-edge-raised);
+      padding: 0;
+      border: 1px solid var(--nd-line);
+      background: var(--nd-surface);
     }
 
     :is(.nd-modal, .nd-popup, .nd-card) .nd-items-ground[data-kind='card'] > & {
       --nd-surface: var(--nd-step-one, var(--nd-nested));
       background: var(--nd-surface);
-      box-shadow: none;
     }
 
     .nd-items-ground[data-kind='tray'] > & {
+      --nd-items-under: var(--nd-fill);
       background: var(--nd-fill);
     }
   }
@@ -133,7 +135,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The press, the arrow and the toolbar are in one grid, and the toolbar lies over the end of the press. */
+  /* The press, the arrow and the toolbar are in one grid. The toolbar lies over the end of the press. */
   .nd-items-row {
     --nd-items-indent: 0rem;
     --nd-row-text: var(--nd-text-m-line);
@@ -150,8 +152,20 @@
       grid-template-columns: auto minmax(0, 1fr);
     }
 
-    &[data-folds='end'] {
-      grid-template-columns: minmax(0, 1fr) auto;
+    /* The ground of the head ends at the line of the first row below it. */
+    &[data-folds='end'][data-open] {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+
+    &[data-child] {
+      border-block-start: 1px solid var(--nd-line-row);
+      border-radius: 0;
+
+      &:last-child {
+        border-end-start-radius: calc(var(--nd-radius-l) - 1px);
+        border-end-end-radius: calc(var(--nd-radius-l) - 1px);
+      }
     }
 
     &[data-level='1'] {
@@ -221,10 +235,11 @@
 
   .nd-items-press {
     --nd-items-start: 0rem;
+    --nd-items-side: 0rem;
     display: flex;
     flex-wrap: wrap;
     grid-area: 1 / 1;
-    gap: 0 0.5rem;
+    gap: 0 0.75rem;
     align-content: center;
     align-items: center;
     box-sizing: border-box;
@@ -232,12 +247,14 @@
     block-size: 2rem;
     margin: 0;
     padding-block: var(--nd-nudge) 0;
-    padding-inline: calc(0.625rem + var(--nd-items-start) + var(--nd-items-indent)) 0.625rem;
+    padding-inline: calc(0.5rem + var(--nd-items-start) + var(--nd-items-indent))
+      calc(0.625rem + var(--nd-items-side));
     border: 0;
     border-radius: inherit;
     background: none;
     color: inherit;
     font: inherit;
+    font-variant-numeric: tabular-nums;
     text-align: start;
     text-decoration: none;
     white-space: nowrap;
@@ -258,16 +275,14 @@
       padding-inline-start: var(--nd-items-start);
     }
 
-    &[data-start='tile'] {
-      --nd-items-start: 2rem;
+    &[data-tile] {
+      --nd-items-start: 2.25rem;
     }
 
-    &[data-start='mark'] {
-      --nd-items-start: 1.5rem;
-    }
-
-    &[data-start='both'] {
-      --nd-items-start: 3.5rem;
+    /* The line around the card is in the place of one pixel. */
+    .nd-items-ground[data-kind='card'] & {
+      padding-inline: calc(0.4375rem + var(--nd-items-start) + var(--nd-items-indent))
+        calc(0.5625rem + var(--nd-items-side));
     }
 
     &[data-lines] {
@@ -281,144 +296,20 @@
       }
     }
 
-    @media (pointer: coarse) {
-      min-block-size: 2.75rem;
-    }
+    .nd-items-row[data-child] > & {
+      /* With the line above it, the row has 32 px. */
+      block-size: calc(2rem - 1px);
+      font-size: var(--nd-text-s);
 
-    .nd-items-row[data-meter] > & {
-      block-size: 2.625rem;
-
-      &[data-lines] {
-        block-size: 3.875rem;
-      }
-
-      @media (pointer: coarse) {
-        min-block-size: 3.375rem;
-      }
-    }
-  }
-
-  /* They stand in the space at the start. The first line keeps its height, also with a tile that is higher. */
-  .nd-items-tile {
-    margin-block: -0.125rem;
-    margin-inline-start: calc(-1 * var(--nd-items-start));
-
-    /* In the middle of two lines */
-    .nd-items-press[data-lines] > & {
-      align-self: flex-start;
-      margin-block: 0.4375rem -0.6875rem;
-    }
-  }
-
-  /* A cut is one more piece in each picture. The picture in the tile gets the corner itself. */
-  .nd-items-press > .nd-items-tile {
-    overflow: visible;
-
-    /* A browser cuts each SVG at its edge. */
-    & > svg {
-      overflow: visible;
-    }
-
-    & > img {
-      border-radius: inherit;
-    }
-  }
-
-  .nd-items-mark {
-    display: flex;
-    flex: none;
-    justify-content: center;
-    inline-size: 1rem;
-    margin-inline-start: calc(-1 * var(--nd-items-start));
-    color: var(--nd-tone-text, inherit);
-
-    & > .nd-icon {
-      font-size: 0.875rem;
-    }
-
-    & > svg {
-      flex: none;
-      overflow: visible;
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
-    }
-
-    .nd-items-tile + & {
-      margin-inline-start: 0;
-    }
-  }
-
-  /*
-   * TRAP: a text that shrinks would go to the next line of the flexible box first. So these start with no width and grow, up to
-   * the width of their words.
-   */
-  .nd-items-name,
-  .nd-items-note,
-  .nd-items-part[data-cut] {
-    flex: 1 1 0;
-    min-inline-size: 0;
-    max-inline-size: max-content;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .nd-items-name {
-    /* The words beside it get only what it leaves. */
-    flex-grow: 9999;
-    line-height: var(--nd-row-text);
-
-    .nd-items-row[data-current] & {
-      font-weight: var(--nd-row-chosen);
-    }
-
-    .nd-items-row[data-look='strong'] & {
-      font-weight: var(--nd-weight-strong);
-    }
-
-    .nd-items-row[data-look='quiet'] & {
-      color: var(--nd-dim);
-    }
-  }
-
-  .nd-items-note {
-    color: var(--nd-dim);
-    font-size: var(--nd-text-xs);
-    text-overflow: clip;
-  }
-
-  .nd-items-part,
-  .nd-items-time {
-    flex: none;
-    color: var(--nd-dim);
-    font-size: var(--nd-text-s);
-    font-variant-numeric: tabular-nums;
-    line-height: var(--nd-text-s-line);
-  }
-
-  .nd-items-part {
-    &[data-tone] {
-      color: var(--nd-tone-text);
-      font-weight: var(--nd-weight-medium);
-    }
-
-    &[data-tone='neutral'] {
-      color: var(--nd-dim);
-    }
-
-    &[data-live] {
-      display: flex;
-      align-items: center;
-
-      /* The still point of a `Dot` with the tone `work` */
-      &::after {
+      /* In the middle of the column of the tiles */
+      &::before {
         content: '';
         flex: none;
-        order: -1;
-        inline-size: 0.5rem;
-        block-size: 0.5rem;
-        margin-inline: calc((var(--nd-dot) - 0.5rem) / 2) calc((var(--nd-dot) - 0.5rem) / 2 + 0.25rem);
+        inline-size: var(--nd-items-point, 0.5rem);
+        block-size: var(--nd-items-point, 0.5rem);
+        margin-inline: calc((1.5rem - var(--nd-items-point, 0.5rem)) / 2);
         border-radius: 50%;
-        background: var(--nd-tone-point);
+        background: var(--nd-tone-point, var(--nd-neutral-point));
 
         @media (forced-colors: active) {
           forced-color-adjust: none;
@@ -426,94 +317,177 @@
       }
     }
 
-    .nd-items-press[data-lines] > &:not(.nd-items-end) {
-      order: 2;
+    /* What waits for the person is a little larger, so it does not need its color. */
+    &[data-tone='attention'] {
+      --nd-items-point: 0.5625rem;
     }
 
-    /* The space around the point between two parts is 6 px. */
-    & + &:not(.nd-items-end) {
-      margin-inline-start: -0.125rem;
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
 
-      &::before {
-        content: '·';
-        content: '·' / '';
-        order: -2;
-        margin-inline-end: 0.375rem;
-        color: var(--nd-dim);
-        font-weight: var(--nd-weight);
+    /* The arrow at the end is there all the time. */
+    .nd-items-row[data-folds='end']:not([data-open]) > & {
+      --nd-items-side: 1.375rem;
+    }
+
+    @media (pointer: coarse) {
+      .nd-items-row[data-folds='end'] > & {
+        --nd-items-side: 2.25rem;
       }
     }
   }
 
-  .nd-items-end,
-  .nd-items-time {
-    margin-inline-start: auto;
+  /* It stands in the space at the start, in the middle of the row. The first line keeps its height. */
+  .nd-items-tile {
+    margin-block: -0.125rem;
+    margin-inline-start: calc(-1 * var(--nd-items-start));
 
-    .nd-items-press:not([data-lines]) > .nd-items-sign ~ &,
-    .nd-items-end + & {
-      margin-inline-start: 0;
+    .nd-items-press[data-lines] > & {
+      align-self: flex-start;
+      margin-block: 0.4375rem -0.6875rem;
+    }
+
+    /* A browser cuts each SVG at its edge, and each cut is one more piece in each picture. */
+    & > svg {
+      overflow: visible;
     }
   }
 
-  .nd-items-sign {
-    display: flex;
-    flex: none;
-    align-items: center;
-    margin-inline-start: auto;
-    color: var(--nd-tone-text, var(--nd-dim));
+  /*
+   * TRAP: a text that shrinks would go to the next line of the flexible box first. So these start with no width and grow.
+   */
+  .nd-items-name,
+  .nd-items-detail,
+  .nd-items-state {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nd-items-name {
+    font-weight: 450;
+    line-height: var(--nd-row-text);
+
+    .nd-items-row:is([data-strong], [data-current]) & {
+      color: var(--nd-ink);
+      font-weight: 650;
+    }
+
+    /* The words beside it get only what it leaves. */
+    .nd-items-row[data-child] & {
+      flex-grow: 9999;
+      max-inline-size: max-content;
+      color: var(--nd-ink);
+      font-weight: var(--nd-weight-medium);
+    }
+  }
+
+  .nd-items-detail,
+  .nd-items-state {
+    color: var(--nd-row-quiet);
     font-size: var(--nd-text-s);
-    font-weight: var(--nd-weight-medium);
     line-height: var(--nd-text-s-line);
 
     .nd-items-press[data-lines] > & {
       order: 2;
     }
 
-    & + & {
+    .nd-items-row[data-child] & {
       margin-inline-start: -0.25rem;
     }
+  }
 
-    &[data-text] {
-      color: var(--nd-tone-text, var(--nd-ink));
+  .nd-items-state {
+    .nd-items-press:is([data-tone='work'], [data-tone='danger'], [data-tone='attention']) > & {
+      color: var(--nd-tone-text);
     }
 
-    & + &[data-text] {
-      margin-inline-start: 0;
+    .nd-items-press[data-tone='attention'] > & {
+      font-weight: 550;
+    }
+
+    /* It always stands still, as a `Dot` with the tone `work`. It is cut together with the words. */
+    .nd-items-press[data-lines] > &::before {
+      content: '';
+      display: inline-block;
+      inline-size: var(--nd-items-point, 0.5rem);
+      block-size: var(--nd-items-point, 0.5rem);
+      margin-inline-end: calc(0.9375rem - var(--nd-items-point, 0.5rem));
+      border-radius: 50%;
+      background: var(--nd-tone-point);
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+      }
+    }
+  }
+
+  .nd-items-more {
+    color: var(--nd-row-quiet);
+    font-weight: var(--nd-weight);
+  }
+
+  .nd-items-end,
+  .nd-items-time {
+    flex: none;
+    color: var(--nd-row-quiet);
+    font-size: var(--nd-text-xs);
+    line-height: var(--nd-row-text);
+  }
+
+  .nd-items-last {
+    display: flex;
+    flex: none;
+    gap: 0.25rem;
+    align-items: center;
+    margin-inline-start: -0.25rem;
+    color: var(--nd-row-quiet);
+    font-size: var(--nd-text-xs);
+    line-height: var(--nd-text-s-line);
+
+    .nd-items-press[data-lines] > & {
+      order: 2;
+    }
+
+    & > .nd-segment-meter {
+      max-inline-size: 3.5rem;
+      margin-inline-end: 0.125rem;
+
+      & > .nd-meter-part {
+        overflow: visible;
+      }
     }
 
     & > .nd-icon {
-      font-size: 0.75rem;
+      color: var(--nd-dim);
+      font-size: 0.8125rem;
     }
 
     & > svg {
       flex: none;
       overflow: visible;
-      inline-size: 0.75rem;
-      block-size: 0.75rem;
+      inline-size: 0.8125rem;
+      block-size: 0.8125rem;
+      color: var(--nd-dim);
+    }
+
+    & > .nd-segment-meter + :where(svg, .nd-icon) {
+      margin-inline-start: 0.375rem;
     }
   }
 
-  /* From the start of the text to the end of the row, also below the arrow */
-  .nd-items-meter {
-    flex: 0 0 100%;
-    order: 3;
-    min-inline-size: 0;
-    margin-block: 0.25rem 0.375rem;
-
-    .nd-items-row[data-folds='end'] & {
-      flex-basis: calc(100% + 1.75rem);
-      margin-inline-end: -1.75rem;
-
-      @media (pointer: coarse) {
-        flex-basis: calc(100% + 2.75rem);
-        margin-inline-end: -2.75rem;
-      }
-    }
+  /* On the ground of the chosen row, the quietest words need more contrast. */
+  .nd-items-row[data-current]
+    :is(.nd-items-detail, .nd-items-more, .nd-items-last, .nd-items-end, .nd-items-time) {
+    color: var(--nd-dim);
   }
 
   .nd-items-fold {
     display: grid;
     grid-row: 1;
+    grid-column: 1;
     place-items: center;
     box-sizing: content-box;
     inline-size: 1.75rem;
@@ -551,13 +525,42 @@
       font-size: 0.875rem;
     }
 
-    .nd-items-row[data-folds='start'] > & {
-      grid-column: 1;
+    /* In a card, it lies over the end of the first line, after the buttons of the toolbar. */
+    .nd-items-row[data-folds='end'] > & {
+      place-self: start end;
+      box-sizing: border-box;
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      margin-block-start: 0.25rem;
+      margin-inline-end: 0.25rem;
+      padding: 0;
+      border-radius: var(--nd-radius-s);
+
+      @media (pointer: coarse) {
+        align-self: stretch;
+        inline-size: 2.75rem;
+        block-size: auto;
+        margin: 0;
+      }
     }
 
-    /* In the middle of the text, above the bar */
-    .nd-items-row[data-meter] > & {
-      margin-block-end: 1.125rem;
+    .nd-items-row[data-child] > & {
+      margin-block-start: 0.1875rem;
+    }
+
+    /* An open card shows it only while a person uses the row. A screen reader always finds it. */
+    @media (hover: hover) and (pointer: fine) {
+      .nd-items-row[data-folds='end'][data-open]:not([data-nd-row-used], :hover) > &:not(:focus-visible) {
+        pointer-events: none;
+
+        & > .nd-icon {
+          visibility: hidden;
+        }
+      }
+
+      .nd-items-press:focus-visible ~ & > .nd-icon {
+        visibility: visible;
+      }
     }
   }
 
@@ -566,38 +569,47 @@
     scale: -1 1;
   }
 
-  /* The toolbar is only in the one row that a person uses. The time makes room for it, and a screen reader still says it. */
-  .nd-items-row[data-nd-row-used] {
-    & .nd-items-time,
-    & .nd-items-end,
-    & .nd-items-press:not([data-lines]) > .nd-items-sign {
+  /* What lies at the end of the first line makes room for the buttons. A screen reader still says it. */
+  .nd-items-row[data-nd-row-used] :is(.nd-items-time, .nd-items-end),
+  .nd-items-row[data-nd-row-used] .nd-items-press:not([data-lines]) > .nd-items-last {
+    opacity: 0;
+    /* An invisible part still lies above the arrow and the buttons. */
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nd-items-row[data-folds='end'][data-open]:hover > .nd-items-press > .nd-items-time,
+    .nd-items-row[data-folds='end'][data-open] > .nd-items-press:focus-visible > .nd-items-time {
       opacity: 0;
+      pointer-events: none;
     }
+  }
 
-    & > .nd-row-tools {
-      position: static;
-      grid-area: 1 / 1;
-      gap: 0.125rem;
-      align-self: start;
-      justify-self: end;
-      margin-block-start: 0.25rem;
-      margin-inline-end: 0.3125rem;
-      border-radius: var(--nd-radius-s);
-      /* With more than one button, it can lie over the end of the title. */
-      background:
-        linear-gradient(var(--nd-over, transparent), var(--nd-over, transparent)), var(--nd-surface);
-    }
+  .nd-items-row > .nd-row-tools {
+    position: static;
+    grid-area: 1 / 1;
+    gap: 0.125rem;
+    align-self: start;
+    justify-self: end;
+    margin-block-start: 0.25rem;
+    margin-inline-end: 0.25rem;
+    border-radius: var(--nd-radius-s);
+    /* With more than one button, it can lie over the end of the title. */
+    background:
+      linear-gradient(var(--nd-over, transparent), var(--nd-over, transparent)),
+      linear-gradient(var(--nd-items-under, transparent), var(--nd-items-under, transparent)),
+      var(--nd-surface);
 
-    &[data-folds='start'] > .nd-row-tools {
+    .nd-items-row[data-folds='start'] > & {
       grid-column: 2;
     }
 
-    &[data-folds='end'] > .nd-row-tools {
-      align-self: center;
+    .nd-items-row[data-folds='end'] > & {
+      margin-inline-end: 1.875rem;
     }
 
-    &[data-meter] > .nd-row-tools {
-      margin-block: 0 1.125rem;
+    .nd-items-row[data-child] > & {
+      margin-block-start: 0.1875rem;
     }
   }
 }

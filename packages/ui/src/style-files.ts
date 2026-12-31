@@ -96,7 +96,7 @@ export const styleFiles = {
     'row-input': 'base',
     'row-links': 'base list tone',
     'row-tools': 'base',
-    rows: 'base button dot icons menu meters popup row row-input row-tools shared-menu tile tone tooltip visually-hidden',
+    rows: 'base button icons menu meters popup row row-input row-tools shared-menu tile tone tooltip visually-hidden',
     say: 'base',
     'scroll-area': 'base icons scroll-more',
     'scroll-body': 'base',
