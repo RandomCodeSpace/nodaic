@@ -60,7 +60,7 @@
 
     &[data-variant='link'] > .nd-icon {
       font-size: 0.875em;
-      vertical-align: 0.0625em;
+      vertical-align: -0.0625em;
     }
 
     &[data-variant='link'] > svg {

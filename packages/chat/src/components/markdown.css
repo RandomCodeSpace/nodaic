@@ -50,10 +50,6 @@
     vertical-align: -0.125em;
   }
 
-  .nd-markdown-icon > .nd-icon {
-    vertical-align: 0;
-  }
-
   /*
    * The place of the blocks that are not on the page. The browser must not hold its position when blocks come beside it, or a
    * jump would end at a different place.

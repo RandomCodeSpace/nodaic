@@ -67,7 +67,7 @@
     & > .nd-icon {
       font-size: 0.875em;
       margin-inline-start: 0.2em;
-      vertical-align: 0.075em;
+      vertical-align: -0.05em;
     }
   }
 }
