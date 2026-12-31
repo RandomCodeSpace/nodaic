@@ -34,10 +34,17 @@
       background: var(--nd-canvas);
     }
 
+    /* It moves with `translate`: with a place, the browser does the layout again in each picture, and it takes twice the work. */
     &[data-moving]::after {
+      inset-inline-start: 0;
       border-color: var(--nd-stop-current);
       background: var(--nd-stop-fill);
       animation: nd-chat-travel 1.6s var(--nd-ease) infinite alternate var(--nd-marks, running);
+    }
+
+    /* It starts at the right there, and goes to the left. */
+    [dir='rtl'] & {
+      --nd-path-way: -1;
     }
 
     &[data-tone='danger']::after {
@@ -47,12 +54,8 @@
   }
 
   @keyframes nd-chat-travel {
-    from {
-      inset-inline-start: 0;
-    }
-
     to {
-      inset-inline-start: calc(100% - var(--nd-stop));
+      translate: calc((2.5rem - var(--nd-stop)) * var(--nd-path-way, 1));
     }
   }
 
