@@ -124,6 +124,10 @@ export interface CodeFilesControl {
    * and a `step`, it goes to the next one or the one before. An empty text ends it. `at` is the present one, from one.
    */
   find: (text: string, step?: 1 | -1) => { at: number; count: number };
+  /** Folds all files. The file that the reader looks at stays in view, and a remark with typed words stays below its head. */
+  foldAll: () => void;
+  /** Opens all files. */
+  openAll: () => void;
 }
 
 interface CodeFilesBase<Label extends string> extends Omit<
@@ -480,6 +484,19 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     own.goTo(id, { to: before });
   };
 
+  const setAllFolds = (folded: boolean): void => {
+    const { plan: present, items: list, near: own, range } = latest.current;
+    const top = list.slice((own.inView() ?? range).first).find(({ kind }) => kind !== 'room');
+    // Only the files that do not start this way are in the list.
+    const next = new Set(
+      [...present.files.values()].filter(({ file: { viewed = false } }) => viewed !== folded).map(foldKey),
+    );
+    visit.keepFolds(next);
+    flushSync(() => setFolds(next));
+    // The engine holds what the reader sees. Lines that went away have only the head of their file.
+    if (top && !latest.current.items.some(({ key }) => key === top.key)) own.goTo(top.file, { to: 0 });
+  };
+
   /** Goes to some lines. `light` shows them for a moment, and they keep a mark until the next jump. */
   const show = (id: string, [from, to]: Span, light: boolean, letters?: Span): void => {
     if (isFolded(id)) setFold(id, false);
@@ -631,6 +648,14 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     find: (text, step) => {
       whole();
       return find(text, step);
+    },
+    foldAll: () => {
+      whole();
+      setAllFolds(true);
+    },
+    openAll: () => {
+      whole();
+      setAllFolds(false);
     },
   }));
 

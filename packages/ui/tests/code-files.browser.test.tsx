@@ -407,6 +407,69 @@ const second = (): HTMLElement => headOf(' done src/one.ts');
 const areOpen = (): (string | null)[] =>
   [...document.querySelectorAll('.nd-listing-fold')].map((each) => each.getAttribute('aria-expanded'));
 
+describe('all files', () => {
+  const some = Array.from({ length: 400 }, (_, at) => fileOf(`f${String(at)}`, 80));
+
+  test('fold and open at once, and the file of the reader stays in view', async () => {
+    const control = createRef<CodeFilesControl>();
+    await render(<View files={some} control={control} />);
+    await rest();
+    control.current?.goTo('src/f200.ts', 50);
+    await rest();
+    const start = performance.now();
+    control.current?.foldAll();
+    // The limit is only there to find a cost that grows with the lines.
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(rows()).toHaveLength(0);
+    expect(topOf(headOf('src/f200.ts'))).toBeCloseTo(0, 0);
+    await rest();
+    expect(isFull()).toBe(true);
+    expect(new Set(areOpen())).toEqual(new Set(['false']));
+    expect(topOf(headOf('src/f200.ts'))).toBeCloseTo(0, 0);
+    control.current?.openAll();
+    expect(topOf(headOf('src/f200.ts'))).toBeCloseTo(0, 0);
+    await rest();
+    expect(new Set(areOpen())).toEqual(new Set(['true']));
+    expect(isFull()).toBe(true);
+    expect(textOf(firstLine())).toMatch(/^f200 line 1 /);
+    // Nothing folds or moves for the lines of the reader if all is open already.
+    await scrollTo(view().scrollTop + 700);
+    await rest();
+    const [line, top] = [firstLine(), topOf(firstLine())];
+    control.current?.openAll();
+    await rest();
+    expect(firstLine()).toBe(line);
+    expect(topOf(line)).toBeCloseTo(top, 0);
+  });
+
+  test('fold also the ones that the person did not read, and a remark with words or the focus stays', async () => {
+    const control = createRef<CodeFilesControl>();
+    const files = [{ ...fileOf('one', 60), viewed: true }, fileOf('two', 60), fileOf('three', 60)];
+    await render(
+      <View
+        files={files}
+        control={control}
+        places={['src/two.ts', 'src/three.ts'].map((path) => ({ id: path, path, side: 'new', line: 3 }))}
+        renderPlace={({ id }) => <textarea aria-label={id} />}
+      />,
+    );
+    await rest();
+    control.current?.openAll();
+    expect(areOpen()).toContain('true');
+    expect(areOpen()).not.toContain('false');
+    control.current?.goTo('src/two.ts', 3);
+    await rest();
+    const field = page.getByRole('textbox', { name: 'src/two.ts' });
+    await field.fill('Why?');
+    control.current?.foldAll();
+    await rest();
+    expect(areOpen()).toEqual(['false', 'false', 'false']);
+    await expect.element(field).toHaveFocus();
+    await expect.element(field).toHaveValue('Why?');
+    expect(document.querySelectorAll('.nd-listing textarea')).toHaveLength(1);
+  });
+});
+
 describe('files in groups', () => {
   const commits = (
     <ul>

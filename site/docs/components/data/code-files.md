@@ -93,6 +93,7 @@ one column.
 | --- | --- |
 | `goTo(file, lines?, side?)` | Goes to a file, a line or a range, and opens a folded file. `file` is a path, or a path and its group. If the line is not there yet, the view waits for it |
 | `nextChange(step?)` | Goes to the next change, or with -1 to the one before, also in a different file |
+| `foldAll()`, `openAll()` | Folds or opens all files. The file that the reader looks at stays in view |
 | `find(text, step?)` | Marks a text in all files and goes to it. It gives the place and the number of all matches |
 
 The find function of the browser sees only the lines near the reader. So give the user a search with `find`.
