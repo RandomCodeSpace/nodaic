@@ -345,13 +345,13 @@
     }
   },
   "css": {
-    "chat": { "rules": 1044, "selectors": 1363, "has": 41, "general": 301 },
+    "chat": { "rules": 1054, "selectors": 1373, "has": 41, "general": 301 },
     "dates": { "rules": 62, "selectors": 75, "general": 15 },
     "graph": { "rules": 384, "selectors": 613, "has": 3, "general": 298 },
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 3349, "selectors": 3965, "has": 114, "general": 708 },
+    "ui": { "rules": 3352, "selectors": 3968, "has": 114, "general": 708 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }
