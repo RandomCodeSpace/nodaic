@@ -282,6 +282,8 @@ test('the site works without scripts', async ({ browser }) => {
   await expect(page.getByRole('button', { name: 'Search' })).toBeHidden();
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('link', { name: 'Docs as code', exact: true }).click();
+  // Without its styles, the page shows the picture for a phone and the one for a wide window.
+  await page.waitForURL('**/docs-as-code/');
   await expect(page.getByRole('img', { name: 'Build the documentation' })).toBeVisible();
   await context.close();
 });
