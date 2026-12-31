@@ -19,7 +19,8 @@ look.textContent = paper;
 beforeEach(async () => {
   document.head.append(sheet, look);
   document.documentElement.dataset['ndScheme'] = 'light';
-  document.documentElement.dataset['ndMotion'] = 'less';
+  // A spinner that blinks has two looks.
+  document.documentElement.dataset['ndMotion'] = 'none';
   await page.viewport(1200, 900);
 });
 

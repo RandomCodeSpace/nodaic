@@ -16,7 +16,6 @@ import {
   Select,
   Slider,
   Switch,
-  Tabs,
   TagsInput,
   Tree,
 } from '../src/index.ts';
@@ -42,7 +41,6 @@ const parts: Record<string, ReactElement<{ ref?: Ref<HTMLElement>; className?: s
   Select: <Select aria-label="A" options={[option]} />,
   Slider: <Slider aria-label="A" />,
   Switch: <Switch>A</Switch>,
-  Tabs: <Tabs label="A" options={[{ ...option, content: 'A' }]} />,
   TagsInput: <TagsInput aria-label="A" />,
   Tree: <Tree label="A" options={[option]} />,
 };

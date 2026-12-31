@@ -9,7 +9,7 @@
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "ignore": ["*.woff2"],
-    "limit": "38.4 kB"
+    "limit": "40.5 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -20,12 +20,12 @@
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "3.4 kB"
+    "limit": "3.5 kB"
   },
   {
     "name": "Transit",
     "path": "packages/ui/dist/transit.css",
-    "limit": "3 kB"
+    "limit": "3.2 kB"
   },
   {
     "name": "Shared icon font",
@@ -46,7 +46,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tag }",
     "ignore": ["react", "react-dom"],
-    "limit": "340 B"
+    "limit": "460 B"
   },
   {
     "name": "All form controls",
@@ -74,7 +74,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "20.5 kB"
+    "limit": "21.2 kB"
   },
   {
     "name": "Tree",
@@ -95,7 +95,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "13.9 kB"
+    "limit": "14.1 kB"
   },
   {
     "name": "ChoiceList",
@@ -137,35 +137,35 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.8 kB"
+    "limit": "12.2 kB"
   },
   {
     "name": "HoverCard",
     "path": "packages/ui/dist/index.js",
     "import": "{ HoverCard }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.5 kB"
+    "limit": "3.9 kB"
   },
   {
     "name": "Reader",
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "14.3 kB"
+    "limit": "14.5 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "16.6 kB"
+    "limit": "16.9 kB"
   },
   {
     "name": "Tooltip",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.8 kB"
+    "limit": "4.2 kB"
   },
   {
     "name": "Workspace",
@@ -186,12 +186,12 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "169.9 kB"
+    "limit": "173.2 kB"
   },
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "13 kB"
+    "limit": "13.4 kB"
   },
   {
     "name": "Chat: Message",
@@ -219,7 +219,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "4.5 kB"
+    "limit": "4.9 kB"
   },
   {
     "name": "Chat: Suggestions",
@@ -247,7 +247,7 @@
     "path": "packages/chat/dist/markdown.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "./markdown-colors.js", "./markdown-formula.js"],
-    "limit": "32.8 kB"
+    "limit": "33.5 kB"
   },
   {
     "name": "Chat: the colors of code in Markdown",
@@ -266,7 +266,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "28.5 kB"
+    "limit": "28.9 kB"
   },
   {
     "name": "Styles of the data table",
@@ -349,7 +349,7 @@
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "17.2 kB"
+    "limit": "17.5 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",

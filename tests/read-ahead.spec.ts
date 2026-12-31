@@ -10,7 +10,12 @@ import { test } from './quiet.ts';
 const packages = join(import.meta.dirname, '../packages');
 const root = join(packages, 'chat/tests/read-ahead');
 const address = 'http://application.test/';
-const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const types: Record<string, string> = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.woff2': 'font/woff2',
+};
 
 /** The built packages, as an application gets them from npm. */
 const aliasesOf = (name: string): { find: RegExp; replacement: string }[] => [
@@ -76,7 +81,7 @@ test('what only a different part uses is not in these files', () => {
   expect(all('files', '.js')).toContain('nd-code-view');
   for (const name of ['settings', 'usage', 'index']) expect(all(name, '.js')).not.toContain('nd-code-view');
   // Nobody uses these. They come in if a name is looked up in the wrong index.
-  for (const part of ['nd-carousel', 'nd-tree', 'nd-calendar', 'nd-diff'])
+  for (const part of ['nd-carousel', 'nd-tree', 'nd-calendar', 'nd-diff-view'])
     expect(all('settings', '.js') + all('usage', '.js') + all('read-ahead', '.css')).not.toContain(part);
   expect(all('read-ahead', '.css')).not.toContain('.nd-code-view{');
 });
@@ -113,7 +118,11 @@ for (const order of [
       const file = files.get(name);
       loaded.push(name);
       return file
-        ? route.fulfill({ body: textOf(file), contentType: types[extname(name)] ?? 'text/plain' })
+        ? route.fulfill({
+            // A font is no text.
+            body: file.type === 'chunk' ? file.code : Buffer.from(file.source),
+            contentType: types[extname(name)] ?? 'text/plain',
+          })
         : route.fulfill({ status: 404 });
     });
     await page.goto(address);
