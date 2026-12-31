@@ -151,8 +151,8 @@
     --nd-info-wash: light-dark(#dfe7f2, #212c3b);
     --nd-info-tag: light-dark(#d8e2ef, #26374f);
     --nd-on-info-tag: light-dark(#1b51a5, #b0cdf8);
-    --nd-work: light-dark(#0b6b78, #4cc9d6);
-    --nd-work-text: light-dark(#0c616d, #4cc9d6);
+    --nd-work: light-dark(#0b6b78, #4ed3dc);
+    --nd-work-text: light-dark(#0c616d, #4ed3dc);
     --nd-work-wash: light-dark(#d9eaec, #173136);
     --nd-work-tag: light-dark(#cde4e7, #1b3f45);
     --nd-on-work-tag: light-dark(#084f59, #a5e4eb);
@@ -187,7 +187,7 @@
     /* A small point. It has few pixels, so its color is livelier than the one of a mark with a form. */
     --nd-neutral-point: var(--nd-neutral);
     --nd-info-point: var(--nd-info);
-    --nd-work-point: light-dark(#007c93, #38c6dc);
+    --nd-work-point: light-dark(#007c93, #4ed3dc);
     --nd-success-point: light-dark(#2a953f, #69c33f);
     --nd-warning-point: var(--nd-warning);
     --nd-attention-point: light-dark(#d35f06, #ff9440);
