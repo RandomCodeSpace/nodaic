@@ -12,9 +12,16 @@ type Form =
        * `row` has the height of a `Row`, for a list that comes. `block` fills its place, for a picture or a card that comes:
        * give the height with `className`.
        */
-      size?: 'text' | 'row';
+      size?: 'text';
+      tile?: never;
     }
-  | { size: 'block'; lines?: never };
+  | {
+      lines?: number;
+      size: 'row';
+      /** Each row has a `Tile` and two lines, as a `Row` with a `detail` below its title. */
+      tile?: boolean;
+    }
+  | { size: 'block'; lines?: never; tile?: never };
 
 interface SkeletonBase extends Omit<NativeProps<'div'>, 'children'> {
   /** Shows after 0.3 seconds, so that a short wait shows nothing. */
@@ -28,7 +35,7 @@ export type SkeletonProps = SkeletonBase & Form;
  * around it `aria-busy`.
  */
 export const Skeleton = withRef(function Skeleton(
-  { lines = 1, size = 'text', late = false, className, ...rest }: SkeletonProps,
+  { lines = 1, size = 'text', tile = false, late = false, className, ...rest }: SkeletonProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
@@ -39,10 +46,19 @@ export const Skeleton = withRef(function Skeleton(
       className={cx('nd-skeleton', className)}
       data-size={size === 'row' || size === 'block' ? size : undefined}
       data-late={late ? '' : undefined}
+      data-tile={tile ? '' : undefined}
     >
-      {Array.from({ length: size === 'block' ? 1 : lines }, (_, line) => (
-        <span className="nd-skeleton-line nd" key={line} />
-      ))}
+      {Array.from({ length: size === 'block' ? 1 : lines }, (_, line) =>
+        tile ? (
+          <span className="nd-skeleton-row nd" key={line}>
+            <span className="nd-skeleton-line nd" />
+            <span className="nd-skeleton-line nd" />
+            <span className="nd-skeleton-line nd" />
+          </span>
+        ) : (
+          <span className="nd-skeleton-line nd" key={line} />
+        ),
+      )}
     </div>
   );
 });

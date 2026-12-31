@@ -5,7 +5,18 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { clockState } from '../src/components/clock.ts';
 import { spinnerState } from '../src/components/spinner-steps.ts';
-import { Button, Duration, Progress, ProgressCircle, Skeleton, Spinner, Theme } from '../src/index.ts';
+import {
+  Button,
+  Duration,
+  Progress,
+  ProgressCircle,
+  Row,
+  RowList,
+  Skeleton,
+  Spinner,
+  Theme,
+  Tile,
+} from '../src/index.ts';
 
 afterEach(() => {
   delete document.documentElement.dataset['ndMotion'];
@@ -163,4 +174,29 @@ test('a late mark needs no animation in a page where nothing moves', async () =>
   expect(document.getAnimations()).toEqual([]);
   await expect.poll(() => getComputedStyle(mark).opacity).toBe('1');
   expect(clockState()).toEqual({ waiting: 0, running: false });
+});
+
+test('a skeleton with a tile keeps the place of rows with a tile and two lines', async () => {
+  await render(
+    <>
+      <RowList label="Files">
+        {['a', 'b', 'c'].map((name) => (
+          <Row key={name} mark={<Tile text={name} />} detail="Two lines" onClick={() => undefined}>
+            {name}
+          </Row>
+        ))}
+      </RowList>
+      <Skeleton size="row" tile lines={3} />
+    </>,
+  );
+  const [row, tile, waits, mark] = ['.nd-rows', '.nd-tile', '.nd-skeleton', '.nd-skeleton-line'].map((name) =>
+    document.querySelector(name)?.getBoundingClientRect(),
+  );
+  expect(waits?.height).toBe(row?.height);
+  expect([mark?.width, mark?.height, mark?.left]).toEqual([tile?.width, tile?.height, tile?.left]);
+  const beside = [...document.querySelectorAll('.nd-skeleton-row:first-child > .nd-skeleton-line')].map(
+    (part) => part.getBoundingClientRect(),
+  );
+  const title = document.querySelector('.nd-row-title')?.getBoundingClientRect();
+  expect(beside.slice(1).map(({ left }) => left)).toEqual([title?.left, title?.left]);
 });
