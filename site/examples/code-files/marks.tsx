@@ -18,14 +18,14 @@ chmod -R 0640 "$old"
 echo "Ready"`;
 const marks: CodeMark[] = [
   { path, side: 'new', line: 9, tone: 'danger', label: 'Deletes files' },
-  { path, side: 'new', line: 12, tone: 'attention', label: 'Changes the permissions of files' },
+  { path, side: 'new', line: 12, tone: 'attention', label: 'Changes permissions' },
 ];
 
 export default function Marks(): ReactElement {
   const control = useRef<CodeFilesControl>(null);
   return (
     <Stack>
-      <Stack direction="row">
+      <Stack direction="row" wrap>
         {marks.map(({ line, label }) => (
           <Button key={line} size="small" onClick={() => control.current?.goTo(path, line)}>
             {`${label ?? ''}: line ${String(line)}`}

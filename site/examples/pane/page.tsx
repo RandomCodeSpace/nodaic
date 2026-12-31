@@ -8,7 +8,7 @@ export default function Page(): ReactElement {
   return (
     <div className="example-pane example-pane-high">
       <p>The content of the page</p>
-      <Pane label="Work">
+      <Pane label="Tasks of the day">
         {open ? (
           <PanePage
             title="Tasks"
