@@ -75,6 +75,9 @@ describe('the pieces', () => {
     expect(plan && findLine(plan, { side: 'old', line: 13 })).toBe(3);
     expect(plan && findLine(plan, { side: 'new', line: 91 })).toBe(33);
     expect(plan && findLine(plan, { side: 'new', line: 60 })).toBeUndefined();
+    // A removed line has no new number, and a remark can say with 0 that it has no line.
+    expect(plan && findLine(plan, { side: 'new', line: 0 })).toBeUndefined();
+    expect(plan && findLine(plan, { side: 'old', line: 0 })).toBeUndefined();
     expect(plan && runsOf(plan)).toEqual([
       [3, 5],
       [33, 33],
