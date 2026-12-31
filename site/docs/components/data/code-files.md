@@ -168,6 +168,20 @@ at their place, and `onGoneOpen` runs. A copy and a search do not have them.
 
 [A file with its changes](../../../examples/code-files/gone.tsx)
 
+With `goneOpen`, these lines show from the start, and a press on the button hides them.
+
+`hunkActions` puts a bar above each change, for example "Change 1 of 2", with your buttons at its end. A change is all new and old
+lines without an unchanged line between them. Its hunk has only these lines, and its `oldStart` and `newStart` are the numbers of
+the next line in each file. So a patch of it needs no lines around it. For bars without buttons, give an empty list. `nextChange`
+goes to these bars.
+
+For a remark on an old line, give a place the `side` `old` and the number of the line in the old file. It then stands below this
+line, also if the line is gone.
+
+The view finds the numbers of the old file from `gone` and `addedLines`. So give all changes of the file.
+
+[Each change with its buttons](../../../examples/code-files/changes.tsx)
+
 ## Show a state
 
 | `state` | What it shows |

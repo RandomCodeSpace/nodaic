@@ -891,6 +891,11 @@
       &::after {
         padding-inline-end: 1.125rem;
       }
+
+      /* A line that is gone has its number in the old file. */
+      &[data-nd-old]::after {
+        content: attr(data-nd-old);
+      }
     }
 
     &:focus-visible {
@@ -1172,6 +1177,12 @@
       .nd-listing-place + &,
       .nd-listing-bar + & {
         border-block-start: 1px solid var(--nd-line-row);
+      }
+
+      /* No line of a complete file is missing between the lines around it. */
+      &[data-nd-change] {
+        border-block-start-width: 0;
+        background: var(--nd-pane-code);
       }
     }
 

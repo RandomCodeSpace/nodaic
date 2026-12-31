@@ -50,9 +50,11 @@ import {
   findIn,
   findLine,
   foldKey,
-  goneKey,
+  goneAt,
   groupOf,
+  hunkAt,
   linesIn,
+  openKey,
   placeKey,
   placeOfLine,
   runsOf,
@@ -159,7 +161,10 @@ interface CodeFilesBase<Label extends string> extends Omit<
   sideBySide?: boolean | undefined;
   /** Something at the end of the head, for example a button that opens the file. */
   aside?: ((file: CodeFile, group?: string) => ReactNode) | undefined;
-  /** The buttons in the bar of a hunk. */
+  /**
+   * The buttons in the bar of a hunk. A complete file gets a bar above each change, which says its place, for example "Change 1 of
+   * 2". Its hunk has only the changed lines.
+   */
   hunkActions?: ((hunk: DiffHunk, file: CodeFile, group?: string) => readonly CodeFilesAction[]) | undefined;
   /**
    * The person needs the lines of a file: a `waiting` one comes near, or somebody pressed the button of a `large` or a `failed`
@@ -168,6 +173,8 @@ interface CodeFilesBase<Label extends string> extends Omit<
   onNeedLines?: ((path: string, group?: string) => void) | undefined;
   /** Shows a button for the unchanged lines before a hunk. The numbers are the ones of the new file. See `withMoreLines`. */
   onMoreLines?: ((path: string, from: number, to: number, group?: string) => void) | undefined;
+  /** The lines that are gone show from the start, and a press on their button hides them. Without it, a press shows them. */
+  goneOpen?: boolean | undefined;
   /** A person opened the lines that are gone. It does not run when they close. */
   onGoneOpen?: ((path: string, before: number, group?: string) => void) | undefined;
   /** A press on the number of a line, or with Shift on a range. With a finger, all of the line is the number. */
@@ -299,6 +306,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     hunkActions,
     onNeedLines,
     onMoreLines,
+    goneOpen = false,
     onGoneOpen,
     onLinesPress,
     selected,
@@ -351,8 +359,19 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const isTwo = sideBySide && sizeNow.view >= wide;
   const plan = useMemo(
     () =>
-      planner({ sections: given, folds, open, places, reverted, written, heads, sideBySide: isTwo, bars }),
-    [planner, given, folds, open, places, reverted, written, heads, isTwo, bars],
+      planner({
+        sections: given,
+        folds,
+        open,
+        goneOpen,
+        places,
+        reverted,
+        written,
+        heads,
+        sideBySide: isTwo,
+        bars,
+      }),
+    [planner, given, folds, open, goneOpen, places, reverted, written, heads, isTwo, bars],
   );
 
   // --- What is in the page ---
@@ -509,32 +528,76 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (top && !latest.current.items.some(({ key }) => key === top.key)) own.goTo(top.file, { to: 0 });
   };
 
-  /** Goes to some lines. `light` shows them for a moment, and they keep a mark until the next jump. */
-  const show = (id: string, [from, to]: Span, light: boolean, letters?: Span): void => {
+  /** What stands above the lines of a change in a complete file: its bar, or the button of its old lines. */
+  const startOf = (id: string, at: number): CodePiece | undefined =>
+    latest.current.items.find(
+      (piece) =>
+        piece.file === id &&
+        ((piece.kind === 'bar' && piece.at === at) || (piece.kind === 'gone' && piece.spot === at + 1)),
+    );
+  const elementOf = (piece: CodePiece | undefined): Element | null => {
+    const name =
+      piece?.kind === 'bar'
+        ? `change="${String(piece.hunk)}"`
+        : piece?.kind === 'gone'
+          ? `gone="${String(piece.spot)}"`
+          : undefined;
+    if (!piece || name === undefined) return null;
+    return (
+      near.body.current?.querySelector(`[data-nd-file="${CSS.escape(piece.file)}"] [data-nd-${name}]`) ?? null
+    );
+  };
+
+  /**
+   * Goes to some lines. `light` shows them for a moment, and they keep a mark until the next jump. A change of a complete file has
+   * something above its lines, and it can have no line at all.
+   */
+  const show = (id: string, [from, to]: Span, light: boolean, letters?: Span, above?: CodePiece): void => {
     if (isFolded(id)) setFold(id, false);
     const { plan: present, items: list, near: own } = latest.current;
     const file = present.files.get(id);
-    const piece = list.find((each) => hasLine(each, id, from));
+    const piece = above ?? list.find((each) => hasLine(each, id, from));
     const view = viewOf();
     if (!file || !piece || !view) return;
     const [one, two] = [from, to].map((at) => placeOfLine(lineAt(file, at)));
-    if (light && one && two) flushSync(() => setGoal({ file: id, first: one, last: two }));
+    if (light)
+      flushSync(() => setGoal(one && two && to >= from ? { file: id, first: one, last: two } : undefined));
     const head = headHeight(id);
     const { top, height } = view.getBoundingClientRect();
     // A hit below the bar of the search is not seen.
     const isFree = !letters || isClear(rangeIn(drawn.textsOf(id, from).at(-1), ...letters));
+    /** All that must be in view, in its order. */
+    const ends = (): (Element | null | undefined)[] => {
+      const lines = to < from ? [] : [drawn.rowOf(id, from), drawn.rowOf(id, to)];
+      if (!above) return lines;
+      // The old lines at the end of the change
+      const gone = elementOf(
+        list.findLast((each) => each.kind === 'gone' && each.file === id && each.spot === to + 2),
+      );
+      return [elementOf(above), ...lines, ...(gone ? [gone.closest('.nd-listing-gone')] : [])];
+    };
     const isSeen =
       isFree &&
-      [from, to].every((at) => {
-        const box = drawn.rowOf(id, at)?.getBoundingClientRect();
+      ends().every((each) => {
+        const box = each?.getBoundingClientRect();
         return box !== undefined && box.top >= top + head && box.bottom <= top + height;
       });
     if (!isSeen) {
-      const isTall = (to - from + 1) * 22 > (height - head) * 0.8;
+      const count = !above
+        ? 0
+        : list.reduce(
+            (sum, each) =>
+              each.kind === 'gone' && each.open && each.file === id && each.spot > from && each.spot < to + 3
+                ? sum + each.to - each.from
+                : sum,
+            0,
+          );
+      const isTall = (to - from + 1 + count) * 22 > (height - head) * 0.8;
       own.goTo(piece.key, {
-        to: isTall ? head + 42 : 'middle',
+        to: isTall ? head + (above ? 8 : 42) : 'middle',
         part: () => {
-          const [firstRow, lastRow] = [drawn.rowOf(id, from), drawn.rowOf(id, to)];
+          const rows = ends();
+          const [firstRow, lastRow] = [rows[0], rows.at(-1)];
           if (isTall || !firstRow || !lastRow) return firstRow ?? null;
           const range = document.createRange();
           range.setStartBefore(firstRow);
@@ -545,6 +608,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     }
     toSide(drawn.textsOf(id, from)[0], letters);
     if (light) for (let at = from; at <= Math.min(to, from + 60); at += 1) flash(drawn.rowOf(id, at) ?? null);
+    if (light && to < from) flash(elementOf(above));
   };
 
   const isClear = (hit: Range | undefined): boolean => {
@@ -609,7 +673,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const order = orderOf();
     // After a jump, the change stands in the middle, and not at the start of the view.
     const last = lastRun.current;
-    const reader = last && Math.abs(last.top - (viewOf()?.scrollTop ?? 0)) < 2 ? last : readerLine();
+    const seen = latest.current.items[(latest.current.near.inView() ?? near.range).first];
+    // A complete file can have only lines that are gone.
+    const read = readerLine() ?? (seen && { file: seen.file, at: 0 });
+    const reader = last && Math.abs(last.top - (viewOf()?.scrollTop ?? 0)) < 2 ? last : read;
     if (!reader) return false;
     const way = ({ file, span }: (typeof list)[number]): number =>
       (order.get(file) ?? 0) - (order.get(reader.file) ?? 0) || span[0] - reader.at;
@@ -619,7 +686,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         ? list.find((run) => (isExact ? way(run) > 0 : way(run) >= 0))
         : list.findLast((run) => way(run) < 0);
     if (!next) return false;
-    show(next.file, next.span, true);
+    const isCode = present.files.get(next.file)?.isCode;
+    show(next.file, next.span, true, undefined, isCode ? startOf(next.file, next.span[0]) : undefined);
     lastRun.current = { file: next.file, at: next.span[0], top: viewOf()?.scrollTop ?? 0 };
     return true;
   };
@@ -908,13 +976,25 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     own.focus({ preventScroll: true });
     setStop(own);
   };
+  /** At a line that is gone, the button of these lines gets the focus. `false`: the line is a different one. */
+  const focusGone = (file: FilePlan, place: DiffPlace): boolean => {
+    const spot = goneAt(file, place)?.spot;
+    const piece = latest.current.items.find(
+      (each) => each.kind === 'gone' && each.file === file.id && each.spot === spot,
+    );
+    if (!piece) return false;
+    if (!elementOf(piece)) latest.current.near.goTo(piece.key, { to: 'middle' });
+    const button = elementOf(piece);
+    if (button instanceof HTMLElement) button.focus({ preventScroll: true });
+    return button !== null;
+  };
   const focusPlace = (place: CodePlace): void => {
     const { idOf, files: plans } = latest.current.plan;
     const file = plans.get(idOf(place) ?? '');
     const at = file && findLine(file, place);
     if (!file) return;
     if (at !== undefined && !isFolded(file.id)) focusLine(file.id, at);
-    else focusHead(file.id);
+    else if (!focusGone(file, place)) focusHead(file.id);
   };
 
   /** `false`: there is no field in this place. */
@@ -1051,7 +1131,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   useLayoutEffect(() => {
     host.runAction = (id, index, name) => {
       const own = plan.files.get(id);
-      const hunk = own?.file.hunks?.[index];
+      const hunk = own && hunkAt(own, index);
       if (own && hunk)
         hunkActions?.(hunk, own.file, ...groupOf(own))
           .find((action) => action.label === name)
@@ -1117,12 +1197,16 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (id !== '') usedFile.current = id;
     if (gone) {
       const spot = Number(gone.getAttribute('data-nd-gone'));
-      const next = new Set(open);
-      const isNew = !next.delete(goneKey(id, spot));
-      if (isNew) next.add(goneKey(id, spot));
-      setOpen(next);
       const own = plan.files.get(id);
-      if (isNew && own) onGoneOpen?.(own.file.path, spot, ...groupOf(own));
+      const piece = plan.pieces.find(
+        (each) => each.kind === 'gone' && each.file === id && each.spot === spot,
+      );
+      if (!own || piece?.kind !== 'gone') return;
+      const next = new Set(open);
+      const key = openKey(piece.key, goneOpen);
+      if (!next.delete(key)) next.add(key);
+      setOpen(next);
+      if (!piece.open) onGoneOpen?.(own.file.path, spot, ...groupOf(own));
       return;
     }
     const isSelecting = document.getSelection()?.isCollapsed === false && event.detail > 0;
@@ -1182,7 +1266,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const hasStop = (piece: CodePiece): boolean => {
     if (piece.kind === 'bar') {
       const file = latest.current.plan.files.get(piece.file);
-      const hunk = file?.file.hunks?.[piece.hunk];
+      const hunk = file && hunkAt(file, piece.hunk);
       if (onMoreLines && piece.before > 0) return true;
       return Boolean(
         file && hunk && hunkActions && hunkActions(hunk, file.file, ...groupOf(file)).length > 0,
@@ -1190,7 +1274,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     }
     if (piece.kind === 'note') return onNeedLines !== undefined && /^(?:large|failed)$/.test(piece.note);
     if (piece.kind === 'group') return Boolean(piece.group.content);
-    return /^(?:head|gone|place|reverted)$/.test(piece.kind);
+    if (piece.kind === 'gone') return piece.from === 0;
+    return /^(?:head|place|reverted)$/.test(piece.kind);
   };
   /** Tab goes on in the order of the files, also to what is not in the page yet. `false`: the browser finds the next stop. */
   const tabTo = (target: HTMLElement, back: boolean): boolean => {

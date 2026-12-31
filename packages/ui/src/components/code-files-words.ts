@@ -9,6 +9,7 @@ const english = {
   ...countEnglish,
   ...findEnglish,
   addComment: 'Add',
+  codeChange: (at: number, count: number): string => `Change ${countText(at)} of ${countText(count)}`,
   codeCut: 'This file is too large. Only its first part is here.',
   codeEmpty: 'This file is empty.',
   codeGone: (count: number): string =>

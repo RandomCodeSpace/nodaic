@@ -85,7 +85,7 @@ export function guessHeight(
   if (piece.kind === 'group') return (piece.group.title ? 32 : 0) + (piece.group.content ? 60 : 0);
   if (piece.kind === 'bar') return 28;
   if (piece.kind === 'reverted') return 32;
-  if (piece.kind === 'gone') return (piece.open ? piece.lines.length : piece.last ? 1 : 0) * row;
+  if (piece.kind === 'gone') return (piece.open ? piece.to - piece.from : piece.last ? 1 : 0) * row;
   if (piece.kind !== 'lines') return piece.kind === 'place' ? 80 : 45;
   if (!file || (!breaks && !file.two)) return (piece.to - piece.from) * row;
   // The next rows of a line start farther in.

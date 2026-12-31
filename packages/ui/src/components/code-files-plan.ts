@@ -16,7 +16,7 @@ import {
   type DiffSide,
   type Source,
 } from './diff-lines.ts';
-import type { DiffHunk, DiffStatus } from './diff-parse.ts';
+import type { DiffHunk, DiffLine, DiffStatus } from './diff-parse.ts';
 import type { Tone } from './tone.ts';
 
 interface FileFacts {
@@ -178,13 +178,16 @@ export interface Slice {
   short: boolean;
 }
 
-/** The start of a hunk. */
+/** The start of a hunk, or of a change in a complete file. */
 export interface BarPiece {
   kind: 'bar';
   key: string;
   file: string;
-  /** Its place in the hunks of the file. */
+  /** Its place in the hunks or the changes of the file. */
   hunk: number;
+  /** Its lines, by their places in the file: the first one, and the one after the last. A change can have only lines that are gone. */
+  at: number;
+  end: number;
   title: string;
   old: number;
   new: number;
@@ -211,13 +214,19 @@ export type CodePiece =
   | { kind: 'head'; key: string; file: string; folded: boolean }
   | Slice
   | BarPiece
-  /** `spot`: the line that is there now. `last`: it is after the last line. */
+  /**
+   * `spot`: the line that is there now. `last`: it is after the last line. Open lines are in slices too, from `from` to the one
+   * before `to`, and only the first one has the button. `old`: the number of the first of all `lines` in the old file.
+   */
   | {
       kind: 'gone';
       key: string;
       file: string;
       spot: number;
       lines: readonly string[];
+      from: number;
+      to: number;
+      old: number;
       open: boolean;
       last: boolean;
       /** What the line below it is, for the color behind the button. */
@@ -229,6 +238,12 @@ export type CodePiece =
   /** An empty place at the end, so that a head can stay at the start of the view. */
   | { kind: 'room'; key: string; file: string; height: number };
 
+interface GoneLines {
+  /** The number of the first one in the old file. */
+  old: number;
+  lines: readonly string[];
+}
+
 /** A file with its lines in their order. */
 export interface FilePlan {
   /** Its name in the view: the path, or the group and the path. */
@@ -237,7 +252,10 @@ export interface FilePlan {
   file: CodeFile;
   /** All lines, also if the file is folded. */
   slices: readonly Slice[];
+  /** The hunks. In a complete file, each one is some changed lines without an unchanged one between them. */
   bars: readonly BarPiece[];
+  /** The old lines that are not in a complete file, by the line that is there now. */
+  gone: ReadonlyMap<number, GoneLines>;
   added: number;
   removed: number;
   /** The digits of the largest number. */
@@ -304,10 +322,48 @@ export function linesIn({ source, from, to, old, new: fresh }: Slice): Line[] {
 export const placeOfLine = (line: Line | undefined): DiffPlace | undefined =>
   line?.new ? { side: 'new', line: line.new } : line?.old ? { side: 'old', line: line.old } : undefined;
 
+const countOf = (slices: readonly Slice[]): number => {
+  const last = slices.at(-1);
+  return last ? last.at + last.to - last.from : 0;
+};
+
+/** The place of an old line in a complete file, or the one of the lines that are gone and its place in them. */
+function findOld(plan: FilePlan, line: number): { at: number; spot?: number; index?: number } {
+  const { bars, gone, slices } = plan;
+  const bar = bars.findLast(({ old }) => old <= line);
+  if (!bar) return { at: line - 1 };
+  if (line > bar.oldEnd) return { at: bar.end + line - bar.oldEnd - 1 };
+  let { old } = bar;
+  for (let { at } = bar; at <= bar.end; at += 1) {
+    const count = gone.get(at + 1)?.lines.length ?? 0;
+    if (line < old + count) return { at, spot: at + 1, index: line - old };
+    old += count;
+    if (at < bar.end && slices[0]?.source.kind(at) === 'removed') {
+      if (line === old) return { at };
+      old += 1;
+    }
+  }
+  return { at: bar.end };
+}
+
+/** Where a line of a complete file was that is gone now: the line that is there now, and its place in the old ones there. */
+export function goneAt(
+  plan: FilePlan,
+  { side, line }: DiffPlace,
+): { spot: number; index: number } | undefined {
+  const { spot, index } = plan.isCode && side === 'old' && line >= 1 ? findOld(plan, line) : {};
+  return spot === undefined || index === undefined ? undefined : { spot, index };
+}
+
 /** The place of a line in all lines of the file. */
-export function findLine({ slices }: FilePlan, { side, line }: DiffPlace): number | undefined {
+export function findLine(plan: FilePlan, { side, line }: DiffPlace): number | undefined {
+  const { slices } = plan;
   // Inside, a line that is not on this side has the number 0.
   if (line < 1) return undefined;
+  if (plan.isCode && side === 'old' && plan.bars.length > 0) {
+    const { at, spot } = findOld(plan, line);
+    return spot === undefined && at < countOf(slices) ? at : undefined;
+  }
   // The slices are in the order of both numbers. The last one that starts at the line or before it can have it.
   let [low, high] = [0, slices.length - 1];
   while (low < high) {
@@ -447,6 +503,68 @@ function sameSlice(one: Slice, two: Slice): boolean {
   return true;
 }
 
+/** The changes of a complete file, and its old lines with the numbers that come from them. */
+function changesIn(
+  id: string,
+  source: Source,
+  places: ReadonlyMap<number, readonly string[]>,
+): Pick<FilePlan, 'bars' | 'gone'> {
+  const bars: BarPiece[] = [];
+  const gone = new Map<number, GoneLines>();
+  /** The next line of each file. */
+  let [old, fresh] = [1, 1];
+  let open: BarPiece | undefined;
+  for (let at = 0; at <= source.count; at += 1) {
+    const lines = places.get(at + 1);
+    const kind = at < source.count ? source.kind(at) : 'context';
+    if (lines || kind !== 'context') {
+      if (!open) {
+        const start = { old, new: fresh, oldEnd: old - 1, newEnd: fresh - 1, before: 0, title: '' };
+        open = { kind: 'bar', key: '', file: id, hunk: bars.length, at, end: at, ...start };
+        bars.push(open);
+      }
+      if (lines) {
+        gone.set(at + 1, { old, lines });
+        old += lines.length;
+      }
+      if (kind === 'removed') old += 1;
+      if (kind === 'added') fresh += 1;
+      open.oldEnd = old - 1;
+      open.newEnd = fresh - 1;
+      open.end = kind === 'context' ? at : at + 1;
+    }
+    if (kind !== 'context') continue;
+    open = undefined;
+    old += 1;
+    fresh += 1;
+  }
+  for (const bar of bars) bar.key = barKey(id, bar.old, bar.oldEnd < bar.old);
+  return { bars, gone };
+}
+
+const madeHunks = new WeakMap<BarPiece, DiffHunk>();
+
+/** A hunk of the file. A complete one has only its changed lines, and it is made when somebody needs it. */
+export function hunkAt({ file, bars, gone, slices }: FilePlan, index: number): DiffHunk | undefined {
+  if (file.hunks) return file.hunks[index];
+  const bar = bars[index];
+  if (!bar) return undefined;
+  const known = madeHunks.get(bar);
+  if (known) return known;
+  const source = slices[0]?.source;
+  const lines: DiffLine[] = [];
+  for (let { at } = bar; at <= bar.end; at += 1) {
+    for (const text of gone.get(at + 1)?.lines ?? []) lines.push({ kind: 'removed', text });
+    if (source && at < bar.end)
+      lines.push({ kind: source.kind(at) === 'added' ? 'added' : 'removed', text: source.text(at) });
+  }
+  const made: DiffHunk = { oldStart: bar.old, newStart: bar.new, lines };
+  madeHunks.set(bar, made);
+  return made;
+}
+
+const noneGone: FilePlan['gone'] = new Map();
+
 function planFile(
   file: CodeFile,
   group: string | undefined,
@@ -456,15 +574,28 @@ function planFile(
 ): FilePlan {
   const { path, hunks, code } = file;
   const id = fileKey(path, group);
-  const facts = { id, group, file, bars: [], added: file.added ?? 0, removed: file.removed ?? 0, digits: 1 };
+  const facts = {
+    id,
+    group,
+    file,
+    bars: [],
+    gone: noneGone,
+    added: file.added ?? 0,
+    removed: file.removed ?? 0,
+    digits: 1,
+  };
   if (code !== undefined) {
     const lines = linesOf(code);
-    const source = codeSource(lines, changesOf(lines.length, file.addedLines, file.removedLines));
+    const kinds = changesOf(lines.length, file.addedLines, file.removedLines);
+    const source = codeSource(lines, kinds);
     const slices = cutSlices(id, [{ source, old: 1, new: 1 }], last?.slices ?? [], newKey);
-    return { ...facts, slices, digits: String(lines.length).length, isCode: true, two: false };
+    const old = goneOf(file.gone, lines.length);
+    const { bars, gone } = kinds || old.size > 0 ? changesIn(id, source, old) : facts;
+    const largest = Math.max(lines.length, gone.size > 0 ? (bars.at(-1)?.oldEnd ?? 0) : 0);
+    return { ...facts, slices, bars, gone, digits: String(largest).length, isCode: true, two: false };
   }
   const bars: BarPiece[] = [];
-  let [added, removed, largest, oldEnd] = [0, 0, 1, 0];
+  let [added, removed, largest, oldEnd, at] = [0, 0, 1, 0, 0];
   for (const [index, hunk] of (hunks ?? []).entries()) {
     let [plus, minus, plain] = [0, 0, 0];
     for (const { kind } of hunk.lines)
@@ -482,6 +613,8 @@ function planFile(
       key,
       file: id,
       hunk: index,
+      at,
+      end: at + hunk.lines.length,
       title: hunk.title ?? '',
       old,
       new: fresh,
@@ -489,6 +622,7 @@ function planFile(
       newEnd,
       before,
     });
+    at += hunk.lines.length;
     added += plus;
     removed += minus;
     largest = Math.max(largest, oldEnd, newEnd);
@@ -499,9 +633,7 @@ function planFile(
     new: hunk.newStart,
   }));
   return {
-    id,
-    group,
-    file,
+    ...facts,
     slices: cutSlices(id, starts, last?.slices ?? [], newKey),
     bars,
     added: file.added ?? added,
@@ -519,8 +651,10 @@ export interface PlanInput {
   sections: readonly Section[];
   /** The files that the person folded or opened. It is always the opposite of the start. */
   folds: ReadonlySet<string>;
-  /** The places with old lines that are open: the path and the line. */
+  /** The places with old lines that the person opened or closed. It is always the opposite of the start. */
   open: ReadonlySet<string>;
+  /** Old lines are open from the start. */
+  goneOpen: boolean;
   places: readonly CodePlace[];
   /** The parts that the person took back. */
   reverted: readonly CodeReverted[];
@@ -529,7 +663,7 @@ export interface PlanInput {
   heads: boolean;
   /** There is room for the old and the new lines beside each other. */
   sideBySide: boolean;
-  /** Each hunk has a bar, because there is something to do in it. */
+  /** Each hunk has a bar, and each change of a complete file, because there is something to do in it. */
   bars: boolean;
 }
 
@@ -545,7 +679,10 @@ export interface CodePlan {
 /** The last value of a callback. Without groups, there is none: a function of the application can have a second value of its own. */
 export const groupOf = ({ group }: FilePlan): [group?: string] => (group === undefined ? [] : [group]);
 
-export const goneKey = (file: string, spot: number): string => `${file}\ngone ${String(spot)}`;
+/** The old file does not change, so this names the same lines also when lines come or go before them. */
+const goneKey = (file: string, old: number): string => `${file}\ngone ${String(old)}`;
+/** A new answer to "are they open?" ends what the person opened or closed. */
+export const openKey = (gone: string, goneOpen: boolean): string => `${gone}\n${String(goneOpen)}`;
 /** A hunk without an old line can start at the same line as the next one. */
 const barKey = (file: string, old: number, isEmpty = false): string =>
   `${file}\nbar ${String(old)}${isEmpty ? ' empty' : ''}`;
@@ -621,7 +758,7 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
   let done = new Map<string, { state: readonly unknown[]; pieces: readonly CodePiece[] }>();
   let count = 0;
   const newKey = (): string => `lines ${String((count += 1))}`;
-  return ({ sections: given, folds, open, places, reverted, written, heads, sideBySide, bars }) => {
+  return ({ sections: given, folds, open, places, reverted, written, heads, sideBySide, bars, goneOpen }) => {
     const sections = withReverted(given, reverted);
     const nextFiles = new Map<string, FilePlan>();
     const nextDone: typeof done = new Map();
@@ -663,14 +800,24 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
       const own = folded ? all.filter((place) => written.has(placeKey(place))) : all;
       const isOpen = open.size === 0 ? [] : [...open].filter((key) => key.startsWith(`${id}\n`));
       const back = folded ? [] : (revertedOf.get(id) ?? []);
-      const state = [plan, folded, heads, bars, isOpen.join('\n'), ...own.flatMap(factsOf), ...back];
+      const state = [
+        plan,
+        folded,
+        heads,
+        bars,
+        goneOpen,
+        isOpen.join('\n'),
+        ...own.flatMap(factsOf),
+        ...back,
+      ];
+      const look = { folded, heads, bars, open, goneOpen };
       const before = done.get(id);
       const mine =
         before && sameList(before.state, state)
           ? before.pieces
           : keepPieces(
               before?.pieces ?? noPieces,
-              piecesOf(plan, folded, heads, bars, open, own, back, before?.pieces ?? noPieces),
+              piecesOf(plan, look, own, back, before?.pieces ?? noPieces),
             );
       nextDone.set(id, { state, pieces: mine });
       return mine;
@@ -714,22 +861,51 @@ function keepPieces(last: readonly CodePiece[], next: readonly CodePiece[]): rea
 /** Something that stands between two lines. */
 interface Cut {
   at: number;
-  piece: CodePiece;
-  /** The line after it needs room at its end. */
-  short: boolean;
+  /** What stands first between the same two lines. */
+  rank: Rank;
+  pieces: readonly CodePiece[];
+}
+/** What belongs to the line before, then what is about the lines after it, and then the old lines. */
+type Rank = 'place' | 'reverted' | 'bar' | 'gone';
+const ranks: readonly Rank[] = ['place', 'reverted', 'bar', 'gone'];
+
+const inOrder = (places: ReadonlyMap<number, readonly CodePiece[]>): CodePiece[] =>
+  [...places].toSorted(([one], [two]) => one - two).flatMap(([, own]) => own);
+
+/** The lines that are gone, in slices. A place stands below its own line. */
+function goneSlices(
+  gone: Extract<CodePiece, { kind: 'gone' }>,
+  places: ReadonlyMap<number, readonly CodePiece[]>,
+): CodePiece[] {
+  if (!gone.open) return [...inOrder(places), gone];
+  const pieces: CodePiece[] = [];
+  let from = 0;
+  for (let to = 1; to <= gone.lines.length; to += 1) {
+    const own = places.get(to - 1);
+    if (!own && to - from < sliceSize && to < gone.lines.length) continue;
+    pieces.push(
+      { ...gone, key: from === 0 ? gone.key : `${gone.key}/${String(from)}`, from, to },
+      ...(own ?? []),
+    );
+    from = to;
+  }
+  return pieces;
 }
 
 function piecesOf(
   plan: FilePlan,
-  folded: boolean,
-  heads: boolean,
-  bars: boolean,
-  open: ReadonlySet<string>,
+  {
+    folded,
+    heads,
+    bars,
+    open,
+    goneOpen,
+  }: Pick<PlanInput, 'heads' | 'bars' | 'open' | 'goneOpen'> & { folded: boolean },
   places: readonly CodePlace[],
   reverted: readonly RevertedPart[],
   lastPieces: readonly CodePiece[],
 ): CodePiece[] {
-  const { id, file, slices } = plan;
+  const { id, file, slices, gone, isCode } = plan;
   const { state = 'ready' } = file;
   const pieces: CodePiece[] = [];
   // A file that was taken back always has its line.
@@ -737,40 +913,76 @@ function piecesOf(
   const note = (kind: NoteKind): void => {
     pieces.push({ kind: 'note', key: `${id}\n${kind}`, file: id, note: kind });
   };
-  const total = slices.reduce((sum, { from, to }) => sum + to - from, 0);
-  const gone = plan.isCode
-    ? goneOf('gone' in file ? file.gone : undefined, total)
-    : new Map<number, readonly string[]>();
+  const total = countOf(slices);
   const hasLines = total > 0 || gone.size > 0;
   const isEmpty = !hasLines && (file.hunks !== undefined || file.code !== undefined);
 
   const cuts: Cut[] = [];
   const lost: CodePiece[] = [];
+  /** The places at lines that are gone, by the line that is there now, and then by the old line. */
+  const atGone = new Map<number, Map<number, CodePiece[]>>();
   for (const place of places) {
     const at = findLine(plan, place);
+    const old = goneAt(plan, place);
     const piece: CodePiece = {
       kind: 'place',
       key: placeKey(place),
       file: id,
       place,
       // Nobody knows the lines yet, so nobody can say that one went away.
-      lost: at === undefined && !(total === 0 && (state === 'loading' || state === 'waiting')),
+      lost: at === undefined && !old && !(total === 0 && (state === 'loading' || state === 'waiting')),
     };
-    if (at === undefined) lost.push(piece);
-    else cuts.push({ at: rowEnd(slices, at), piece, short: false });
+    if (at !== undefined) cuts.push({ at: rowEnd(slices, at), rank: 'place', pieces: [piece] });
+    else if (!old) lost.push(piece);
+    else {
+      const own = atGone.get(old.spot) ?? new Map<number, CodePiece[]>();
+      atGone.set(old.spot, own.set(old.index, [...(own.get(old.index) ?? []), piece]));
+    }
   }
+  const byPlace = (one: Cut, two: Cut): number =>
+    one.at - two.at || ranks.indexOf(one.rank) - ranks.indexOf(two.rank);
   if (folded) {
-    cuts.sort((one, two) => one.at - two.at);
-    return [...pieces, ...lost, ...cuts.map(({ piece }) => piece)];
+    for (const [spot, own] of atGone) cuts.push({ at: spot - 1, rank: 'gone', pieces: inOrder(own) });
+    return [...pieces, ...lost, ...cuts.toSorted(byPlace).flatMap((cut) => cut.pieces)];
   }
-  for (const [spot, lines] of gone) {
-    const key = goneKey(id, spot);
-    const last = spot > total;
-    const ground = last ? 'context' : (slices[0]?.source.kind(spot - 1) ?? 'context');
-    const piece: CodePiece = { kind: 'gone', key, file: id, spot, lines, open: open.has(key), last, ground };
-    cuts.push({ at: spot - 1, piece, short: !last });
+
+  /** The line in the place of a part that the person took back. `used`: the pieces that have a name already. */
+  const revertedPiece = (one: RevertedPart, used: readonly CodePiece[]): CodePiece => {
+    // It has the name of the bar that was there. So the list holds this place, and nothing moves for the reader.
+    const names = [barKey(id, one.line), barKey(id, one.line, true)] as const;
+    const own = names.find((name) => lastPieces.some(({ key }) => key === name)) ?? names[0];
+    const isTaken = [...used, ...plan.bars].some(({ key }) => key === own);
+    return { kind: 'reverted', key: isTaken ? `${id}\nback ${one.id}` : own, file: id, reverted: one };
+  };
+  if (isCode) {
+    for (const [spot, { old, lines }] of gone) {
+      const own = atGone.get(spot) ?? new Map<number, CodePiece[]>();
+      const key = goneKey(id, old);
+      const last = spot > total;
+      const piece: CodePiece = {
+        kind: 'gone',
+        key,
+        file: id,
+        spot,
+        lines,
+        from: 0,
+        to: lines.length,
+        old,
+        open: open.has(openKey(key, goneOpen)) !== goneOpen,
+        last,
+        ground: last ? 'context' : (slices[0]?.source.kind(spot - 1) ?? 'context'),
+      };
+      cuts.push({ at: spot - 1, rank: 'gone', pieces: goneSlices(piece, own) });
+    }
+    if (bars) for (const bar of plan.bars) cuts.push({ at: bar.at, rank: 'bar', pieces: [bar] });
+    const used: CodePiece[] = [];
+    for (const one of reverted.toSorted((a, b) => a.line - b.line)) {
+      const piece = revertedPiece(one, used);
+      used.push(piece);
+      cuts.push({ at: findOld(plan, one.line).at, rank: 'reverted', pieces: [piece] });
+    }
   }
-  cuts.sort((one, two) => one.at - two.at || Number(one.short) - Number(two.short));
+  cuts.sort(byPlace);
 
   if (state === 'failed') note('failed');
   if (state === 'cut') note('cut');
@@ -778,51 +990,33 @@ function piecesOf(
   if ((state === 'waiting' || state === 'loading') && !hasLines && !isEmpty) note('waiting');
   if (state === 'large' || state === 'binary' || state === 'unchanged' || state === 'whitespace') note(state);
   if (isEmpty && reverted.length === 0 && state !== 'cut' && state !== 'failed')
-    note(plan.isCode ? 'empty' : 'unchanged');
+    note(isCode ? 'empty' : 'unchanged');
 
-  const back = reverted.toSorted((one, two) => one.line - two.line);
+  const back = isCode ? [] : reverted.toSorted((one, two) => one.line - two.line);
   /** The parts that were before this line of the old file. */
   const addReverted = (before: number): void => {
     for (let one = back[0]; one && one.line <= before; one = back[0]) {
       back.shift();
-      // It has the name of the bar that was there. So the list holds this place, and nothing moves for the reader.
-      const names = [barKey(id, one.line), barKey(id, one.line, true)] as const;
-      const own = names.find((name) => lastPieces.some(({ key }) => key === name)) ?? names[0];
-      const isTaken = [...pieces, ...plan.bars].some(({ key }) => key === own);
-      pieces.push({
-        kind: 'reverted',
-        key: isTaken ? `${id}\nback ${one.id}` : own,
-        file: id,
-        reverted: one,
-      });
+      pieces.push(revertedPiece(one, pieces));
     }
   };
   let nextBar = 0;
-  /** The bars of all hunks up to this line. */
+  /** The bars of all hunks up to this line. The ones of a complete file are between its lines already. */
   const addBars = (before: number): void => {
-    for (
-      let bar = plan.bars[nextBar];
-      bar && (hunkStarts[nextBar] ?? 0) <= before;
-      bar = plan.bars[nextBar]
-    ) {
+    if (isCode) return;
+    for (let bar = plan.bars[nextBar]; bar && bar.at <= before; bar = plan.bars[nextBar]) {
       addReverted(bar.old);
       if (bars || bar.hunk > 0 || bar.before > 0 || bar.title) pieces.push(bar);
       nextBar += 1;
     }
   };
-  const hunkStarts: number[] = [];
-  let sum = 0;
-  for (const { hunk } of plan.bars) {
-    hunkStarts.push(sum);
-    sum += file.hunks?.[hunk]?.lines.length ?? 0;
-  }
   let next = 0;
-  /** All that stands before this line. */
+  /** All that stands before this line. `true`: the line needs room at its end for the button of the old lines. */
   const addCuts = (before: number): boolean => {
     let short = false;
     for (let cut = cuts[next]; cut && cut.at <= before; cut = cuts[next]) {
-      pieces.push(cut.piece);
-      short = cut.short;
+      pieces.push(...cut.pieces);
+      short = cut.rank === 'gone';
       next += 1;
     }
     return short;
@@ -868,8 +1062,12 @@ function splitSlice(slice: Slice, lines: number, whole: Slice): readonly [Slice,
 
 // --- Changes, texts and more lines ---
 
-/** The first and the last line of each run of changed lines, by their places in the file. */
-export function runsOf({ slices }: FilePlan): (readonly [first: number, last: number])[] {
+/**
+ * The first and the last line of each run of changed lines, by their places in the file. If a complete file only lost lines at a
+ * place, the last one is before the first one.
+ */
+export function runsOf({ slices, bars, isCode }: FilePlan): (readonly [first: number, last: number])[] {
+  if (isCode) return bars.map(({ at, end }) => [at, end - 1]);
   const runs: [number, number][] = [];
   let source: Source | undefined;
   let isOpen = false;

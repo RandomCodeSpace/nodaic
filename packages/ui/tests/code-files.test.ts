@@ -5,7 +5,9 @@ import {
   findIn,
   findLine,
   foldKey,
+  hunkAt,
   linesIn,
+  openKey,
   rowsIn,
   runsOf,
   sliceSize,
@@ -31,6 +33,7 @@ const input = (files: readonly CodeFile[], more: Partial<PlanInput> = {}): PlanI
   sections: [{ files }],
   folds: nothing,
   open: nothing,
+  goneOpen: false,
   places: [],
   reverted: [],
   written: nothing,
@@ -486,5 +489,164 @@ describe('a file that was taken back', () => {
       ['head', ' two a'],
       ['head', ' gone b'],
     ]);
+  });
+});
+
+/** What stands in the list: a line, a line that is gone, or something else with its name. */
+const listOf = (pieces: readonly CodePiece[]): string =>
+  pieces
+    .flatMap((piece) => {
+      if (piece.kind === 'lines') return linesIn(piece).map(({ text }) => text);
+      if (piece.kind === 'bar') return [`change ${String(piece.hunk + 1)}`];
+      if (piece.kind === 'place') return [`${piece.lost ? 'lost ' : ''}${piece.place.id}`];
+      if (piece.kind !== 'gone') return [piece.kind];
+      return piece.open
+        ? piece.lines
+            .slice(piece.from, piece.to)
+            .map((text, at) => `-${String(piece.old + piece.from + at)} ${text}`)
+        : [`${String(piece.lines.length)} gone`];
+    })
+    .join(', ');
+const remark = (id: string, side: CodePlace['side'], line: number): CodePlace => ({
+  id,
+  path: 'a',
+  side,
+  line,
+});
+/** A complete file with a bar for each change, and with its old lines. */
+const look = { heads: false, bars: true, goneOpen: true };
+const listFor = (file: CodeFile): string => listOf(codePlanner()(input([file], look)).pieces);
+
+describe('the changes of a complete file', () => {
+  /** Old: a, B, C, d, e, F, g, h, I. New: a, x, d, e, g, y, h. */
+  const file: CodeFile = {
+    path: 'a',
+    code: ['a', 'x', 'd', 'e', 'g', 'y', 'h'],
+    addedLines: [2, 6],
+    gone: [
+      { before: 2, lines: ['B', 'C'] },
+      { before: 5, lines: ['F'] },
+      { before: 8, lines: ['I'] },
+    ],
+  };
+
+  test('have a bar each, above their old and their new lines', () => {
+    const { pieces, files } = codePlanner()(input([file], look));
+    expect(listOf(pieces)).toBe(
+      'a, change 1, -2 B, -3 C, x, d, e, change 2, -6 F, g, change 3, y, h, change 4, -9 I',
+    );
+    const plan = files.get('a');
+    if (!plan) throw new Error('No file');
+    expect(runsOf(plan)).toEqual([
+      [1, 1],
+      [4, 3],
+      [5, 5],
+      [7, 6],
+    ]);
+    expect([0, 1, 2, 3, 4].map((index) => hunkAt(plan, index))).toEqual([
+      {
+        oldStart: 2,
+        newStart: 2,
+        lines: [
+          { kind: 'removed', text: 'B' },
+          { kind: 'removed', text: 'C' },
+          { kind: 'added', text: 'x' },
+        ],
+      },
+      { oldStart: 6, newStart: 5, lines: [{ kind: 'removed', text: 'F' }] },
+      // As in the hunks of `parseDiff`: the number of the line that comes after it.
+      { oldStart: 8, newStart: 6, lines: [{ kind: 'added', text: 'y' }] },
+      { oldStart: 9, newStart: 8, lines: [{ kind: 'removed', text: 'I' }] },
+      undefined,
+    ]);
+    // An application can compare it with the one of an action that runs.
+    expect(hunkAt(plan, 0)).toBe(hunkAt(plan, 0));
+  });
+
+  test('know the lines of the old file', () => {
+    const plan = codePlanner()(input([file], look)).files.get('a');
+    const at = (line: number): number | undefined => plan && findLine(plan, { side: 'old', line });
+    // a, d, e, g, h
+    expect([1, 4, 5, 7, 8].map(at)).toEqual([0, 2, 3, 4, 6]);
+    expect([0, 2, 3, 6, 9, 10].map(at)).toEqual(Array.from({ length: 6 }));
+    expect(plan && findLine(plan, { side: 'new', line: 5 })).toBe(4);
+  });
+
+  test('have the remarks below their own lines, also below one that is gone', () => {
+    const places = [
+      remark('at C', 'old', 3),
+      remark('at B', 'old', 2),
+      remark('at x', 'new', 2),
+      remark('at d', 'old', 4),
+      remark('at I', 'old', 9),
+      remark('at 40', 'old', 40),
+    ];
+    const open = codePlanner()(input([file], { ...look, places }));
+    expect(listOf(open.pieces)).toBe(
+      'lost at 40, a, change 1, -2 B, at B, -3 C, at C, x, at x, d, at d, e, change 2, -6 F, g, change 3, y, h, change 4, -9 I, at I',
+    );
+    expect(new Set(open.pieces.map(({ key }) => key)).size).toBe(open.pieces.length);
+    const closed = codePlanner()(input([file], { ...look, goneOpen: false, places }));
+    expect(listOf(closed.pieces)).toBe(
+      'lost at 40, a, change 1, at B, at C, 2 gone, x, at x, d, at d, e, change 2, 1 gone, g, change 3, y, h, change 4, at I, 1 gone',
+    );
+  });
+
+  test('stay open or closed when lines come or go before them', () => {
+    const plan = codePlanner();
+    const gone = plan(input([file], look)).pieces.find(({ kind }) => kind === 'gone');
+    const open = new Set([openKey(gone?.key ?? '', true)]);
+    expect(listOf(plan(input([file], { ...look, open })).pieces)).toContain('2 gone');
+    const second = plan(input([file], look)).pieces.filter(({ kind }) => kind === 'gone')[1];
+    const closed = new Set([openKey(second?.key ?? '', true)]);
+    // The first change was taken back, so the second one stands one line lower.
+    const next: CodeFile = {
+      path: 'a',
+      code: ['a', 'B', 'C', 'd', 'e', 'g', 'y', 'h'],
+      addedLines: [7],
+      gone: [
+        { before: 6, lines: ['F'] },
+        { before: 9, lines: ['I'] },
+      ],
+    };
+    const back: CodeReverted = { id: '1', path: 'a', line: 2, added: 1, removed: 2 };
+    expect(listOf(plan(input([next], { ...look, open: closed, reverted: [back] })).pieces)).toBe(
+      'a, reverted, B, C, d, e, change 1, 1 gone, g, change 2, y, h, change 3, -9 I',
+    );
+    // A new answer of the application counts for all of them.
+    expect(listOf(plan(input([next], { ...look, goneOpen: false, open: closed })).pieces)).not.toContain(
+      '-9 I',
+    );
+  });
+
+  test('can be at the first line, in all of the file, or nowhere', () => {
+    expect(listFor({ path: 'a', code: 'x\nb', addedLines: [1], gone: [{ before: 1, lines: ['a'] }] })).toBe(
+      'change 1, -1 a, x, b',
+    );
+    expect(listFor({ path: 'a', code: 'x\ny', addedLines: [[1, 2]] })).toBe('change 1, x, y');
+    expect(listFor({ path: 'a', code: 'x\ny', removedLines: [[1, 2]] })).toBe('change 1, x, y');
+    expect(listFor({ path: 'a', code: '', gone: [{ before: 1, lines: ['a', 'b'] }] })).toBe(
+      'change 1, -1 a, -2 b',
+    );
+    expect(listFor({ path: 'a', code: 'a\nb' })).toBe('a, b');
+    expect(listFor({ path: 'a', code: 'a\nb', addedLines: [], gone: [] })).toBe('a, b');
+  });
+
+  test('have no more than some lines in each piece, and the same pieces while they are the same', () => {
+    const code = Array.from({ length: 5000 }, (_, at) => `line ${String(at + 1)}`);
+    const gone = Array.from({ length: 200 }, (_, at) => ({
+      before: at * 25 + 10,
+      lines: Array.from({ length: at === 100 ? 1000 : 2 }, (__, line) => `old ${String(line)}`),
+    }));
+    const addedLines = gone.map(({ before }) => before);
+    const large: CodeFile = { path: 'a', code, addedLines, gone };
+    const plan = codePlanner();
+    const { pieces } = plan(input([large], look));
+    expect(pieces.filter(({ kind }) => kind === 'bar')).toHaveLength(200);
+    for (const piece of pieces)
+      if (piece.kind === 'gone' || piece.kind === 'lines')
+        expect(piece.to - piece.from).toBeLessThanOrEqual(sliceSize);
+    const again = plan(input([large], { ...look, places: [remark('one', 'new', 4990)] })).pieces;
+    expect(again.filter((piece) => !pieces.includes(piece)).length).toBeLessThan(5);
   });
 });

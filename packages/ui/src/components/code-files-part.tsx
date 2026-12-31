@@ -5,7 +5,7 @@ import { Button } from './button.tsx';
 import { Counts, FileHead, RevertedHead } from './code-files-head.tsx';
 import { SliceView, type DrawnSlices } from './code-files-lines.tsx';
 import type { Span } from './code-files-page.ts';
-import { groupOf } from './code-files-plan.ts';
+import { groupOf, hunkAt } from './code-files-plan.ts';
 import type {
   BarPiece,
   CodeFile,
@@ -31,7 +31,7 @@ import type { Name } from './closed-types.ts';
 import type { BaseWords } from './words.tsx';
 import { sameValue } from './same-value.ts';
 
-/** A button in the bar of a hunk. */
+/** A button in the bar of a hunk or of a change. */
 export interface CodeFilesAction<Label extends string = string> {
   label: Name<Label>;
   onClick: () => void;
@@ -286,7 +286,10 @@ const separator = ' · ';
 /** So many lines come with one press. */
 const moreLines = 20;
 
-/** How many unchanged lines come before the hunk, and where it is. Without both, which lines it covers. */
+/**
+ * How many unchanged lines come before the hunk, and where it is. Without both, which lines it covers. In a complete file, it is
+ * the number of the change.
+ */
 function Bar({
   bar,
   place,
@@ -296,12 +299,13 @@ function Bar({
   hasMore,
   host,
 }: FilePartProps & { bar: BarPiece; place: PlaceAttributes }): ReactElement {
-  const { file } = plan;
+  const { file, isCode } = plan;
   const { file: id, hunk: index, title, before, old, new: fresh, oldEnd, newEnd } = bar;
-  const hunk = file.hunks?.[index];
+  const hunk = hunkAt(plan, index);
   const actions = hunk && hunkActions ? hunkActions(hunk, file, ...groupOf(plan)) : [];
   const facts = [before > 0 ? words.diffBefore(before) : ''].filter(Boolean);
-  if (before === 0 && title === '')
+  if (isCode) facts.push(words.codeChange(index + 1, plan.bars.length));
+  else if (before === 0 && title === '')
     facts.push(
       newEnd >= fresh || oldEnd < old ? words.diffLines(fresh, newEnd) : words.diffRemovedLines(old, oldEnd),
     );
@@ -311,6 +315,7 @@ function Bar({
       role="listitem"
       className="nd-listing-bar nd"
       translate="yes"
+      data-nd-change={isCode ? index : undefined}
       data-nd-tools={actions.length > 0 || (hasMore && count > 0) ? '' : undefined}
       {...place}
     >
@@ -430,7 +435,7 @@ function Reverted({
  * is at its place: the line, or the first old line.
  */
 function Gone({
-  piece: { spot, lines, open, last, ground },
+  piece: { spot, lines, from, to, old, open, last, ground },
   words,
   place,
 }: {
@@ -440,22 +445,24 @@ function Gone({
 }): ReactElement {
   return (
     <div role="listitem" className="nd-listing-gone nd" data-nd-last={last ? '' : undefined} {...place}>
-      <span className="nd-listing-spot nd" data-nd-kind={open ? 'removed' : ground}>
-        <button
-          type="button"
-          className="nd-listing-count nd"
-          aria-expanded={open}
-          aria-label={words.codeGone(lines.length)}
-          data-nd-gone={spot}
-          data-nd-count={lines.length > 999 ? '−999+' : `−${String(lines.length)}`}
-        />
-      </span>
+      {from === 0 ? (
+        <span className="nd-listing-spot nd" data-nd-kind={open ? 'removed' : ground}>
+          <button
+            type="button"
+            className="nd-listing-count nd"
+            aria-expanded={open}
+            aria-label={words.codeGone(lines.length)}
+            data-nd-gone={spot}
+            data-nd-count={lines.length > 999 ? '−999+' : `−${String(lines.length)}`}
+          />
+        </span>
+      ) : null}
       {open
-        ? lines.map((text, at) => (
+        ? lines.slice(from, to).map((text, at) => (
             // oxlint-disable-next-line react/no-array-index-key -- an old line has only its place
             <div key={at} className="nd-listing-line nd" data-nd-kind="removed">
-              <span className="nd-listing-side nd" />
-              <span className="nd-listing-text nd" data-nd-short={at === 0 ? '' : undefined}>
+              <span className="nd-listing-side nd" data-nd-old={old + from + at} />
+              <span className="nd-listing-text nd" data-nd-short={from + at === 0 ? '' : undefined}>
                 {textParts(text.slice(0, longestLine))}
               </span>
             </div>

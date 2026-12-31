@@ -1976,3 +1976,196 @@ test.each([
     await screen.unmount();
   }
 });
+
+const changeBars = (): string[] =>
+  [...document.querySelectorAll('.nd-listing-bar .nd-listing-range')].map((bar) => bar.textContent);
+const changeAt = (index: number): HTMLElement => find(`[data-nd-change="${String(index)}"]`);
+const goneRows = (): (string | null)[][] =>
+  [...document.querySelectorAll('.nd-listing-gone .nd-listing-line')].map((row) => [
+    find('.nd-listing-side', row).getAttribute('data-nd-old'),
+    textOf(row),
+  ]);
+/** Where the letters of an element start. */
+const startOf = (element: Element): number => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect().left;
+};
+
+/** A complete file whose first change a person can take back. */
+function FileReverts(): ReactElement {
+  const [reverted, setReverted] = useState<readonly CodeReverted[]>([]);
+  const lines = Array.from({ length: 60 }, (_, at) => `line ${String(at + 1)} end`);
+  const isBack = reverted.length > 0;
+  const file: CodeFile = {
+    path: 'src/a.ts',
+    code: isBack ? lines.toSpliced(3, 2, 'old 4 end', 'old 5 end', 'old 6 end') : lines,
+    addedLines: isBack ? [] : [[4, 5]],
+    gone: [
+      ...(isBack ? [] : [{ before: 4, lines: ['old 4 end', 'old 5 end', 'old 6 end'] }]),
+      { before: isBack ? 11 : 10, lines: ['x', 'y'] },
+    ],
+  };
+  return (
+    <View
+      files={[file]}
+      goneOpen
+      reverted={reverted}
+      onUndoRevert={() => setReverted([])}
+      hunkActions={({ oldStart }) => [
+        {
+          label: 'Revert',
+          onClick: () => setReverted([{ id: 'a', path: 'src/a.ts', line: oldStart, added: 2, removed: 3 }]),
+        },
+      ]}
+    />
+  );
+}
+
+describe('the changes of a complete file', () => {
+  /**
+   * 5,000 lines with 200 changes. Of each 25 lines, the tenth one is new. Each third change, and the last one at the end of the
+   * file, only takes lines away.
+   */
+  const large: CodeFile = {
+    path: 'src/a.ts',
+    code: Array.from({ length: 5000 }, (_, at) => `line ${String(at + 1)} end`),
+    addedLines: Array.from({ length: 200 }, (_, at) => at * 25 + 10).filter(
+      (__, at) => at % 3 !== 2 && at < 199,
+    ),
+    gone: Array.from({ length: 200 }, (_, at) => ({
+      before: at === 199 ? 5001 : at * 25 + 10,
+      lines: [`old ${String(at + 1)} a`, `old ${String(at + 1)} b`],
+    })),
+  };
+  const small: CodeFile = {
+    path: 'src/a.ts',
+    code: Array.from({ length: 20 }, (_, at) => `line ${String(at + 1)} end`),
+    addedLines: [[4, 5]],
+    gone: [
+      { before: 4, lines: ['old 4', 'old 5', 'old 6'] },
+      { before: 21, lines: ['old 22'] },
+    ],
+  };
+
+  test('have a bar with the buttons, and the old lines below it from the start', async () => {
+    const press = vi.fn<(hunk: DiffHunk) => void>();
+    const opened = vi.fn();
+    await render(
+      <View
+        files={[small]}
+        variant="sheet"
+        goneOpen
+        onGoneOpen={opened}
+        hunkActions={(hunk) => [{ label: 'Revert', onClick: () => press(hunk) }]}
+      />,
+    );
+    await rest();
+    expect(changeBars()).toEqual(['Change 1 of 2', 'Change 2 of 2']);
+    expect(goneRows()).toEqual([
+      ['4', 'old 4'],
+      ['5', 'old 5'],
+      ['6', 'old 6'],
+      ['22', 'old 22'],
+    ]);
+    // The bar, the old lines, and then the new ones, without a space between them.
+    expect(topOf(find('.nd-listing-gone'))).toBeCloseTo(topOf(changeAt(0)) + 28, 0);
+    expect(topOf(rowOf('line 4'))).toBeCloseTo(topOf(changeAt(0)) + 28 + 66, 0);
+    expect(getComputedStyle(find('.nd-listing-gone .nd-listing-side'), '::after').content).toBe('"4"');
+    // The words start where the code starts.
+    const code = find('.nd-listing-text', rowOf('line 1'));
+    expect(startOf(find('.nd-listing-range', changeAt(0)))).toBeCloseTo(startOf(code), 0);
+    find('button', changeAt(1)).click();
+    expect(press.mock.calls).toEqual([
+      [{ oldStart: 22, newStart: 21, lines: [{ kind: 'removed', text: 'old 22' }] }],
+    ]);
+    await expectNoFaults();
+    const button = page.getByRole('button', { name: '3 lines removed here' });
+    await button.click();
+    expect(goneRows()).toEqual([['22', 'old 22']]);
+    expect(opened).not.toHaveBeenCalled();
+    await button.click();
+    expect(opened.mock.calls).toEqual([['src/a.ts', 4]]);
+  });
+
+  test('are the next change, also one without a new line, and the last one at the end of the file', async () => {
+    const control = createRef<CodeFilesControl>();
+    const screen = await render(
+      <View files={[large]} control={control} goneOpen hunkActions={() => undo()} wrap={false} />,
+    );
+    await rest();
+    // A page of 200 changes has only what is near the view.
+    expect(document.querySelectorAll('.nd-listing-bar').length).toBeLessThan(12);
+    expect(view().querySelectorAll('*').length).toBeLessThan(900);
+    for (const index of [0, 1, 2, 3]) {
+      expect(control.current?.nextChange()).toBe(true);
+      await rest();
+      expect(inView(changeAt(index))).toBe(true);
+      expect(topOf(changeAt(index))).toBeGreaterThan(39);
+      expect(goals()).toEqual(index === 2 ? [] : [`line ${String(index * 25 + 10)}`]);
+    }
+    expect(control.current?.nextChange(-1)).toBe(true);
+    expect(control.current?.nextChange(-1)).toBe(true);
+    expect(goals()).toEqual(['line 35']);
+    control.current?.goTo('src/a.ts', 4990);
+    await rest();
+    expect(control.current?.nextChange()).toBe(true);
+    await rest();
+    expect(inView(changeAt(199))).toBe(true);
+    expect(
+      textOf(document.querySelector('.nd-listing-gone[data-nd-last] .nd-listing-line') ?? undefined),
+    ).toBe('old 200 a');
+    expect(isFull()).toBe(true);
+    expect(control.current?.nextChange()).toBe(false);
+    // Without bars, the same places count.
+    await screen.rerender(<View files={[large]} control={control} wrap={false} />);
+    await rest();
+    expect(control.current?.nextChange(-1)).toBe(true);
+    await rest();
+    expect(inView(document.querySelector('[data-nd-gone="4960"]'))).toBe(true);
+  });
+
+  test('leave a line in their place when a person takes one back, and the old lines stay closed or open', async () => {
+    await render(<FileReverts />);
+    await rest();
+    await page.getByRole('button', { name: '2 lines removed here' }).click();
+    expect(goneRows()).toHaveLength(3);
+    const place = topOf(changeAt(0));
+    const press = find('button', changeAt(0));
+    press.focus();
+    press.click();
+    await rest();
+    expect(topOf(revertedLine())).toBeCloseTo(place, 0);
+    expect(textOf(revertedLine().nextElementSibling?.firstElementChild ?? undefined)).toBe('old 4 end');
+    expect(changeBars()).toEqual(['Change 1 of 1']);
+    // The line is a different one now, but the old lines are the same.
+    expect(goneRows()).toEqual([]);
+    await expect.element(page.getByRole('button', { name: 'Undo' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await rest();
+    expect(topOf(changeAt(0))).toBeCloseTo(place, 0);
+    expect(goneRows()).toHaveLength(3);
+  });
+
+  test('can have a remark below an old line, and Escape goes to the button of these lines', async () => {
+    const places: CodePlace[] = [{ id: 'a', path: 'src/a.ts', side: 'old', line: 5 }];
+    await render(
+      <View
+        files={[small]}
+        goneOpen
+        hunkActions={() => undo()}
+        places={places}
+        renderPlace={(_, isLost) => <textarea aria-label={isLost ? 'Lost' : 'Remark'} />}
+      />,
+    );
+    await rest();
+    const field = page.getByRole('textbox', { name: 'Remark' });
+    const [above, below] = [...document.querySelectorAll('.nd-listing-gone .nd-listing-line')].slice(1, 3);
+    expect(textOf(above)).toBe('old 5');
+    expect(topOf(field.element())).toBeGreaterThan(topOf(above));
+    expect(topOf(below)).toBeGreaterThan(topOf(field.element()));
+    await field.click();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(page.getByRole('button', { name: '3 lines removed here' })).toHaveFocus();
+  });
+});
