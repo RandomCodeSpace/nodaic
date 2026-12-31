@@ -622,6 +622,11 @@ describe('files in groups', () => {
     expect(isFull()).toBe(true);
     await userEvent.tab({ shift: true });
     expect(present()).toBe('src/two.ts');
+    // The view is after the focus now.
+    await scrollTo(view().scrollHeight);
+    await rest();
+    await userEvent.tab();
+    await expect.element(link).toHaveFocus();
   });
 
   test('a view with a name keeps the place and the folds of each one', async () => {
