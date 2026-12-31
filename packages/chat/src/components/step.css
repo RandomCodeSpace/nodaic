@@ -508,6 +508,14 @@
     }
   }
 
+  /* The area of a small button for a finger goes over the start of what comes after the notice, and it stays above it. */
+  @media (pointer: coarse) {
+    .nd-notice-actions {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
   /* On a phone, the buttons of a notice go below its words, and start where the words start. */
   @container nd-work-list (inline-size < 30rem) {
     .nd-notice > .nd-notice-actions {

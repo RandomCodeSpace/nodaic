@@ -1,8 +1,9 @@
 import './setup.ts';
 import { Button, CopyIcon } from '@nodaic/ui';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { drawn, finger, small } from '../../ui/tests/finger.ts';
 import { Notice } from '../src/index.ts';
 
 const boxOf = (selector: string): DOMRect => {
@@ -37,3 +38,33 @@ test.each([
   expect(words.width).toBeGreaterThan(200);
   if (below) expect(buttons.left).toBeCloseTo(words.left, 0);
 });
+
+test.runIf(navigator.userAgent.includes('Chrome'))(
+  'a finger has 44 px for the tiny buttons of a notice, and they do not get higher',
+  async () => {
+    await page.viewport(390, 700);
+    const notices = (
+      <>
+        {[1, 2].map((key) => (
+          <Notice
+            key={key}
+            actions={
+              <>
+                <Button size="tiny">Try again</Button>
+                <Button size="tiny">Dismiss</Button>
+              </>
+            }
+          >
+            The connection was away for 2 minutes.
+          </Notice>
+        ))}
+      </>
+    );
+    await render(notices);
+    await finger(true);
+    onTestFinished(() => finger(false));
+    await drawn();
+    expect(small()).toEqual([]);
+    expect(boxOf('.nd-notice-actions').height).toBe(24);
+  },
+);
