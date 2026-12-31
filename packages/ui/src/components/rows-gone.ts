@@ -12,6 +12,8 @@ import { useLayoutEffect } from './use-layout-effect.ts';
 /** What stands in the place of the row. It has a key of its own, because the row can be in a different section now. */
 export class LeftRow implements RowItem {
   readonly id: string;
+  /** The row that left. */
+  readonly of: string;
   readonly title: string;
   /** The words are in the second line, if the row had one. */
   readonly detail: string | undefined;
@@ -20,6 +22,7 @@ export class LeftRow implements RowItem {
   readonly leave: RowLeave;
   constructor({ id, title, wide }: RowItem, hasLines: boolean, leave: RowLeave) {
     this.id = leftKey(id);
+    this.of = id;
     this.title = title;
     this.detail = hasLines ? leave.text : undefined;
     this.wide = wide;
@@ -47,14 +50,17 @@ export interface Left extends RowPlace {
   undone: boolean;
   /** Where the row was at that moment, for example in the section of the settled ones. */
   from?: string | undefined;
+  /** Where its place was on the screen when the person took it back. */
+  top?: number | undefined;
 }
 
 type Around = Pick<RowPlace, 'id' | 'row' | 'path' | 'before'>;
 
+/** The place of a row that left counts for the row too, because this can come back into it. */
 const idsBefore = (items: readonly { id: string }[], at: number): readonly string[] =>
   items
     .slice(0, at)
-    .map(({ id }) => id)
+    .flatMap((item) => (item instanceof LeftRow ? [item.of, item.id] : [item.id]))
     .toReversed();
 
 function findIn(rows: readonly RowItem[], id: string, path: readonly string[]): Around | undefined {
@@ -149,9 +155,17 @@ export interface LeftList {
   /** The key of the row that has the element. */
   rowOf: (element: Element) => string | undefined;
   controlOf: (key: string) => HTMLElement | null;
+  /** Draws the row and brings it into view. `false`: it is not in the list, or in a closed part of it. */
+  goTo: (key: string) => boolean;
+  /** Says "here it is". */
+  light: (row: Element | null) => void;
 }
 
 const isFree = (element: Element | null): element is null => element === null || element === document.body;
+
+const partOf = (control: HTMLElement | null): Element | null => control?.closest('.nd-items-row') ?? null;
+const topOf = (control: HTMLElement | null): number | undefined =>
+  partOf(control)?.getBoundingClientRect().top;
 
 /** Takes a row out of a list, and keeps its place with a button that brings it back. */
 export function startLeave(
@@ -176,18 +190,24 @@ export function startLeave(
 }
 
 /** The person took the row with this key back. */
-export function startUndo({ next, lefts, setLefts, given }: LeftList, key: string): void {
+export function startUndo({ next, lefts, setLefts, given, controlOf }: LeftList, key: string): void {
   const left = lefts.find(({ inPlace }) => inPlace.id === key);
   if (!left || left.undone) return;
   next.current = left.id;
   const place = placeOf(given, left.id);
   const from = place && whereIs(place);
-  const undone: Left = { ...left, undone: true, from, until: performance.now() + least };
+  const undone: Left = {
+    ...left,
+    undone: true,
+    from,
+    until: performance.now() + least,
+    top: topOf(controlOf(key)),
+  };
   setLefts((all) => all.map((one) => (one === left ? undone : one)));
   left.inPlace.leave.onUndo();
 }
 
-function focusNext({ view, next, controlOf, lefts, given }: LeftList): void {
+function focusNext({ view, next, controlOf, goTo, light, lefts, given }: LeftList): void {
   const key = next.current;
   // The row can still be where it went. The focus would go away with it.
   if (key === undefined || lefts.some((left) => left.undone && left.id === key && !isBack(given, left)))
@@ -195,10 +215,25 @@ function focusNext({ view, next, controlOf, lefts, given }: LeftList): void {
   const { activeElement } = document;
   // The person went on somewhere else.
   if (!isFree(activeElement) && !view.current?.contains(activeElement)) next.current = undefined;
-  const control = next.current === undefined ? null : controlOf(key);
-  if (!control) return;
-  next.current = undefined;
-  control.focus({ preventScroll: true });
+  if (next.current === undefined) return;
+  const control = controlOf(key);
+  const back = lefts.find((left) => left.undone && left.id === key);
+  if (control) {
+    next.current = undefined;
+    control.focus({ preventScroll: true });
+  }
+  if (!back) return;
+  // The row can come back at a different place, also far away, where it is not in the page. The list knows its new places only
+  // after this step. It is still before the picture.
+  queueMicrotask(() => {
+    if (next.current === key) next.current = undefined;
+    const now = topOf(controlOf(key));
+    if (now !== undefined && back.top !== undefined && Math.abs(now - back.top) < 1) return;
+    if (!goTo(key)) return;
+    const own = controlOf(key);
+    if (!control) own?.focus({ preventScroll: true });
+    light(partOf(own));
+  });
 }
 
 /** Draws nothing. While rows of the list are gone, it moves the focus to them, and gives their places free later. */

@@ -68,6 +68,33 @@ function Threads({
   );
 }
 
+/** An application that puts a row at a different place when it comes back. */
+function Moves({ to, onOpen }: { to: string; onOpen: (id: string) => void }): ReactElement {
+  const control = useRef<RowsControl>(null);
+  const [state, setState] = useState<{ gone?: string; moved?: string }>({});
+  const own = many(30).filter(({ id }) => id !== state.gone && id !== state.moved);
+  const moved = many(30).filter(({ id }) => id === state.moved);
+  const rows = to === 'start' ? [...moved, ...own] : to === 'end' ? [...own, ...moved] : own;
+  return (
+    <div className="rows-box">
+      <Rows
+        label="Threads"
+        sections={[
+          { id: 'open', title: '', rows },
+          { id: 'closed', title: 'Closed', folds: true, open: false, rows: to === 'closed' ? moved : [] },
+        ].slice(0, to === 'closed' ? 2 : 1)}
+        control={control}
+        onOpen={onOpen}
+        actions={() => [{ value: 'settle', label: 'Settle', icon: <DoubleCheckIcon />, inRow: true }]}
+        onAction={(_, id) => {
+          setState({ gone: id });
+          control.current?.leave(id, { text: 'Settled', onUndo: () => setState({ moved: id }) });
+        }}
+      />
+    </div>
+  );
+}
+
 function withClock(): void {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   onTestFinished(() => void vi.useRealTimers());
@@ -121,6 +148,9 @@ describe('a row that leaves the list', () => {
     expect(isGone('Row 3')).toBe(false);
     expect(document.activeElement).toBe(li('Row 3').querySelector('.nd-items-press'));
     expect(names().map((name) => topOf(name ?? ''))).toEqual(before);
+    expect(names().slice(2, 5)).toEqual(['Row 2', 'Row 3', 'Row 4']);
+    // It is where the person looks, so it needs no light.
+    expect(li('Row 3').hasAttribute('data-nd-flash')).toBe(false);
   });
 
   test('goes after 8 seconds, but not while the pointer is in the list', async () => {
@@ -207,6 +237,47 @@ describe('a row that leaves the list', () => {
     await expect.poll(names).toEqual(['Row 9', 'Row 0', 'Row 1']);
     expect(document.activeElement).toBe(li('Row 0').querySelector('.nd-items-press'));
     expect(calls).toEqual(['undo']);
+  });
+
+  test.each([
+    ['start', 'mouse'],
+    ['end', 'mouse'],
+    ['start', 'keyboard'],
+    ['end', 'keyboard'],
+  ])('comes into view with the focus at a different place: the %s, by %s', async (where, by) => {
+    const opened = vi.fn<(id: string) => void>();
+    await render(<Moves to={where} onOpen={opened} />);
+    const list = document.querySelector<HTMLElement>('.nd-items');
+    if (!list) throw new Error('No list');
+    list.scrollTop = 500;
+    await expect.poll(() => names().includes('Row 12')).toBe(true);
+    await userEvent.hover(li('Row 12'));
+    await page.getByRole('button', { name: 'Settle', exact: true }).click();
+    const button = undo('Row 12');
+    if (!button) throw new Error('No Undo');
+    if (by === 'mouse') await userEvent.dblClick(button);
+    else {
+      expect(document.activeElement).toBe(button);
+      await userEvent.keyboard('{Enter}');
+    }
+    await expect.poll(() => document.activeElement).toBe(li('Row 12').querySelector('.nd-items-press'));
+    const [own, view] = [li('Row 12'), list].map((one) => one.getBoundingClientRect());
+    expect(own?.top).toBeGreaterThanOrEqual(view?.top ?? Infinity);
+    expect(own?.bottom).toBeLessThanOrEqual(view?.bottom ?? 0);
+    expect(li('Row 12').hasAttribute('data-nd-flash')).toBe(true);
+    expect(names().at(where === 'start' ? 0 : -1)).toBe('Row 12');
+    // The second click of the mouse did not open the row that came below it.
+    expect(opened).not.toHaveBeenCalled();
+    await expectNoFaults();
+  });
+
+  test('in a closed section, the next row gets the focus', async () => {
+    await render(<Moves to="closed" onOpen={() => undefined} />);
+    await userEvent.hover(li('Row 3'));
+    await page.getByRole('button', { name: 'Settle', exact: true }).click();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => names().includes('Row 3')).toBe(false);
+    expect(document.activeElement).toBe(li('Row 4').querySelector('.nd-items-press'));
   });
 
   test('says when its place goes away', async () => {

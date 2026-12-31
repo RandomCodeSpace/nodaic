@@ -146,7 +146,7 @@ and its height, with its name and "Undo". So no other row comes under the pointe
 Give the list its new rows as always, at once or when the server answers.
 
 The place goes away after 8 seconds, but not while the pointer is in the list or while the keyboard is on "Undo". `onUndo`
-brings the row back in your data. The focus goes to "Undo", and after it to the row, also if it comes back at a different place.
+brings the row back in your data. The focus goes to "Undo", and after it to the row. If the row comes back at a different place, the list brings it into view and lights it.
 `onEnd` runs when the place goes away without "Undo".
 
 ## Say more about a row

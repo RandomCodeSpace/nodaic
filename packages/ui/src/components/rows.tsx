@@ -22,6 +22,7 @@ import { useClock, type ClockText } from './clock.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
+import { flash } from './flash.ts';
 import { SegmentMeter } from './meters.tsx';
 import { timeOf, type Moment } from './moment.ts';
 import type { NativeProps } from './native-props.ts';
@@ -454,6 +455,8 @@ export const Rows = withRef(function Rows<Label extends string>(
     hasLines,
     rowOf,
     controlOf,
+    goTo,
+    light: flash,
   };
   const leave = (id: string, how: RowLeave): boolean => {
     if (!list.some(({ rows: own }) => hasRow(own, id))) return false;
@@ -467,6 +470,8 @@ export const Rows = withRef(function Rows<Label extends string>(
     [stops],
   );
   useRowFocus(near.body, rowKeys, rowOf, (key) => {
+    // A row that comes back gets it a moment later.
+    if (rowKeys.includes(nextLeft.current ?? '')) return;
     if (key === undefined) near.view.current?.focus({ preventScroll: true });
     else focus(key);
   });
