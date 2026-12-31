@@ -903,7 +903,7 @@ const Line = memo(function Line({
 function Side({ side, state, words: own }: SideLine & { side: string }): ReactElement {
   const words = useChatWords();
   return (
-    <div className="nd-talk-side nd">
+    <div className="nd-talk-side nd" data-side={side}>
       {state === 'loading' ? (
         <Spinner label={words.loading} late />
       ) : (

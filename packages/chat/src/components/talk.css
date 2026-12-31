@@ -1029,6 +1029,12 @@
     justify-content: center;
     min-block-size: 2.25rem;
     color: var(--nd-dim);
+
+    /* The button to the newest message stands over the end of the line. In a narrow place, a long reason has its own lines. */
+    &[data-side='newer'] {
+      flex-wrap: wrap;
+      padding-inline: 3.25rem;
+    }
   }
 
   .nd-talk-own {
