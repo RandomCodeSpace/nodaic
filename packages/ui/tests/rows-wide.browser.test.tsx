@@ -373,7 +373,10 @@ test('without room, all that waits for a person wraps, and the marks stand at th
   expect(li('r1').getBoundingClientRect().height).toBe(52);
   expect(last?.left).toBeGreaterThanOrEqual(words?.right ?? Infinity);
   expect(last?.right).toBeCloseTo(part('r1', '.nd-items-end').right, 0);
-  expect(part('r1', '.nd-items-last > :last-child').left - part('r1', '.nd-items-meter').right).toBeCloseTo(8, 1);
+  expect(part('r1', '.nd-items-last > :last-child').left - part('r1', '.nd-items-meter').right).toBeCloseTo(
+    8,
+    1,
+  );
 });
 
 test('a row that leaves keeps its words, and Undo stands where the buttons are', async () => {
