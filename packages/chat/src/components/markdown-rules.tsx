@@ -72,12 +72,12 @@ export interface MarkdownPicture {
   asks?: boolean;
   /** An address for "Open original" in the window of the picture */
   original?: string;
-  /** The size in pixels. With both, its place has its form before it is there. */
+  /** The size in pixels. With both, its place has its form before it is there. Without them, it moves the text one time. */
   width?: number;
   height?: number;
   /**
-   * The picture is there, and this is its natural size in pixels. Give it back as `width` and `height` the next time: then a
-   * list that draws the picture again knows its height.
+   * The picture is there, and this is its natural size in pixels. Keep it and give it back as `width` and `height`: then the
+   * place is correct from the start in the next visit. The rule is asked one more time after this call.
    */
   onSize?: (size: { width: number; height: number }) => void;
   /** For a press, in the place of the window. `from` is the button of the picture. */

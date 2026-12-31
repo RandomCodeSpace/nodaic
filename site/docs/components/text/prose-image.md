@@ -13,7 +13,15 @@ reader, the name of the button then says that the image could not be shown.
 ## Reserve the space
 
 Give the size of the picture as `width` and `height`. Then the text below does not move when the picture comes. Without
-a size, the picture gets a box with a fixed form.
+a size, its place has a fixed form until the picture is there, and then the form of the picture. If the page shows the same
+address again, its place is correct at once.
+
+A picture never becomes larger than its size, and never wider than the text:
+
+- An icon or a badge, at most 40 px high, stays in its line of text.
+- A high picture is at most 480 px high.
+- A picture that is more than three times as high as wide would then be a strip. So its start shows, and the press shows all
+  of it.
 
 ## Use it with Markdown
 

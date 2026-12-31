@@ -854,11 +854,10 @@ describe('ProseImage', () => {
     await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  test('without a size, the box is the same before, after and if the picture fails', async () => {
-    const screen = await render(<ProseImage src={picture} alt="Sales" />);
-    const before = size();
-    await expect.poll(() => document.querySelector('img')?.naturalWidth).toBe(400);
-    expect(size()).toEqual(before);
+  test('without a size, the box is the same before the picture and if it fails', async () => {
+    const screen = await render(<ProseImage src={picture} alt="Sales" loading="lazy" />);
+    await expect.poll(size).toEqual([400, 200]);
+    const before = [416, 260];
     await screen.rerender(<ProseImage src="/no-such-image.png" alt="Sales" />);
     await expect.element(page.getByText('Sales')).toBeVisible();
     expect(document.querySelector('img')).toBeNull();

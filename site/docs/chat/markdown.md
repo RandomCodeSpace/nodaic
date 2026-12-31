@@ -148,9 +148,12 @@ const rules: MarkdownRules = {
 
 - `asks`: it loads only after a press on "Load image", and the server gets no address of your page.
 - `original`: the window of the picture has a link "Open original".
-- `width` and `height`: its place has its form from the start.
-- `onSize` gets the natural size when the picture is there. Keep it and give it back as `width` and `height`, so that a list
-  that draws the picture again knows its height.
+- `width` and `height`: its place has its form from the start. Without them, the place has a fixed form until the picture is
+  there. An icon or a badge then stays in its line, and a very high picture shows its start: see
+  [Prose image](../components/text/prose-image.md#reserve-the-space).
+- `onSize` gets the natural size when the picture is there. Keep it and give it back as `width` and `height`, so that nothing
+  moves in the next visit. The rule is asked again after `onSize`, so you can also give a different size, for example the half
+  for a screenshot of a dense screen.
 - `path` stands in the place of the address if the picture is not there, for example `docs/a.png`. Without `src`, your
   application says that the picture is not there, and nothing loads.
 - `onOpen`: a press calls your function in the place of the window, with the button of the picture.

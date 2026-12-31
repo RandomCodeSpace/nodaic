@@ -228,6 +228,21 @@ describe('a picture', () => {
     expect(document.querySelector('img')?.getBoundingClientRect().height).toBeCloseTo(40, 0);
   });
 
+  test('takes the size that the rule gives back after `onSize` at once', async () => {
+    const sizes = new Map<string, { width: number; height: number }>();
+    const src = `${picture}#dense`;
+    // A screenshot of a dense screen has two pixels for each one of the page.
+    const rules: MarkdownRules = {
+      image: () => ({
+        src,
+        ...sizes.get(src),
+        onSize: ({ width, height }) => sizes.set(src, { width: width / 2, height: height / 2 }),
+      }),
+    };
+    await render(<Markdown text={`Words ${chart('a')} and words`} rules={rules} />);
+    await expect.poll(() => document.querySelector('img')?.getBoundingClientRect().width).toBe(40);
+  });
+
   test('opens the original from its window, or what the application opens', async () => {
     const onOpen = vi.fn<(from: Element) => void>();
     const { rerender } = await render(

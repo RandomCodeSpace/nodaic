@@ -1,9 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState, version, type ForwardedRef, type ReactElement } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  version,
+  type ForwardedRef,
+  type ReactElement,
+} from 'react';
 import { cx } from './cx.ts';
 import { ImageIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
+import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -31,7 +40,7 @@ export interface PictureProps extends PictureAttributes {
   src: string;
   /** What the picture shows. It is also the name of the button, and the text if the picture cannot load. */
   alt: string;
-  /** The size of the picture in pixels. Without both, the picture gets a box with a fixed form. */
+  /** The size of the picture in pixels. Without both, its place has a fixed form until the picture is there. */
   width?: number | undefined;
   height?: number | undefined;
 }
@@ -70,16 +79,46 @@ interface PictureButtonProps extends Omit<NativeProps<'button'>, 'children'> {
 /** React 18 knows only the name in small letters. */
 const priority = Number.parseInt(version) >= 19 ? 'fetchPriority' : 'fetchpriority';
 
+interface Size {
+  width: number;
+  height: number;
+}
+
 /** The room of a small picture, in pixels. */
 const room = { width: 256, height: 120 };
+
+/** A picture of a text is at most this high, in pixels. */
+const mostHigh = 480;
+/** A picture that is not higher than this stays in its line of text, for example an icon or a badge. */
+const mostInLine = 40;
+/** A picture that is this many times as high as wide would be a strip, so only its start shows. */
+const mostForm = 3;
+
+/** The sizes of the pictures that were there. A list that draws one again gives it its place at once. */
+const sizes = new Map<string, Size>();
+
+function remember(src: string, size: Size): void {
+  // An address can be the picture itself.
+  if (src.length > 2000) return;
+  sizes.set(src, size);
+  const [first] = sizes.keys();
+  if (sizes.size > 1000 && first !== undefined) sizes.delete(first);
+}
 
 /**
  * The size of a small picture in its own form. It never becomes larger than it is. The height is exact, or the place would
  * change by a part of a pixel when the picture comes.
  */
-function fit(width: number, height: number): { width: number; height: number } {
-  const wide = Math.max(1, Math.round(Math.min(width, room.width, (room.height * width) / height)));
+function fit({ width, height }: Size, most: Size): Size {
+  const wide = Math.max(1, Math.round(Math.min(width, most.width, (most.height * width) / height)));
   return { width: wide, height: Number(((wide * height) / width).toFixed(3)) };
+}
+
+/** The place of a picture in a text. The styles make a wide one as narrow as the text. */
+function placeOf(size: Size): Size & { form?: 'line' | 'start' } {
+  if (size.height <= mostInLine) return { ...size, form: 'line' };
+  if (size.height > mostHigh && size.height > size.width * mostForm) return { ...size, form: 'start' };
+  return fit(size, { width: size.width, height: mostHigh });
 }
 
 /** A picture that a press opens. Its place has its size before the picture is there. */
@@ -91,21 +130,33 @@ export const PictureButton = withRef(function PictureButton(
   const words = useWords();
   const image = useRef<HTMLImageElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  /** The real size of a small picture that is there. The application can have none, or a wrong one. */
-  const [own, setOwn] = useState<{ src: string; width: number; height: number } | null>(null);
+  const isStarted = useStarted();
+  /** The real size of a picture that is there. The application can have none, or a wrong one. */
+  const [own, setOwn] = useState<(Size & { src: string }) | null>(null);
   const sized = width !== undefined && height !== undefined && width > 0 && height > 0;
-  const asks = size === 'small';
+  const asks = size === 'small' || (size === undefined && !sized);
+  const measure = useCallback(
+    ({ naturalWidth, naturalHeight }: HTMLImageElement): void => {
+      if (!asks || naturalWidth === 0) return;
+      const real = { width: naturalWidth, height: naturalHeight };
+      remember(src, real);
+      setOwn({ src, ...real });
+    },
+    [src, asks],
+  );
   // A picture in server HTML can fail before the page starts.
   useEffect(() => {
     const { current } = image;
     if (!current?.complete) return;
     if (current.naturalWidth === 0) setFailed(src);
-    else if (asks) setOwn({ src, width: current.naturalWidth, height: current.naturalHeight });
-  }, [src, asks]);
+    else measure(current);
+  }, [src, measure]);
   const name = alt || words.image;
   const there = asks && own?.src === src ? own : undefined;
-  const known = sized ? { width, height } : there;
-  const place = known && asks ? fit(known.width, known.height) : known;
+  // The HTML of a server knows no size of an earlier picture.
+  const known = sized ? { width, height } : (there ?? (asks && isStarted ? sizes.get(src) : undefined));
+  const text = known && size === undefined ? placeOf(known) : undefined;
+  const place = known && size === 'small' ? fit(known, room) : (text ?? known);
 
   // The original can still be there, so the press stays, and also the focus.
   if (failed === src)
@@ -132,7 +183,8 @@ export const PictureButton = withRef(function PictureButton(
       className={cx('nd-prose-image', className)}
       data-size={size}
       data-sized={place ? '' : undefined}
-      data-there={there ? '' : undefined}
+      data-form={text?.form}
+      data-there={there && size === 'small' ? '' : undefined}
       aria-haspopup="dialog"
     >
       <img
@@ -149,8 +201,7 @@ export const PictureButton = withRef(function PictureButton(
         height={place?.height}
         onLoad={(event) => {
           onLoad?.(event);
-          const { naturalWidth, naturalHeight } = event.currentTarget;
-          if (asks && naturalWidth > 0) setOwn({ src, width: naturalWidth, height: naturalHeight });
+          measure(event.currentTarget);
         }}
         onError={(event) => {
           onError?.(event);

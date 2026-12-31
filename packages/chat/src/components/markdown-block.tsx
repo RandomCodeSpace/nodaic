@@ -381,7 +381,8 @@ function drawImage(
 ): ReactNode {
   const alt = node.alt ?? '';
   const words = alt || address;
-  const given = pen.rules.image?.(address, alt, placeOf(pen, node, 0, alt.length));
+  const ask = () => pen.rules.image?.(address, alt, placeOf(pen, node, 0, alt.length));
+  const given = ask();
   // In a link, nothing else is a link.
   if (typeof given === 'object' && ('kind' in given || 'read' in given))
     return pen.inLink ? words : targetOf(given, key, words, words, pen);
@@ -396,7 +397,14 @@ function drawImage(
     );
   if (picture)
     return (
-      <MarkdownPicture key={key} picture={picture} address={address} alt={alt} title={title ?? undefined} />
+      <MarkdownPicture
+        key={key}
+        picture={picture}
+        again={ask}
+        address={address}
+        alt={alt}
+        title={title ?? undefined}
+      />
     );
   const href = pen.inLink ? undefined : safeHref(address);
   if (href === undefined) return words;

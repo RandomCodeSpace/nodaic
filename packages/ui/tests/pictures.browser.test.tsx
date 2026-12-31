@@ -128,6 +128,66 @@ const boxes = (): { all: DOMRect; img: DOMRect } => ({
 const isThere = (): Promise<unknown> =>
   expect.poll(() => document.querySelector('[data-there]')).not.toBeNull();
 
+/** The box of the picture before the browser can load it */
+let early: number[] = [];
+function First({ children }: { children: ReactElement }): ReactElement {
+  useLayoutEffect(() => {
+    early = size().map(Math.round);
+  }, []);
+  return children;
+}
+const rounded = (): number[] => size().map(Math.round);
+const middle = (selector: string): number => {
+  const { top, bottom } = document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+  return (top + bottom) / 2;
+};
+
+describe('a picture of a text', () => {
+  test.each([
+    ['a screenshot', 1600, 900, 600, 338],
+    ['a wide one', 1600, 400, 600, 150],
+    ['one that is not wide', 300, 200, 300, 200],
+    ['a photo of a phone', 780, 1690, 222, 481],
+    ['a very high one', 300, 2400, 300, 480],
+    ['an icon', 24, 24, 24, 24],
+    ['a badge', 90, 20, 90, 20],
+  ])('without a size, it has its natural form when it comes: %s', async (_, width, height, ...form) => {
+    const all = (sized: boolean, key: string): ReactElement => (
+      <First key={key}>
+        <div ref={(element) => element?.style.setProperty('inline-size', '600px')}>
+          <span id="before">Words</span>{' '}
+          <ProseImage src={drawing(width, height)} alt="Sales" {...(sized && { width, height })} />{' '}
+          <span id="after">words</span>
+        </div>
+      </First>
+    );
+    const { rerender } = await render(all(false, 'first'));
+    expect(early).toEqual([416, 260]);
+    await expect.poll(rounded).toEqual(form);
+    // No bands: the picture fills its box.
+    const { width: wide, height: high } = image().getBoundingClientRect();
+    expect([wide, high].map(Math.round)).toEqual(form);
+    expect(Math.abs(middle('#before') - middle('#after')) < 4).toBe(height < 40);
+    // The next one with the same address, and one with a size from the application, have the place at once.
+    for (const sized of [false, true]) {
+      await rerender(all(sized, String(sized)));
+      expect(early).toEqual(form);
+      await expect.poll(() => image().complete).toBe(true);
+      expect(rounded()).toEqual(form);
+    }
+    await expectNoFaults();
+  });
+
+  test('a very high one shows its start, and the large view has all of it', async () => {
+    await render(<ProseImage src={drawing(300, 2400)} alt="Sales" />);
+    await expect.poll(rounded).toEqual([300, 480]);
+    expect(getComputedStyle(image()).objectFit).toBe('cover');
+    await page.getByRole('button', { name: 'Sales' }).click();
+    await expect.element(large).toBeVisible();
+    expect(getComputedStyle(big()).objectFit).not.toBe('cover');
+  });
+});
+
 describe('a small picture', () => {
   test.each([
     ['a screenshot', 1600, 900, 213, 120],
@@ -140,7 +200,7 @@ describe('a small picture', () => {
     async (_, width, height, ...form) => {
       let before = boxes();
       // React runs this before the browser can load the picture.
-      function First({ children }: { children: ReactElement }): ReactElement {
+      function Before({ children }: { children: ReactElement }): ReactElement {
         useLayoutEffect(() => {
           before = boxes();
         }, []);
@@ -148,7 +208,7 @@ describe('a small picture', () => {
       }
       // A row must not make the box higher.
       await render(
-        <First>
+        <Before>
           <div className="test-inline">
             <ProseImage
               size="small"
@@ -160,7 +220,7 @@ describe('a small picture', () => {
             />
             <div className="test-box" />
           </div>
-        </First>,
+        </Before>,
       );
       await isThere();
       const { all, img } = boxes();
@@ -184,7 +244,8 @@ describe('a small picture', () => {
     await render(
       // React runs this before the browser can load the picture.
       <div ref={(element) => void (first ??= element?.firstElementChild?.getBoundingClientRect().height)}>
-        <ProseImage size="small" src={drawing(1800, 420)} alt="Sales" loading="eager" />
+        {/* No other test has this one, because the size of an earlier picture is known. */}
+        <ProseImage size="small" src={drawing(1801, 420)} alt="Sales" loading="eager" />
       </div>,
     );
     expect(first).toBe(120);

@@ -27,24 +27,38 @@ function hostOf(address: string): string {
 
 interface PictureProps {
   picture: Picture;
+  /** Asks the rule again. After `onSize`, it can know a size. */
+  again: () => unknown;
   /** The address as the text has it */
   address: string;
   alt: string;
   title: string | undefined;
 }
 
+/** The size that a rule gives, if it is one */
+function sizeIn(given: unknown): { width: number; height: number } | undefined {
+  if (typeof given !== 'object' || given === null || !('width' in given) || !('height' in given))
+    return undefined;
+  const { width, height } = given;
+  return typeof width === 'number' && typeof height === 'number' ? { width, height } : undefined;
+}
+
 /** A picture of the text: on request, there, or one short line if it does not load. */
-export function MarkdownPicture({ picture, address, alt, title }: PictureProps): ReactElement {
+export function MarkdownPicture({ picture, again, address, alt, title }: PictureProps): ReactElement {
   const words = useMarkdownWords();
-  const { src, path = address, asks = false, original, width, height, onOpen, onSize } = picture;
+  const { src, path = address, asks = false, original, onOpen, onSize } = picture;
   const place = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState<string>();
   const [loads, setLoads] = useState<string>();
   const measured = useRef<string>(undefined);
+  /** The size from the rule after `onSize`, until the text draws again */
+  const [later, setLater] = useState<{ of: Picture; size: { width: number; height: number } | undefined }>();
   const measure = ({ naturalWidth, naturalHeight }: HTMLImageElement): void => {
     if (measured.current === src || naturalWidth === 0) return;
     measured.current = src;
-    onSize?.({ width: naturalWidth, height: naturalHeight });
+    if (!onSize) return;
+    onSize({ width: naturalWidth, height: naturalHeight });
+    setLater({ of: picture, size: sizeIn(again()) });
   };
   const measureNow = useRef(measure);
   useEffect(() => {
@@ -104,7 +118,7 @@ export function MarkdownPicture({ picture, address, alt, title }: PictureProps):
       src={src}
       alt={name}
       title={title}
-      {...(width !== undefined && height !== undefined && { width, height })}
+      {...((later?.of === picture && later.size) || sizeIn(picture))}
       {...(asks && { referrerPolicy: 'no-referrer' })}
       original={safeHref(original)}
       onLoad={({ currentTarget }) => measure(currentTarget)}

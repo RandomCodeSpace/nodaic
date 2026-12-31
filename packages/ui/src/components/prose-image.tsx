@@ -13,7 +13,7 @@ interface ProseImageBase extends Omit<NativeProps<'button'>, 'children' | 'value
   src: string;
   /** What the picture shows. It is also the name of the button, and the text if the picture cannot load. */
   alt: string;
-  /** The size of the picture in pixels. Without both, the picture gets a box with a fixed form. */
+  /** The size of the picture in pixels. Without both, its place has a fixed form until the picture is there. */
   width?: number;
   height?: number;
   /**
