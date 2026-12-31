@@ -24,7 +24,8 @@ asks for an empty text with `onTextChange`.
 ## Correct or copy the path
 
 A press on the chosen part shows the complete path as a selected text. A person can copy it or correct it. Escape, or a press
-outside, brings the parts back. `onTextChange` also gets this path.
+outside, brings the parts back, also from a new path that nobody opened. A path that you refused with an `error` stays until the
+person corrects it or presses Escape. `onTextChange` also gets this path.
 
 ## Use the keyboard
 

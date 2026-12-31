@@ -131,6 +131,13 @@ export const PathField = withRef(function PathField<Label extends string>(
   const { away, hasWords } = useFit(root, parts, value);
   const whole = isWhole(text);
   const wrong = isGiven(error);
+  const control = useFieldControl({
+    id,
+    'aria-label': label,
+    'aria-invalid': wrong || undefined,
+    'aria-describedby': wrong ? errorId : undefined,
+  });
+  const isRefused = Boolean(control['aria-invalid']);
   const write = (next: string): void => {
     setOwn(next);
     onTextChange?.(next);
@@ -273,12 +280,7 @@ export const PathField = withRef(function PathField<Label extends string>(
           </>
         )}
         <input
-          {...useFieldControl({
-            id,
-            'aria-label': label,
-            'aria-invalid': wrong || undefined,
-            'aria-describedby': wrong ? errorId : undefined,
-          })}
+          {...control}
           ref={input}
           type="text"
           className="nd-path-input nd"
@@ -290,10 +292,11 @@ export const PathField = withRef(function PathField<Label extends string>(
           autoCorrect="off"
           spellCheck={false}
           onChange={(event) => write(event.currentTarget.value)}
-          // Nothing is corrected, so the parts come back. A different window can have the focus for a moment.
+          // The parts come back, but not while the application says why it refused the path. A different window can have the focus
+          // for a moment.
           onBlur={({ relatedTarget }) => {
             if (
-              text === value &&
+              (text === value || (whole && !isRefused)) &&
               document.activeElement !== input.current &&
               !root.current?.contains(relatedTarget)
             )
@@ -301,7 +304,8 @@ export const PathField = withRef(function PathField<Label extends string>(
           }}
         />
         {whole ? (
-          <Button size="small" onClick={open}>
+          // The press keeps the focus in the words, or the button would go away before it.
+          <Button size="small" onMouseDown={(event) => event.preventDefault()} onClick={open}>
             {words.open}
           </Button>
         ) : null}

@@ -42,6 +42,7 @@ function Folder({
   );
 }
 
+const nothing = (): void => undefined;
 const input = () => page.getByRole('textbox', { name: 'Folder' });
 const names = (): (string | null)[] =>
   [...document.querySelectorAll('.nd-path-press')].map((part) => part.textContent);
@@ -292,3 +293,32 @@ test.runIf(navigator.userAgent.includes('Chrome')).each([318, 288])(
     expect(words.right).toBeLessThanOrEqual(field.right);
   },
 );
+
+const refuses = (error?: string): ReactElement => (
+  <>
+    <PathField label="Folder" value="/home/ada" onValueChange={nothing} error={error} />
+    <button type="button">Next</button>
+  </>
+);
+
+test('a press outside brings the parts back from a typed path, but not from one that was refused', async () => {
+  const nextTo = page.getByRole('button', { name: 'Next' });
+  const screen = await render(refuses());
+  await userEvent.type(input(), '/tmp/x');
+  expect(names()).toEqual([]);
+  // The press on "Open" is not outside.
+  await page.getByRole('button', { name: 'Open' }).click();
+  await expect.element(input()).toHaveFocus();
+  await expect.element(input()).toHaveValue('/tmp/x');
+  await nextTo.click();
+  await expect.element(input()).toHaveValue('');
+  expect(names()).toEqual(['/', 'home', 'ada']);
+  // A name in the folder hides nothing, so it stays.
+  await userEvent.type(input(), 'notes');
+  await nextTo.click();
+  await expect.element(input()).toHaveValue('notes');
+  await input().fill('/tmp/x');
+  await screen.rerender(refuses('This folder does not exist.'));
+  await nextTo.click();
+  await expect.element(input()).toHaveValue('/tmp/x');
+});
