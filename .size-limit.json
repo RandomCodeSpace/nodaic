@@ -243,10 +243,17 @@
     "limit": "4500 B"
   },
   {
-    "name": "Chat: Markdown, before it loads the colors and the formulas",
+    "name": "Chat: Markdown, before it loads the colors, the formulas and the table of data",
     "path": "packages/chat/dist/markdown.js",
     "import": "*",
-    "ignore": ["react", "react-dom", "@nodaic/ui", "./markdown-colors.js", "./markdown-formula.js"],
+    "ignore": [
+      "react",
+      "react-dom",
+      "@nodaic/ui",
+      "./markdown-colors.js",
+      "./markdown-formula.js",
+      "./markdown-data.js"
+    ],
     "limit": "33.5 kB"
   },
   {
@@ -260,6 +267,13 @@
     "path": "packages/chat/dist/components/markdown-formula.js",
     "import": "*",
     "limit": "64.5 kB"
+  },
+  {
+    "name": "Chat: the table of data in Markdown, without the parts of ui",
+    "path": "packages/chat/dist/components/markdown-data.js",
+    "import": "*",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "11 kB"
   },
   {
     "name": "Chat: everything",

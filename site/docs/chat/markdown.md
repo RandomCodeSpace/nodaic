@@ -137,6 +137,27 @@ A picture that does not load is one short line with its address.
 
 [Pictures of a text](../../examples/markdown/pictures.tsx)
 
+## Show the data of a table
+
+When a table is complete, it shows its data. A column with only states such as "passed" gets an icon and a color. A column
+of amounts, for example "12 KB" or "40%", gets a bar below each number. With more than 7 rows, the heads have a menu for the
+sort, the filter and the groups. From 100 rows on, the table has pages of 50 rows.
+
+[A table of an answer](../../examples/markdown/table.tsx)
+
+The code for it is the [AnswerTable](../table/answer-table.md). It loads with the first table, and nothing moves.
+
+`table` in the rules is your component for all tables. It gets the words and the content of each cell, and draws one
+element.
+
+```tsx
+import type { MarkdownRules, MarkdownTableProps } from '@nodaic/chat/markdown';
+
+const Results = ({ head, rows, growing }: MarkdownTableProps) => <MyTable head={head} rows={growing ? [] : rows} />;
+
+const rules: MarkdownRules = { table: Results };
+```
+
 ## Draw the code of a language yourself
 
 `blocks` has a component for a language, for example for a diagram. It draws one element. `growing` says that the code is not
@@ -196,5 +217,7 @@ const height = markdown.guess(blocks[0], 720);
 [MarkdownLink](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownLink)
 
 [MarkdownPicture](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownPicture)
+
+[MarkdownTableProps](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownTableProps)
 
 [LinkSource](../../../packages/chat/src/components/markdown-rules.tsx#LinkSource)

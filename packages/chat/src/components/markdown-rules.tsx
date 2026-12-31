@@ -102,6 +102,22 @@ export interface MarkdownCodeBlockProps {
   growing: boolean;
 }
 
+/** One cell of a table: its words, for example for a sort, and what it shows. */
+export interface MarkdownCell {
+  text: string;
+  node: Exclude<ReactNode, boolean | null | undefined>;
+}
+
+export interface MarkdownTableProps {
+  head: readonly MarkdownCell[];
+  /** Each row has as many cells as the head. */
+  rows: readonly (readonly MarkdownCell[])[];
+  /** What the text says about each column */
+  align: readonly ('start' | 'end' | 'center' | undefined)[];
+  /** More rows can come. */
+  growing: boolean;
+}
+
 /** What your application knows about the words of a text. A function that gives nothing leaves them as they are. */
 export interface MarkdownRules {
   /** A link of the text. Its address is as the text has it, so it can be unsafe. */
@@ -119,6 +135,8 @@ export interface MarkdownRules {
   image?: (address: string, alt: string, place: MarkdownPlace) => string | MarkdownPicture | undefined;
   /** Your component for the code blocks of a language, for example `mermaid`. It draws one element. */
   blocks?: Readonly<Record<string, ComponentType<MarkdownCodeBlockProps>>>;
+  /** Your component for the tables, in the place of the one of Nodaic. It draws one element. */
+  table?: ComponentType<MarkdownTableProps>;
   /** A new line in the text is a new line on the page, for example in the message of a person. */
   lineBreaks?: boolean;
 }

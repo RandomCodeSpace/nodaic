@@ -74,6 +74,10 @@ Give `rowKey`, and columns with a `value`. `show` draws more than the text:
 
 [Runs with bars and states](../../examples/answer-table/fields.tsx)
 
+For rows of texts, `showsOf(heads, rows)` finds the columns that have only states, or only amounts that a person compares.
+
+For a few rows, `controls={false}` takes the buttons out of the heads.
+
 `current` marks one row, for example the one that a chart shows. With `onCurrentChange`, the first cell of each row is a
 button, also if the cell is empty. Do not put a link in this cell. For rows of texts, the key of a row is its place, and the first one is 0.
 

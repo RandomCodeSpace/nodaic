@@ -52,13 +52,32 @@ export const fileName = (component: string): string =>
 
 const isComponent = (name: string): boolean => /^[A-Z]\w*[a-z]/.test(name);
 
+/** The components of the package below that the table of an answer uses. The table has its own rules in one file. */
+function partsOfAnswer({ below }: Place): Set<string> {
+  const folder = join(packages, 'table/src');
+  const parts = new Set<string>();
+  for (const file of [...globSync('answer/*.tsx', { cwd: folder }), 'cell-parts.tsx'])
+    for (const { moduleRequest, entries } of parseSync(file, readFileSync(join(folder, file), 'utf8')).module
+      .staticImports)
+      if (moduleRequest.value === below?.name)
+        for (const { isType, importName } of entries)
+          if (!isType && importName.name !== null && isComponent(importName.name)) parts.add(importName.name);
+  return parts;
+}
+
 function readModule(place: Place, file: string): Module {
   const text = readFileSync(join(folderOf(place), file), 'utf8');
   const { module, program } = parseSync(file, text);
   const imports = new Map<string, boolean>();
   const below = new Set<string>();
+  // A part that a page loads late needs its rules from the start.
+  for (const { moduleRequest } of module.dynamicImports) {
+    const from = text.slice(moduleRequest.start + 1, moduleRequest.end - 1);
+    if (from.startsWith('./')) imports.set(from.slice(2), true);
+  }
   for (const { moduleRequest, entries } of module.staticImports) {
     const from = moduleRequest.value;
+    if (from === '@nodaic/table/answer') for (const name of partsOfAnswer(place)) below.add(name);
     const used = entries.filter((entry) => !entry.isType);
     if (place.below && from.startsWith(place.below.name))
       for (const { importName } of used)

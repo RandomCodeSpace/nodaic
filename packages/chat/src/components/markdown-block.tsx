@@ -8,7 +8,6 @@ import {
   InfoIcon,
   LightbulbIcon,
   Link,
-  ProseTable,
   type Tone,
 } from '@nodaic/ui';
 import { safeHref, sameValue, still, useStarted, type Still } from '@nodaic/ui/internal';
@@ -34,11 +33,13 @@ import { LateLink, outside, RuleLink } from './markdown-link.tsx';
 import {
   useRules,
   type LinkSource,
+  type MarkdownCell,
   type MarkdownLink,
   type MarkdownPlace,
   type MarkdownRules,
   type MarkdownTarget,
 } from './markdown-rules.tsx';
+import { MarkdownTable } from './markdown-table.tsx';
 import { MarkdownPicture } from './markdown-picture.tsx';
 import { useMarkdownWords, type MarkdownWords } from './markdown-words.tsx';
 
@@ -303,25 +304,31 @@ function drawItem(item: ListItem, isLoose: boolean, key: number, pen: Pen): Reac
 
 const ends = { left: 'start', right: 'end', center: 'center' } as const;
 
-function drawTable({ children: [head, ...rows], align }: Table, key: number, pen: Pen): ReactElement {
+function drawTable(node: Table, key: number, pen: Pen): ReactElement {
+  const {
+    children: [head, ...rows],
+    align,
+  } = node;
   const columns = align && align.length > 0 ? align : (head?.children.map(() => null) ?? []);
-  const row = (cells: typeof head, tag: 'th' | 'td', place: number): ReactElement => (
-    <tr key={place}>
-      {columns.map((side, at) =>
-        createElement(
-          tag,
-          // oxlint-disable-next-line react/no-array-index-key -- a cell is identified by its column
-          { key: at, 'data-align': side ? ends[side] : undefined },
-          drawAll(cells?.children[at]?.children ?? [], pen),
-        ),
-      )}
-    </tr>
-  );
+  const cellsOf = (row: typeof head): MarkdownCell[] =>
+    columns.map((_, at) => {
+      const cell = row?.children[at];
+      const nodes = cell ? drawAll(cell.children, pen) : [];
+      const [only = '', more] = nodes;
+      // React needs no list for one text.
+      const isText = typeof only === 'string' && more === undefined;
+      return { text: cell ? wordsIn(cell).trim() : '', node: isText ? only : nodes };
+    });
+  const Block = pen.rules.table ?? MarkdownTable;
   return (
-    <ProseTable key={key} boxed>
-      <thead>{row(head, 'th', 0)}</thead>
-      {rows.length > 0 ? <tbody>{rows.map((cells, at) => row(cells, 'td', at))}</tbody> : null}
-    </ProseTable>
+    <Block
+      key={key}
+      head={cellsOf(head)}
+      rows={rows.map(cellsOf)}
+      align={columns.map((side) => (side ? ends[side] : undefined))}
+      // Its last row is always complete, and the next one can still come.
+      growing={pen.block.growing}
+    />
   );
 }
 

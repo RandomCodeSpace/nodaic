@@ -10,6 +10,7 @@ import {
   type View,
   type ViewState,
 } from '../src/answer/core.ts';
+import { showsOf } from '../src/answer/shows.ts';
 
 const names = ['name', 'size', 'state', 'day'];
 const columns = names.map((key, index) => ({
@@ -151,5 +152,50 @@ describe('a copy', () => {
     expect(toMarkdown(lines)).toBe(
       '| Name | Note |\n| --- | --- |\n| a\\|b | one two three |\n| =1+1 | -5 % |',
     );
+  });
+});
+
+const show = (head: string, cells: readonly string[]): string | undefined =>
+  showsOf(
+    ['Name', head],
+    cells.map((cell, at) => [`row ${String(at)}`, cell]),
+  )[1];
+
+describe('what a column of texts can show', () => {
+  test.each([
+    ['states', 'Result', ['pass', 'Failed', '✅', ''], 'state'],
+    ['a word that is no state', 'Result', ['pass', 'later'], undefined],
+    ['one state alone', 'Result', ['pass', '-'], undefined],
+    ['shares', 'Share', ['25%', '75%'], 'bar'],
+    ['times with different units', 'Time', ['812 ms', '41 s'], 'bar'],
+    ['large numbers', 'Lines', ['212', '48', '1,007', '3'], 'bar'],
+    ['a few numbers', 'Lines', ['212', '48'], undefined],
+    ['small numbers', 'Files', ['1', '4', '2', '9'], undefined],
+    ['numbers below zero', 'Change', ['-4%', '6%'], undefined],
+    ['years', 'From', ['1999', '2004', '2010', '2026'], undefined],
+    ['days', 'From', ['20260101', '20260102', '20260103', '20260104'], undefined],
+    ['numbers of rows', 'Place', Array.from({ length: 120 }, (_, at) => String(at + 1)), undefined],
+    ['names from numbers', 'Part', ['001', '200', '300', '400'], undefined],
+    ['the number of a ticket', 'ticketId', ['2120', '4800', '1007', '3000'], undefined],
+    ['only zeros', 'Share', ['0%', '0%'], undefined],
+  ])('%s', (_, head, cells, wanted) => {
+    expect(show(head, cells)).toBe(wanted);
+  });
+
+  test('a small table has one bar, and a very large one has none', () => {
+    const row = ['a', '1 KB', '2 s'];
+    expect(showsOf(['Name', 'Size', 'Time'], [row, row])).toEqual([undefined, 'bar', undefined]);
+    expect(
+      showsOf(
+        ['Name', 'Size', 'Time'],
+        Array.from({ length: 20 }, () => row),
+      ),
+    ).toEqual([undefined, 'bar', 'bar']);
+    expect(
+      showsOf(
+        ['Name', 'Size', 'Time'],
+        Array.from({ length: 501 }, () => row),
+      ),
+    ).toEqual([undefined, undefined, undefined]);
   });
 });

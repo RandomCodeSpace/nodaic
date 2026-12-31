@@ -174,7 +174,8 @@ test('code gets its colors, and a formula its form, without a change of the poli
   await render(<MarkdownPage />);
   await expect.poll(() => document.querySelectorAll('[data-kind=keyword]').length).toBeGreaterThan(5);
   await expect.poll(() => document.querySelectorAll('math').length).toBe(2);
-  expect(document.querySelectorAll('.nd-prose [style]')).toHaveLength(0);
+  // A script gives the bars of a table their length, and the policy permits that.
+  expect(document.querySelectorAll('.nd-prose [style]:not([data-nd-share])')).toHaveLength(0);
   expect(document.querySelector('.nd-code-tokens')?.textContent).toMatch(/^\/\/ The time[^]*start;\n}$/);
   const [inLine, block] = document.querySelectorAll('math');
   expect(inLine?.getAttribute('display')).not.toBe('block');

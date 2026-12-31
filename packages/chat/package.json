@@ -45,6 +45,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/optional-types.ts && node scripts/build-css.ts"
   },
   "dependencies": {
+    "@nodaic/table": "workspace:*",
     "highlight.js": "^11.13.0",
     "katex": "^0.19.5",
     "mdast-util-from-markdown": "^2.1.0",

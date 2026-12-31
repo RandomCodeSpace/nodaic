@@ -2,6 +2,7 @@ export { Markdown, markdown, markdownWith, type MarkdownProps } from './componen
 export {
   MarkdownProvider,
   type LinkSource,
+  type MarkdownCell,
   type MarkdownChoice,
   type MarkdownCodeBlockProps,
   type MarkdownLink,
@@ -9,6 +10,7 @@ export {
   type MarkdownPlace,
   type MarkdownProviderProps,
   type MarkdownRules,
+  type MarkdownTableProps,
   type MarkdownTarget,
   type MarkdownWord,
 } from './components/markdown-rules.tsx';

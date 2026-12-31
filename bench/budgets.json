@@ -268,11 +268,11 @@
     }
   },
   "css": {
-    "chat": { "rules": 726, "selectors": 985, "has": 37, "general": 209 },
+    "chat": { "rules": 801, "selectors": 1065, "has": 37, "general": 222 },
     "dates": { "rules": 62, "selectors": 75, "general": 15 },
     "graph": { "rules": 384, "selectors": 613, "has": 3, "general": 298 },
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
-    "table, answer": { "rules": 69, "selectors": 74, "general": 8 },
+    "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
     "ui": { "rules": 2627, "selectors": 3132, "has": 119, "general": 664 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },

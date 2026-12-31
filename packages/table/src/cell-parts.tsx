@@ -3,7 +3,7 @@ import { cx, withRef, SoftBreak } from '@nodaic/ui/internal';
 import { Fragment, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Extent, RowState } from './values.ts';
 
-const looks: Readonly<Record<RowState, readonly [Tone, typeof CheckIcon]>> = {
+export const stateLooks: Readonly<Record<RowState, readonly [Tone, typeof CheckIcon]>> = {
   passed: ['success', CheckIcon],
   failed: ['danger', CloseIcon],
   warning: ['warning', AlertIcon],
@@ -21,7 +21,7 @@ export const StateCell = withRef(function StateCell(
   { state, className, children, ...rest }: StateCellProps,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
-  const [tone, Icon] = Object.hasOwn(looks, state) ? looks[state] : looks.skipped;
+  const [tone, Icon] = Object.hasOwn(stateLooks, state) ? stateLooks[state] : stateLooks.skipped;
   return (
     <span {...rest} ref={ref} className={cx('nd-cell-state', className)} data-tone={tone}>
       <Icon />

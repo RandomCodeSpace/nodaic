@@ -336,6 +336,9 @@ importers:
 
   packages/chat:
     dependencies:
+      '@nodaic/table':
+        specifier: workspace:*
+        version: link:../table
       highlight.js:
         specifier: ^11.13.0
         version: 11.13.0
