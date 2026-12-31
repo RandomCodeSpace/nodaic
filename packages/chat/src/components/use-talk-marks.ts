@@ -27,6 +27,8 @@ interface Search {
   at: number;
   /** There is no hit yet, and the list still gets older or newer entries. The first hit in them comes to the view. */
   waits: boolean;
+  /** How many hits a piece has. A piece stays the same object until it changes, so a new part of the history costs only itself. */
+  counts: WeakMap<Piece, number>;
 }
 
 export interface MarksOptions<Item extends Entry> {
@@ -146,11 +148,18 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
     draw();
     return foundNow();
   };
-  const hitsOf = (text: string): Hit[] => {
-    const { everything, voice } = latest;
+  const countIn = (piece: Piece<Item>, text: string, counts: WeakMap<Piece, number>): number => {
+    // The last block of an answer that grows changes in itself.
+    const isLive = piece.kind === 'block' && piece.tail !== undefined;
+    const count = (isLive ? undefined : counts.get(piece)) ?? countOf(wordsOf(piece, latest.voice), text);
+    counts.set(piece, count);
+    return count;
+  };
+  const hitsOf = (text: string, counts: WeakMap<Piece, number>): Hit[] => {
+    const { everything } = latest;
     return everything().flatMap((piece) =>
       'entry' in piece
-        ? Array.from({ length: countOf(wordsOf(piece, voice), text) }, (_, nth) => ({
+        ? Array.from({ length: countIn(piece, text, counts) }, (_, nth) => ({
             key: piece.key,
             nth,
             id: piece.entry.id,
@@ -167,7 +176,7 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
       timer = undefined;
       const now = search;
       if (!now) return;
-      const hits = hitsOf(now.text);
+      const hits = hitsOf(now.text, now.counts);
       const old = now.hits[now.at];
       const at = hits.findIndex(({ key, nth }) => key === old?.key && nth === old.nth);
       const comes = now.waits && hits.length > 0;
@@ -198,7 +207,8 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
         draw();
         return { count: 0, at: 0 };
       }
-      const hits = hitsOf(text);
+      const counts = new WeakMap<Piece, number>();
+      const hits = hitsOf(text, counts);
       const top = view.current?.getBoundingClientRect().top ?? 0;
       const elements = body.current ? elementsOf(body.current) : [];
       const seen = elements.findIndex((element) => element.getBoundingClientRect().bottom > top);
@@ -214,6 +224,7 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
           0,
         ),
         waits: hits.length === 0 && latest.loads,
+        counts,
       };
       draw();
       return show();

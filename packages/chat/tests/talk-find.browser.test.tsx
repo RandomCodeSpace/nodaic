@@ -47,6 +47,7 @@ const isInView = (element: Element | null): boolean => {
   const [box, room] = [element.getBoundingClientRect(), view().getBoundingClientRect()];
   return box.top >= room.top && box.bottom <= room.bottom;
 };
+const topOf = (id: string): number => byId(id)?.getBoundingClientRect().top ?? 0;
 const bar = (): DOMRect => document.querySelector('search')?.getBoundingClientRect() ?? new DOMRect();
 const field = page.getByRole('textbox', { name: 'Find in this conversation' });
 const openFind = (): Promise<void> => userEvent.keyboard('{Control>}f{/Control}');
@@ -202,12 +203,14 @@ describe('the search of a conversation', () => {
     await openFind();
     await userEvent.keyboard('queue');
     await expect.element(page.getByText('1 of 10+', { exact: true })).toBeVisible();
-    await next();
-    await expect.element(page.getByText('12 of 21+', { exact: true })).toBeVisible();
-    await next();
-    await expect.element(page.getByText('22 of 31+', { exact: true })).toBeVisible();
-    await next();
-    await expect.element(page.getByText('32 of 41', { exact: true })).toBeVisible();
+    await expect.poll(() => isInView(byId('t150 user'))).toBe(true);
+    const before = topOf('t150 user');
+    for (const count of ['12 of 21+', '22 of 31+', '32 of 41']) {
+      await next();
+      await expect.element(page.getByText(count, { exact: true })).toBeVisible();
+      // The place of the reader does not move.
+      expect(Math.abs(topOf('t150 user') - before)).toBeLessThan(1);
+    }
     await expect.poll(() => isInView(byId('t150 user'))).toBe(true);
     await screen.unmount();
 
@@ -215,6 +218,9 @@ describe('the search of a conversation', () => {
     await render(<Parts fails />, { wrapper: Box });
     view().focus();
     await openFind();
+    // Only a text starts the load.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(waits).toHaveLength(0);
     await userEvent.keyboard('Question 120');
     await expect.element(page.getByText('Searching')).toBeVisible();
     await next();
