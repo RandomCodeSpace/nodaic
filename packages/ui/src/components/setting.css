@@ -166,7 +166,6 @@
     position: relative;
     display: inline;
     margin: 0;
-    margin-inline-start: 0.25rem;
     padding: 0;
     border: 0;
     border-radius: var(--nd-radius-xs);

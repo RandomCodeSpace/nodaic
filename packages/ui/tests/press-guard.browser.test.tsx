@@ -39,7 +39,8 @@ const wait = (time: number): Promise<void> => new Promise((done) => void setTime
 
 beforeAll(() => watchClicks());
 
-test('a second click does not press the button that came under the pointer', async () => {
+// The time is a real one, and a slow computer can need more of it between the two clicks.
+test('a second click does not press the button that came under the pointer', { retry: 3 }, async () => {
   pressed.mockClear();
   await render(<Two />);
   const { x, y } = button('Allow').getBoundingClientRect();

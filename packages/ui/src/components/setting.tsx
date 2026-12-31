@@ -121,7 +121,8 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
             <>
               <span id={helpId} className="nd-part nd">
                 {help}
-              </span>{' '}
+              </span>
+              {/* A wide space, and no margin: "More" can also start a new line. */ '\u2002'}
               <button
                 id={`${id}more`}
                 type="button"

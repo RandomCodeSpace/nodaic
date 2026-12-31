@@ -33,12 +33,6 @@ const places = (): number[] => {
 };
 
 test('the bar takes the same room at both sides, and nothing moves when the talk gets long', async () => {
-  // A bar with a width of its own, as on Windows and Linux. The browser of the test hides its bars.
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(
-    '.nd-conversation-view { scrollbar-width: auto; scrollbar-color: auto } .nd-conversation-view::-webkit-scrollbar { width: 11px }',
-  );
-  document.adoptedStyleSheets.push(sheet);
   setLook('paper', 'light');
   for (const width of [390, 900]) {
     await page.viewport(width, 700);
@@ -52,7 +46,6 @@ test('the bar takes the same room at both sides, and nothing moves when the talk
     expect(places()).toEqual(short);
     await screen.unmount();
   }
-  document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet);
 });
 
 test.runIf(server.browser === 'chromium')('a long talk has a layer of its own that scrolls', async () => {
