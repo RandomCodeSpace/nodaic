@@ -38,10 +38,11 @@ import {
 import { flushSync } from 'react-dom';
 import { Over } from './conversation-over.tsx';
 import type { ConversationRail } from './talk-rail.tsx';
-import { useChatWords } from './words.tsx';
+import { useChatWords, type ChatWords } from './words.tsx';
 import type { Entry, InnerEntry, OwnEntry } from './talk-entries.ts';
 import {
   alertText,
+  Answer,
   closes,
   drawPiece,
   fullMoment,
@@ -127,7 +128,10 @@ export interface ConversationProps<Item extends Entry = Entry> {
    * of the press, for example to open a popover there.
    */
   onAction?: ((action: string, entry: Item | InnerEntry, place: ActionPlace) => void) | undefined;
-  /** What a person can do with an entry, for example copy it. It is asked only when somebody wants to do something. */
+  /**
+   * What a person can do with an entry, for example copy it. It is asked for the entries near the view, so make it cheap: give
+   * `copies` as a function. Without actions, an entry has no menu. The buttons of the last answer are the ones of its `turn`.
+   */
   actions?: ((entry: Item | InnerEntry) => readonly ItemAction[]) | undefined;
   onOpenChange?: ((entry: Item | InnerEntry, open: boolean) => void) | undefined;
   /** The end with the old messages, if it is not complete. */
@@ -293,7 +297,8 @@ function elementsOf(body: HTMLElement): Element[] {
   for (const message of body.children) {
     if (!message.hasAttribute('data-talk-message')) all.push(message);
     else
-      for (const box of message.children) {
+      for (const part of message.children) {
+        const box = part.hasAttribute('data-talk-answer') ? (part.firstElementChild ?? part) : part;
         if (box.hasAttribute('data-talk-box')) all.push(...box.children);
         else all.push(box);
       }
@@ -307,13 +312,14 @@ function drawPieces<Item extends Entry>(
   first: number,
   end: number,
   drawing: Drawing<Item>,
-  names: { answer: string; steps: string },
+  words: ChatWords,
 ): ReactElement[] {
   const all: ReactElement[] = [];
   let at = first;
   while (at < end) {
     const message = messages[at] ?? '';
     const inMessage: ReactElement[] = [];
+    let name: string | undefined;
     while (at < end && messages[at] === message) {
       const box = boxes[at] ?? '';
       const holder = holders[at] ?? 'none';
@@ -327,8 +333,11 @@ function drawPieces<Item extends Entry>(
         at += 1;
       }
       if (holder === 'none') inMessage.push(...inBox);
-      else if (holder === 'words')
-        inMessage.push(
+      else if (holder === 'words') {
+        const last = pieces[at - 1];
+        const entry = last?.kind === 'block' ? last.entry : undefined;
+        name ??= entry?.label;
+        const text = (
           <div
             key={box}
             className="nd-talk-words nd-prose nd-flow nd"
@@ -337,11 +346,26 @@ function drawPieces<Item extends Entry>(
             data-talk-box=""
           >
             {inBox}
-          </div>,
+          </div>
         );
-      else
         inMessage.push(
-          <Steps key={box} scale={scales.get(box)} label={hasSteps ? names.steps : undefined}>
+          entry ? (
+            <Answer
+              key={box}
+              entry={entry}
+              menu={drawing.menu}
+              usable={!endsTurn(pieces, messages, message, at) && drawing.hasActions(entry)}
+              touch={drawing.touch !== undefined}
+            >
+              {text}
+            </Answer>
+          ) : (
+            text
+          ),
+        );
+      } else
+        inMessage.push(
+          <Steps key={box} scale={scales.get(box)} label={hasSteps ? words.steps : undefined}>
             {inBox}
           </Steps>,
         );
@@ -360,7 +384,7 @@ function drawPieces<Item extends Entry>(
         <article
           key={message}
           className="nd-talk-message nd"
-          aria-label={names.answer}
+          aria-label={name ?? words.assistantMessage}
           data-talk-message=""
           {...(turn !== undefined && drawing.menu && { [rowAttribute]: turn })}
         >
@@ -386,6 +410,21 @@ function lineOf(
     if (piece?.kind === 'block') return undefined;
   }
   return undefined;
+}
+
+/** After this place, the turn of the message ends without more words. Then the line of the turn has the buttons for them. */
+function endsTurn(
+  pieces: readonly Piece[],
+  messages: readonly string[],
+  message: string,
+  from: number,
+): boolean {
+  for (let at = from; messages[at] === message; at += 1) {
+    const piece = pieces[at];
+    if (piece?.kind === 'block') return false;
+    if (piece?.kind === 'entry' && piece.entry.kind === 'turn') return true;
+  }
+  return false;
 }
 
 const isBetween = (entry: Entry): boolean =>
@@ -779,7 +818,6 @@ export function Conversation<Item extends Entry = Entry>({
       },
     });
   };
-  const names = { answer: words.assistantMessage, steps: words.steps };
   const covered = isThere(over);
   const toEnd = (
     <ToEnd
@@ -826,10 +864,11 @@ export function Conversation<Item extends Entry = Entry>({
               own,
               detail,
               menu: actions && menu,
+              hasActions: ({ id }) => actionsOf(id).length > 0,
               touch: actions && isTouch ? touch : undefined,
               filesAt,
             },
-            names,
+            words,
           )}
         </div>
       </section>
@@ -838,7 +877,7 @@ export function Conversation<Item extends Entry = Entry>({
           list={near.body}
           menu={menu}
           actionsOf={actionsOf}
-          size={(id) => (planned.byId.get(id)?.kind === 'step' ? 'tiny' : 'small')}
+          size={(id) => (isLarge(planned.byId.get(id)) ? 'small' : 'tiny')}
           noteOf={(id) => {
             const entry: Entry | undefined = planned.byId.get(id);
             return entry && 'time' in entry && entry.time !== undefined
@@ -918,6 +957,9 @@ const spaceOf = (body: HTMLElement | null): number =>
 /** The words of the line at an end: why it did not load, or the name of its button. */
 const lineWordsOf = (side: History | undefined): string | undefined =>
   side?.state === 'failed' ? side.error : side?.state === 'more' ? side.words : undefined;
+
+/** Beside a message and in the line of a turn, there is room for larger buttons. */
+const isLarge = (entry: Entry | undefined): boolean => entry?.kind === 'user' || entry?.kind === 'turn';
 
 const isThere = (part: ReactNode): boolean => part !== undefined && part !== null && part !== false;
 

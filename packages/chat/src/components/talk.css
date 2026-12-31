@@ -43,11 +43,33 @@
 
   .nd-talk-words {
     padding-block-end: 0.75rem;
+  }
 
-    /* Two answers of one turn */
-    & + & {
-      margin-block-start: 0.5625rem;
-    }
+  /* Two answers of one turn */
+  .nd-talk-words + .nd-talk-words,
+  .nd-talk-answer + .nd-talk-answer {
+    margin-block-start: 0.5625rem;
+  }
+
+  .nd-talk-answer,
+  .nd-talk-own,
+  .nd-talk-news,
+  .nd-talk-border {
+    position: relative;
+  }
+
+  /* These have no free place for their buttons, so they stand at the end of the first line. */
+  :is(.nd-talk-own, .nd-talk-news, .nd-talk-border) > .nd-row-tools,
+  .nd-talk-answer > .nd-row-tools {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    z-index: 1;
+    background: var(--nd-surface);
+  }
+
+  /* In the space below the words, so that they cover none of them. */
+  .nd-talk-answer > .nd-row-tools {
+    inset-block: auto -0.625rem;
   }
 
   /* The words of a mark. The rule works only in a list that has one, because it makes one more style for each element. */
@@ -842,6 +864,8 @@
   }
 
   .nd-talk-turn > .nd-talk-open {
+    /* The hidden words in it do not make the page wider. */
+    position: relative;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
     overflow: hidden;

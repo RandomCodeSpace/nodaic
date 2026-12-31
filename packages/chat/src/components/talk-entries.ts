@@ -8,6 +8,11 @@ import type { StepHead, StepScale } from './step-lane.tsx';
 interface EntryBase {
   /** The same for the same entry in each new list. */
   id: string;
+  /**
+   * What a screen reader calls it, if the usual name is wrong or says too little: "Message of a program" for words that no
+   * person wrote. The button of its menu has the name too.
+   */
+  label?: string | undefined;
 }
 
 /** One action that helps now, for example "Try again". */

@@ -80,6 +80,8 @@ export interface Drawing<Item extends Entry> {
   detail: ((entry: Item | InnerEntry) => ReactNode) | undefined;
   /** The menu of all entries. Without it, the application has no actions. */
   menu: MenuLink | undefined;
+  /** This entry has actions now. Without them, it has no menu and no button for it. */
+  hasActions: (entry: Entry) => boolean;
   /** Only on a touch screen, where no pointer brings the toolbar. It is always the same function. */
   touch: Touch | undefined;
   /** Where the files of a message stand. */
@@ -147,8 +149,15 @@ function Fix({ id, fix }: { id: string; fix: EntryFix | undefined }): ReactEleme
 }
 
 interface Usable {
+  /** With it, the toolbar can come to the entry, for example with its time. */
   menu: MenuLink | undefined;
+  /** It has actions. */
+  usable: boolean;
 }
+
+/** The attributes of an entry with actions. */
+const usedAs = (id: string, menu: MenuLink | undefined, usable: boolean): object =>
+  menu ? { [rowAttribute]: id, ...(usable && menu.area(id)) } : {};
 
 /** The steps are a list. A piece in it is not always a step, and outside of a list it is a different element: so no `<li>`. */
 const listItem = { role: 'listitem' };
@@ -169,26 +178,55 @@ const itemStopWay = { ...itemWay, ...itemStop };
  * The menu for a screen reader, and the way of the keyboard to the toolbar. If the entry has a button of its own, that one is
  * the way. A finger sees this button with `shown`.
  */
-function More({
+export function More({
   id,
+  name,
   menu,
+  usable = true,
   shown = false,
-  stop,
-}: Usable & { id: string; shown?: boolean; stop?: object }): ReactElement | null {
-  const words = useChatWords();
-  return menu ? (
+  stop = itemWay,
+}: {
+  id: string;
+  /** What a screen reader calls the menu. */
+  name: string;
+  menu: MenuLink | undefined;
+  usable?: boolean;
+  shown?: boolean;
+  stop?: object;
+}): ReactElement | null {
+  return menu && usable ? (
     <button
       type="button"
       className="nd-talk-more nd"
       data-shown={shown ? '' : undefined}
       {...(shown ? ownTools : stop)}
-      aria-label={words.messageActions}
+      aria-label={name}
       {...ownPress}
       {...menu.button(id)}
     >
       {shown ? <MoreIcon /> : null}
     </button>
   ) : null;
+}
+
+/** The name of the menu of an entry. */
+export function menuName(words: ChatWords, entry: Entry, format?: TextFormat): string {
+  if (entry.label !== undefined) return words.actionsFor(entry.label);
+  const nameOf = (text: string): string => words.actionsFor(format?.lineWords?.(text) ?? text);
+  switch (entry.kind) {
+    case 'turn':
+      return words.turnActions;
+    case 'step':
+      return words.actionsFor([entry.action, entry.subject].filter(Boolean).join(' '));
+    case 'asked':
+      return nameOf(entry.question);
+    case 'line':
+      return nameOf(lineParts(entry).before.trim());
+    case 'own':
+      return words.entryActions;
+    default:
+      return words.messageActions;
+  }
 }
 
 /** What a finger can press in the line of an entry: the most important actions of a turn, and the menu. */
@@ -206,6 +244,7 @@ function Buttons({
   /** Without actions, the place stays free, so that all bars stand below each other. */
   keepsPlace?: boolean;
 }): ReactElement | null {
+  const words = useChatWords();
   const { id } = entry;
   const all = touch.actionsOf(entry);
   const own = quick ? all.filter(({ inRow }) => inRow) : [];
@@ -217,8 +256,36 @@ function Buttons({
           <RowButtons actions={own} onAction={(value, target) => touch.onAction(value, id, target)} />
         </span>
       ) : null}
-      {all.length > own.length ? <More id={id} menu={menu} shown /> : null}
+      {all.length > own.length ? <More id={id} name={menuName(words, entry)} menu={menu} shown /> : null}
     </>
+  );
+}
+
+/** The words of an answer that is not the end of its turn: they have buttons of their own, just below their end. */
+export function Answer({
+  entry,
+  menu,
+  usable,
+  touch,
+  children,
+}: {
+  entry: Entry;
+  touch: boolean;
+  children: ReactElement;
+} & Usable): ReactElement {
+  const words = useChatWords();
+  if (!menu) return children;
+  const { id } = entry;
+  // Without its actions, the element stays: a different one would take the selection and the place of the reader.
+  return (
+    <div
+      className="nd-talk-answer nd"
+      data-talk-answer=""
+      {...(usable && { [rowAttribute]: id, ...(touch && menu.area(id)) })}
+    >
+      {children}
+      <More id={id} name={menuName(words, entry)} menu={menu} usable={usable} />
+    </div>
   );
 }
 
@@ -289,6 +356,7 @@ function nameParts(name: string): ReactElement {
 const User = memo(function User({
   entry,
   menu,
+  usable,
   format,
   open,
   filesAt,
@@ -315,13 +383,13 @@ const User = memo(function User({
       className="nd-talk-user nd"
       data-id={id}
       data-state={state}
-      aria-label={words.userMessage}
+      aria-label={entry.label ?? words.userMessage}
       {...(menu && { [rowAttribute]: id })}
     >
       <div
         className={hasFiles ? 'nd-talk-card nd' : `nd-talk-card ${prose}`}
         {...(!hasFiles && large)}
-        {...menu?.area(id)}
+        {...(usable && menu?.area(id))}
       >
         {hasFiles ? (
           <>
@@ -349,7 +417,7 @@ const User = memo(function User({
           {under} <Fix id={id} fix={fix} />
         </p>
       )}
-      <More id={id} menu={menu} stop={itemWay} />
+      <More id={id} name={menuName(words, entry)} menu={menu} usable={usable} />
     </article>
   );
 });
@@ -399,6 +467,7 @@ const Step = memo(function Step({
   depth,
   scaled,
   menu,
+  usable,
   touch,
 }: {
   entry: StepEntry;
@@ -458,7 +527,7 @@ const Step = memo(function Step({
       data-act={folds ? opens : undefined}
       data-open={folds ? open : undefined}
       aria-current={running ? 'step' : undefined}
-      {...(menu && { [rowAttribute]: id, ...menu.area(id) })}
+      {...usedAs(id, menu, usable)}
     >
       {clock ? (
         // A server can be in a different time zone.
@@ -533,7 +602,7 @@ const Step = memo(function Step({
       {touch ? (
         <Buttons entry={entry} menu={menu} touch={touch} keepsPlace={scaled} />
       ) : folds || isOwn ? null : (
-        <More id={id} menu={menu} stop={itemStopWay} />
+        <More id={id} name={menuName(words, entry)} menu={menu} usable={usable} stop={itemStopWay} />
       )}
     </div>
   );
@@ -591,6 +660,7 @@ const Turn = memo(function Turn({
   depth,
   live,
   menu,
+  usable,
   touch,
 }: {
   entry: TurnEntry;
@@ -627,6 +697,10 @@ const Turn = memo(function Turn({
       )}
       {time && said !== '' ? ' ' : null}
       {time}
+      {/* A time alone does not say what the press does. */}
+      {entry.label !== undefined || (folds && said === '') ? (
+        <span className="nd-hidden nd">, {entry.label ?? words.detailsOfTurn}</span>
+      ) : null}
     </>
   );
   return (
@@ -637,7 +711,7 @@ const Turn = memo(function Turn({
       data-state={state}
       data-act={folds ? opens : undefined}
       data-open={folds ? open : undefined}
-      {...(menu && { [toolsAttribute]: touch ? 'none' : '', ...menu.area(id) })}
+      {...(menu && { [toolsAttribute]: touch ? 'none' : '', ...(usable && menu.area(id)) })}
     >
       {folds ? (
         <button type="button" className="nd-talk-open nd" aria-expanded={open} {...stop}>
@@ -670,7 +744,13 @@ const Turn = memo(function Turn({
       {touch ? (
         <Buttons entry={entry} menu={menu} touch={touch} quick />
       ) : folds ? null : (
-        <More id={id} menu={menu} stop={stop ? itemStopWay : itemWay} />
+        <More
+          id={id}
+          name={menuName(words, entry)}
+          menu={menu}
+          usable={usable}
+          stop={stop ? itemStopWay : itemWay}
+        />
       )}
     </div>
   );
@@ -683,7 +763,6 @@ const lineOf = (format: TextFormat, text: string, entry: Entry, inButton: boolea
 interface LineProps {
   open: boolean;
   format: TextFormat;
-  menu?: MenuLink | undefined;
 }
 
 /** A question that has its answer: a line between the steps, and the answer is the strong part of it. A long one goes on below. */
@@ -692,7 +771,9 @@ const Asked = memo(function Asked({
   open,
   format,
   menu,
-}: { entry: AskedEntry } & LineProps): ReactElement {
+  usable,
+}: { entry: AskedEntry } & LineProps & Usable): ReactElement {
+  const words = useChatWords();
   const { id, question, answer, tone, by } = entry;
   const folds = entry.opens === true;
   return (
@@ -703,7 +784,7 @@ const Asked = memo(function Asked({
       data-id={id}
       data-act={folds ? opens : undefined}
       data-open={folds ? open : undefined}
-      {...(menu && { [rowAttribute]: id, ...menu.area(id) })}
+      {...usedAs(id, menu, usable)}
     >
       <CircleQuestionIcon />
       <div className="nd-talk-asked nd">
@@ -719,7 +800,9 @@ const Asked = memo(function Asked({
           {lineOf(format, answer, entry, false)}
         </b>
       </div>
-      {folds ? null : <More id={id} menu={menu} stop={itemStopWay} />}
+      {folds ? null : (
+        <More id={id} name={menuName(words, entry, format)} menu={menu} usable={usable} stop={itemStopWay} />
+      )}
     </div>
   );
 });
@@ -753,7 +836,10 @@ const Line = memo(function Line({
   open,
   depth,
   format,
-}: { entry: LineEntry; depth: number | undefined } & LineProps): ReactElement {
+  menu,
+  usable,
+}: { entry: LineEntry; depth: number | undefined } & LineProps & Usable): ReactElement {
+  const words = useChatWords();
   const { id, icon, tone, border, fix } = entry;
   return (
     <p
@@ -762,6 +848,7 @@ const Line = memo(function Line({
       data-tone={tone}
       {...innerOf(depth)}
       data-marked={depth !== undefined && icon ? '' : undefined}
+      {...usedAs(id, menu, usable)}
     >
       {icon}
       {entry.opens ? (
@@ -779,6 +866,15 @@ const Line = memo(function Line({
         <span className="nd-talk-news-text nd">{lineContent(format, entry, false)}</span>
       )}
       <Fix id={id} fix={fix} />
+      {entry.opens ? null : (
+        <More
+          id={id}
+          name={menuName(words, entry, format)}
+          menu={menu}
+          usable={usable}
+          stop={depth === undefined ? itemWay : itemStopWay}
+        />
+      )}
     </p>
   );
 });
@@ -861,13 +957,15 @@ const Own = memo(
     depth,
     draw,
     isDetail = false,
+    menu,
+    usable = false,
   }: {
     entry: Entry;
     id: string;
     depth: number | undefined;
     draw: () => ReactNode;
     isDetail?: boolean;
-  }): ReactElement {
+  } & Partial<Usable>): ReactElement {
     const words = useChatWords();
     const box = useRef<HTMLDivElement>(null);
     const [isHigh, setHigh] = useState(false);
@@ -886,16 +984,18 @@ const Own = memo(
         className={isDetail ? 'nd-talk-detail nd' : 'nd-talk-own nd'}
         data-id={id}
         {...innerOf(depth)}
+        {...(usable && usedAs(id, menu, true))}
       >
         <Border words={words} entry={entry}>
           <Draw draw={draw} />
         </Border>
         {isHigh ? <Less id={id} /> : null}
+        {usable ? <More id={id} name={menuName(words, entry)} menu={menu} /> : null}
       </div>
     );
   },
   // A new function in each render of the application is no change. The entry is.
-  (one, two) => one.entry === two.entry && one.depth === two.depth,
+  (one, two) => one.entry === two.entry && one.depth === two.depth && one.usable === two.usable,
 );
 
 const isOwn = <Item extends Entry>(entry: Item | InnerEntry): entry is Extract<Item, OwnEntry> =>
@@ -904,7 +1004,7 @@ const isOwn = <Item extends Entry>(entry: Item | InnerEntry): entry is Extract<I
 /** One piece of the plan, as exactly one element. */
 export function drawPiece<Item extends Entry>(
   piece: Piece<Item>,
-  { format, userFormat, own, detail, menu, touch, filesAt }: Drawing<Item>,
+  { format, userFormat, own, detail, menu, hasActions, touch, filesAt }: Drawing<Item>,
 ): ReactElement | null {
   if (piece.kind === 'block')
     return (
@@ -936,14 +1036,15 @@ export function drawPiece<Item extends Entry>(
   const inner = piece.inner || isRow(entry) ? piece.depth : undefined;
   if (piece.kind === 'detail')
     return <Own key={key} entry={entry} id={entry.id} depth={inner} draw={() => detail?.(entry)} isDetail />;
+  const used = { menu, usable: menu !== undefined && hasActions(entry) };
   if (isOwn(entry))
-    return <Own key={key} entry={entry} id={entry.id} depth={inner} draw={() => own?.(entry)} />;
+    return <Own key={key} entry={entry} id={entry.id} depth={inner} draw={() => own?.(entry)} {...used} />;
   const { open, depth } = piece;
   // The type of an entry of the application does not become narrow by its kind.
   const known: Entry = entry;
   switch (known.kind) {
     case 'user':
-      return <User key={key} entry={known} open={open} menu={menu} format={userFormat} filesAt={filesAt} />;
+      return <User key={key} entry={known} open={open} {...used} format={userFormat} filesAt={filesAt} />;
     case 'step':
       return (
         <Step
@@ -952,7 +1053,7 @@ export function drawPiece<Item extends Entry>(
           open={open}
           depth={depth}
           scaled={piece.scaled === true}
-          menu={menu}
+          {...used}
           touch={touch}
         />
       );
@@ -964,14 +1065,14 @@ export function drawPiece<Item extends Entry>(
           open={open}
           depth={inner}
           live={piece.live === true}
-          menu={menu}
+          {...used}
           touch={touch}
         />
       );
     case 'asked':
-      return <Asked key={key} entry={known} open={open} format={format} menu={menu} />;
+      return <Asked key={key} entry={known} open={open} format={format} {...used} />;
     case 'line':
-      return <Line key={key} entry={known} open={open} depth={inner} format={format} />;
+      return <Line key={key} entry={known} open={open} depth={inner} format={format} {...used} />;
     default:
       return null;
   }

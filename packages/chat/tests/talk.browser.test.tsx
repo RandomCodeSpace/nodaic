@@ -380,8 +380,9 @@ describe('a conversation from data', () => {
       wrapper: Box,
     });
     await rest();
-    // Nobody asked yet.
-    expect(actions).not.toHaveBeenCalled();
+    // Only what is near the view is asked for: a line without actions has no button for them.
+    const near = new Set(actions.mock.calls.map(([{ id }]) => id));
+    expect([...near].every((id) => byId(id) !== null || id.endsWith('answer'))).toBe(true);
     expect(tools()).toHaveLength(0);
     const message = byId('t1 user');
     if (!message) throw new Error('No message');

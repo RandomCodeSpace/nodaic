@@ -71,12 +71,13 @@ the changed lines, in green and red.
 
 ## Add actions
 
-`actions` gives what a person can do with an entry. The list asks only when somebody wants to do something. An action with an
-`icon` and `inRow` is a small button at the entry, and all of them are in its menu: with a right click, a long press or the key
-for the menu.
+`actions` gives what a person can do with an entry of each kind. The list asks for the entries near the view, so make it cheap:
+for example, give `copies` as a function. An entry without actions has no menu and no button for it. An action with an `icon` and
+`inRow` is a small button at the entry, and all of them are in its menu: with a right click, a long press or the key for the menu.
 
-The buttons for an answer stand in the line of its `turn`, and come when the pointer is on the answer. So give the actions of the
-answer, for example "Copy", to the `turn`.
+The buttons for the last answer of a turn stand in the line of its `turn`, and come when the pointer is on the answer. So give the
+actions of this answer, for example "Copy", to the `turn`. An answer before it has its own buttons just below its words. A right
+click on them stays the one of the browser.
 
 `onAction` gets all presses:
 
@@ -180,6 +181,9 @@ If a page has more than one conversation, give each one a `label`.
 
 A screen reader hears each finished answer. With `says="alerts"`, it hears only the lines with `alert`, for example if there are
 many conversations at work.
+
+The `label` of an entry is its name for a screen reader, for example "Message of a program" for words that no person wrote. The
+name of its menu has it too.
 
 A line with `until` counts down to a moment: put `{time}` into its text, as in "Again in {time}". A screen reader does not hear
 each second.
