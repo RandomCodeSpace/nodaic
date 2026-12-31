@@ -1,0 +1,91 @@
+---
+title: Rows
+description: A long list from data, for example threads, files or runs. It draws only what is near the view.
+order: 505
+---
+
+[Threads](../../../examples/rows/basic.tsx)
+
+You give data, and the list does the rest: it scrolls, it has the keys, one menu, one toolbar and one tooltip for all rows. A
+new array with the same content draws nothing, and a change of one row draws only this row. So your application needs no
+`memo` and no list of its own.
+
+It needs a place with a height. If each row has its own elements in it, use [Row](row.md) in a `RowList`. If a person takes a
+value from the list, use a [Choice list](choice-list.md).
+
+## Say what a row shows
+
+Only `id` and `title` are necessary. With a `detail`, the row has two lines. No state changes the height of a row.
+
+| Property | Place |
+| --- | --- |
+| `tile` | At the start: what the row belongs to |
+| `mark` | At the start: the state as an icon, with a `label` |
+| `note` | Quiet words beside the title. They go away first |
+| `detail` | The second line. A part with a `tone` is a state, and is not cut |
+| `end`, `since` | At the end of the first line: a word, or how long ago |
+| `signs`, `fresh` | At the end of the last line. `fresh` is a point for something new |
+| `meter` | A bar below the words |
+
+`live` puts a point before a state that runs now. It stands still, so a list with much work costs the same as one without
+work. `since` changes by itself, at most one time in a minute.
+
+`look="strong"` is for a row that waits for the person, and `quiet` for one that is done.
+
+## Open a row
+
+`onOpen` gets the `id` of the row. With `href`, the row is a link, and a person can open it in a new tab. `current` is the row
+that is open now. If it is below a closed row, the closed one shows it.
+
+## Put rows into groups
+
+[Sections and cards](../../../examples/rows/cards.tsx)
+
+`sections` have a title. With `folds`, a press on the title closes the section. With `look: 'tray'`, its rows lie on a quiet
+ground, for example the ones that the person pinned.
+
+A row can have `rows` below it. With `cards`, it is a card together with them, and it is open at first. Without `cards`, the
+rows below it are a tree that is closed at first. `open` changes this for one row.
+
+## Add actions
+
+`actions` is a function, and the list asks it only when somebody wants to do something. All actions are in the menu of the
+row: with a right click, a long press or the key for the menu. An action with an `icon` is also a small button in the row while
+the pointer or the focus is there. Give an icon to one or two actions only: the buttons lie over the end of the title if they
+need more room than the time.
+
+If no action has an icon, the row has a button for the menu.
+
+## Give a new name
+
+With `rename`, F2 or a double click puts a field into the place of the title. `onRename` gets `''` if the person took the name
+away, so keep the old name for it, or use one of your own. To start it from the menu, call `rename` of the `control`.
+
+## Keep the place
+
+While a person uses the list, and for ten seconds after that, the rows that are there keep their order. A new row comes in at
+its place, and a row that is gone goes away at once. So no row moves away from the pointer.
+
+With a name in `memory`, the list keeps its place, and what is open, until the next visit. `goTo` of the `control` brings a
+row into view.
+
+## Use the keyboard
+
+The list is one stop of the Tab key. The arrow keys, Home and End go through it. Left and right close and open what is below
+a row. Letters go to the row that starts with them. Tab goes to the small buttons of the row.
+
+## Properties
+
+`Rows` also accepts the attributes of a `div`.
+
+[RowsProps](../../../../packages/ui/src/components/rows.tsx#RowsProps)
+
+[RowsRename](../../../../packages/ui/src/components/rows.tsx#RowsRename)
+
+[RowsControl](../../../../packages/ui/src/components/rows.tsx#RowsControl)
+
+[RowSection](../../../../packages/ui/src/components/rows-plan.ts#RowSection)
+
+[RowItem](../../../../packages/ui/src/components/rows-plan.ts#RowItem)
+
+[ItemAction](../../../../packages/ui/src/components/row-tools.tsx#ItemAction)

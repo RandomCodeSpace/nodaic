@@ -31,6 +31,8 @@ export interface ItemAction {
 
 /** The attribute of a row. Its value is the key. */
 export const rowAttribute = 'data-nd-row';
+/** A row has it while the toolbar is in it. */
+export const usedAttribute = 'data-nd-row-used';
 /** The part of a row that gets the toolbar. Without it, the row gets it. */
 export const toolsAttribute = 'data-nd-tools';
 
@@ -42,6 +44,9 @@ export interface RowToolsProps {
   actionsOf: (key: string) => readonly ItemAction[];
   /** A few words before the buttons, for example the time of a message. */
   noteOf?: ((key: string) => string | undefined) | undefined;
+  size?: 'tiny' | 'small' | undefined;
+  /** The button of the menu. `alone`: only if no action has an icon, because the row opens the same menu. */
+  more?: 'always' | 'alone' | undefined;
   onAction: (value: string, key: string) => void;
 }
 
@@ -51,7 +56,15 @@ const row = (target: EventTarget | null): HTMLElement | null =>
 /** A list that scrolls below a pointer that rests brings no toolbar to each row on its way. */
 const still = 120;
 
-export function RowTools({ list, menu, actionsOf, noteOf, onAction }: RowToolsProps): ReactElement | null {
+export function RowTools({
+  list,
+  menu,
+  actionsOf,
+  noteOf,
+  size = 'small',
+  more = 'always',
+  onAction,
+}: RowToolsProps): ReactElement | null {
   const words = useWords();
   const [key, setKey] = useState<string>();
   const [copied, setCopied] = useState<string>();
@@ -68,6 +81,8 @@ export function RowTools({ list, menu, actionsOf, noteOf, onAction }: RowToolsPr
         const back = control && !place.contains(control) ? control : place.closest<HTMLElement>('[tabindex]');
         back?.focus({ preventScroll: true });
       }
+      owner.current?.removeAttribute(usedAttribute);
+      next?.setAttribute(usedAttribute, '');
       owner.current = next;
       setCopied(undefined);
       setKey(next?.getAttribute(rowAttribute) ?? undefined);
@@ -123,6 +138,7 @@ export function RowTools({ list, menu, actionsOf, noteOf, onAction }: RowToolsPr
       element.removeEventListener('focusout', blur);
       element.ownerDocument.removeEventListener('scroll', scroll, { capture: true });
       place.remove();
+      owner.current?.removeAttribute(usedAttribute);
     };
   }, [list, place, show]);
 
@@ -150,7 +166,7 @@ export function RowTools({ list, menu, actionsOf, noteOf, onAction }: RowToolsPr
               {quick.map((action) => (
                 <IconButton
                   key={action.value}
-                  size="small"
+                  size={size}
                   label={copied === action.value ? words.copied : action.label}
                   {...offFor(action)}
                   onClick={(event) => void run(action, key, event.currentTarget)}
@@ -158,9 +174,11 @@ export function RowTools({ list, menu, actionsOf, noteOf, onAction }: RowToolsPr
                   {copied === action.value ? <CheckIcon /> : action.icon}
                 </IconButton>
               ))}
-              <IconButton size="small" label={words.moreActions} {...menu.button(key)}>
-                <MoreIcon />
-              </IconButton>
+              {more === 'always' || quick.length === 0 ? (
+                <IconButton size={size} label={words.moreActions} {...menu.button(key)}>
+                  <MoreIcon />
+                </IconButton>
+              ) : null}
             </>,
             place,
           )

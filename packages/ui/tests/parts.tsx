@@ -732,13 +732,20 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
               id: 'a',
               title: 'Move the queue',
               mark: { icon: <ui.CircleQuestionIcon />, tone: 'warning', label: 'Question' },
-              detail: [{ text: 'Question', tone: 'warning' }, { text: 'gateway' }],
-              end: '4m',
+              tile: { text: 'G', series: 2 },
+              detail: [{ text: 'gateway' }, { text: 'Question', tone: 'attention' }],
+              since: '2026-03-02T09:14:00Z',
+              signs: [{ icon: <ui.EditIcon />, label: 'Draft' }],
               look: 'strong',
+              meter: { states: [{ value: 'done', label: 'done', tone: 'success' }], items: ['done'] },
+              rows: [
+                { id: 'b', title: 'Write the test', note: 'worker', end: { text: 'Works', live: true } },
+              ],
             },
           ],
         },
       ]}
+      cards
       current="a"
       onOpen={() => undefined}
       actions={() => [{ value: 'pin', label: 'Pin', icon: <ui.PinIcon /> }]}

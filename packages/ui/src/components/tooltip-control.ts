@@ -53,8 +53,9 @@ function tipOf(element: Element | null): Tip | undefined {
   return tips.get(element?.getAttribute(tipAttribute) ?? '');
 }
 
-function isCut(element: Element): boolean {
-  return [element, ...element.querySelectorAll('*')].some(
+/** The parts of a control with a text that is cut. */
+export function cutParts(element: Element): Element[] {
+  return [element, ...element.querySelectorAll('*')].filter(
     // A text for a screen reader only is in a box of 1 px.
     (part) =>
       part.clientWidth > 1 &&
@@ -66,7 +67,7 @@ function isCut(element: Element): boolean {
 function show(element: Element, by: Opener): void {
   const tip = tipOf(element);
   if (!tip || open?.element === element) return;
-  if (tip.cut && !isCut(element)) {
+  if (tip.cut && cutParts(element).length === 0) {
     close();
     return;
   }

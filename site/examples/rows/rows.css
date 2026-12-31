@@ -1,0 +1,4 @@
+.example-rows {
+  inline-size: min(20rem, 100%);
+  block-size: 18rem;
+}
