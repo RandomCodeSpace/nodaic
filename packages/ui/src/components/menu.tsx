@@ -12,6 +12,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import type { PopupAnchor } from './anchor.ts';
 import type { Checked, Off, OpenablePopup, Title, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { given } from './given.ts';
@@ -40,6 +41,11 @@ interface MenuBase extends Omit<NativeProps<'div'>, 'children' | 'title'>, MenuP
   trigger: ReactElement;
   /** The items. A function makes them only when the menu opens. */
   children: MenuItems;
+  /**
+   * The menu stands outside of this element, at its edges, and not at the button. Use it for a button in a field, so that the
+   * menu never covers the words in the field.
+   */
+  anchor?: PopupAnchor | null;
 }
 
 export type MenuProps<Heading extends ReactNode = ReactNode> = MenuBase &
@@ -63,6 +69,7 @@ export const Menu = withRef(function Menu<Heading extends ReactNode>(
     finalFocus,
     side,
     align,
+    anchor,
     ...rest
   }: MenuProps<Heading>,
   ref: ForwardedRef<HTMLDivElement>,
@@ -81,6 +88,7 @@ export const Menu = withRef(function Menu<Heading extends ReactNode>(
           opening={shown.opening}
           name={id}
           wish={wishOf({ side, align })}
+          anchor={anchor}
         >
           {typeof children === 'function' ? children() : children}
         </MenuPopup>

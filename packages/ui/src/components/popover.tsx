@@ -81,7 +81,11 @@ export type PopoverProps<Heading extends ReactNode = ReactNode, Label extends st
     | (OpenablePopup & {
         /** The button that opens it. */
         trigger: ReactElement;
-        anchor?: never;
+        /**
+         * With a `trigger`, the popover still stands outside of this element, at its edges. Use it for a button in a field, so
+         * that the popover never covers the words in the field.
+         */
+        anchor?: PopupAnchor | null;
       } & Hovers)
   );
 
@@ -134,7 +138,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
   useLayoutEffect(() => {
     if (shown) read(trigger ? button.current : elementOf(anchor));
   }, [shown, trigger, anchor, read]);
-  useOpenControl(shown, anchor);
+  useOpenControl(shown, trigger ? null : anchor);
   const byTouch = useRef(false);
   const start = focusOf(initialFocus);
   const press = (touch: boolean): void => {
@@ -176,7 +180,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
           id={id}
           kind="popover"
           state={state}
-          anchor={trigger ? button : anchor}
+          anchor={trigger ? (anchor ?? button) : anchor}
           control={() => (trigger ? button.current : controlOf(anchor))}
           closesOnControl={!trigger}
           wish={{

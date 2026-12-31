@@ -41,6 +41,9 @@ selected text. Nothing opens this popover but your code, so `open` and `onOpenCh
 
 [A popover at a selected text](../../../examples/popover/selection.tsx)
 
+With a `trigger` too, the button opens the popover, and the popover stands 6 px outside of the anchor. Use it for a button in
+a field, so that the popover does not cover the words of the user.
+
 The text stays selected while the popover is open. If the anchor goes away, or if you set it to `null`, the popover keeps
 its last place until it is closed.
 

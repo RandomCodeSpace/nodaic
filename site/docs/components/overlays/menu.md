@@ -7,7 +7,8 @@ order: 750
 [Actions of a run](../../../examples/menu/basic.tsx)
 
 Use it for the actions of one object. For the pages of a site, use [Nav](../navigation/nav.md). To choose a
-value in a form, use a [Select](../forms/select.md).
+value in a form, use a [Select](../forms/select.md). For a choice with values of its own, use a
+[Choice menu](choice-menu.md).
 
 ## Say more about an item
 
@@ -96,6 +97,11 @@ the file.
 
 `side` puts the menu above or below the button, and `align` at its start or its end. Without room, the menu goes to the other
 side. If its content becomes longer, the menu scrolls and does not cover its button.
+
+A button in a field has words of the user above it. Give the field as `anchor`. Then the menu stands 6 px outside of the
+field, at its edges, and never covers it. Without enough room, the menu scrolls.
+
+[A menu outside of its field](../../../examples/menu/anchor.tsx)
 
 To change the width, give a `className` with a layout class. As a sheet on a phone, the menu always has the complete width.
 

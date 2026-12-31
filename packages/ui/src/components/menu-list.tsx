@@ -15,6 +15,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { boxOf, elementOf, type PopupAnchor } from './anchor.ts';
 import { onPage } from './page-events.ts';
 import { directionOf } from './direction.ts';
 import { cx } from './cx.ts';
@@ -187,6 +188,8 @@ interface MenuPopupProps extends Omit<NativeProps<'div'>, 'children' | 'title'> 
   /** The row of a submenu. */
   row?: RefObject<Element | null>;
   wish: Wish;
+  /** What the menu stands at, if it is not the button. */
+  anchor?: PopupAnchor | null | undefined;
   phone?: 'sheet' | undefined;
   /** The title of the sheet, or the name of the row of a submenu. */
   title?: ReactNode;
@@ -217,6 +220,7 @@ function List({
   opening,
   control,
   wish,
+  anchor,
   phone,
   title,
   inSheet,
@@ -251,9 +255,10 @@ function List({
         point,
         wished === 'beside' ? { side: wished } : { side: wished, align: align ?? 'start' },
         again ? side.current : undefined,
+        boxOf(anchor),
       );
     },
-    [free, control, point, wished, align],
+    [free, control, point, wished, align, anchor],
   );
 
   useLayoutEffect(() => {
@@ -312,6 +317,9 @@ function List({
   useEffect(() => {
     const size = new ResizeObserver(() => update(true));
     if (list.current) size.observe(list.current);
+    // A field with the button in it grows with its words.
+    const beside = elementOf(anchor);
+    if (beside) size.observe(beside);
     const scroll = (event: Event): void => {
       if (!point && event.target instanceof Node && event.target.contains(control)) update(true);
     };
@@ -320,7 +328,7 @@ function List({
       size.disconnect();
       for (const end of ends) end();
     };
-  }, [update, control, point]);
+  }, [update, control, point, anchor]);
 
   useScrollMark();
 

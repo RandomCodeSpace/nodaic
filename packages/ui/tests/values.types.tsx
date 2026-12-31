@@ -206,7 +206,10 @@ export const places = [
   <ui.Popover key="" title="Filter" />,
   // @ts-expect-error -- nothing opens it, because the anchor is no button
   <ui.Popover key="" anchor={element} title="Filter" />,
-  // @ts-expect-error -- it stands at its trigger or at the anchor, not at both
+  <ui.Popover key="" anchor={element} trigger={button} title="Filter" />,
+  <ui.Menu key="" anchor={element} trigger={button}>
+    <ui.MenuItem>Copy</ui.MenuItem>
+  </ui.Menu>,
   <ui.Popover key="" anchor={element} trigger={button} open={on} onOpenChange={run} title="Filter" />,
   <ui.Popover key="" trigger={button} title="Rooms" openOnHover openDelay={100} closeDelay={400} />,
   // @ts-expect-error -- without `openOnHover`, the time has no effect

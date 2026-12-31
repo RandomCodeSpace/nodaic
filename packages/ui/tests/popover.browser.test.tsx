@@ -6,6 +6,8 @@ import { render } from 'vitest-browser-react';
 import {
   Button,
   ChoiceList,
+  Menu,
+  MenuItem,
   Popover,
   SearchInput,
   TextInput,
@@ -328,5 +330,76 @@ describe('the anchor', () => {
       expect(box().left).toBeGreaterThanOrEqual(0);
       await screen.unmount();
     }
+  });
+});
+
+const fieldBox = (): DOMRect => {
+  const element = document.querySelector('[data-testid=field]');
+  if (!element) throw new Error('no field');
+  return element.getBoundingClientRect();
+};
+
+function InField({ kind, count = 3 }: { kind: 'menu' | 'popover'; count?: number }): ReactElement {
+  const anchor = useRef<HTMLDivElement>(null);
+  const lines = Array.from({ length: count }, (_, line) => line);
+  return (
+    <div className="low" ref={anchor} data-testid="field">
+      <TextInput aria-label="Note" />
+      {kind === 'menu' ? (
+        <Menu anchor={anchor} align="end" trigger={<Button>Add</Button>}>
+          {lines.map((line) => (
+            <MenuItem key={line}>Line {line}</MenuItem>
+          ))}
+        </Menu>
+      ) : (
+        <Popover anchor={anchor} align="end" title="Add" trigger={<Button>Add</Button>}>
+          {lines.map((line) => (
+            <p key={line}>Line {line}</p>
+          ))}
+        </Popover>
+      )}
+    </div>
+  );
+}
+
+const panelBox = (): DOMRect => {
+  const element = document.querySelector('.nd-menu, .nd-popover');
+  if (!element) throw new Error('no panel');
+  return element.getBoundingClientRect();
+};
+const placeAt = (margin: string): void => {
+  document.querySelector('.low')?.setAttribute('style', `margin:${margin};width:500px;padding:20px`);
+};
+
+describe('a button with a different anchor', () => {
+  test.each(['menu', 'popover'] as const)('a %s stands 6 px outside of it, at its edge', async (kind) => {
+    await render(<InField kind={kind} />);
+    placeAt('100px 0 0 200px');
+    await userEvent.click(page.getByRole('button', { name: 'Add' }));
+    await expect.poll(() => Math.round(panelBox().top - fieldBox().bottom)).toBe(6);
+    expect(panelBox().right).toBeCloseTo(fieldBox().right, 0);
+    // The button closes it, and not the anchor.
+    await userEvent.click(page.getByRole('button', { name: 'Add' }));
+    await expect.poll(() => document.querySelector('.nd-menu, .nd-popover')).toBeNull();
+    await expect.element(page.getByRole('button', { name: 'Add' })).toHaveFocus();
+  });
+
+  test.each(['menu', 'popover'] as const)('a long %s scrolls, and never covers it', async (kind) => {
+    await render(<InField kind={kind} count={80} />);
+    placeAt('400px 0 0 200px');
+    await userEvent.click(page.getByRole('button', { name: 'Add' }));
+    // A popover can also stand at the side, if there is room only there.
+    const gap = (): number => {
+      const [field, panel] = [fieldBox(), panelBox()];
+      return Math.round(
+        Math.max(field.top - panel.bottom, panel.top - field.bottom, panel.left - field.right),
+      );
+    };
+    await expect.poll(gap).toBe(6);
+    expect(panelBox().top).toBeGreaterThanOrEqual(8);
+    expect(panelBox().bottom).toBeLessThanOrEqual(innerHeight - 8);
+    // The field grows with its words.
+    document.querySelector<HTMLElement>('.low')?.style.setProperty('padding', '40px');
+    await expect.poll(gap).toBe(6);
   });
 });
