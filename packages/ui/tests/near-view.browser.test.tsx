@@ -1,0 +1,318 @@
+import { useEffect, useState, type ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import type { NearPlace } from '../src/components/near-view.ts';
+import { useNearView, type NearControl, type NearListOptions } from '../src/components/use-near-view.ts';
+import './near-view.css';
+import { setLook } from './setup.ts';
+
+interface Item {
+  id: number;
+  /** The real height, and no guess knows it. */
+  height: number;
+}
+const real = (id: number): number => 24 + ((Math.abs(id) * 37) % 190);
+const list = (from: number, to: number): Item[] =>
+  Array.from({ length: to - from }, (_, at) => ({ id: from + at, height: real(from + at) }));
+
+let control: NearControl;
+const set = (name: string, value: number) => (element: HTMLElement | null) =>
+  element?.style.setProperty(name, `${String(value)}px`);
+
+function Entry({ item }: { item: Item }): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="near-item" data-id={item.id} ref={set('height', open ? item.height + 260 : item.height)}>
+      <button type="button" onClick={() => setOpen(!open)}>
+        Item {item.id}
+      </button>
+    </div>
+  );
+}
+
+function List(props: Partial<NearListOptions<Item>> & { items: readonly Item[] }): ReactElement {
+  const near = useNearView<Item>({ keyOf: ({ id }) => String(id), guess: () => 60, ...props });
+  useEffect(() => {
+    ({ control } = near);
+  });
+  const { first, end } = near.range;
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a list that scrolls takes the keys
+    <div className="near-view" tabIndex={0} ref={near.view}>
+      <div ref={near.body}>
+        {props.items.slice(first, end).map((item) => (
+          <Entry key={item.id} item={item} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const view = (): HTMLElement => {
+  const found = document.querySelector<HTMLElement>('.near-view');
+  if (!found) throw new Error('No view');
+  return found;
+};
+const items = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.near-item')];
+const item = (id: number): HTMLElement | null => document.querySelector(`[data-id="${String(id)}"]`);
+const topOf = (id: number): number =>
+  (item(id)?.getBoundingClientRect().top ?? Number.NaN) - view().getBoundingClientRect().top;
+const seen = (): HTMLElement[] => {
+  const box = view().getBoundingClientRect();
+  return items().filter((one) => {
+    const { top, bottom } = one.getBoundingClientRect();
+    return bottom > box.top + 1 && top < box.bottom - 1;
+  });
+};
+const firstSeen = (): number => Number(seen()[0]?.dataset['id']);
+const lastSeen = (): number => Number(seen().at(-1)?.dataset['id']);
+const picture = (): Promise<unknown> => new Promise(requestAnimationFrame);
+const wait = (time: number): Promise<void> => new Promise((done) => void setTimeout(done, time));
+const rest = async (): Promise<void> => {
+  await wait(260);
+  await picture();
+};
+const turn = (y: number): Promise<void> => userEvent.wheel(view(), { delta: { y } });
+
+/** No empty place is in view. */
+function expectFull(): void {
+  const box = view().getBoundingClientRect();
+  const all = seen().map((one) => one.getBoundingClientRect());
+  expect(all[0]?.top).toBeLessThanOrEqual(box.top + 0.5);
+  for (const [at, one] of all.entries()) if (at > 0) expect(one.top).toBeCloseTo(all[at - 1]?.bottom ?? 0, 0);
+  const atEnd = view().scrollHeight - view().scrollTop - view().clientHeight < 2;
+  if (!atEnd) expect(all.at(-1)?.bottom).toBeGreaterThanOrEqual(box.bottom - 0.5);
+}
+
+/** How far the items in view moved in each picture. All of them must move together. */
+function watch(): () => number[] {
+  const steps: number[] = [];
+  let last = new Map<string, number>();
+  let on = true;
+  const look = (): void => {
+    if (!on) return;
+    const now = new Map(items().map((one) => [one.dataset['id'] ?? '', one.getBoundingClientRect().top]));
+    const moves = [...now].flatMap(([id, top]) => {
+      const before = last.get(id);
+      return before === undefined ? [] : [top - before];
+    });
+    if (moves.length > 0) {
+      const [least, most] = [Math.min(...moves), Math.max(...moves)];
+      steps.push(most - least < 1 ? (moves[0] ?? 0) : Number.NaN);
+    }
+    last = now;
+    requestAnimationFrame(look);
+  };
+  look();
+  return () => {
+    on = false;
+    return steps;
+  };
+}
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(800, 600);
+});
+afterEach(() => {
+  document.getSelection()?.removeAllRanges();
+});
+
+describe('a long list', () => {
+  test('has only the items near the view in the page, and its bar has the size of all of them', async () => {
+    await render(<List items={list(0, 5000)} />);
+    await picture();
+    expect(items().length).toBeLessThan(40);
+    expect(firstSeen()).toBe(0);
+    expectFull();
+    expect(view().scrollHeight).toBeGreaterThan(5000 * 50);
+    view().scrollTop = view().scrollHeight / 2;
+    await rest();
+    expectFull();
+    expect(firstSeen()).toBeGreaterThan(1000);
+    expect(items().length).toBeLessThan(40);
+    // One jump comes to the real end, also with wrong guesses.
+    view().scrollTop = view().scrollHeight;
+    await rest();
+    expect(lastSeen()).toBe(4999);
+    expectFull();
+  });
+
+  test('a wrong guess moves nothing while a person scrolls up, and the start is exact', async () => {
+    await render(<List items={list(0, 400)} follow />);
+    await rest();
+    expect(lastSeen()).toBe(399);
+    const stop = watch();
+    for (let count = 0; count < 25; count += 1) {
+      await turn(-120);
+      await wait(20);
+    }
+    await rest();
+    const steps = stop();
+    expect(steps.filter(Number.isNaN)).toEqual([]);
+    // Up is only one direction, and the way is the one of the wheel.
+    expect(Math.min(...steps)).toBeGreaterThan(-0.6);
+    expect(steps.reduce((all, step) => all + step, 0)).toBeGreaterThan(1000);
+    expectFull();
+    while (view().scrollTop > 0) {
+      await turn(-3000);
+      await rest();
+    }
+    expect([firstSeen(), Math.round(topOf(0))]).toEqual([0, 0]);
+    expectFull();
+  });
+
+  test('older items come in above, and the text stays', async () => {
+    const screen = await render(<List items={list(100, 160)} follow />);
+    await rest();
+    for (const from of [60, 0, -300]) {
+      await turn(-600);
+      await rest();
+      const first = firstSeen();
+      const top = topOf(first);
+      await screen.rerender(<List items={list(from, 160)} follow />);
+      await picture();
+      expect(topOf(first)).toBeCloseTo(top, 0);
+      await rest();
+      expect(topOf(first)).toBeCloseTo(top, 0);
+      expectFull();
+    }
+  });
+
+  test('an item that is gone does not move the ones after it', async () => {
+    const screen = await render(<List items={list(0, 300)} />);
+    view().scrollTop = 6000;
+    await rest();
+    const [, second] = seen().map((one) => Number(one.dataset['id']));
+    if (second === undefined) throw new Error('Too few items');
+    const top = topOf(second);
+    await screen.rerender(<List items={list(0, 300).filter(({ id }) => id < 5 || id >= second)} />);
+    await rest();
+    expect(topOf(second)).toBeCloseTo(top, 0);
+    expectFull();
+  });
+
+  test('a new width keeps the first item in view', async () => {
+    await render(<List items={list(0, 300)} />);
+    view().scrollTop = 6000;
+    await rest();
+    const first = firstSeen();
+    const top = topOf(first);
+    view().style.width = '300px';
+    await rest();
+    expect(topOf(first)).toBeCloseTo(top, 0);
+    expectFull();
+  });
+
+  test('goes to an item far away, and to the end', async () => {
+    await render(<List items={list(0, 3000)} follow />);
+    await rest();
+    for (const id of [1500, 3, 2900, 0]) {
+      expect(control.goTo(String(id), { to: 'start' })).toBe(true);
+      await picture();
+      expect(
+        seen().some((one) => one.dataset['id'] === String(id)),
+        String(id),
+      ).toBe(true);
+      expectFull();
+      await rest();
+      expect(topOf(id)).toBeGreaterThanOrEqual(-0.5);
+      expect(topOf(id)).toBeLessThan(65);
+    }
+    expect(control.goTo('nothing')).toBe(false);
+    control.toEnd();
+    await picture();
+    expect(lastSeen()).toBe(2999);
+    expectFull();
+  });
+
+  test('an empty list, and a first item after it', async () => {
+    const screen = await render(<List items={[]} follow />);
+    control.toEnd();
+    await screen.rerender(<List items={list(0, 1)} follow />);
+    expect(items()).toHaveLength(1);
+    await screen.rerender(<List items={[]} follow />);
+    expect(items()).toHaveLength(0);
+    await screen.rerender(<List items={list(0, 900)} follow />);
+    await rest();
+    expect(lastSeen()).toBe(899);
+  });
+});
+
+describe('the end of a list that follows', () => {
+  test('stays in view while items come, and the first turn of the wheel stops it', async () => {
+    const screen = await render(<List items={list(0, 50)} follow />);
+    await rest();
+    for (const end of [51, 55, 200]) {
+      await screen.rerender(<List items={list(0, end)} follow />);
+      await picture();
+      expect(lastSeen()).toBe(end - 1);
+      expectFull();
+    }
+    await rest();
+    await turn(-10);
+    await wait(260);
+    const first = firstSeen();
+    const top = topOf(first);
+    await screen.rerender(<List items={list(0, 240)} follow />);
+    await rest();
+    expect(topOf(first)).toBeCloseTo(top, 0);
+    await turn(20_000);
+    await expect.poll(lastSeen).toBe(239);
+    await rest();
+    await screen.rerender(<List items={list(0, 260)} follow />);
+    await picture();
+    expect(lastSeen()).toBe(259);
+  });
+
+  test('what a person opens stays below the pointer', async () => {
+    await render(<List items={list(0, 80)} follow />);
+    await rest();
+    const id = firstSeen() + 1;
+    const top = topOf(id);
+    await page.getByRole('button', { name: `Item ${String(id)}`, exact: true }).click();
+    await rest();
+    expect(topOf(id)).toBeCloseTo(top, 0);
+    expect(item(id)?.offsetHeight).toBe(real(id) + 260);
+  });
+});
+
+describe('the reader keeps', () => {
+  test('the focus and the selected text', async () => {
+    await render(<List items={list(0, 500)} />);
+    await rest();
+    item(1)?.querySelector('button')?.focus();
+    view().scrollTop = 2500;
+    await rest();
+    expect(document.activeElement).toBe(item(1)?.querySelector('button'));
+    // Far away, the list has the focus, and not the page.
+    view().scrollTop = 30_000;
+    await rest();
+    expect(document.activeElement).toBe(view());
+    const [from] = seen();
+    if (!from) throw new Error('No item');
+    getSelection()?.setBaseAndExtent(from, 0, from, 1);
+    const id = Number(from.dataset['id']);
+    view().scrollTop += 2500;
+    await rest();
+    expect(item(id)).toBe(from);
+    expect(getSelection()?.isCollapsed).toBe(false);
+  });
+
+  test('the place for the next visit', async () => {
+    const screen = await render(<List items={list(0, 900)} follow />);
+    await rest();
+    expect(control.place()).toEqual({ end: true });
+    control.goTo('333', { to: 'start' });
+    await rest();
+    const place: NearPlace = control.place();
+    const [first, top] = [firstSeen(), topOf(firstSeen())];
+    await screen.unmount();
+    await render(<List items={list(0, 900)} follow start={place} />);
+    expect(topOf(first)).toBeCloseTo(top, 0);
+    expectFull();
+    await rest();
+    expect(topOf(first)).toBeCloseTo(top, 0);
+  });
+});

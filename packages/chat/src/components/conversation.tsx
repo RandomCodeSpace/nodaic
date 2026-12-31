@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { ConversationFrame, type ConversationLook } from './conversation-frame.tsx';
 import { OwnPlace, type OwnPlaceProps } from './conversation-own.tsx';
-import { exact, followsAfter, goesUp, near, riseFrom, toGo, type Rise } from './follow-end.ts';
+import { exact, followsAfter, goesUp, near, riseFrom, toGo, type Rise } from '@nodaic/ui/internal';
 import { goInto, type Going, type GoToOptions } from './go-to.ts';
 import { readingPlace, type ReadingPlace } from './reading-place.ts';
 import type { NativeProps } from '@nodaic/ui';

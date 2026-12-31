@@ -1,0 +1,179 @@
+'use client';
+
+import { useCallback, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { announce } from './announce.ts';
+import { IconButton } from './button.tsx';
+import type { Off } from './closed-types.ts';
+import { copyText } from './copy-text.ts';
+import { CheckIcon, MoreIcon } from './icons.tsx';
+import { focusCameByKey, watchInput } from './last-input.ts';
+import { MenuItem } from './menu.tsx';
+import { SharedMenu, type MenuLink } from './shared-menu.tsx';
+import { useLayoutEffect } from './use-layout-effect.ts';
+import { useWords } from './words.tsx';
+
+// A long list has one toolbar and one menu for all of its rows. The toolbar goes into the row that has the pointer or the
+// focus. A row itself costs only an attribute, and the application says what a person can do only when somebody asks.
+
+/** What a person can do with a row, a message or a step. */
+export interface RowAction {
+  value: string;
+  label: string;
+  /** With it, the action is also in the toolbar. All actions are in the menu. */
+  icon?: ReactElement | undefined;
+  danger?: boolean | undefined;
+  /** Why it is off now. */
+  off?: string | undefined;
+  /** The action copies this text, and the list does it itself. */
+  copies?: string | (() => string) | undefined;
+}
+
+/** The attribute of a row. Its value is the key. */
+export const rowAttribute = 'data-nd-row';
+
+export interface RowToolsProps {
+  /** The element with the rows. */
+  list: RefObject<HTMLElement | null>;
+  /** The menu of all rows. A row gets `menu.area(key)`, and a button in it gets `menu.button(key)`. */
+  menu: MenuLink;
+  actionsOf: (key: string) => readonly RowAction[];
+  onAction: (value: string, key: string) => void;
+}
+
+const row = (target: EventTarget | null): HTMLElement | null =>
+  target instanceof Element ? target.closest<HTMLElement>(`[${rowAttribute}]`) : null;
+
+/** A list that scrolls below a pointer that rests brings no toolbar to each row on its way. */
+const still = 120;
+
+export function RowTools({ list, menu, actionsOf, onAction }: RowToolsProps): ReactElement | null {
+  const words = useWords();
+  const [key, setKey] = useState<string>();
+  const [copied, setCopied] = useState<string>();
+  const [place] = useState(createPlace);
+  const owner = useRef<HTMLElement | null>(null);
+
+  const show = useCallback(
+    (next: HTMLElement | null) => {
+      if (next === owner.current && (next === null || place?.parentElement === next)) return;
+      owner.current = next;
+      setCopied(undefined);
+      setKey(next?.getAttribute(rowAttribute) ?? undefined);
+      // The same key can have a new element.
+      if (next === null) place?.remove();
+      else if (place) next.append(place);
+    },
+    [place],
+  );
+
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element || !place) return undefined;
+    watchInput();
+    let scrolled = -Infinity;
+    const holdsFocus = (): boolean => place.contains(document.activeElement);
+    const over = (event: PointerEvent): void => {
+      if (event.pointerType !== 'mouse' || holdsFocus()) return;
+      if (event.type === 'pointerover' && performance.now() - scrolled < still) {
+        // The next real move of the pointer looks again.
+        element.addEventListener('pointermove', over, { passive: true, once: true });
+        return;
+      }
+      show(row(event.target));
+    };
+    const leave = (): void => {
+      if (!holdsFocus()) show(null);
+    };
+    const focus = (event: FocusEvent): void => {
+      if (focusCameByKey()) show(row(event.target));
+    };
+    const blur = (event: FocusEvent): void => {
+      const stays = event.relatedTarget instanceof Node && element.contains(event.relatedTarget);
+      // A copy without the clipboard of the browser takes the focus for a moment.
+      if (!stays && owner.current?.matches(':hover') !== true) show(null);
+    };
+    const scroll = (): void => {
+      scrolled = performance.now();
+    };
+    const passive = { passive: true };
+    element.addEventListener('pointerover', over, passive);
+    element.addEventListener('pointerleave', leave, passive);
+    element.addEventListener('focusin', focus);
+    element.addEventListener('focusout', blur);
+    element.ownerDocument.addEventListener('scroll', scroll, { capture: true, passive: true });
+    return () => {
+      element.removeEventListener('pointerover', over);
+      element.removeEventListener('pointermove', over);
+      element.removeEventListener('pointerleave', leave);
+      element.removeEventListener('focusin', focus);
+      element.removeEventListener('focusout', blur);
+      element.ownerDocument.removeEventListener('scroll', scroll, { capture: true });
+      place.remove();
+    };
+  }, [list, place, show]);
+
+  const run = async (action: RowAction, own: string, button: HTMLElement | null): Promise<void> => {
+    if (action.off !== undefined) return;
+    if (action.copies === undefined) {
+      onAction(action.value, own);
+      return;
+    }
+    const at = button ?? list.current;
+    if (!at) return;
+    const text = typeof action.copies === 'string' ? action.copies : action.copies();
+    if (!(await copyText(text, at))) return;
+    announce(at, words.copied);
+    setCopied(action.value);
+  };
+  const quick = key === undefined ? [] : actionsOf(key).filter(({ icon }) => icon !== undefined);
+  return (
+    <>
+      {place && key !== undefined
+        ? createPortal(
+            <>
+              {quick.map((action) => (
+                <IconButton
+                  key={action.value}
+                  size="small"
+                  label={copied === action.value ? words.copied : action.label}
+                  {...offFor(action)}
+                  onClick={(event) => void run(action, key, event.currentTarget)}
+                >
+                  {copied === action.value ? <CheckIcon /> : action.icon}
+                </IconButton>
+              ))}
+              <IconButton size="small" label={words.moreActions} {...menu.button(key)}>
+                <MoreIcon />
+              </IconButton>
+            </>,
+            place,
+          )
+        : null}
+      <SharedMenu menu={menu}>
+        {(own): ReactNode =>
+          actionsOf(own).map((action) => (
+            <MenuItem
+              key={action.value}
+              icon={action.icon}
+              tone={action.danger ? 'danger' : 'neutral'}
+              {...offFor(action)}
+              onClick={() => void run(action, own, null)}
+            >
+              {action.label}
+            </MenuItem>
+          ))
+        }
+      </SharedMenu>
+    </>
+  );
+}
+
+const offFor = ({ off }: RowAction): Off => (off === undefined ? {} : { disabled: true, reason: off });
+
+function createPlace(): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
+  const place = document.createElement('div');
+  place.className = 'nd-row-tools nd';
+  return place;
+}

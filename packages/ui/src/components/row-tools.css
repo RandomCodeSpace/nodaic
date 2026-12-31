@@ -1,0 +1,9 @@
+/* The toolbar of the row that has the pointer or the focus. The row keeps a free place for it, so it covers no text. */
+@layer nodaic.parts {
+  .nd-row-tools {
+    position: absolute;
+    inset-block-start: 0.125rem;
+    inset-inline-end: 0.25rem;
+    display: flex;
+  }
+}

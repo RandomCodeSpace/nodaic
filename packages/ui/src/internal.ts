@@ -4,10 +4,25 @@ export { createWords } from './components/create-words.tsx';
 export { countText, useCountText } from './components/count-text.ts';
 export { copyText } from './components/copy-text.ts';
 export { cx } from './components/cx.ts';
+export { RowTools, rowAttribute, type RowToolsProps } from './components/row-tools.tsx';
 export { openAs, ownKeys, useBack, usePopup } from './components/popup.ts';
 export { safeHref } from './components/safe-href.ts';
 export { focusCameByKey, watchInput } from './components/last-input.ts';
 export { lessMotion } from './components/less-motion.ts';
+export { exact, followsAfter, goesUp, near, riseFrom, toGo, type Rise } from './components/follow-end.ts';
+export {
+  nearMemory,
+  type NearJump,
+  type NearMemory,
+  type NearPlace,
+  type NearRange,
+} from './components/near-view.ts';
+export {
+  useNearView,
+  type NearControl,
+  type NearList,
+  type NearListOptions,
+} from './components/use-near-view.ts';
 export { FileName } from './components/file-name.tsx';
 export { useFieldControl } from './components/field.tsx';
 export { shownText, watchText } from './components/growing-text.ts';
@@ -18,7 +33,7 @@ export { toneOrNone } from './components/tone.ts';
 export { useJoinedRef } from './components/use-joined-ref.ts';
 export { followKeyboard } from './components/keyboard.ts';
 export { areaAttribute } from './components/menu-attributes.ts';
-export { guardPress, isGuarded, watchPresses } from './components/press-guard.ts';
+export { guardPress, isGuarded, watchClicks, watchPresses } from './components/press-guard.ts';
 export { moveBeside, roomBeside } from './components/place-beside.ts';
 export { useEdge } from './components/use-edge.ts';
 export { useLayoutEffect } from './components/use-layout-effect.ts';

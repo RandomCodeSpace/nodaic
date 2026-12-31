@@ -1,0 +1,507 @@
+// Draws only the items of a long list that are near the view. It is the one engine for each long list of Nodaic: rows,
+// messages, code. It knows no React and no items, only their number and their heights.
+//
+// The box that scrolls has one body. The items near the view are in the body, and its margins are the room of all others. A
+// height that nobody measured yet is a guess, and a wrong guess must not move what the reader looks at. So the engine
+// never corrects the place of the scroll while the reader moves: the margin above takes the difference. When the list
+// rests, margin and place become correct together, and nobody sees it. This is also why no browser may correct the place
+// itself (`overflow-anchor: none`).
+//
+// Items in the page cost almost nothing when it scrolls, but each change of the page does. So the engine draws in a few
+// large steps in the direction of the reader, and an item stays in the page until there are too many of them.
+import { exact, followsAfter, goesUp, near, riseFrom, toGo } from './follow-end.ts';
+import { Heights } from './heights.ts';
+
+export interface NearRange {
+  /** The first item in the page. */
+  first: number;
+  /** The one after the last item in the page. */
+  end: number;
+}
+
+export interface NearHost {
+  /** The number of items. */
+  count: () => number;
+  /** What stays the same for an item in each new list. */
+  key: (index: number) => string;
+  /** The height that an item can have, before it was in the page. */
+  guess: (index: number, width: number) => number;
+  /** An item that stays at an end of the list and never holds the place of the reader, for example the line of a load. */
+  loose?: ((key: string) => boolean) | undefined;
+  /** The elements of the items in the page, in their order. */
+  elements: () => ArrayLike<Element>;
+  /** Puts these items into the page. With `now`, before the next picture. Then call `drawn`. */
+  draw: (range: NearRange, now: boolean) => void;
+  /** The reader came to the end of the list, or left it. */
+  atEnd?: ((atEnd: boolean) => void) | undefined;
+  /** The list rests, and these items are in view. */
+  rest?: ((range: NearRange) => void) | undefined;
+}
+
+/** A place in a list that an application can keep, for example for the next visit. */
+export type NearPlace =
+  | { end: true }
+  | {
+      end?: never;
+      /** The first item in view. */
+      key: string;
+      /** How far the start of this item is above the start of the view, in pixels. */
+      above: number;
+    };
+
+export interface NearJump {
+  /** Where the item goes. Without it, near the start of the view, and nothing moves if all of it is in view. */
+  to?: 'start' | 'middle' | undefined;
+  /** What of the item goes there. It is asked when the item is in the page. */
+  part?: ((element: Element) => Element | Range | null) | undefined;
+}
+
+export interface NearView {
+  /** React changed the page: these items are in it. Call it before the picture. With `changed`, the list has other items. */
+  drawn: (range: NearRange, changed: boolean) => void;
+  toEnd: () => void;
+  goTo: (index: number, jump?: NearJump) => void;
+  place: () => NearPlace;
+  /** The key of the first item in view. */
+  seen: () => string | undefined;
+  stop: () => void;
+}
+
+export interface NearOptions {
+  /** Starts at the end, and follows it while the list grows. */
+  follow?: boolean | undefined;
+  /** Where the reader was. */
+  start?: NearPlace | undefined;
+  /** When and how much it draws. */
+  steps?: Partial<NearSteps> | undefined;
+}
+
+/** All numbers are heights of the view. */
+export interface NearSteps {
+  /** The page gets more items if less than this is left before or after the view. */
+  least: number;
+  /** So much gets into the page in the direction of the reader. */
+  ahead: number;
+  /** While the list rests, so much gets into the page before the reader comes there. */
+  early: number;
+  /** The items that are the farthest away leave the page if more than this is in it. */
+  most: number;
+}
+const usual: NearSteps = { least: 0.75, ahead: 2.5, early: 0, most: 30 };
+
+/** The real heights for one width. The next visit of the same list starts with them. */
+export interface NearMemory {
+  width: number;
+  heights: Map<string, number>;
+}
+
+export const nearMemory = (): NearMemory => ({ width: 0, heights: new Map() });
+
+/** The list rests if nothing scrolled for so long, in milliseconds. */
+const rests = 150;
+/** A change of a height belongs to a press for so long. */
+const pressed = 400;
+/** What a press opened can get its content from a server. */
+const opened = 5000;
+/** An item with the focus or with selected text stays in the page if it is not farther away, in items. */
+const farthest = 100;
+/** With these, a person scrolls. */
+const inputs = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+
+export function nearView(
+  view: HTMLElement,
+  body: HTMLElement,
+  host: NearHost,
+  memory: NearMemory,
+  { follow = false, start, steps }: NearOptions = {},
+): NearView {
+  const { least, ahead, early, most } = { ...usual, ...steps };
+  const heights = new Heights();
+  /** The items of the last picture. */
+  let keys: string[] = [];
+  /** The ones of them in the page. */
+  let range: NearRange = { first: 0, end: 0 };
+  /** The margins of the body, as it is in the page now. */
+  let above = 0;
+  let below = 0;
+  let width = body.clientWidth;
+  let viewHeight = view.clientHeight;
+  let following = follow && (start === undefined || start.end === true);
+  let told = true;
+  /** The last moment of a wheel, a finger, a key or a press in the list. */
+  let input = -Infinity;
+  /** The last moment of a scroll, and its direction. */
+  let moved = -Infinity;
+  let goesBack = follow;
+  let lastTop = 0;
+  /** Where the script scrolled to. */
+  let written = -1;
+  /** The item of the last press. Until then, it stays in its place. */
+  let press: { key: string; until: number } | undefined;
+  /** Where the list must go as soon as these items are in the page. */
+  let arrival: (() => void) | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let ended = false;
+
+  view.style.setProperty('overflow-anchor', 'none');
+
+  /** A small view needs more. */
+  const views = (count: number): number => Math.max(viewHeight, 320) * count;
+  const inPage = (index: number): boolean => index >= range.first && index < range.end;
+  const isMoving = (): boolean => performance.now() - moved < rests;
+  /** The heights before and after the items in the page. */
+  const roomAbove = (): number => heights.before(range.first);
+  const roomBelow = (): number => heights.total - heights.before(range.end);
+
+  const pad = (nextAbove: number, nextBelow: number): void => {
+    if (nextAbove !== above) {
+      above = nextAbove;
+      body.style.setProperty('margin-block-start', `${String(above)}px`);
+    }
+    if (nextBelow !== below) {
+      below = nextBelow;
+      body.style.setProperty('margin-block-end', `${String(below)}px`);
+    }
+  };
+
+  const scrollTo = (top: number): void => {
+    view.scrollTop = top;
+    written = view.scrollTop;
+    // A scroll of the reader can come before the event of this one.
+    lastTop = written;
+  };
+
+  /** From the start of the view to the start of an item in the page. */
+  const topOf = (index: number): number => above + heights.before(index) - roomAbove() - lastTop;
+
+  /** The item at a distance from the start of the view. In the page, it is exact. */
+  const itemAt = (distance: number): number => heights.at(roomAbove() + lastTop - above + distance);
+
+  /** The first item in view that can hold the place of the reader. */
+  const firstInView = (): number => {
+    const index = Math.max(Math.min(itemAt(0), range.end - 1), range.first);
+    const next = keys.slice(index, range.end).findIndex((key) => !host.loose?.(key));
+    return index + Math.max(next, 0);
+  };
+
+  /** Reads the real heights of all items in the page. */
+  const measure = (): void => {
+    const elements = host.elements();
+    const all = Math.min(elements.length, range.end - range.first);
+    let top = elements[0]?.getBoundingClientRect().top ?? 0;
+    for (let at = 0; at < all; at += 1) {
+      const next = at + 1 < all ? elements[at + 1] : undefined;
+      // From start to start, so that the space between two items is a part of the first one.
+      const end = next
+        ? next.getBoundingClientRect().top
+        : (elements[at]?.getBoundingClientRect().bottom ?? top);
+      heights.set(range.first + at, end - top);
+      memory.heights.set(keys[range.first + at] ?? '', end - top);
+      top = end;
+    }
+  };
+
+  const tell = (atEnd: boolean): void => {
+    if (told === atEnd) return;
+    told = atEnd;
+    host.atEnd?.(atEnd);
+  };
+
+  const toBottom = (): void => {
+    pad(roomAbove(), roomBelow());
+    scrollTo(view.scrollHeight);
+    tell(true);
+  };
+
+  /**
+   * Puts an item in the page at a distance from the start of the view. While the reader moves, the margin above takes the
+   * difference. A write of the place would stop the scroll of a finger, and in WebKit the one of a wheel too.
+   */
+  const hold = (index: number, distance: number): void => {
+    const right = roomAbove();
+    /** With this margin, the place of the scroll is correct as it is. */
+    const free = lastTop + distance - (heights.before(index) - right);
+    if (Math.abs(free - right) < 0.5) pad(right, roomBelow());
+    else if (isMoving() && range.first > 0 && free >= 0) pad(free, roomBelow());
+    else {
+      // WebKit scrolls only by complete pixels. The rest of a pixel stays in the margin.
+      const step = Math.round(right - free);
+      pad(range.first === 0 ? 0 : free + step, roomBelow());
+      scrollTo(lastTop + step);
+    }
+  };
+
+  /** The item in the page that has this node, or -1. */
+  const indexOf = (node: Node | null): number => {
+    if (!node || node === view || !body.contains(node)) return -1;
+    const elements = host.elements();
+    for (let at = 0; at < elements.length; at += 1) if (elements[at]?.contains(node)) return range.first + at;
+    return -1;
+  };
+
+  /** The items from so many pixels above the view to so many below it, and the ones that a person uses. */
+  const around = (up: number, down = up): NearRange => {
+    if (keys.length === 0) return { first: 0, end: 0 };
+    let first = itemAt(-up);
+    let end = itemAt(viewHeight + down) + 1;
+    const selection = getSelection();
+    const nodes: (Node | null)[] = [document.activeElement];
+    if (selection && !selection.isCollapsed) nodes.push(selection.anchorNode, selection.focusNode);
+    for (const node of nodes) {
+      const own = indexOf(node);
+      if (own < 0) continue;
+      if (own < first && first - own <= farthest) first = own;
+      if (own >= end && own - end <= farthest) end = own + 1;
+    }
+    return { first, end };
+  };
+
+  const has = ({ first, end }: NearRange): boolean => first >= range.first && end <= range.end;
+
+  /** The next items for the page: more in the direction of the reader, and the ones that are in it already. */
+  const nextRange = (): NearRange => {
+    const next = goesBack ? around(views(ahead), views(least)) : around(views(least), views(ahead));
+    // A jump. What is in the page is far away.
+    if (next.first > range.end || next.end < range.first) return around(views(least));
+    const all = { first: Math.min(next.first, range.first), end: Math.max(next.end, range.end) };
+    if (heights.before(all.end) - heights.before(all.first) <= views(most)) return all;
+    const kept = around(views(most / 3));
+    return { first: Math.max(all.first, kept.first), end: Math.min(all.end, kept.end) };
+  };
+
+  /** Draws more items if the reader comes near the edge of the ones in the page. */
+  const look = (atOnce = true, room = least): void => {
+    if (has(around(views(room)))) return;
+    const next = nextRange();
+    // Without its element, the focus would go to the start of the page.
+    const focus = indexOf(document.activeElement);
+    if (focus >= 0 && (focus < next.first || focus >= next.end)) view.focus({ preventScroll: true });
+    // An empty place is in view. In all other cases, React can take its time.
+    const now = atOnce && !has(around(0));
+    // The reader jumped to the end, for example with a key. The real heights must not move the end away.
+    if (now && next.end === keys.length && lastTop > 0 && toGo(view) < exact) arrival = toBottom;
+    host.draw(next, now);
+  };
+
+  const setFollowing = (next: boolean): void => {
+    following = next;
+    tell(next || toGo(view) < near);
+  };
+
+  const rested = (): void => {
+    const left = moved + rests - performance.now();
+    timer = left > 0 ? setTimeout(rested, left) : undefined;
+    if (timer !== undefined || ended || keys.length === 0) return;
+    // Now the margin above gets its right height, together with the place of the scroll.
+    const index = firstInView();
+    if (following) toBottom();
+    else hold(index, topOf(index));
+    look(true, Math.max(least, early));
+    host.rest?.({ first: index, end: itemAt(viewHeight) + 1 });
+  };
+
+  const rise = riseFrom(
+    view,
+    () => lastTop,
+    () => {
+      following = follow;
+      if (follow) toBottom();
+    },
+  );
+
+  const scrolled = (): void => {
+    const top = view.scrollTop;
+    const up = top < lastTop && top !== written;
+    const came = rise.came();
+    if (top !== lastTop && top !== written) goesBack = top < lastTop;
+    lastTop = top;
+    moved = performance.now();
+    if (follow && !rise.waits()) setFollowing(!came && followsAfter(view, following, up, viewHeight, input));
+    look();
+    timer ??= setTimeout(rested, rests);
+  };
+
+  /** The heights of the items in the page changed, or the size of the view. */
+  const resized = (): void => {
+    // A box around the list is hidden.
+    if (ended || view.clientHeight === 0) return;
+    const own = press && performance.now() < press.until ? keys.indexOf(press.key, range.first) : -1;
+    const index = inPage(own) ? own : firstInView();
+    const distance = topOf(index);
+    const before = heights.get(own);
+    viewHeight = view.clientHeight;
+    if (body.clientWidth !== width) {
+      width = body.clientWidth;
+      memory.width = width;
+      memory.heights.clear();
+      heights.reset(keys.length, (at) => host.guess(at, width));
+    }
+    measure();
+    if (press && inPage(own) && heights.get(own) !== before) {
+      // What the person opened stays below the pointer, also at the end of a list that follows.
+      press.until = performance.now() + opened;
+      hold(own, distance);
+      if (follow) setFollowing(following && toGo(view) < near);
+    } else if (!following) {
+      hold(index, distance);
+      if (follow) setFollowing(toGo(view) < exact);
+    } else if (!rise.waits()) toBottom();
+    // A new height in the callback of its own observer is a fault for the browser.
+    look(false);
+  };
+
+  const act = (event: Event): void => {
+    input = performance.now();
+    if (event.type === 'click') {
+      const index = event.target instanceof Node ? indexOf(event.target) : -1;
+      press = index < 0 ? undefined : { key: keys[index] ?? '', until: input + pressed };
+    } else if (following && (event instanceof WheelEvent || event instanceof KeyboardEvent) && goesUp(event))
+      rise.start();
+  };
+
+  const load = (): void => {
+    keys = Array.from({ length: host.count() }, (_, index) => host.key(index));
+    heights.reset(keys.length, (index) => memory.heights.get(keys[index] ?? '') ?? host.guess(index, width));
+  };
+
+  const jump = (index: number, arrive: () => void): void => {
+    following = false;
+    rise.stop();
+    const place = heights.before(index);
+    const next = {
+      first: heights.at(place - views(least)),
+      end: heights.at(place + viewHeight + views(least)) + 1,
+    };
+    if (has(next)) arrive();
+    else {
+      arrival = arrive;
+      host.draw(next, true);
+    }
+  };
+
+  const goTo = (index: number, { to, part }: NearJump = {}): void => {
+    if (index < 0 || index >= keys.length) return;
+    jump(index, () => {
+      const element = host.elements()[index - range.first];
+      const own = (element && part?.(element)) ?? element;
+      if (!element || !own) return;
+      const box = own.getBoundingClientRect();
+      const { top } = view.getBoundingClientRect();
+      if (to === undefined && box.top >= top && box.bottom <= top + viewHeight) return;
+      const room =
+        to === 'middle' ? Math.max((viewHeight - box.height) / 2, 0) : Math.min(viewHeight / 8, 64);
+      const inItem = box.top - element.getBoundingClientRect().top;
+      pad(roomAbove(), roomBelow());
+      scrollTo(heights.before(index) + inItem - room);
+      if (follow) setFollowing(toGo(view) < exact);
+      look();
+    });
+  };
+
+  const toEnd = (): void => {
+    if (heights.total === 0) return;
+    const next = { first: heights.at(heights.total - viewHeight - views(least)), end: keys.length };
+    rise.stop();
+    following = follow;
+    if (has(next)) toBottom();
+    else {
+      arrival = toBottom;
+      host.draw(next, true);
+    }
+  };
+
+  if (memory.width !== width) memory.heights.clear();
+  memory.width = width;
+  const size = new ResizeObserver(resized);
+  // The content box of the body has no margins, so only the items change it.
+  for (const element of [view, body]) size.observe(element);
+  const passive = { passive: true };
+  view.addEventListener('scroll', scrolled, passive);
+  body.addEventListener('click', act, { capture: true, passive: true });
+  for (const name of inputs) view.addEventListener(name, act, passive);
+
+  let started = false;
+
+  return {
+    drawn: (next, changed) => {
+      // The place comes from the last picture: the page has the new items already, but these numbers do not.
+      let index = firstInView();
+      let distance = started ? topOf(index) : 0;
+      if (changed || !started) {
+        const old = keys;
+        const [from, end] = [index, range.end];
+        const tops = Array.from({ length: Math.max(end - from, 0) }, (_, at) => topOf(from + at));
+        load();
+        const now = new Map(keys.map((key, at) => [key, at]));
+        // The first item in view can be gone. Then the next one holds the place.
+        const left = tops.findIndex((_, at) => now.has(old[from + at] ?? ''));
+        index = now.get(old[from + left] ?? '') ?? -1;
+        distance = tops[left] ?? 0;
+      }
+      range = next;
+      measure();
+      const go = arrival;
+      arrival = undefined;
+      if (!started) {
+        started = true;
+        if (following) toBottom();
+        else if (start && !start.end) {
+          const own = keys.indexOf(start.key);
+          jump(own, () => {
+            if (inPage(own)) hold(own, -start.above);
+          });
+        } else pad(roomAbove(), roomBelow());
+      } else if (go) go();
+      else if (following) toBottom();
+      else if (inPage(index)) hold(index, distance);
+      // Many new items stand between the ones in the page and what the reader saw.
+      else if (changed && index >= 0) jump(index, () => hold(index, distance));
+      // After a far jump, the items of the last picture say nothing.
+      else pad(roomAbove(), roomBelow());
+      look();
+    },
+    toEnd,
+    goTo,
+    place: () => {
+      if (keys.length === 0 || (follow && (following || toGo(view) < exact))) return { end: true };
+      const index = firstInView();
+      return { key: keys[index] ?? '', above: -topOf(index) };
+    },
+    seen: () => keys[firstInView()],
+    stop: () => {
+      ended = true;
+      clearTimeout(timer);
+      rise.stop();
+      size.disconnect();
+      view.removeEventListener('scroll', scrolled);
+      body.removeEventListener('click', act, { capture: true });
+      for (const name of inputs) view.removeEventListener(name, act);
+    },
+  };
+}
+
+/** The items of a new list that must be in the page: as many above and below what the reader sees as before. */
+export function sameRange(
+  { first, end }: NearRange,
+  keysBefore: readonly string[],
+  keysNow: readonly string[],
+  seen: string | undefined,
+): NearRange {
+  const before = keysBefore.length;
+  const now = keysNow.length;
+  const places = new Map(keysNow.map((key, index) => [key, index]));
+  const old = Math.max(seen === undefined ? first : keysBefore.indexOf(seen, first), first);
+  // The item itself can be gone. Then the next one of the old list is in its place, or the one before it.
+  const after = keysBefore.slice(old, end).findIndex((key) => places.has(key));
+  const other = after < 0 ? keysBefore.slice(first, old).findLastIndex((key) => places.has(key)) : -1;
+  const from = after >= 0 ? old + after : first + other;
+  const place = after < 0 && other < 0 ? undefined : places.get(keysBefore[from] ?? '');
+  // Nothing of it is left.
+  if (place === undefined) return { first: Math.max(now - (end - first), 0), end: now };
+  // New items at the end of a list that shows its end are in view.
+  const more = end >= before ? fresh : 0;
+  return { first: Math.max(place - (from - first), 0), end: Math.min(place + (end - from) + more, now) };
+}
+
+/** So many new items go into the page at once. A list that follows its end draws the rest after that. */
+const fresh = 40;

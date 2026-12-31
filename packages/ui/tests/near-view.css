@@ -1,0 +1,11 @@
+/* The list of `near-view.browser.test.tsx`: each item has a height that no guess knows. */
+.near-view {
+  height: 500px;
+  overflow: auto;
+}
+
+.near-item {
+  box-sizing: border-box;
+  border-bottom: 1px solid;
+  overflow: hidden;
+}

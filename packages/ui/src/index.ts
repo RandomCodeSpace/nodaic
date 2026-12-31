@@ -90,6 +90,7 @@ export * from './components/reader.tsx';
 export * from './components/relative-time.tsx';
 export * from './components/row.tsx';
 export * from './components/row-ground.tsx';
+export type { RowAction } from './components/row-tools.tsx';
 export * from './components/row-links.tsx';
 export * from './components/say.ts';
 export * from './components/scroll-area.tsx';

@@ -1,6 +1,6 @@
 // Everything that a long history does without React: it reads pages, it follows the end, and it holds the text of the
 // reader while pages come in and go out.
-import { exact, followsAfter, goesUp, near, riseFrom, toGo } from './follow-end.ts';
+import { exact, followsAfter, goesUp, near, riseFrom, toGo } from '@nodaic/ui/internal';
 import { goInto, moves, type Going, type GoToOptions } from './go-to.ts';
 import { pagePlace, rowOf } from './page-place.ts';
 import {
