@@ -172,6 +172,10 @@
       color: var(--nd-dim);
     }
 
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+
     @media (hover: hover) {
       &:hover > .nd-talk-name {
         text-decoration: underline;
@@ -870,6 +874,13 @@
     padding-block-start: var(--nd-nudge);
     overflow: hidden;
     text-overflow: ellipsis;
+
+    /* A short time such as "0s" is too narrow for a finger. */
+    &:is(button) {
+      @media (pointer: coarse) {
+        min-inline-size: 2.75rem;
+      }
+    }
 
     [data-state='running'] > & {
       display: flex;

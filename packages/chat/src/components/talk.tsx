@@ -39,7 +39,7 @@ import { flushSync } from 'react-dom';
 import { Over } from './conversation-over.tsx';
 import type { ConversationRail } from './talk-rail.tsx';
 import { useChatWords, type ChatWords } from './words.tsx';
-import type { Entry, InnerEntry, OwnEntry } from './talk-entries.ts';
+import type { Entry, InnerEntry, LineEntry, OwnEntry, TurnEntry } from './talk-entries.ts';
 import {
   alertText,
   Answer,
@@ -55,7 +55,7 @@ import {
 import { textOfAll, useCopyAll } from './talk-copy.ts';
 import { useHistory, type History, type OlderHistory } from './talk-history.ts';
 import { nearOf, placeOf, Reader, type ConversationPlace } from './talk-place.ts';
-import { isLong, startOf, type Voice } from './talk-said.ts';
+import { isLong, startOf, turnSaid, type Voice } from './talk-said.ts';
 import { focusOn, focusPiece, useStops } from './talk-stops.ts';
 import { liveWords, wordsOf } from './talk-words.ts';
 import { guessLines, plainText } from './plain-text.tsx';
@@ -163,7 +163,7 @@ export interface ConversationProps<Item extends Entry = Entry> {
   rail?: boolean | ConversationRail | undefined;
   /** Where the files of a message stand: before its words, or after them if the words say what the files are for. */
   filesAt?: 'start' | 'end' | undefined;
-  /** What a screen reader hears without a press: each finished answer, or only what has `alert`. */
+  /** What a screen reader hears without a press: each finished answer and each turn that fails, or only what has `alert`. */
   says?: 'answers' | 'alerts' | undefined;
   /** Before the first entry. */
   start?: ReactNode;
@@ -583,17 +583,28 @@ export function Conversation<Item extends Entry = Entry>({
       },
     });
   }, [live, list, view, says]);
-  const told = useRef<ReadonlySet<string>>(undefined);
+  /** The alerts that were there, and the turns that ran. */
+  const told = useRef<{ alerts: ReadonlySet<string>; running: ReadonlySet<string> }>(undefined);
   useEffect(() => {
-    const alerts = (list as readonly Entry[]).filter(
-      (entry) => entry.kind === 'line' && entry.alert === true,
-    );
+    const alerts: LineEntry[] = [];
+    const turns: TurnEntry[] = [];
+    for (const entry of list as readonly Entry[])
+      if (entry.kind === 'line' && entry.alert === true) alerts.push(entry);
+      else if (entry.kind === 'turn') turns.push(entry);
     const { current: old } = told;
-    told.current = new Set(alerts.map(({ id }) => id));
+    told.current = {
+      alerts: new Set(alerts.map(({ id }) => id)),
+      running: new Set(turns.filter(({ state }) => state === 'running').map(({ id }) => id)),
+    };
     // What was there from the start is no news.
-    const news = old && alerts.findLast(({ id }) => !old.has(id));
-    if (news?.kind === 'line' && view.current) announce(view.current, alertText(news, format));
-  }, [list, view, format]);
+    if (!old || !view.current) return;
+    const news = alerts.findLast(({ id }) => !old.alerts.has(id));
+    const failed =
+      says === 'answers' && turns.findLast(({ id, state }) => state === 'failed' && old.running.has(id));
+    // The application can say the same failure in a line. Then this line has the better words.
+    if (news) announce(view.current, alertText(news, format));
+    else if (failed) announce(view.current, turnSaid(words, failed));
+  }, [list, view, format, says, words]);
   useEffect(() => () => live.stop(), [live]);
 
   const latest = useRef({ actions, onAction, planned });

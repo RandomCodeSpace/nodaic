@@ -531,7 +531,11 @@ const Step = memo(function Step({
     >
       {clock ? (
         // A server can be in a different time zone.
-        <time className="nd-talk-clock nd" suppressHydrationWarning>
+        <time
+          className="nd-talk-clock nd"
+          title={since === undefined ? undefined : fullMoment(since)}
+          suppressHydrationWarning
+        >
           {since === undefined ? null : momentText(since)}
         </time>
       ) : null}
@@ -797,6 +801,7 @@ const Asked = memo(function Asked({
         ) : null}
         <Title open={folds ? open : undefined}>{lineOf(format, question, entry, folds)}</Title>{' '}
         <b className="nd-talk-result nd" data-strong="" data-tone={tone}>
+          <span className="nd-hidden nd">{words.answer} </span>
           {lineOf(format, answer, entry, false)}
         </b>
       </div>

@@ -212,6 +212,12 @@ describe('what the application knows', () => {
   });
 });
 
+const turnWith = (state: 'running' | 'failed'): Entry[] => [
+  { kind: 'turn', id: 'old', state: 'failed', text: 'The first one' },
+  { kind: 'turn', id: 'now', state, text: 'The provider is not there' },
+];
+const said = (): string => document.querySelector('[role=status], [aria-live]')?.textContent ?? '';
+
 describe('lines and messages', () => {
   test('a line counts down without a new list, and a screen reader hears it one time', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
@@ -240,6 +246,29 @@ describe('lines and messages', () => {
     expect(byId('retry').textContent).toBe('Too many requests. Again in 0s (1 of 3).');
     // Only what the page shows has its spaces: a part that is a box of its own loses them.
     expect(byId('retry').innerText).toBe('Too many requests. Again in 0s (1 of 3).');
+  });
+
+  test('a screen reader hears that a turn failed, but not of an old one, and not if only alerts are said', async () => {
+    const screen = await render(<Conversation entries={turnWith('running')} />, { wrapper: Box });
+    await screen.rerender(<Conversation entries={turnWith('failed')} />);
+    await expect.poll(said).toBe('Failed · The provider is not there');
+    await expect.poll(said, { timeout: 4000 }).toBe('');
+    await screen.rerender(<Conversation entries={turnWith('running')} says="alerts" />);
+    await screen.rerender(<Conversation entries={turnWith('failed')} says="alerts" />);
+    await new Promise((done) => void setTimeout(done, 300));
+    expect(said()).toBe('');
+  });
+
+  test('an answer to a question has its name for a screen reader, and the clock of a step has the date', async () => {
+    const since = new Date(2026, 4, 3, 14, 5, 9);
+    const entries: Entry[] = [
+      { kind: 'asked', id: 'asked', question: 'Which one?', answer: 'The new one' },
+      step('clock', { since, clock: true }),
+    ];
+    await render(<Conversation entries={entries} />, { wrapper: Box });
+    expect(byId('asked').textContent).toContain('Which one? Answer: The new one');
+    expect(byId('clock').querySelector('time')?.title).toContain('2026');
+    expect(byId('clock').querySelector('time')?.title).toMatch(/:05:09/);
   });
 
   test('a question after the steps of a turn is not a part of the turn', async () => {

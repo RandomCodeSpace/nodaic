@@ -8,6 +8,8 @@ export const chatEnglish = {
   actionsFor: (title: string): string => `Actions for ${title}`,
   addFiles: 'Add files',
   again: 'Answer again',
+  /** Before the answer to a question of the assistant, for a screen reader */
+  answer: 'Answer:',
   /** After the message, for a screen reader. */
   answerIs: (text: string): string => `Answer: ${text}`,
   assistantMessage: 'Message of the assistant',

@@ -179,7 +179,7 @@ An application can also [keep the page itself](../start.md#keep-a-page-for-its-n
 
 If a page has more than one conversation, give each one a `label`.
 
-A screen reader hears each finished answer. With `says="alerts"`, it hears only the lines with `alert`, for example if there are
+A screen reader hears each finished answer, and each turn that fails while the person is there. With `says="alerts"`, it hears only the lines with `alert`, for example if there are
 many conversations at work.
 
 The `label` of an entry is its name for a screen reader, for example "Message of a program" for words that no person wrote. The
