@@ -542,6 +542,9 @@ export interface CodePlan {
   idOf: (place: FilePlace) => string | undefined;
 }
 
+/** The last value of a callback. Without groups, there is none: a function of the application can have a second value of its own. */
+export const groupOf = ({ group }: FilePlan): [group?: string] => (group === undefined ? [] : [group]);
+
 export const goneKey = (file: string, spot: number): string => `${file}\ngone ${String(spot)}`;
 /** A hunk without an old line can start at the same line as the next one. */
 const barKey = (file: string, old: number, isEmpty = false): string =>

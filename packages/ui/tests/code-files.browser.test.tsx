@@ -555,6 +555,24 @@ describe('files in groups', () => {
     expect(goals()).toEqual(['one line 1']);
   });
 
+  test('are in the callbacks, and without groups a callback has no more values than before', async () => {
+    const calls: unknown[][] = [];
+    const log = (...values: unknown[]): null => {
+      calls.push(values.map((value) => (typeof value === 'string' ? value : typeof value)));
+      return null;
+    };
+    const more = { onSeen: log, aside: log };
+    const screen = await render(<View files={two} {...more} />);
+    await rest();
+    expect(calls).toContainEqual(['src/one.ts']);
+    expect(new Set(calls.map(({ length }) => length))).toEqual(new Set([1]));
+    calls.length = 0;
+    await screen.rerender(<Groups count={5} {...more} />);
+    await rest();
+    expect(calls).toContainEqual(['src/one.ts', 'new']);
+    expect(new Set(calls.map((values) => values[1]))).toEqual(new Set(['new', 'done']));
+  });
+
   test('are found, seen and asked for on their own, also far away', async () => {
     const control = createRef<CodeFilesControl>();
     const seen = vi.fn();
@@ -589,7 +607,7 @@ describe('files in groups', () => {
   test('Tab goes to the content of a group that is not in the page yet, and it stays while it has the focus', async () => {
     await render(<Groups count={3000} wrap />);
     await rest();
-    fold('src/one.ts').focus();
+    fold(' new src/one.ts').focus();
     await userEvent.tab();
     expect(present()).toBe('src/two.ts');
     await rest();

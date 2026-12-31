@@ -5,6 +5,7 @@ import { Button } from './button.tsx';
 import { Counts, FileHead, RevertedHead } from './code-files-head.tsx';
 import { SliceView, type DrawnSlices } from './code-files-lines.tsx';
 import type { Span } from './code-files-page.ts';
+import { groupOf } from './code-files-plan.ts';
 import type {
   BarPiece,
   CodeFile,
@@ -91,10 +92,8 @@ export interface FilePartProps {
   marks: readonly MarkSpan[] | undefined;
   search: RegExp | undefined;
   found: Found | undefined;
-  aside: ((file: CodeFile, group: string | undefined) => ReactNode) | undefined;
-  hunkActions:
-    | ((hunk: DiffHunk, file: CodeFile, group: string | undefined) => readonly CodeFilesAction[])
-    | undefined;
+  aside: ((file: CodeFile, group?: string) => ReactNode) | undefined;
+  hunkActions: ((hunk: DiffHunk, file: CodeFile, group?: string) => readonly CodeFilesAction[]) | undefined;
   renderPlace: ((place: CodePlace, isLost: boolean) => ReactNode) | undefined;
   words: BaseWords & CodeFilesWords;
   host: Host;
@@ -297,10 +296,10 @@ function Bar({
   hasMore,
   host,
 }: FilePartProps & { bar: BarPiece; place: PlaceAttributes }): ReactElement {
-  const { file, group } = plan;
+  const { file } = plan;
   const { file: id, hunk: index, title, before, old, new: fresh, oldEnd, newEnd } = bar;
   const hunk = file.hunks?.[index];
-  const actions = hunk && hunkActions ? hunkActions(hunk, file, group) : [];
+  const actions = hunk && hunkActions ? hunkActions(hunk, file, ...groupOf(plan)) : [];
   const facts = [before > 0 ? words.diffBefore(before) : ''].filter(Boolean);
   if (before === 0 && title === '')
     facts.push(

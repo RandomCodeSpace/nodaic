@@ -2,7 +2,7 @@
 
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { Button } from './button.tsx';
-import type { CodeFile, CodeReverted, FilePlan } from './code-files-plan.ts';
+import { groupOf, type CodeFile, type CodeReverted, type FilePlan } from './code-files-plan.ts';
 import type { CodeFilesWords } from './code-files-words.ts';
 import { useCountText } from './count-text.ts';
 import type { DiffStatus } from './diff-parse.ts';
@@ -22,7 +22,7 @@ const tones: Record<DiffStatus, Tone> = {
 
 /** The path and the facts of a file. The button that folds it lies below the text, so a person can still select the path. */
 export function FileHead({
-  plan: { file, group, added, removed },
+  plan,
   words,
   small,
   isSheet,
@@ -37,8 +37,9 @@ export function FileHead({
   /** Nothing if the file cannot fold. */
   folded: boolean | undefined;
   statusTag: boolean | undefined;
-  aside: ((file: CodeFile, group: string | undefined) => ReactNode) | undefined;
+  aside: ((file: CodeFile, group?: string) => ReactNode) | undefined;
 }): ReactElement {
+  const { file, added, removed } = plan;
   const { path, oldPath } = file;
   const status = oneOf<DiffStatus>(
     file.status ?? 'changed',
@@ -48,7 +49,7 @@ export function FileHead({
   const moved = oldPath !== undefined && oldPath !== '' && oldPath !== path;
   // They stand directly behind the name, because they are about this file. `aside` is alone at the end.
   const counts = <Counts added={added} removed={removed} words={words} />;
-  const more = aside?.(file, group);
+  const more = aside?.(file, ...groupOf(plan));
   const say = {
     changed: words.diffChanged,
     added: words.diffAdded,

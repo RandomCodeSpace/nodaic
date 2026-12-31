@@ -51,6 +51,7 @@ import {
   findLine,
   foldKey,
   goneKey,
+  groupOf,
   linesIn,
   placeKey,
   placeOfLine,
@@ -157,20 +158,18 @@ interface CodeFilesBase<Label extends string> extends Omit<
    */
   sideBySide?: boolean | undefined;
   /** Something at the end of the head, for example a button that opens the file. */
-  aside?: ((file: CodeFile, group: string | undefined) => ReactNode) | undefined;
+  aside?: ((file: CodeFile, group?: string) => ReactNode) | undefined;
   /** The buttons in the bar of a hunk. */
-  hunkActions?:
-    | ((hunk: DiffHunk, file: CodeFile, group: string | undefined) => readonly CodeFilesAction[])
-    | undefined;
+  hunkActions?: ((hunk: DiffHunk, file: CodeFile, group?: string) => readonly CodeFilesAction[]) | undefined;
   /**
    * The person needs the lines of a file: a `waiting` one comes near, or somebody pressed the button of a `large` or a `failed`
    * one.
    */
-  onNeedLines?: ((path: string, group: string | undefined) => void) | undefined;
+  onNeedLines?: ((path: string, group?: string) => void) | undefined;
   /** Shows a button for the unchanged lines before a hunk. The numbers are the ones of the new file. See `withMoreLines`. */
-  onMoreLines?: ((path: string, from: number, to: number, group: string | undefined) => void) | undefined;
+  onMoreLines?: ((path: string, from: number, to: number, group?: string) => void) | undefined;
   /** A person opened the lines that are gone. It does not run when they close. */
-  onGoneOpen?: ((path: string, before: number, group: string | undefined) => void) | undefined;
+  onGoneOpen?: ((path: string, before: number, group?: string) => void) | undefined;
   /** A press on the number of a line, or with Shift on a range. With a finger, all of the line is the number. */
   onLinesPress?: ((lines: CodeLines) => void) | undefined;
   /** The lines with a mark, for example the ones in the address of the page. */
@@ -220,7 +219,7 @@ export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label>
         /** Where the view starts, if it has no place of a visit. */
         start?: (FilePlace & { lines?: CodeRange | undefined; side?: DiffSide | undefined }) | undefined;
         /** The first file in view is a different one now. */
-        onSeen?: ((path: string, group: string | undefined) => void) | undefined;
+        onSeen?: ((path: string, group?: string) => void) | undefined;
         control?: Ref<CodeFilesControl> | undefined;
         /**
          * The search of a browser finds only what is near the view. With `keys`, Ctrl+F and Cmd+F open the one of the view while the
@@ -744,7 +743,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const [reads] = inView.flatMap((piece) => present.files.get(piece.file) ?? []);
     if (reads && reads.id !== seenFile.current) {
       seenFile.current = reads.id;
-      onSeen?.(reads.file.path, reads.group);
+      onSeen?.(reads.file.path, ...groupOf(reads));
     }
     const around = list.slice(Math.max(seen.first - 3, 0), seen.end + 6);
     for (const id of asked.current)
@@ -1054,17 +1053,17 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const own = plan.files.get(id);
       const hunk = own?.file.hunks?.[index];
       if (own && hunk)
-        hunkActions?.(hunk, own.file, own.group)
+        hunkActions?.(hunk, own.file, ...groupOf(own))
           .find((action) => action.label === name)
           ?.onClick();
     };
     host.loadMore = (id, from, to) => {
       const own = plan.files.get(id);
-      if (own) onMoreLines?.(own.file.path, from, to, own.group);
+      if (own) onMoreLines?.(own.file.path, from, to, ...groupOf(own));
     };
     host.load = (id) => {
       const own = plan.files.get(id);
-      if (own) onNeedLines?.(own.file.path, own.group);
+      if (own) onNeedLines?.(own.file.path, ...groupOf(own));
     };
     host.undo = (part) => onUndoRevert?.(part);
   });
@@ -1123,7 +1122,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       if (isNew) next.add(goneKey(id, spot));
       setOpen(next);
       const own = plan.files.get(id);
-      if (isNew && own) onGoneOpen?.(own.file.path, spot, own.group);
+      if (isNew && own) onGoneOpen?.(own.file.path, spot, ...groupOf(own));
       return;
     }
     const isSelecting = document.getSelection()?.isCollapsed === false && event.detail > 0;
@@ -1185,7 +1184,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const file = latest.current.plan.files.get(piece.file);
       const hunk = file?.file.hunks?.[piece.hunk];
       if (onMoreLines && piece.before > 0) return true;
-      return Boolean(file && hunk && hunkActions && hunkActions(hunk, file.file, file.group).length > 0);
+      return Boolean(
+        file && hunk && hunkActions && hunkActions(hunk, file.file, ...groupOf(file)).length > 0,
+      );
     }
     if (piece.kind === 'note') return onNeedLines !== undefined && /^(?:large|failed)$/.test(piece.note);
     if (piece.kind === 'group') return Boolean(piece.group.content);
