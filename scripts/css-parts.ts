@@ -162,9 +162,16 @@ function findBelow(place: Place): { component: (name: string) => string; owner: 
   const { below } = place;
   if (!below) return { component: (name) => name, owner: new Map() };
   const parts = cssParts(below.place);
+  /** The file of a component that only the packages of Nodaic use. No entry for applications names it. */
+  const inside = (name: string): string | undefined =>
+    globSync('*.tsx', { cwd: folderOf(below.place) }).find((file) =>
+      readFileSync(join(folderOf(below.place), file), 'utf8').includes(`export function ${name}(`),
+    );
   return {
     component: (name) => {
-      const part = parts.find((each) => each.components.includes(name) || each.name === fileName(name));
+      const part =
+        parts.find((each) => each.components.includes(name) || each.name === fileName(name)) ??
+        parts.find((each) => `${each.name}.tsx` === inside(name));
       if (!part) throw new Error(`No CSS file for ${name} of ${below.name}.`);
       return part.name;
     },

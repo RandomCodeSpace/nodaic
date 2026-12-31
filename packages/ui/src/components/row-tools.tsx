@@ -64,8 +64,10 @@ export type ItemAction = ActionBase &
 export const rowAttribute = 'data-nd-row';
 /** A row has it while the toolbar is in it. */
 export const usedAttribute = 'data-nd-row-used';
-/** The part of a row that gets the toolbar. Without it, the row gets it. */
+/** The part of a row that gets the toolbar. Without it, the row gets it. With `none`, the row has its buttons itself. */
 export const toolsAttribute = 'data-nd-tools';
+
+type ToolSize = 'tiny' | 'small';
 
 export interface RowToolsProps {
   /** The element with the rows. */
@@ -75,7 +77,7 @@ export interface RowToolsProps {
   actionsOf: (key: string) => readonly ItemAction[];
   /** A few words before the buttons, for example the time of a message. */
   noteOf?: ((key: string) => string | undefined) | undefined;
-  size?: 'tiny' | 'small' | undefined;
+  size?: ToolSize | ((key: string) => ToolSize) | undefined;
   /** The button of the menu. `alone`: only if no action is in the row, because the row opens the same menu. */
   more?: 'always' | 'alone' | undefined;
   onAction: (value: string, key: string) => void;
@@ -103,8 +105,10 @@ export function RowTools({
   const owner = useRef<HTMLElement | null>(null);
 
   const show = useCallback(
-    (next: HTMLElement | null) => {
-      const to = next?.querySelector(`[${toolsAttribute}]`) ?? next;
+    (used: HTMLElement | null) => {
+      const part = used?.querySelector(`[${toolsAttribute}]`);
+      const next = part?.getAttribute(toolsAttribute) === 'none' ? null : used;
+      const to = next && (part ?? next);
       if (next === owner.current && (to === null || place?.parentElement === to)) return;
       // The browser takes the focus from an element that moves, and gives it to nothing.
       if (place?.contains(document.activeElement)) {
@@ -174,45 +178,27 @@ export function RowTools({
   }, [list, place, show]);
 
   const run = async (action: ItemAction, own: string, button: HTMLElement | null): Promise<void> => {
-    if (action.off !== undefined || action.href !== undefined) return;
-    if (action.copies === undefined) {
-      onAction(action.value, own);
-      return;
-    }
     const at = button ?? list.current;
-    if (!at) return;
-    const text = typeof action.copies === 'string' ? action.copies : action.copies();
-    if (!(await copyText(text, at))) return;
-    announce(at, words.copied);
-    setCopied(action.value);
+    if (await runAction(action, at, words.copied, () => onAction(action.value, own))) setCopied(action.value);
   };
   const note = key === undefined ? undefined : noteOf?.(key);
-  const quick = key === undefined ? [] : actionsOf(key).filter(({ inRow }) => inRow);
+  const all = key === undefined ? [] : actionsOf(key);
+  const quick = all.filter(({ inRow }) => inRow);
+  const own = typeof size === 'function' ? size(key ?? '') : size;
   return (
     <>
       {place && key !== undefined
         ? createPortal(
             <>
               {note === undefined ? null : <span className="nd-row-tools-note nd">{note}</span>}
-              {quick.map((action) =>
-                action.href !== undefined && action.off === undefined ? (
-                  <IconLink key={action.value} size={size} label={action.label} href={action.href}>
-                    {action.icon}
-                  </IconLink>
-                ) : (
-                  <IconButton
-                    key={action.value}
-                    size={size}
-                    label={copied === action.value ? words.copied : action.label}
-                    {...offFor(action)}
-                    onClick={(event) => void run(action, key, event.currentTarget)}
-                  >
-                    {copied === action.value ? <CheckIcon /> : action.icon}
-                  </IconButton>
-                ),
-              )}
-              {more === 'always' || quick.length === 0 ? (
-                <IconButton size={size} label={words.moreActions} {...menu.button(key)}>
+              <QuickButtons
+                actions={quick}
+                size={own}
+                copied={copied}
+                onRun={(action, button) => void run(action, key, button)}
+              />
+              {all.length > 0 && (more === 'always' || quick.length === 0) ? (
+                <IconButton size={own} label={words.moreActions} {...menu.button(key)}>
                   <MoreIcon />
                 </IconButton>
               ) : null}
@@ -221,9 +207,87 @@ export function RowTools({
           )
         : null}
       <SharedMenu menu={menu}>
-        {(own) => itemsFor(actionsOf(own), (action) => void run(action, own, null))}
+        {(id) => itemsFor(actionsOf(id), (action) => void run(action, id, null))}
       </SharedMenu>
     </>
+  );
+}
+
+/** Copies the text of an action, or gives the press to the application. True if a text is copied now. */
+async function runAction(
+  action: ItemAction,
+  at: HTMLElement | null,
+  copied: string,
+  onAction: () => void,
+): Promise<boolean> {
+  if (action.off !== undefined || action.href !== undefined) return false;
+  if (action.copies === undefined) {
+    onAction();
+    return false;
+  }
+  if (!at) return false;
+  const text = typeof action.copies === 'string' ? action.copies : action.copies();
+  if (!(await copyText(text, at))) return false;
+  announce(at, copied);
+  return true;
+}
+
+/** One button for each action. */
+function QuickButtons({
+  actions,
+  size,
+  copied,
+  onRun,
+}: {
+  actions: readonly ItemAction[];
+  size: ToolSize;
+  copied: string | undefined;
+  onRun: (action: ItemAction, button: HTMLElement) => void;
+}): ReactElement {
+  const words = useWords();
+  return (
+    <>
+      {actions.map((action) =>
+        action.href !== undefined && action.off === undefined ? (
+          <IconLink key={action.value} size={size} label={action.label} href={action.href}>
+            {action.icon}
+          </IconLink>
+        ) : (
+          <IconButton
+            key={action.value}
+            size={size}
+            label={copied === action.value ? words.copied : action.label}
+            {...offFor(action)}
+            onClick={(event) => onRun(action, event.currentTarget)}
+          >
+            {copied === action.value ? <CheckIcon /> : action.icon}
+          </IconButton>
+        ),
+      )}
+    </>
+  );
+}
+
+/** The buttons of one row that are always there, for a finger: a touch screen has no pointer that brings a toolbar. */
+export function RowButtons({
+  actions,
+  onAction,
+}: {
+  actions: readonly ItemAction[];
+  onAction: (value: string) => void;
+}): ReactElement {
+  const words = useWords();
+  const [copied, setCopied] = useState<string>();
+  const run = async (action: ItemAction, button: HTMLElement): Promise<void> => {
+    if (await runAction(action, button, words.copied, () => onAction(action.value))) setCopied(action.value);
+  };
+  return (
+    <QuickButtons
+      actions={actions}
+      size="small"
+      copied={copied}
+      onRun={(action, button) => void run(action, button)}
+    />
   );
 }
 

@@ -4,7 +4,13 @@ export { createWords } from './components/create-words.tsx';
 export { countText, useCountText } from './components/count-text.ts';
 export { copyText } from './components/copy-text.ts';
 export { cx } from './components/cx.ts';
-export { RowTools, rowAttribute, toolsAttribute, type RowToolsProps } from './components/row-tools.tsx';
+export {
+  RowButtons,
+  RowTools,
+  rowAttribute,
+  toolsAttribute,
+  type RowToolsProps,
+} from './components/row-tools.tsx';
 export { Floating } from './components/floating.tsx';
 export { Trigger } from './components/layer-place.tsx';
 export { ownKeys, useBack, usePopup } from './components/popup.ts';
