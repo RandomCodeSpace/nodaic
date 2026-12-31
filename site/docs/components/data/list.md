@@ -49,7 +49,8 @@ Set `question`. The row keeps its place and its name, the question opens below t
 
 ### Open a form in the place of a row
 
-Give a `ListItem` the `title` `null`, and the form as its children: they have the width of the list, between its lines.
+Give a `ListItem` the `title` `null`, and the form as its children: they have the width of the list, between its lines. Such an item has no
+`mark`, no `actions` and no `answer`.
 
 ### Say what happened
 

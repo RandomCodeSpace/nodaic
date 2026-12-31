@@ -1,19 +1,26 @@
-import type { ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import { toneOrNone, type Tone } from './tone.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface SeparatorProps extends NativeProps<'hr'> {
-  /** `vertical` is for a row. */
-  orientation?: 'horizontal' | 'vertical';
+interface SeparatorBase extends NativeProps<'hr'> {
   /** A clear limit, for example above the foot of a list that scrolls. */
   strong?: boolean;
   /** The line and its text have a meaning, for example `danger` above a part that goes away. The text must say it too. */
   tone?: Tone | undefined;
-  /** Where the text stands on the line. */
-  align?: 'center' | 'start' | undefined;
 }
+
+type SeparatorForm =
+  | {
+      /** `vertical` is for a row. */
+      orientation?: 'horizontal' | 'vertical';
+      /** Where the text stands on the line. `start` is only for a horizontal line with a text. */
+      align?: 'center' | undefined;
+    }
+  | { orientation?: 'horizontal'; align: 'start'; children: ReactNode };
+
+export type SeparatorProps = SeparatorBase & SeparatorForm;
 
 /** A line between two parts. It can have a short text in the middle or at the start. */
 export const Separator = withRef(function Separator(

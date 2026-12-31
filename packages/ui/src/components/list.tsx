@@ -125,6 +125,9 @@ export const ListCell = withRef(function ListCell(
 
 const itemRow = '.nd-list-item';
 
+/** With the `title` `null`, the children have the complete row, so a value beside them does not compile. */
+type Beside<Heading, Value> = Heading extends null ? undefined : Value;
+
 export interface ListItemProps<Heading extends ReactNode = ReactNode> extends Omit<
   NativeProps<'li'>,
   'title'
@@ -132,9 +135,9 @@ export interface ListItemProps<Heading extends ReactNode = ReactNode> extends Om
   /** With `null`, the children take the complete row, for example a form in the place of an item. */
   title: Title<Heading>;
   /** A mark before the text, for example an `Avatar` or an icon. */
-  mark?: ReactNode;
+  mark?: Beside<Heading, ReactNode>;
   /** Buttons or a state at the end of the row. */
-  actions?: ReactNode;
+  actions?: Beside<Heading, ReactNode>;
   /** One or more `ListCell` between the text and the buttons, in a list with `columns`. */
   cells?: ReactNode;
   /** It is turned off, or it waits, so its words are quiet. Say why in a cell or in the text. */
@@ -143,7 +146,7 @@ export interface ListItemProps<Heading extends ReactNode = ReactNode> extends Om
    * What happened to the last change in the row, as in a `Setting`. In a list with `columns`, "Saved" stands on the line of the
    * title, and `null` keeps the room for it. In other lists, in a narrow place and for a reason, the answer has a line below the row.
    */
-  answer?: Answer | null | undefined;
+  answer?: Beside<Heading, Answer | null | undefined>;
   /** It asks in its own place, before it does something that a person cannot take back. The safe button takes the place of `actions`. */
   question?: RowQuestion | null | undefined;
   /** It is gone, and "Undo" stands in its place. Take the item out of the list when `onEnd` runs. */

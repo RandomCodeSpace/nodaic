@@ -1938,6 +1938,41 @@ export const settings = [
   <ui.PathField key="" label="" value="/" onValueChange={(path: string) => path} />,
 ];
 
+/** An application can have its own row around the one of the list. */
+function OwnItem({ title, mark }: { title: ReactNode; mark?: ReactNode }): ReactNode {
+  return <ui.ListItem title={title} mark={mark} actions={button} answer={null} />;
+}
+
+export const listItems = [
+  <OwnItem key="" title="Build" />,
+  <ui.ListItem key="" title="Build" mark={button} actions={button} answer={{ kind: 'saving' }} />,
+  <ui.ListItem key="" title={text ? <b>Build</b> : null} mark={button} />,
+  <ui.ListItem key="" title={null} mark={undefined}>
+    {button}
+  </ui.ListItem>,
+  // @ts-expect-error -- without a title, the children have the complete row
+  <ui.ListItem key="" title={null} mark={button} />,
+  // @ts-expect-error -- without a title, the children have the complete row
+  <ui.ListItem key="" title={null} actions={button} />,
+  // @ts-expect-error -- without a title, the children have the complete row
+  <ui.ListItem key="" title={null} answer={null} />,
+];
+
+export const separators = [
+  <ui.Separator key="" />,
+  <ui.Separator key="" orientation="vertical" />,
+  <ui.Separator key="" orientation={text ? 'vertical' : 'horizontal'} align="center" />,
+  <ui.Separator key="" align={text ? 'start' : 'center'}>
+    Today
+  </ui.Separator>,
+  // @ts-expect-error -- only a text has a place on the line
+  <ui.Separator key="" align="start" />,
+  // @ts-expect-error -- a vertical line has no text
+  <ui.Separator key="" orientation="vertical" align="start">
+    Today
+  </ui.Separator>,
+];
+
 export const commands = [
   <ui.CommandLog
     key=""

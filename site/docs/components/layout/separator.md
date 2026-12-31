@@ -15,7 +15,7 @@ Give the separator a short text.
 
 [Two ways to sign in](../../../examples/separator/text.tsx)
 
-With `align="start"`, the text stands at the start of the line. A `tone` gives both a meaning, for example `danger` above a part that
+With `align="start"`, the text stands at the start of the line. A line without a text and a vertical line do not have it. A `tone` gives both a meaning, for example `danger` above a part that
 goes away. Say it in the text too, because a color alone says nothing to a screen reader.
 
 ## Separate parts of a row
