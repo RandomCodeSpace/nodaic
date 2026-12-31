@@ -44,6 +44,23 @@ export function stateOf(text: string): RowState | undefined {
   return Object.hasOwn(states, word) ? states[word] : undefined;
 }
 
+const levels: Readonly<Record<string, 'failed' | 'warning' | 'skipped'>> = {
+  critical: 'failed',
+  high: 'failed',
+  medium: 'warning',
+  low: 'skipped',
+  p0: 'failed',
+  p1: 'failed',
+  p2: 'warning',
+  p3: 'skipped',
+};
+
+/** How bad something is, for example "High" or "P1", as the state that has the same color. */
+export function levelOf(text: string): RowState | undefined {
+  const word = text.trim().toLowerCase();
+  return Object.hasOwn(levels, word) ? levels[word] : undefined;
+}
+
 /** Makes "Café" and "cafe" equal. */
 export function fold(text: string): string {
   const lower = text.toLowerCase();

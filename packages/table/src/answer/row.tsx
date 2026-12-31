@@ -1,7 +1,7 @@
 import { memo, type ReactElement, type ReactNode } from 'react';
 import { CurrentButton, isBlank, PathCell, stateLooks } from '../cell-parts.tsx';
 import type { CellValue } from '../types.ts';
-import { stateOf, type Extent, type RowState, type SortValue } from '../values.ts';
+import { levelOf, stateOf, type Extent, type RowState, type SortValue } from '../values.ts';
 import { sameRow } from './columns.ts';
 import { textOf } from './core.ts';
 import type { Column } from './types.ts';
@@ -38,10 +38,12 @@ function contentOf(
   { row, text }: RowProps,
   value: CellValue,
   state: RowState | undefined,
+  isLevel: boolean,
 ): ReactNode {
   const plain = textOf(value);
   if (column.show === 'path' && plain !== '') return <PathCell path={plain} />;
-  if (!state) return column.cell(row);
+  // The word says a level, and the color only helps.
+  if (!state || isLevel) return column.cell(row);
   // The icon replaces a sign in the text.
   const word = column.named ? '' : plain.replace(/^[^\p{L}]+/u, '');
   const [, Icon] = stateLooks[state];
@@ -83,8 +85,9 @@ function RowView(props: RowProps): ReactElement {
     <tr data-row="" aria-rowindex={place} aria-current={current || undefined}>
       {columns.map((column, index) => {
         const value = column.value(row);
-        const state = column.show === 'state' ? stateOf(textOf(value)) : undefined;
-        const content = contentOf(column, props, value, state);
+        const own = column.show === 'state' ? stateOf(textOf(value)) : undefined;
+        const state = own ?? (column.show === 'state' ? levelOf(textOf(value)) : undefined);
+        const content = contentOf(column, props, value, state, own === undefined);
         const bar = props.bars.get(column.key);
         // An empty cell cannot name its row.
         const names = index === 0 && textOf(value) !== '';

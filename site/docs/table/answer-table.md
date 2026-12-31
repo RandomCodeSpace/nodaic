@@ -74,7 +74,8 @@ Give `rowKey`, and columns with a `value`. `show` draws more than the text:
 
 [Runs with bars and states](../../examples/answer-table/fields.tsx)
 
-For rows of texts, `showsOf(heads, rows)` finds the columns that have only states, or only amounts that a person compares.
+For rows of texts, `showsOf(heads, rows)` finds the columns that have only states, or only amounts that a person
+compares. Below "Severity", "Status" or "Result", also "High", "Low" or "P1" get a color.
 
 For a few rows, `controls={false}` takes the buttons out of the heads.
 
