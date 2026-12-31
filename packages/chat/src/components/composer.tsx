@@ -501,7 +501,7 @@ export const Composer = withRef(function Composer(
       onDrop={dropped}
     >
       {live ? (
-        <LiveHead live={live} name={name} area={area} onEnd={keepRoom} />
+        <LiveHead live={live} name={name} area={area} onEnd={inline && !ask ? keepRoom : undefined} />
       ) : room === undefined ? null : (
         <LiveRest width={room} />
       )}

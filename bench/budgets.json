@@ -343,7 +343,7 @@
     }
   },
   "css": {
-    "chat": { "rules": 999, "selectors": 1308, "has": 41, "general": 300 },
+    "chat": { "rules": 1003, "selectors": 1312, "has": 41, "general": 300 },
     "dates": { "rules": 62, "selectors": 75, "general": 15 },
     "graph": { "rules": 384, "selectors": 613, "has": 3, "general": 298 },
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },

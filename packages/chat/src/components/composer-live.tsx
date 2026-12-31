@@ -297,7 +297,8 @@ export const LiveHead = memo(function LiveHead({
   name: readonly [string, string];
   /** The text gets the focus of a part that goes away. */
   area: RefObject<HTMLTextAreaElement | null>;
-  onEnd: (row: HTMLElement) => void;
+  /** The line goes away. Only for a field of one line: it reads a size. */
+  onEnd: ((row: HTMLElement) => void) | undefined;
 }): ReactElement {
   const { state, text, code, since, onOpen, openLabel, progress, counts, detail, detailLabel } = live;
   const tone = tones.find((one) => one === live.tone);
@@ -314,6 +315,7 @@ export const LiveHead = memo(function LiveHead({
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const head = row.current;
+    if (!onEnd) return undefined;
     // Now the line is still in the page.
     return () => {
       if (head) onEnd(head);
