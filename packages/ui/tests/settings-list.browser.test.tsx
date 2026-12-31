@@ -1,0 +1,176 @@
+import { useState, type ReactElement } from 'react';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { Button, List, ListCell, ListItem } from '../src/index.ts';
+import { finger, small } from './finger.ts';
+import { expectNoFaults, setLook } from './setup.ts';
+
+const nothing = (): void => undefined;
+const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
+const heights = (selector: string): number[] =>
+  all(selector).map((element) => Math.round(element.getBoundingClientRect().height * 10) / 10);
+const button = (name: string | RegExp) => page.getByRole('button', { name });
+const middle = (element: Element): [number, number] => {
+  const { top, bottom, right } = element.getBoundingClientRect();
+  return [Math.round((top + bottom) / 2), Math.round(right)];
+};
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(900, 700);
+});
+
+const files = ['one', 'two', 'three'] as const;
+
+function Files({ remove }: { remove?: () => void }): ReactElement {
+  const [asks, setAsks] = useState<string | null>(null);
+  const [gone, setGone] = useState<string | null>(null);
+  return (
+    <List columns aria-label="Files">
+      {files.map((name, at) => (
+        <ListItem
+          key={name}
+          title={name}
+          cells={
+            <>
+              <ListCell width="l" tone="warning">
+                Not saved
+              </ListCell>
+              <ListCell width="s" numeric share={0.5}>
+                {at} MB
+              </ListCell>
+            </>
+          }
+          actions={
+            <Button
+              size="small"
+              aria-label={`${at === 1 ? 'Remove all of it' : 'Remove'}: ${name}`}
+              onClick={() => setAsks(name)}
+            >
+              {at === 1 ? 'Remove all of it' : 'Remove'}
+            </Button>
+          }
+          question={
+            asks === name
+              ? {
+                  title: 'It is lost then.',
+                  actions: (
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        remove?.();
+                        setAsks(null);
+                        setGone(name);
+                      }}
+                    >
+                      Lose it
+                    </Button>
+                  ),
+                  onKeep: () => setAsks(null),
+                }
+              : null
+          }
+          left={
+            gone === name
+              ? { text: 'Removed', onUndo: () => setGone(null), onGone: () => setGone('never') }
+              : null
+          }
+        >
+          {name}.txt
+        </ListItem>
+      ))}
+    </List>
+  );
+}
+
+describe('a list with columns', () => {
+  test('its columns stand below each other, also the buttons', async () => {
+    await render(<Files />);
+    for (const cell of ['.nd-list-cell[data-width="l"]', '.nd-list-cell[data-width="s"]'])
+      expect(new Set(all(cell).map((one) => Math.round(one.getBoundingClientRect().left))).size).toBe(1);
+    expect(new Set(all('.nd-list-item .nd-button').map((one) => middle(one)[1])).size).toBe(1);
+    expect(new Set(heights('.nd-list-item'))).toEqual(new Set([53]));
+    await expectNoFaults();
+  });
+
+  test('a compact height is 40 px', async () => {
+    await render(
+      <List columns dense>
+        <ListItem title="one" actions={<Button size="small">Open</Button>} />
+      </List>,
+    );
+    expect(heights('.nd-list-item')).toEqual([41]);
+  });
+
+  test('a narrow place cuts nothing', async () => {
+    await page.viewport(360, 700);
+    await render(<Files />);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+    const [title, state] = [all('.nd-list-title')[0], all('.nd-list-cell[data-width="l"]')[0]];
+    expect(state?.getBoundingClientRect().left).toBe(title?.getBoundingClientRect().left);
+    await expectNoFaults();
+  });
+
+  test('the safe button stands where the first press was, and the focus goes there and back', async () => {
+    await render(<Files />);
+    const before = middle(button('Remove: one').element());
+    await button('Remove: one').click();
+    const keep = button('Cancel: It is lost then.');
+    await expect.element(keep).toHaveFocus();
+    expect(middle(keep.element())).toEqual(before);
+    await expect.element(page.getByRole('group', { name: 'It is lost then.' })).toBeVisible();
+    await expectNoFaults();
+    // A second press in the same place does no harm.
+    await userEvent.keyboard('{Enter}');
+    await expect.element(button('Remove: one')).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(keep).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(button('Remove: one')).toHaveFocus();
+  });
+
+  test('a row that is gone keeps its place with "Undo"', async () => {
+    const remove = vi.fn<() => void>();
+    await render(<Files remove={remove} />);
+    const before = heights('.nd-list-item');
+    await button('Remove all of it: two').click();
+    await button('Lose it').click();
+    expect(remove).toHaveBeenCalledTimes(1);
+    const undo = button('Undo: Removed');
+    await expect.element(undo).toHaveFocus();
+    expect(heights('.nd-list-item')).toEqual(before);
+    await expectNoFaults();
+    await undo.click();
+    await expect.element(button('Remove all of it: two')).toHaveFocus();
+  });
+
+  test('it goes after 8 seconds, but not below the pointer', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const gone = vi.fn<() => void>();
+    const screen = await render(
+      <List columns>
+        <ListItem title="one" left={{ text: 'Removed', onUndo: nothing, onGone: gone }} />
+      </List>,
+    );
+    const list = document.querySelector('.nd-list');
+    list?.dispatchEvent(new PointerEvent('pointerenter'));
+    vi.advanceTimersByTime(9000);
+    expect(gone).not.toHaveBeenCalled();
+    // The focus came with a press, so it does not hold the row.
+    document.dispatchEvent(new PointerEvent('pointerdown'));
+    list?.dispatchEvent(new PointerEvent('pointerleave'));
+    expect(gone).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+  });
+});
+
+test.runIf(navigator.userAgent.includes('Chrome'))('a finger has 44 px', async () => {
+  await finger(true);
+  onTestFinished(() => finger(false));
+  await render(<Files />);
+  expect(small()).toEqual([]);
+});

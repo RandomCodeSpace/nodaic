@@ -142,6 +142,7 @@ export * from './components/toggle-button.tsx';
 export type { Tone } from './components/tone.ts';
 export * from './components/toolbar.tsx';
 export * from './components/tooltip.tsx';
+export type { ItemLeft } from './components/undo-in-place.tsx';
 export * from './components/tour.tsx';
 export * from './components/tree.tsx';
 export * from './components/veil.tsx';

@@ -31,6 +31,27 @@ it, use a [Row](row.md).
 
 [Files that open](../../../examples/list/dense.tsx)
 
+## Show columns
+
+With `columns`, the values in `cells` and the buttons of all rows stand below each other. A row is 52 px high, or 40 px with `dense`.
+In a narrow place, the number stands beside the title, and the other values below the text.
+
+[Working copies with their size](../../../examples/list/columns.tsx)
+
+Give a `ListCell` the same `width` in each row. `share` draws a line below a number, so a person sees the largest one at once. For a
+row that is turned off, set `off` and say why in a cell. For more than one number in each row, use a [Table](table.md).
+
+### Ask before a loss
+
+Set `question`. The row keeps its place and its name, the question opens below them, and the safe button takes the place of
+`actions`. It works as a [Question](../forms/question.md).
+
+### Keep the place of a row that is gone
+
+Set `left` after an action that a person can take back. The row says what happened and has "Undo". Nothing comes below the pointer.
+After 8 seconds, and not while the pointer or the keyboard is there, `onGone` runs: then take the item out of the list. In
+[Rows](rows.md), `leave` does the same.
+
 ## Show many short rows
 
 `compact` makes low rows without lines. With `marks="word"`, the marks have a column of one width, so all titles start at
@@ -59,3 +80,7 @@ the buttons without the row.
 [ListProps](../../../../packages/ui/src/components/list.tsx#ListProps)
 
 [ListItemProps](../../../../packages/ui/src/components/list.tsx#ListItemProps)
+
+[ListCellProps](../../../../packages/ui/src/components/list.tsx#ListCellProps)
+
+[ItemLeft](../../../../packages/ui/src/components/undo-in-place.tsx#ItemLeft)

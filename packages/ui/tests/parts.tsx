@@ -646,6 +646,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.TextInput aria-label="Name" />
     </ui.InlineForm>
   ),
+  ListCell: (
+    <ui.ListCell tone="warning" numeric detail="of 9 GB" share={0.4}>
+      4 GB
+    </ui.ListCell>
+  ),
   Question: (
     <ui.Question open title="Remove the list?" actions={<ui.Button>Remove</ui.Button>} onKeep={nothing}>
       <ui.Button>Remove the list…</ui.Button>
