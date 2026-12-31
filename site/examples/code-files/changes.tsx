@@ -55,7 +55,7 @@ export default function Changes(): ReactElement {
       label="The file"
       variant="sheet"
       files={[fileOf((oldStart) => reverted.some(({ line }) => line === oldStart))]}
-      goneOpen
+      defaultGoneOpen
       hunkActions={({ oldStart, newStart, lines }) => {
         const plus = lines.filter(({ kind }) => kind === 'added').length;
         const minus = lines.length - plus;

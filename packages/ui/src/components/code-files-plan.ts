@@ -663,7 +663,7 @@ export interface PlanInput {
   heads: boolean;
   /** There is room for the old and the new lines beside each other. */
   sideBySide: boolean;
-  /** Each hunk has a bar, and each change of a complete file, because there is something to do in it. */
+  /** Each hunk has a bar, and each change of a complete file. */
   bars: boolean;
 }
 

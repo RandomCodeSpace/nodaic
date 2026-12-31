@@ -1898,8 +1898,8 @@ describe('lines that are gone', () => {
     ],
   };
   test('have a button at their place, and a press shows them there', async () => {
-    const opened = vi.fn<(path: string, before: number) => void>();
-    await render(<View files={[file]} onGoneOpen={opened} />);
+    const change = vi.fn<(isOpen: boolean, path: string, before: number) => void>();
+    const screen = await render(<View files={[file]} onGoneOpenChange={change} memory="gone" />);
     await rest();
     const button = page.getByRole('button', { name: '3 lines removed here' });
     const own = button.element();
@@ -1909,7 +1909,7 @@ describe('lines that are gone', () => {
     expect(top - before).toBeGreaterThanOrEqual(0);
     expect(top - before).toBeLessThan(8);
     await button.click();
-    expect(opened.mock.calls).toEqual([['src/a.ts', 12]]);
+    expect(change.mock.calls).toEqual([[true, 'src/a.ts', 12]]);
     expect(
       [...document.querySelectorAll('.nd-listing-gone .nd-listing-text')].map((each) => each.textContent),
     ).toEqual(['old 1', 'old 2', 'old 3']);
@@ -1922,7 +1922,14 @@ describe('lines that are gone', () => {
     await expectNoFaults();
     await button.click();
     expect(topOf(rowOf('line 12'))).toBeCloseTo(before, 0);
-    expect(opened).toHaveBeenCalledOnce();
+    expect(change.mock.lastCall).toEqual([false, 'src/a.ts', 12]);
+    // The next visit has the same lines open.
+    await button.click();
+    await screen.unmount();
+    await render(<View files={[file]} memory="gone" />);
+    await rest();
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+    expect(goneRows()).toHaveLength(3);
   });
 });
 
@@ -2042,7 +2049,7 @@ function FileReverts(): ReactElement {
   return (
     <View
       files={[file]}
-      goneOpen
+      defaultGoneOpen
       reverted={reverted}
       onUndoRevert={() => setReverted([])}
       hunkActions={({ oldStart }) => [
@@ -2083,13 +2090,13 @@ describe('the changes of a complete file', () => {
 
   test('have a bar with the buttons, and the old lines below it from the start', async () => {
     const press = vi.fn<(hunk: DiffHunk) => void>();
-    const opened = vi.fn();
+    const change = vi.fn();
     await render(
       <View
         files={[small]}
         variant="sheet"
-        goneOpen
-        onGoneOpen={opened}
+        defaultGoneOpen
+        onGoneOpenChange={change}
         hunkActions={(hunk) => [{ label: 'Revert', onClick: () => press(hunk) }]}
       />,
     );
@@ -2119,15 +2126,24 @@ describe('the changes of a complete file', () => {
     const button = page.getByRole('button', { name: '3 lines removed here' });
     await button.click();
     expect(goneRows()).toEqual([['22', 'old 22']]);
-    expect(opened).not.toHaveBeenCalled();
     await button.click();
-    expect(opened.mock.calls).toEqual([['src/a.ts', 4]]);
+    expect(change.mock.calls).toEqual([
+      [false, 'src/a.ts', 4],
+      [true, 'src/a.ts', 4],
+    ]);
+  });
+
+  test('can have bars without buttons', async () => {
+    await render(<View files={[small]} variant="sheet" hunkBars />);
+    await rest();
+    expect(changeBars()).toEqual(['Change 1 of 2', 'Change 2 of 2']);
+    expect(document.querySelector('.nd-listing-bar button')).toBeNull();
   });
 
   test('are the next change, also one without a new line, and the last one at the end of the file', async () => {
     const control = createRef<CodeFilesControl>();
     const screen = await render(
-      <View files={[large]} control={control} goneOpen hunkActions={() => undo()} wrap={false} />,
+      <View files={[large]} control={control} defaultGoneOpen hunkActions={() => undo()} wrap={false} />,
     );
     await rest();
     // A page of 200 changes has only what is near the view.
@@ -2188,7 +2204,7 @@ describe('the changes of a complete file', () => {
     await render(
       <View
         files={[small]}
-        goneOpen
+        defaultGoneOpen
         hunkActions={() => undo()}
         places={places}
         renderPlace={(_, isLost) => <textarea aria-label={isLost ? 'Lost' : 'Remark'} />}

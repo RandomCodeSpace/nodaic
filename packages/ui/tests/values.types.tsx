@@ -658,7 +658,12 @@ export const together = [
     ]}
     onNeedLines={(path: string) => path}
     onMoreLines={(path: string, from: number, to: number) => path + String(from + to)}
-    onGoneOpen={(path: string, before: number) => path + String(before)}
+    defaultGoneOpen
+    onGoneOpenChange={(isOpen: boolean, path: string, before: number) =>
+      path + String(isOpen) + String(before)
+    }
+    hunkBars
+    search="keys"
   />,
   <ui.CodeFiles
     key=""

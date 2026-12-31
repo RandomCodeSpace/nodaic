@@ -168,11 +168,13 @@ interface CodeFilesBase<Label extends string> extends Omit<
   onSideBySideChange?: ((isShown: boolean) => void) | undefined;
   /** Something at the end of the head, for example a button that opens the file. */
   aside?: ((file: CodeFile, group?: string) => ReactNode) | undefined;
-  /**
-   * The buttons in the bar of a hunk. A complete file gets a bar above each change, which says its place, for example "Change 1 of
-   * 2". Its hunk has only the changed lines.
-   */
+  /** The buttons in the bar of a hunk. For a complete file, the hunk is a change, and has only the changed lines. */
   hunkActions?: ((hunk: DiffHunk, file: CodeFile, group?: string) => readonly CodeFilesAction[]) | undefined;
+  /**
+   * Each hunk has a bar, and a complete file has one above each change, for example "Change 1 of 2". With `hunkActions`, the bars
+   * are always there.
+   */
+  hunkBars?: boolean | undefined;
   /**
    * The person needs the lines of a file: a `waiting` one comes near, or somebody pressed the button of a `large` or a `failed`
    * one.
@@ -180,10 +182,13 @@ interface CodeFilesBase<Label extends string> extends Omit<
   onNeedLines?: ((path: string, group?: string) => void) | undefined;
   /** Shows a button for the unchanged lines before a hunk. The numbers are the ones of the new file. See `withMoreLines`. */
   onMoreLines?: ((path: string, from: number, to: number, group?: string) => void) | undefined;
-  /** The lines that are gone show from the start, and a press on their button hides them. Without it, a press shows them. */
-  goneOpen?: boolean | undefined;
-  /** A person opened the lines that are gone. It does not run when they close. */
-  onGoneOpen?: ((path: string, before: number, group?: string) => void) | undefined;
+  /**
+   * The lines that are gone show from the start, and a press on their button hides them. Without it, a press shows them. A new
+   * value counts for all of them again.
+   */
+  defaultGoneOpen?: boolean | undefined;
+  /** A person opened or closed the lines that are gone at this place. */
+  onGoneOpenChange?: ((isOpen: boolean, path: string, before: number, group?: string) => void) | undefined;
   /** A press on the number of a line, or with Shift on a range. With a finger, all of the line is the number. */
   onLinesPress?: ((lines: CodeLines) => void) | undefined;
   /** The lines with a mark, for example the ones in the address of the page. */
@@ -228,7 +233,7 @@ export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label>
   (
     | {
         size?: undefined;
-        /** A name for this view. It then keeps its place, and what is folded, for the next visit. */
+        /** A name for this view. It then keeps its place, and what is folded and open, for the next visit. */
         memory?: string | undefined;
         /** Where the view starts, if it has no place of a visit. */
         start?: (FilePlace & { lines?: CodeRange | undefined; side?: DiffSide | undefined }) | undefined;
@@ -237,9 +242,9 @@ export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label>
         control?: Ref<CodeFilesControl> | undefined;
         /**
          * The search of a browser finds only what is near the view. With `keys`, Ctrl+F and Cmd+F open the one of the view while the
-         * focus is in it, and a second press opens the one of the browser. Normally, only `openFind` opens it.
+         * focus is in it, and a second press opens the one of the browser. Without it, only `openFind` opens it.
          */
-        search?: 'keys' | 'none' | undefined;
+        search?: 'keys' | undefined;
       }
     | {
         /** In a text: as high as its lines. It shows 400 lines, and then a button that shows all. */
@@ -252,11 +257,14 @@ export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label>
       }
   );
 
+const nothing: ReadonlySet<string> = new Set();
+
 /** What a view keeps for the next visit. */
 class Visit {
   readonly near: NearMemory = nearMemory();
   #place: NearPlace | undefined;
-  #folds: ReadonlySet<string> = new Set();
+  #folds: ReadonlySet<string> = nothing;
+  #open: ReadonlySet<string> = nothing;
   get place(): NearPlace | undefined {
     return this.#place;
   }
@@ -269,13 +277,19 @@ class Visit {
   keepFolds(folds: ReadonlySet<string>): void {
     this.#folds = folds;
   }
+  /** The lines that are gone, where the person opened or closed them. */
+  get open(): ReadonlySet<string> {
+    return this.#open;
+  }
+  keepOpen(open: ReadonlySet<string>): void {
+    this.#open = open;
+  }
 }
 
 const visitOf = visitsOf(() => new Visit());
 
 const noPlaces: readonly CodePlace[] = [];
 const noReverted: readonly CodeReverted[] = [];
-const nothing: ReadonlySet<string> = new Set();
 /**
  * The letters of the first lines cost the most when the view opens, so there are only some more than a person sees. A line is
  * three elements, so not as many of them stay in the page as in a list of rows.
@@ -312,10 +326,11 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     onSideBySideChange,
     aside,
     hunkActions,
+    hunkBars = false,
     onNeedLines,
     onMoreLines,
-    goneOpen = false,
-    onGoneOpen,
+    defaultGoneOpen: goneOpen = false,
+    onGoneOpenChange,
     onLinesPress,
     selected,
     marks,
@@ -328,7 +343,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     start,
     onSeen,
     control,
-    search: searchBy = 'none',
+    search: searchBy,
     className,
     onClick,
     onKeyDown,
@@ -348,7 +363,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   useEffect(() => watchClicks(), []);
   const [visit] = useState(() => visitOf(memory));
   const [folds, setFolds] = useState(visit.folds);
-  const [open, setOpen] = useState(nothing);
+  const [open, setOpen] = useState(visit.open);
   const [planner] = useState(codePlanner);
   // The first picture knows only the files that fill it. 400 files with 30,000 lines would make it wait.
   const [isWhole, setWhole] = useState(small || start !== undefined || visit.place !== undefined);
@@ -359,7 +374,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const later = setTimeout(() => setWhole(true));
     return () => clearTimeout(later);
   }, [isWhole]);
-  const bars = hunkActions !== undefined;
+  const bars = hunkBars || hunkActions !== undefined;
   const [used, setUsed] = useState<Used>(noUse);
   const written = used.places;
   const [measured, setMeasured] = useState(lastSize);
@@ -1215,8 +1230,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const next = new Set(open);
       const key = openKey(piece.key, goneOpen);
       if (!next.delete(key)) next.add(key);
+      visit.keepOpen(next);
       setOpen(next);
-      if (!piece.open) onGoneOpen?.(own.file.path, spot, ...groupOf(own));
+      onGoneOpenChange?.(!piece.open, own.file.path, spot, ...groupOf(own));
       return;
     }
     const isSelecting = document.getSelection()?.isCollapsed === false && event.detail > 0;
