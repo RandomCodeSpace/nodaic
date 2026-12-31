@@ -773,7 +773,7 @@ const Turn = memo(function Turn({
 });
 
 /** The words of one line, with the form of the answers. In a button, a link is only its words. */
-const lineOf = (format: TextFormat, text: string, entry: Entry, inButton: boolean | undefined): ReactNode =>
+const lineOf = (format: TextFormat, text: string, entry: Entry, inButton: boolean): ReactNode =>
   format.line?.(text, entry, inButton) ?? text;
 
 interface LineProps {
@@ -827,7 +827,11 @@ const Asked = memo(function Asked({
 function lineContent(format: TextFormat, entry: LineEntry, inButton: boolean): ReactNode {
   const { before, after } = lineParts(entry);
   const { until } = entry;
-  if (after === undefined || until === undefined) return lineOf(format, before, entry, inButton);
+  if (after === undefined || until === undefined) {
+    const words = lineOf(format, before, entry, inButton);
+    // The button is a row of boxes, and code between the words must not become one of them.
+    return inButton && format.line ? <span className="nd-part nd">{words}</span> : words;
+  }
   // A form gives no space at the ends of a line.
   return (
     <span className="nd-part nd">

@@ -4,7 +4,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Conversation } from '../src/components/talk.tsx';
 import type { Entry } from '../src/components/talk-entries.ts';
-import { markdownWith, type MarkdownRules } from '../src/markdown.ts';
+import { markdown, markdownWith, type MarkdownRules } from '../src/markdown.ts';
 import './talk.css';
 import '../src/components/markdown.css';
 import { expectNoFaults, setLook } from './setup.ts';
@@ -77,6 +77,22 @@ test('a rule gets the entry of its text, and news and questions have the form of
   expect(button.element().querySelectorAll('strong, a, button')).toHaveLength(1);
   expect(code.mock.calls.some(([text]) => text === 'cache')).toBe(false);
   await expectNoFaults();
+});
+
+test('a line that opens has code and bold words, and a link is only its words', async () => {
+  const text = 'Run `go test` **again** in [the project](https://example.com)';
+  const talk: Entry[] = [
+    { kind: 'line', id: 'line', text, opens: true },
+    { kind: 'asked', id: 'asked', question: text, answer: 'Yes', opens: true },
+  ];
+  await render(<Conversation entries={talk} format={markdown} />, { wrapper: Box });
+  for (const id of ['line', 'asked']) {
+    const button = document.querySelector<HTMLElement>(`[data-id="${id}"] button`);
+    expect(button?.innerText).toBe('Run go test again in the project');
+    expect(button?.querySelector('code')?.textContent).toBe('go test');
+    expect(button?.querySelector('strong')?.textContent).toBe('again');
+    expect(button?.querySelector('a, button')).toBeNull();
+  }
 });
 
 test('a conversation that comes back shows its finished texts without a new drawing, also with own rules', async () => {

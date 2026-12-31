@@ -194,7 +194,7 @@ export interface AskedEntry extends EntryBase {
 /** News, or a border: "Since you left", "The start of this conversation". */
 export interface LineEntry extends EntryBase {
   kind: 'line';
-  /** With code, bold words and links in the form of the answers. A line that opens is a button, so there it has only words. */
+  /** With code, bold words and links in the form of the answers. A line that opens is a button, so there a link is only its words. */
   text: string;
   /** A moment that comes. The place `{time}` in `text` shows the time until then, and it counts: "Again in {time}". */
   until?: Moment | undefined;
