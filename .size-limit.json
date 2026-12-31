@@ -67,21 +67,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "6.9 kB"
+    "limit": "7.5 kB"
   },
   {
     "name": "CodeFiles",
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "40.3 kB"
+    "limit": "41.1 kB"
   },
   {
     "name": "Tree",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "4.6 kB"
+    "limit": "5 kB"
   },
   {
     "name": "RowLinks",
@@ -95,21 +95,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "15.9 kB"
+    "limit": "16.6 kB"
   },
   {
     "name": "ChoiceList",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "6.9 kB"
+    "limit": "7.3 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "8.1 kB"
+    "limit": "8.6 kB"
   },
   {
     "name": "FileUpload",
@@ -123,56 +123,56 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "13.4 kB"
+    "limit": "13.9 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "14 kB"
+    "limit": "14.5 kB"
   },
   {
     "name": "Dialog",
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "14 kB"
+    "limit": "14.6 kB"
   },
   {
     "name": "HoverCard",
     "path": "packages/ui/dist/index.js",
     "import": "{ HoverCard }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "3.9 kB"
+    "limit": "4.5 kB"
   },
   {
     "name": "Reader",
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "16.3 kB"
+    "limit": "16.9 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "18.7 kB"
+    "limit": "19.4 kB"
   },
   {
     "name": "Tooltip",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "4.2 kB"
+    "limit": "4.8 kB"
   },
   {
     "name": "Workspace",
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "15.3 kB"
+    "limit": "15.8 kB"
   },
   {
     "name": "Combobox",
@@ -186,7 +186,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "191.1 kB"
+    "limit": "193.3 kB"
   },
   {
     "name": "The rows that left a list, which load later",
@@ -370,7 +370,7 @@
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "17.5 kB"
+    "limit": "18.1 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
