@@ -371,7 +371,13 @@ function isField(target: EventTarget | null): boolean {
   return (elementOf(target)?.closest(field) ?? null) !== null;
 }
 
-/** A finger or a pen that stays opens the context menu. */
+/** The finger selects a text in it. That is stronger, and has a menu of its own. */
+function hasSelection(area: Element): boolean {
+  const selection = getSelection();
+  return selection?.isCollapsed === false && selection.containsNode(area, true);
+}
+
+/** A finger or a pen that stays opens the context menu. Not each browser of a phone sends an event for it. */
 function waitForHold(event: PointerEvent): void {
   const area = controlOf(event.target, areaAttribute);
   if (!area || isField(event.target)) return;
@@ -395,7 +401,7 @@ function waitForHold(event: PointerEvent): void {
     window.addEventListener(type, end, options);
   hold = setTimeout(() => {
     end();
-    if (isLost()) return;
+    if (isLost() || hasSelection(area)) return;
     // The finger comes up over the row, and this is no press of the row.
     guardPress(true);
     startDrag(now, true);
