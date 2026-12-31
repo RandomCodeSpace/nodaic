@@ -90,6 +90,20 @@
     }
   }
 
+  /* A mark in the text hangs on the side of the page, so the page gives the direction of the complete line. */
+  :is([data-nd-form='marks'], [data-nd-form='letters'], [data-nd-form='words'], [data-nd-form='files']) {
+    & > li,
+    & > li > p {
+      unicode-bidi: normal;
+    }
+  }
+
+  [data-nd-form='point'],
+  p[data-nd-form='pair'],
+  blockquote[data-nd-alert] > p:first-child {
+    unicode-bidi: normal;
+  }
+
   [data-nd-form='letters'] > li {
     padding-inline-start: var(--nd-row-lead);
     list-style: none;

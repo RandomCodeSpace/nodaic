@@ -67,9 +67,16 @@
 
   /* `:where` keeps these rules weak, so a component in the text keeps its own style. */
   :where(.nd-prose) {
+    /*
+     * The words of each part have their own direction (`plaintext`). The part stays on the side of the page, and of its mark or
+     * its icon (`match-parent`).
+     */
     & :is(p, ul, ol, dl, blockquote, pre, table, figure, hr):--text {
       margin-block: var(--nd-prose-space);
       margin-inline: 0;
+      text-align: -webkit-match-parent;
+      text-align: match-parent;
+      unicode-bidi: plaintext;
     }
 
     & :is(h1, h2, h3, h4, h5, h6):--text {
@@ -78,7 +85,10 @@
       font-size: 1em;
       font-weight: var(--nd-weight-title);
       line-height: 1.25;
+      text-align: -webkit-match-parent;
+      text-align: match-parent;
       text-wrap: balance;
+      unicode-bidi: plaintext;
     }
 
     & h1:--text {
@@ -104,6 +114,7 @@
 
     & li:--text {
       margin-block: var(--nd-prose-item);
+      unicode-bidi: plaintext;
     }
 
     /* The mark is quieter than its text. */
@@ -128,10 +139,12 @@
     & dt:--text {
       color: var(--nd-prose-ink);
       font-weight: var(--nd-weight-strong);
+      unicode-bidi: plaintext;
     }
 
     & dd:--text {
       margin-inline-start: 1.5em;
+      unicode-bidi: plaintext;
     }
 
     /* A strong word in it has its color. */
@@ -211,6 +224,8 @@
       border-radius: var(--nd-radius-l);
       background: var(--nd-code);
       box-shadow: var(--nd-edge-code);
+      text-align: left;
+      unicode-bidi: normal;
       white-space: pre-wrap;
     }
 
@@ -250,7 +265,9 @@
       border-block-end: 1px solid var(--nd-line-row);
       line-height: 1.25rem;
       overflow-wrap: normal;
-      text-align: start;
+      text-align: -webkit-match-parent;
+      text-align: match-parent;
+      unicode-bidi: plaintext;
       vertical-align: top;
     }
 
@@ -284,7 +301,12 @@
 
     /* Numbers stand at the end, and the place of the button is before the words. */
     & :is(th, td):--text:is([data-nd-number]:not([data-align]), [data-align='end'], [style*='right']) {
-      text-align: end;
+      /* The words of a cell can go in a different direction than its table. */
+      text-align: right;
+
+      &:is([dir='rtl'] *) {
+        text-align: left;
+      }
     }
 
     /* 6 px, and the button: the space of the column before it is on the other side. */
