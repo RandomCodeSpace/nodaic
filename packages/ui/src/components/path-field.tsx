@@ -1,0 +1,233 @@
+'use client';
+
+import {
+  useRef,
+  useState,
+  type ForwardedRef,
+  type KeyboardEvent,
+  type ReactElement,
+  type RefObject,
+} from 'react';
+import { Button } from './button.tsx';
+import type { Name } from './closed-types.ts';
+import { cx } from './cx.ts';
+import { useFieldControl } from './field.tsx';
+import { Menu, MenuItem } from './menu.tsx';
+import type { NativeProps } from './native-props.ts';
+import { awayFor, isWhole, joinPath, partsOf, type PathPart } from './path-parts.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
+import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
+
+export interface PathFieldProps<Label extends string = string> extends Omit<
+  NativeProps<'div'>,
+  'children' | 'role' | 'aria-label' | 'onInput'
+> {
+  /** The name of the field. A placeholder is not a name, because it goes away. */
+  label: Name<Label>;
+  /** The path, for example `/home/ada/notes`. Its last part is the chosen one. */
+  value: string;
+  /** The person pressed a part, or opened what they wrote. The application can also refuse it: then it keeps `value`. */
+  onValueChange: (path: string) => void;
+  /** Runs for each letter, for example to filter the folders below the field. It gets an empty text when the words go away. */
+  onTextChange?: ((text: string) => void) | undefined;
+  placeholder?: string | undefined;
+  disabled?: boolean | undefined;
+}
+
+/** The least room for the words of the person, in CSS pixels. */
+const forWords = 112;
+/** The width of the button for the parts without room, with its space. */
+const forMore = 30;
+
+/** The last part can already be cut, so the words in it count and not only the box. */
+function widthOf(part: HTMLElement): number {
+  const press = part.querySelector('.nd-path-press');
+  return part.offsetWidth + (press ? press.scrollWidth - press.clientWidth : 0);
+}
+
+/** Counts the parts that have no room. A part keeps its width, so it is measured one time. */
+function useAway(root: RefObject<HTMLElement | null>, parts: readonly PathPart[], path: string): number {
+  const [found, setFound] = useState<{ path: string; widths: readonly number[]; away: number }>();
+  const known = found?.path === path ? found : undefined;
+  useLayoutEffect(() => {
+    const field = root.current;
+    if (!field) return undefined;
+    const look = (): void => {
+      setFound((last) => {
+        const widths =
+          last?.path === path
+            ? last.widths
+            : [...field.querySelectorAll<HTMLElement>('.nd-path-part')].map(widthOf);
+        // A part that nobody sees has no width. The observer tells when it has one.
+        if (!widths.some((width) => width > 0)) return last;
+        const away = awayFor(widths, field.clientWidth - forWords, forMore);
+        return last?.path === path && last.away === away ? last : { path, widths, away };
+      });
+    };
+    look();
+    const sizes = new ResizeObserver(look);
+    sizes.observe(field);
+    return () => sizes.disconnect();
+  }, [root, path]);
+  return Math.min(known?.away ?? 0, Math.max(0, parts.length - 1));
+}
+
+/**
+ * A path that a person can press, write and paste in one field. Each part goes to its folder. Letters are a name in the chosen
+ * folder, and a text that starts at the root is a new path.
+ */
+export const PathField = withRef(function PathField<Label extends string>(
+  {
+    label,
+    value,
+    onValueChange,
+    onTextChange,
+    placeholder,
+    disabled = false,
+    id,
+    className,
+    ...rest
+  }: PathFieldProps<Label>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const words = useWords();
+  const root = useRef<HTMLDivElement>(null);
+  const joined = useJoinedRef(root, ref);
+  const input = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState('');
+  // The words belong to the path that they were written for.
+  const [of, setOf] = useState(value);
+  if (of !== value) {
+    setOf(value);
+    setText('');
+  }
+  const parts = partsOf(value);
+  const away = useAway(root, parts, value);
+  const whole = isWhole(text);
+  const write = (next: string): void => {
+    setText(next);
+    onTextChange?.(next);
+  };
+  const go = (path: string): void => {
+    // The press takes the button away, or gives it a different place.
+    input.current?.focus({ preventScroll: true });
+    if (text !== '') write('');
+    if (path !== value) onValueChange(path);
+  };
+  const open = (): void => {
+    const wanted = text.trim();
+    if (wanted !== '') go(whole ? wanted : joinPath(value, wanted));
+  };
+  const buttons = (): HTMLElement[] => [
+    ...(root.current?.querySelectorAll<HTMLElement>('.nd-path-more, .nd-path-press') ?? []),
+  ];
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    rest.onKeyDown?.(event);
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const { target, key } = event;
+    if (target === input.current) {
+      if (event.nativeEvent.isComposing) return;
+      const atStart = input.current?.selectionStart === 0 && input.current.selectionEnd === 0;
+      if (key === 'Enter' && text.trim() !== '') open();
+      else if (key === 'Escape' && text !== '') {
+        write('');
+        event.stopPropagation();
+      } else if (key === 'Backspace' && text === '' && parts.length > 1) go(parts.at(-2)?.path ?? value);
+      else if (key === 'ArrowLeft' && atStart && buttons().length > 0) buttons().at(-1)?.focus();
+      else return;
+    } else {
+      const all = buttons();
+      const at = all.findIndex((button) => button === target);
+      const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: all.length - 1 }[key];
+      if (at === -1 || to === undefined) return;
+      (to === all.length ? input.current : all[to])?.focus();
+    }
+    event.preventDefault();
+  };
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys go between its buttons and its input
+    <div
+      {...rest}
+      ref={joined}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset has a legend, and no line for its parts
+      role="group"
+      aria-label={label}
+      // A path goes from left to right in each language.
+      dir="ltr"
+      className={cx('nd-path', className)}
+      data-disabled={disabled ? '' : undefined}
+      onKeyDown={onKeyDown}
+      onPointerDown={(event) => {
+        rest.onPointerDown?.(event);
+        // The free room of the field is a part of its input.
+        if (event.target !== event.currentTarget || disabled) return;
+        event.preventDefault();
+        input.current?.focus();
+      }}
+    >
+      {whole ? null : (
+        <>
+          {away > 0 ? (
+            <Menu
+              trigger={
+                <button
+                  type="button"
+                  className="nd-path-more nd"
+                  aria-label={words.pathStart}
+                  title={words.pathStart}
+                  disabled={disabled}
+                  tabIndex={-1}
+                >
+                  …
+                </button>
+              }
+            >
+              {parts.slice(0, away).map(({ name, path }) => (
+                <MenuItem key={path} onClick={() => go(path)}>
+                  {name}
+                </MenuItem>
+              ))}
+            </Menu>
+          ) : null}
+          {parts.slice(away).map(({ name, path }, at, { length }) => (
+            <span key={path} className="nd-path-part nd" data-first={at + away === 0 ? '' : undefined}>
+              <button
+                type="button"
+                className="nd-path-press nd"
+                title={name}
+                disabled={disabled}
+                aria-current={at === length - 1 || undefined}
+                // One stop for all parts. The arrow keys go to the others.
+                tabIndex={at === length - 1 ? 0 : -1}
+                onClick={() => go(path)}
+              >
+                {name}
+              </button>
+            </span>
+          ))}
+        </>
+      )}
+      <input
+        {...useFieldControl({ id, 'aria-label': label })}
+        ref={input}
+        type="text"
+        className="nd-path-input nd"
+        value={text}
+        placeholder={placeholder}
+        disabled={disabled}
+        autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        onChange={(event) => write(event.currentTarget.value)}
+      />
+      {whole ? (
+        <Button size="small" onClick={open}>
+          {words.open}
+        </Button>
+      ) : null}
+    </div>
+  );
+});

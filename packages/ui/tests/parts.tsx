@@ -651,6 +651,9 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       4 GB
     </ui.ListCell>
   ),
+  PathField: (
+    <ui.PathField label="Folder" value="/home/ada" placeholder="Name or path" onValueChange={nothing} />
+  ),
   Question: (
     <ui.Question open title="Remove the list?" actions={<ui.Button>Remove</ui.Button>} onKeep={nothing}>
       <ui.Button>Remove the list…</ui.Button>

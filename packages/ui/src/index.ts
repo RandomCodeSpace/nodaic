@@ -90,6 +90,7 @@ export * from './components/progress-circle.tsx';
 export * from './components/prose.tsx';
 export * from './components/prose-image.tsx';
 export * from './components/qr-code.tsx';
+export * from './components/path-field.tsx';
 export { Question, type QuestionProps, type RowQuestion } from './components/question.tsx';
 export { RadioGroup, type ChoiceOption, type RadioGroupProps } from './components/radio-group.tsx';
 export * from './components/rating.tsx';

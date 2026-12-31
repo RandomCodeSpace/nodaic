@@ -1,0 +1,158 @@
+import { useState, type ReactElement } from 'react';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { PathField } from '../src/index.ts';
+import { finger } from './finger.ts';
+import { expectNoFaults, setLook } from './setup.ts';
+
+const long = '/home/ada/projects/platform/packages/service-017-email-template-renderer';
+
+const wide = (width: number) => (element: HTMLElement | null) => {
+  if (element) element.style.width = `${String(width)}px`;
+};
+
+function Folder({
+  start = '/home/ada/notes',
+  width = 560,
+  change,
+  type,
+}: {
+  start?: string;
+  width?: number;
+  change?: (path: string) => void;
+  type?: (text: string) => void;
+}): ReactElement {
+  const [path, setPath] = useState(start);
+  return (
+    <div ref={wide(width)}>
+      <PathField
+        label="Folder"
+        value={path}
+        placeholder="Name or path"
+        onValueChange={(next) => {
+          change?.(next);
+          setPath(next);
+        }}
+        onTextChange={type}
+      />
+    </div>
+  );
+}
+
+const input = () => page.getByRole('textbox', { name: 'Folder' });
+const names = (): (string | null)[] =>
+  [...document.querySelectorAll('.nd-path-press')].map((part) => part.textContent);
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(700, 400);
+});
+afterEach(() => document.documentElement.removeAttribute('dir'));
+
+test('a press on a part goes to its folder, and the focus goes to the words', async () => {
+  const change = vi.fn<(path: string) => void>();
+  await render(<Folder change={change} />);
+  expect(names()).toEqual(['/', 'home', 'ada', 'notes']);
+  await expect.element(page.getByRole('button', { name: 'notes' })).toHaveAttribute('aria-current', 'true');
+  await page.getByRole('button', { name: 'home' }).click();
+  expect(change.mock.calls).toEqual([['/home']]);
+  expect(names()).toEqual(['/', 'home']);
+  await expect.element(input()).toHaveFocus();
+});
+
+test('letters are a name in the folder, and a complete path takes the place of the parts', async () => {
+  const change = vi.fn<(path: string) => void>();
+  const type = vi.fn<(text: string) => void>();
+  await render(<Folder change={change} type={type} />);
+  await userEvent.type(input(), 'ne');
+  expect(type.mock.calls).toEqual([['n'], ['ne']]);
+  expect(names()).toHaveLength(4);
+  await userEvent.keyboard('{Enter}');
+  expect(change.mock.lastCall).toEqual(['/home/ada/notes/ne']);
+  expect(type.mock.lastCall).toEqual(['']);
+  await expect.element(input()).toHaveValue('');
+  await input().fill('/srv/data');
+  expect(names()).toEqual([]);
+  await page.getByRole('button', { name: 'Open' }).click();
+  expect(change.mock.lastCall).toEqual(['/srv/data']);
+  expect(names()).toEqual(['/', 'srv', 'data']);
+  await userEvent.keyboard('{Backspace}');
+  expect(names()).toEqual(['/', 'srv']);
+  await userEvent.type(input(), 'x{Escape}');
+  await expect.element(input()).toHaveValue('');
+});
+
+test('the parts are one stop, and the arrow keys go between them and the words', async () => {
+  await render(<Folder />);
+  await userEvent.tab();
+  await expect.element(page.getByRole('button', { name: 'notes' })).toHaveFocus();
+  await userEvent.keyboard('{ArrowLeft}');
+  await expect.element(page.getByRole('button', { name: 'ada' })).toHaveFocus();
+  await userEvent.keyboard('{Home}');
+  await expect.element(page.getByRole('button', { name: '/' })).toHaveFocus();
+  await userEvent.keyboard('{End}{ArrowRight}');
+  await expect.element(input()).toHaveFocus();
+  await userEvent.keyboard('{ArrowLeft}');
+  await expect.element(page.getByRole('button', { name: 'notes' })).toHaveFocus();
+});
+
+test('parts without room are in a menu, and nothing goes out of the field', async () => {
+  const change = vi.fn<(path: string) => void>();
+  const screen = await render(<Folder start={long} change={change} />);
+  const field = document.querySelector<HTMLElement>('.nd-path');
+  expect(names()).toEqual(['packages', 'service-017-email-template-renderer']);
+  expect(field?.scrollWidth).toBeLessThanOrEqual(field?.clientWidth ?? 0);
+  await page.getByRole('button', { name: 'Start of the path' }).click();
+  expect(
+    page
+      .getByRole('menuitem')
+      .elements()
+      .map((item) => item.textContent),
+  ).toEqual(['/', 'home', 'ada', 'projects', 'platform']);
+  await page.getByRole('menuitem', { name: 'projects' }).click();
+  expect(change.mock.calls).toEqual([['/home/ada/projects']]);
+  expect(names()).toEqual(['/', 'home', 'ada', 'projects']);
+  await screen.rerender(<Folder start={long} width={240} />);
+  await expect.poll(() => names().at(0)).not.toBe('/');
+  expect(names().at(-1)).toBe('projects');
+});
+
+test('a field that comes into view later also finds the parts without room', async () => {
+  const screen = await render(
+    <div hidden>
+      <Folder start={long} />
+    </div>,
+  );
+  expect(names()).toHaveLength(7);
+  await screen.rerender(
+    <div>
+      <Folder start={long} />
+    </div>,
+  );
+  await expect.poll(names).toEqual(['packages', 'service-017-email-template-renderer']);
+});
+
+test.each([
+  ['paper', 'light'],
+  ['paper', 'dark'],
+  ['transit', 'light'],
+  ['transit', 'dark'],
+])('has no fault, 36 px, and goes from left to right: %s %s', async (look, scheme) => {
+  setLook(look, scheme);
+  document.documentElement.dir = 'rtl';
+  await render(<Folder start={long} />);
+  await expectNoFaults();
+  expect(document.querySelector('.nd-path')?.getBoundingClientRect().height).toBe(36);
+  const [first, second] = [...document.querySelectorAll('.nd-path-press')].map(
+    (part) => part.getBoundingClientRect().left,
+  );
+  expect(first).toBeLessThan(second ?? 0);
+});
+
+test.runIf(navigator.userAgent.includes('Chrome'))('a finger has 44 px', async () => {
+  await finger(true);
+  onTestFinished(() => finger(false));
+  await render(<Folder />);
+  expect(document.querySelector('.nd-path')?.getBoundingClientRect().height).toBe(44);
+});
