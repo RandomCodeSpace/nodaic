@@ -49,6 +49,7 @@ import {
   useAskGuard,
   useSaidNote,
   useSaidQuestion,
+  useLeftText,
   useSame,
   type ComposerAsk,
 } from './composer-ask.tsx';
@@ -324,6 +325,7 @@ export const Composer = withRef(function Composer(
   );
   const name = useMemo(() => [`${id}state`, `${id}text`] as const, [id]);
   const hidden = !hasField || ask?.field === false;
+  useLeftText(hidden, area);
   const tooLong = !hidden && maxLength !== undefined && text.length > maxLength;
   const written = !hasField || (!hidden && (text.trim() !== '' || Children.count(attachments) > 0));
   // A question waits for its answer, also while the work goes on.
@@ -605,7 +607,7 @@ export const Composer = withRef(function Composer(
         onPaste={paste}
       />
       {ask ? (
-        <AskPart className="nd-composer-foot nd" area={area}>
+        <AskPart className="nd-composer-foot nd" area={area} of={ask.id}>
           {start || files || stopButton ? (
             <div className="nd-composer-side nd">
               {start}

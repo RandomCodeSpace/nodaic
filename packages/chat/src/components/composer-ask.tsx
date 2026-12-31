@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { giveFocus, type ComposerLive } from './composer-live.tsx';
+import { focusForm, giveFocus, opensKeyboard, type ComposerLive } from './composer-live.tsx';
 
 /** A question that waits for the person. */
 export interface ComposerAsk {
@@ -158,27 +158,60 @@ export function keyInQuestion(event: KeyboardEvent<HTMLElement>): void {
       ?.click();
 }
 
+/**
+ * The focus was in the question before. In the next one, it goes to the first field, or to the text, and never to a button: a
+ * person who presses Enter again must not say yes to what nobody read.
+ */
+function focusQuestion(area: RefObject<HTMLTextAreaElement | null>): void {
+  const question = area.current?.form?.querySelector('[data-nd-question]');
+  const [first] = question
+    ? tabStops(question, (one) => one.matches('input, select, textarea') && !(isText(one) && opensKeyboard()))
+    : [];
+  giveFocus(area, { current: first ?? null });
+}
+
+/** The question takes the place of the text while a person writes: the field gets the focus, so no letter goes into the question. */
+export function useLeftText(hidden: boolean, area: RefObject<HTMLTextAreaElement | null>): void {
+  useLayoutEffect(() => {
+    const text = area.current;
+    // It is not in view now, but it keeps the focus until the next picture.
+    if (hidden && text?.form && document.activeElement === text) focusForm(text.form);
+  }, [hidden, area]);
+}
+
 const places = ['.nd-composer-no', '.nd-composer-wider', '.nd-composer-yes'] as const;
 
 /**
  * A part that belongs to the question. If the element with the focus goes away, the button in the same place gets the focus,
- * or the text of the field.
+ * or the text of the field. In the next question, no button gets it.
  */
 export function AskPart({
   area,
+  of,
   children,
   ...rest
 }: {
   area: RefObject<HTMLTextAreaElement | null>;
+  /** The question. */
+  of?: string;
   className: string;
   children: ReactNode;
+  'data-nd-question'?: '';
 } & HTMLAttributes<HTMLElement>): ReactElement {
   const part = useRef<HTMLDivElement>(null);
   /** The part has the focus, and in which place. A menu of the part counts too, and it is at a different place of the page. */
   const held = useRef<{ place: string | undefined }>(null);
+  const about = useRef(of);
   useLayoutEffect(() => {
+    const isNext = about.current !== of;
+    about.current = of;
     if (!held.current) return;
     const { activeElement: active } = document;
+    if (isNext && (nothingHasFocus() || (held.current.place && part.current?.contains(active)))) {
+      held.current = null;
+      focusQuestion(area);
+      return;
+    }
     // A button that is off now keeps the focus only until the next picture.
     if (!nothingHasFocus() && !(part.current?.contains(active) && active?.matches(':disabled'))) return;
     const { place } = held.current;
@@ -190,7 +223,7 @@ export function AskPart({
       if (!held.current) return;
       // Now the part is still in the page. A different part can take the focus in the same change.
       queueMicrotask(() => {
-        if (nothingHasFocus()) giveFocus(area);
+        if (nothingHasFocus()) focusQuestion(area);
       });
     },
     [area],
@@ -287,7 +320,13 @@ export function Question({
 }): ReactElement {
   const presses = useGuardedPress(guard, isChoice);
   return (
-    <AskPart {...presses} className="nd-part nd-flow nd" area={area} onKeyDown={keyInQuestion}>
+    <AskPart
+      {...presses}
+      data-nd-question=""
+      className="nd-part nd-flow nd"
+      area={area}
+      onKeyDown={keyInQuestion}
+    >
       {children}
     </AskPart>
   );

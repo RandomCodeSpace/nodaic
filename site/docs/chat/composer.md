@@ -172,8 +172,9 @@ Give each question an `id` of its own in `ask`. So a press for one question neve
 a new `id`, the answers, the choices of the question and Enter in the text do nothing. The field then says that the question is new, and the text of the person
 stays. A text that the person began before the question also needs a second press. A key that is held down never answers. This is the same for a mouse, a finger and a key.
 
-Do not make a new `id` while the same question waits. The buttons need no `key`. If the button with the focus goes away, the
-focus goes to the button in the same place of the next question, or to the text.
+Do not make a new `id` while the same question waits. The buttons need no `key`. If the focus was in a question, it
+goes to the first field of the next question, or to the text, and never to a button. So a second Enter permits nothing that nobody
+read. If the same question gets different buttons, the focus stays in its place.
 
 ## Use one line
 

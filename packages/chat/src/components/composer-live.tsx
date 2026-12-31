@@ -111,6 +111,9 @@ type LiveOpens =
 /** What works now, or what waits. */
 export type ComposerLive = LiveBase & LiveTime & LiveOpens;
 
+/** The focus in a text would open the keyboard of the screen, and the person did not ask for it. */
+export const opensKeyboard = (): boolean => matchMedia('(pointer: coarse)').matches && !focusCameByKey();
+
 /**
  * The element with the focus went away. The person then goes on in the first of these parts, or in the text, and never at the
  * start of the page. On a touch screen the text would open the keyboard, so there only a person who uses keys gets it, and the
@@ -121,13 +124,15 @@ export function giveFocus(
   first?: RefObject<HTMLElement | null>,
 ): void {
   const text = area.current;
-  const byTouch = matchMedia('(pointer: coarse)').matches && !focusCameByKey();
-  for (const next of [first?.current, byTouch ? null : text]) {
+  for (const next of [first?.current, opensKeyboard() ? null : text]) {
     next?.focus({ preventScroll: true });
     if (next && document.activeElement === next) return;
   }
-  const form = text?.form;
-  if (!form) return;
+  if (text?.form) focusForm(text.form);
+}
+
+/** The field itself has the focus: no key does something there, and Tab goes to its first part. */
+export function focusForm(form: HTMLFormElement): void {
   form.tabIndex = -1;
   form.addEventListener('blur', () => form.removeAttribute('tabindex'), { once: true });
   form.focus({ preventScroll: true });

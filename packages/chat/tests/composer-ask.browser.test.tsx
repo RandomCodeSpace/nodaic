@@ -118,6 +118,8 @@ describe('a press for one question never answers the next one', () => {
     button('Allow').element().focus();
     await userEvent.keyboard(key);
     await screen.rerender(<Asks of="two" />);
+    // The focus is not on the button now, so the person goes to it.
+    button('Allow').element().focus();
     await userEvent.keyboard(key);
     expect(answer.mock.calls).toEqual([['one: yes']]);
     await expect.element(page.getByText(sign)).toBeVisible();
@@ -247,6 +249,14 @@ describe('a press for one question never answers the next one', () => {
   });
 });
 
+const yesOf = (key: string, disabled = false): Partial<ComposerAsk> => ({
+  yes: (
+    <Button key={key} disabled={disabled}>
+      Allow
+    </Button>
+  ),
+});
+
 describe('the focus stays in the field', () => {
   test('a question goes away while a menu of its line is open', async () => {
     const start = (
@@ -272,18 +282,62 @@ describe('the focus stays in the field', () => {
     await expect.element(field).toHaveFocus();
   });
 
-  test('a new button in the same place gets it', async () => {
-    const screen = await render(<Asks fresh />);
+  test('a new button in the same place of the same question gets it', async () => {
+    const screen = await render(<Asks ask={yesOf('a')} />);
     button('Allow').element().focus();
-    await screen.rerender(<Asks fresh of="two" />);
+    await screen.rerender(<Asks ask={yesOf('b')} />);
     await expect.element(button('Allow')).toHaveFocus();
     // It has no such button, or the button is off.
-    await screen.rerender(<Asks fresh of="three" ask={{ yes: undefined }} />);
+    await screen.rerender(<Asks ask={{ yes: undefined }} />);
     await expect.element(field).toHaveFocus();
-    await screen.rerender(<Asks fresh of="four" />);
+    await screen.rerender(<Asks ask={yesOf('c')} />);
     button('Allow').element().focus();
-    await screen.rerender(<Asks of="five" ask={{ yes: <Button disabled>Allow</Button> }} />);
+    await screen.rerender(<Asks ask={yesOf('c', true)} />);
     await expect.element(field).toHaveFocus();
+  });
+
+  test.each(['the same buttons', 'new buttons'])(
+    'no button of the next question gets it, %s',
+    async (kind) => {
+      const fresh = kind === 'new buttons';
+      const screen = await render(<Asks fresh={fresh} />);
+      for (const [name, of] of [
+        ['Allow', 'two'],
+        ['Deny', 'three'],
+      ] as const) {
+        button(name).element().focus();
+        await screen.rerender(<Asks fresh={fresh} of={of} />);
+        await expect.element(field).toHaveFocus();
+      }
+      // Its first field has it. Without a field and a text, the form has it.
+      const question = (
+        <>
+          <Button>Look</Button>
+          <TextInput aria-label="Name" />
+        </>
+      );
+      button('Allow').element().focus();
+      await screen.rerender(<Asks fresh={fresh} of="four" ask={{ question, field: false }} />);
+      await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+      button('Allow').element().focus();
+      await screen.rerender(<Asks fresh={fresh} of="five" ask={{ field: false }} />);
+      expect(document.activeElement).toBe(find('.nd-composer'));
+      await settled();
+      await userEvent.keyboard('{Enter}');
+      expect(answer).not.toHaveBeenCalled();
+    },
+  );
+
+  test('a person who writes keeps the text, or gets the form if there is no text', async () => {
+    const screen = await render(<Asks ask={null} />);
+    await field.click();
+    await screen.rerender(<Asks of="two" />);
+    await expect.element(field).toHaveFocus();
+    const question = <TextInput aria-label="Name" />;
+    await screen.rerender(<Asks of="three" ask={{ question, field: false }} />);
+    expect(document.activeElement).toBe(find('.nd-composer'));
+    await userEvent.keyboard('a');
+    await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveValue('');
   });
 
   test('a link of the question that goes away gives it to the text', async () => {
