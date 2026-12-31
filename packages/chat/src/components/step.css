@@ -309,6 +309,8 @@
     padding-block-start: var(--nd-nudge);
     /* It gives the line its height, and all other texts stand on its line. */
     line-height: calc(var(--nd-work-first) - var(--nd-nudge));
+    /* What is higher than the line, for example a picture in the title, never lies over the next row. */
+    max-block-size: var(--nd-work-first);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -322,6 +324,7 @@
     [data-wrap] > .nd-work-line & {
       padding-block: calc(0.1875rem + var(--nd-nudge) / 2) calc(0.1875rem - var(--nd-nudge) / 2);
       line-height: 1.125rem;
+      max-block-size: none;
       overflow: visible;
       overflow-wrap: anywhere;
       white-space: normal;

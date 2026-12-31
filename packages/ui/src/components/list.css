@@ -49,8 +49,9 @@
     justify-content: center;
     min-inline-size: 1rem;
 
-    /* Also an icon of a different library, which has a size of its own */
-    & > svg {
+    /* Also an icon of a different library, which has a size of its own, and one in a `Text` that gives it a color */
+    & > svg,
+    & > .nd-text > svg {
       flex: none;
       inline-size: 1rem;
       block-size: 1rem;

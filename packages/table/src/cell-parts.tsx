@@ -7,7 +7,7 @@ import {
   type NativeProps,
   type Tone,
 } from '@nodaic/ui';
-import { cx, withRef } from '@nodaic/ui/internal';
+import { cx, withRef, SoftBreak } from '@nodaic/ui/internal';
 import { Fragment, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Extent, RowState } from './values.ts';
 
@@ -53,7 +53,7 @@ export const PathCell = withRef(function PathCell(
         // The pieces of one path never change their order.
         // oxlint-disable-next-line react/no-array-index-key
         <Fragment key={index}>
-          {index === 0 ? null : <wbr className="nd-part nd" />}
+          {index === 0 ? null : <SoftBreak />}
           <span className="nd-cell-piece nd">{piece}</span>
         </Fragment>
       ))}

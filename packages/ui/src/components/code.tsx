@@ -1,5 +1,6 @@
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
+import { SoftBreak } from './soft-break.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -22,6 +23,6 @@ function atSlashes(text: string): ReactNode[] {
     const start = at;
     at += part.length;
     // The place of a part in the text is its name.
-    return start === 0 ? [part] : [<wbr key={start} />, part];
+    return start === 0 ? [part] : [<SoftBreak key={start} />, part];
   });
 }

@@ -103,6 +103,13 @@
     --nd-bars: own;
   }
 
+  /* `SoftBreak`. The second line is the same without a word for a screen reader, and an old browser leaves it out. */
+  .nd-break::after {
+    box-sizing: border-box;
+    content: '\200B';
+    content: '\200B' / '';
+  }
+
   /* For `Spinner` and for a button that is busy */
   @keyframes nd-turn {
     to {

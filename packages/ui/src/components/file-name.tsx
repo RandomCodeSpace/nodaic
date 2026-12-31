@@ -1,4 +1,5 @@
 import { Fragment, type ReactElement } from 'react';
+import { SoftBreak } from './soft-break.tsx';
 
 export interface FileNameProps {
   /** The name, with or without its folder. */
@@ -54,7 +55,7 @@ export function FullName({ path, children }: FileNameProps & { children?: ReactE
             // oxlint-disable-next-line react/no-array-index-key
             <Fragment key={index}>
               {piece}
-              <wbr className="nd-part nd" />
+              <SoftBreak />
             </Fragment>
           ))}
       </span>

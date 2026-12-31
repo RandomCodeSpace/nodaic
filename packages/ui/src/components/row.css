@@ -233,8 +233,9 @@
     margin-inline-end: 0.5rem;
   }
 
-  /* Also an icon of a different library, which has a size of its own */
-  .nd-row-mark > svg {
+  /* Also an icon of a different library, which has a size of its own, and one in a `Text` that gives it a color */
+  .nd-row-mark > svg,
+  .nd-row-mark > .nd-text > svg {
     flex: none;
     inline-size: 1rem;
     block-size: 1rem;

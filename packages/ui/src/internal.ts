@@ -24,6 +24,7 @@ export { useLayoutEffect } from './components/use-layout-effect.ts';
 export { watchScroll } from './components/scroll-mark.ts';
 export { useScrollMark } from './components/use-scroll-mark.ts';
 export { useScrollStop } from './components/use-scroll-stop.ts';
+export { SoftBreak } from './components/soft-break.tsx';
 export { useStarted } from './components/use-started.ts';
 export { nothingHasFocus, tabStops } from './components/tab-stops.ts';
 export { withRef } from './components/with-ref.ts';
