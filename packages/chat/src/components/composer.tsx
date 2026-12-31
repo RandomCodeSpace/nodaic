@@ -49,7 +49,7 @@ import {
   useSame,
   type ComposerAsk,
 } from './composer-ask.tsx';
-import { LiveHead, type ComposerLive } from './composer-live.tsx';
+import { LiveHead, LiveRest, useLiveRoom, type ComposerLive } from './composer-live.tsx';
 import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
 import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
 import { FilesContext } from './files-context.ts';
@@ -275,6 +275,7 @@ export const Composer = withRef(function Composer(
   const guard = useAskGuard(ask?.id);
   const question = useSame(ask?.question);
   useSaidQuestion(ask, live, area);
+  const { room, keepRoom, sentRoom, checkRoom } = useLiveRoom(area, text, inline && !ask && !live);
   const name = useMemo(() => [`${id}state`, `${id}text`] as const, [id]);
   const hidden = ask?.field === false;
   const tooLong = maxLength !== undefined && text.length > maxLength;
@@ -306,6 +307,7 @@ export const Composer = withRef(function Composer(
     if (typeof way !== 'function') return;
     way(hidden ? '' : text);
     if (value === undefined && !hidden) setOwn('');
+    sentRoom();
     area.current?.focus();
   };
 
@@ -486,7 +488,7 @@ export const Composer = withRef(function Composer(
       data-raised={raised ? '' : undefined}
       data-off={looksOff ? '' : undefined}
       data-by-key={byKey ? '' : undefined}
-      data-inline={inline && !ask ? (live ? 'live' : '') : undefined}
+      data-inline={inline && !ask ? (live || room !== undefined ? 'live' : '') : undefined}
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
@@ -498,7 +500,11 @@ export const Composer = withRef(function Composer(
       onDragLeave={leave}
       onDrop={dropped}
     >
-      {live ? <LiveHead live={live} name={name} area={area} /> : null}
+      {live ? (
+        <LiveHead live={live} name={name} area={area} onEnd={keepRoom} />
+      ) : room === undefined ? null : (
+        <LiveRest width={room} />
+      )}
       {ask || above || attachments ? (
         <Above of={ask?.id}>
           {ask ? (
@@ -537,6 +543,7 @@ export const Composer = withRef(function Composer(
         onBlur={(event) => {
           field.onBlur?.(event);
           away.current = document.activeElement === event.currentTarget;
+          checkRoom();
         }}
         onPointerDown={(event) => {
           field.onPointerDown?.(event);

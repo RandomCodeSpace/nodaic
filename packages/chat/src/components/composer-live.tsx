@@ -20,6 +20,7 @@ import {
 } from '@nodaic/ui/internal';
 import {
   memo,
+  useCallback,
   useId,
   useRef,
   useState,
@@ -221,6 +222,67 @@ function useEnd(box: RefObject<HTMLElement | null>): void {
   }, [box]);
 }
 
+interface LiveRoom {
+  /** What the line took of the content of the field when the work ended, in pixels. */
+  width: number;
+  /** The message went since then. */
+  sent?: boolean;
+}
+
+/**
+ * The work can end while a person types beside its line. The room of the line then stays, so that the text does not move,
+ * until the message goes, or until the field is empty and without the focus.
+ */
+export function useLiveRoom(
+  area: RefObject<HTMLTextAreaElement | null>,
+  text: string,
+  /** The field has one line, and nothing works or waits. */
+  free: boolean,
+): {
+  /** The width of the room, if there is one now. */
+  room: number | undefined;
+  /** `LiveHead` calls it with its line, before this line goes away. */
+  keepRoom: (row: HTMLElement) => void;
+  sentRoom: () => void;
+  /** The field lost the focus. */
+  checkRoom: () => void;
+} {
+  const [room, setRoom] = useState<LiveRoom>();
+  const keepRoom = useCallback(
+    (row: HTMLElement): void => {
+      const field = area.current;
+      const holds = field && (field.value !== '' || document.activeElement === field);
+      // Without `contents`, it is a line of its own, above the text.
+      if (!holds || !row.parentElement || getComputedStyle(row.parentElement).display !== 'contents') {
+        setRoom(undefined);
+        return;
+      }
+      // Its start is at the edge of the field, before the place where the content starts.
+      const before = Number.parseFloat(getComputedStyle(row).marginInlineStart) || 0;
+      setRoom({ width: row.getBoundingClientRect().width + before });
+    },
+    [area],
+  );
+  const sentRoom = useCallback((): void => setRoom((now) => now && { ...now, sent: true }), []);
+  const checkRoom = (): void => {
+    if (!room) return;
+    const isLeft = room.sent || document.activeElement !== area.current;
+    if (!free || (text === '' && isLeft)) setRoom(undefined);
+  };
+  useLayoutEffect(checkRoom, [area, free, room, text]);
+  return { room: free ? room?.width : undefined, keepRoom, sentRoom, checkRoom };
+}
+
+/** Holds the place of the line that went away. */
+export function LiveRest({ width }: { width: number }): ReactElement {
+  return (
+    <div
+      ref={(element) => element?.style.setProperty('inline-size', `${String(width)}px`)}
+      className="nd-live-rest nd"
+    />
+  );
+}
+
 const tones = ['attention', 'neutral', 'danger'] as const;
 
 /** The top edge of the field while something works or waits. It has the one mark in the page that moves. */
@@ -228,12 +290,14 @@ export const LiveHead = memo(function LiveHead({
   live,
   name,
   area,
+  onEnd,
 }: {
   live: ComposerLive;
   /** The ids of the state and of the text. A question takes its name from them. */
   name: readonly [string, string];
   /** The text gets the focus of a part that goes away. */
   area: RefObject<HTMLTextAreaElement | null>;
+  onEnd: (row: HTMLElement) => void;
 }): ReactElement {
   const { state, text, code, since, onOpen, openLabel, progress, counts, detail, detailLabel } = live;
   const tone = tones.find((one) => one === live.tone);
@@ -247,6 +311,14 @@ export const LiveHead = memo(function LiveHead({
   const time = useRef<HTMLTimeElement>(null);
   // A browser leaves a timer out of the name of a button.
   useLayoutEffect(() => time.current?.removeAttribute('role'));
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const head = row.current;
+    // Now the line is still in the page.
+    return () => {
+      if (head) onEnd(head);
+    };
+  }, [onEnd]);
   /** The time when the button got the focus. A screen reader says each new name of the button that has the focus. */
   const [heard, setHeard] = useState<string>();
   const folds = given(detail);
@@ -282,7 +354,9 @@ export const LiveHead = memo(function LiveHead({
       ) : null}
       {text ? ' ' : null}
       {live.time ? (
-        <span className="nd-live-time nd">{live.time}</span>
+        <span className="nd-live-time nd" dir="auto">
+          {live.time}
+        </span>
       ) : since === undefined ? null : (
         <span className="nd-live-time nd">
           <Duration ref={time} since={since} short />
@@ -308,7 +382,7 @@ export const LiveHead = memo(function LiveHead({
           {contentOf(detail)}
         </Detail>
       ) : null}
-      <div className="nd-live-row nd">
+      <div ref={row} className="nd-live-row nd">
         {press ? (
           <Press
             className="nd-live-line nd"
@@ -410,15 +484,21 @@ function Progress({
   area,
 }: ComposerProgress & { area: RefObject<HTMLTextAreaElement | null> }): ReactElement {
   const bar = { sorted: true, states, items };
+  // In a page from right to left, "3 of 8" must not become "of 8 3".
+  const words = (
+    <span className="nd-part nd" dir="auto">
+      {text}
+    </span>
+  );
   return onOpen ? (
     <Press className="nd-live-far nd" aria-label={`${label}: ${text}`} area={area} onPress={onOpen}>
       <SegmentMeter {...bar} decorative />
-      {text}
+      {words}
     </Press>
   ) : (
     <div className="nd-live-far nd">
       <SegmentMeter {...bar} label={label} />
-      {text}
+      {words}
     </div>
   );
 }

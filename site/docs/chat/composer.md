@@ -175,7 +175,8 @@ With `inline`, the text and the buttons are in one line of 44 px, for example in
 With `live`, the state, the time and the words of `progress` stand at the start of this line. Give the same `live` as without `inline`.
 Its `text` shows only without `progress`, and a screen reader always says it. The steps of `detail`, the `counts`, `above` and the files
 have lines of their own above the text. If the field is narrower than about 30rem, or if a question waits, `live` is the top edge as
-usual.
+usual. If the work ends while a person types, the text stays in its place until the message goes, or until the field is empty and
+without the focus.
 
 [What works now, in the foot of a panel](../../examples/pane-foot/message.tsx)
 

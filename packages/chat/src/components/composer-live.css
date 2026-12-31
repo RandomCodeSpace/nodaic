@@ -251,6 +251,10 @@
     }
   }
 
+  .nd-live-rest {
+    display: none;
+  }
+
   /*
    * In a field of one line with room, it is the start of this line, as wide as its words. What it opens, the counts and the parts
    * above the text have lines of their own. The ground goes to the edge of the field, and to the line above it.
@@ -288,6 +292,13 @@
       border-end-start-radius: var(--nd-radius-window);
       corner-shape: var(--nd-corner);
       background: color-mix(in srgb, var(--nd-live-wash) 45%, var(--nd-surface));
+    }
+
+    /* The work ended while a person types. The text stays in its place. */
+    .nd-composer[data-inline] > .nd-live-rest {
+      display: block;
+      flex: none;
+      max-inline-size: 50%;
     }
 
     /* Something stands above it. A part that draws nothing does not count. */

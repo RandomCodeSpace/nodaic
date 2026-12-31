@@ -210,6 +210,84 @@ describe('what works now, in a field of one line', () => {
     },
   );
 
+  test.each(['ltr', 'rtl'])(
+    'keeps the text in its place when the work ends while a person types: %s',
+    async (dir) => {
+      document.documentElement.dir = dir;
+      const screen = await render(<Field />);
+      const field = page.getByRole('textbox');
+      const place = (): number[] => {
+        const { left, right, top, height } = box('.nd-composer-text');
+        return [dir === 'ltr' ? left : right, top, height, box('.nd-composer').height];
+      };
+      const beside = place();
+      await field.fill('Use the token');
+      await screen.rerender(<Field live={undefined} />);
+      expect(document.querySelector('.nd-live')).toBeNull();
+      expect(place()).toEqual(beside);
+      // Also in the empty field, until it has no focus.
+      await userEvent.clear(field);
+      await expect.element(field).toHaveFocus();
+      expect(place()).toEqual(beside);
+      await userEvent.tab();
+      const start = place();
+      expect(Math.abs((start[0] ?? 0) - (beside[0] ?? 0))).toBeGreaterThan(80);
+
+      // The words keep the room without the focus too. The message ends it.
+      await screen.rerender(<Field />);
+      expect(place()).toEqual(beside);
+      await field.fill('Use the token');
+      find('.nd-live-line').focus();
+      await screen.rerender(<Field live={undefined} />);
+      expect(place()).toEqual(beside);
+      await field.click();
+      await userEvent.keyboard('{Enter}');
+      await expect.element(field).toHaveValue('');
+      await expect.element(field).toHaveFocus();
+      expect(place()).toEqual(start);
+
+      // Nobody types.
+      find('.nd-composer-text').blur();
+      await screen.rerender(<Field />);
+      await screen.rerender(<Field live={undefined} />);
+      expect(place()).toEqual(start);
+    },
+  );
+
+  test('keeps no room in a narrow place, and none after a question', async () => {
+    await page.viewport(470, 700);
+    const screen = await render(<Field live={undefined} defaultValue="Use the token" />);
+    const alone = box('.nd-composer-text');
+    await screen.rerender(<Field />);
+    await screen.rerender(<Field live={undefined} />);
+    expect(box('.nd-composer-text')).toEqual(alone);
+    await page.viewport(760, 700);
+    const start = box('.nd-composer-text').left;
+    await screen.rerender(<Field />);
+    await screen.rerender(<Field live={undefined} />);
+    expect(box('.nd-composer-text').left).toBeGreaterThan(start + 80);
+    const ask = { id: 'a', question: <Text>Which one?</Text>, yes: 'Yes' };
+    await screen.rerender(<Field live={undefined} ask={ask} />);
+    await screen.rerender(<Field live={undefined} />);
+    expect(box('.nd-composer-text').left).toBe(start);
+  });
+
+  test('keeps the order of its words from right to left', async () => {
+    document.documentElement.dir = 'rtl';
+    await render(<Field live={{ ...working, time: '3 min' }} />);
+    for (const words of ['3 of 8', '3 min']) {
+      const text = page.getByText(words, { exact: true }).element().firstChild;
+      if (!text) throw new Error('No words');
+      const [first, last] = [0, words.length - 1].map((at) => {
+        const range = document.createRange();
+        range.setStart(text, at);
+        range.setEnd(text, at + 1);
+        return range.getBoundingClientRect().left;
+      });
+      expect(first).toBeLessThan(last ?? 0);
+    }
+  });
+
   test('gives its focus to the text when the work ends', async () => {
     const press = vi.fn<() => void>();
     const opens: ComposerLive = { state: 'Thinking', time: '15s', onOpen: press };
