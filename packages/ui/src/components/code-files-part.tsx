@@ -11,6 +11,7 @@ import type {
   CodePiece,
   CodePlace,
   FilePlan,
+  MarkSpan,
   Found,
   NoteKind,
 } from './code-files-plan.ts';
@@ -23,6 +24,7 @@ import { Skeleton } from './skeleton.tsx';
 import { Tooltip } from './tooltip.tsx';
 import type { Name } from './closed-types.ts';
 import type { BaseWords } from './words.tsx';
+import { sameValue } from './same-value.ts';
 
 /** A button in the bar of a hunk. */
 export interface CodeFilesAction<Label extends string = string> {
@@ -73,6 +75,7 @@ export interface FilePartProps {
   canLoad: boolean;
   chosen: Span | undefined;
   goal: Span | undefined;
+  marks: readonly MarkSpan[] | undefined;
   search: RegExp | undefined;
   found: Found | undefined;
   aside: ((file: CodeFile) => ReactNode) | undefined;
@@ -94,6 +97,7 @@ function sameProps(one: FilePartProps, two: FilePartProps): boolean {
     if (name === 'pieces') return sameList(one.pieces, two.pieces);
     if (name === 'renderPlace') return true;
     if (name === 'chosen' || name === 'goal') return sameList(one[name] ?? [], two[name] ?? []);
+    if (name === 'marks') return sameValue(one.marks, two.marks);
     if (name === 'away') return two.pieces.every(({ key }) => one.away.has(key) === two.away.has(key));
     return one[name] === two[name];
   });
@@ -108,7 +112,7 @@ const ownDirection = (element: HTMLElement | null): void => {
 /** One file, with what is in the page of it. */
 export const FilePart = memo(function FilePart(props: FilePartProps): ReactElement {
   const { plan, pieces, away, hasHead, isAway, isLast, heads, folded, small, mode, cells, press } = props;
-  const { chosen, goal, search, found, words, host } = props;
+  const { chosen, goal, marks, search, found, words, host } = props;
   const { file, digits, isCode, slices } = plan;
   const { path, state } = file;
   const own = pieces.filter(({ kind }) => kind !== 'head');
@@ -180,6 +184,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
                   chosenTo={chosenTo}
                   goalFrom={goalFrom}
                   goalTo={goalTo}
+                  marks={marks?.some(({ from, to }) => from <= last && to >= piece.at) ? marks : undefined}
                   search={search}
                   foundAt={here?.at ?? -1}
                   foundFrom={here?.from ?? -1}

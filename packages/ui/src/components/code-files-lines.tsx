@@ -1,11 +1,12 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role, react/no-array-index-key -- a slice stands between the list and its lines, and a line and a part of it have only their place */
 
 import { memo, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { linesIn, type Line, type Slice } from './code-files-plan.ts';
+import { linesIn, type Line, type MarkSpan, type Slice } from './code-files-plan.ts';
 import type { CodeFilesWords } from './code-files-words.ts';
 import { cutPieces, longestLine, textParts, type Part } from './code-lines.ts';
 import { drawToken, type CodeToken } from './code-token.tsx';
 import { changedParts } from './diff-lines.ts';
+import { toneOrNone } from './tone.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
 export type LineColors = readonly (readonly CodeToken[] | undefined)[];
@@ -67,6 +68,8 @@ interface SliceProps {
   chosenTo: number;
   goalFrom: number;
   goalTo: number;
+  /** The lines with a color of their own, if this slice has one. */
+  marks: readonly MarkSpan[] | undefined;
   /** What a person looks for, for a browser that needs elements for it. */
   search: RegExp | undefined;
   /** The present one of the found texts: its line and its letters, or -1. */
@@ -124,6 +127,7 @@ function rowOf(
     chosenTo,
     goalFrom,
     goalTo,
+    marks,
     search,
     foundAt,
     foundFrom,
@@ -143,6 +147,7 @@ function rowOf(
     );
   const isGoal = at >= goalFrom && at <= goalTo;
   const isChosen = at >= chosenFrom && at <= chosenTo;
+  const mark = marks?.findLast(({ from, to }) => at >= from && at <= to);
   const side = {
     className: 'nd-listing-side nd',
     'data-nd-old': isCode ? undefined : old || undefined,
@@ -157,6 +162,7 @@ function rowOf(
       data-nd-kind={kind === 'context' ? undefined : kind}
       data-nd-goal={isGoal ? '' : undefined}
       data-nd-chosen={isChosen ? '' : undefined}
+      data-tone={mark && toneOrNone(mark.tone)}
       // Only one line can be the present one, so it is the first line of a range.
       aria-current={at === goalFrom ? 'location' : undefined}
     >
@@ -179,6 +185,7 @@ function rowOf(
           at === foundAt ? [foundFrom, foundTo] : undefined,
         )}
       </span>
+      {mark?.label ? <span className="nd-hidden nd">{mark.label}</span> : null}
       {isLong ? (
         <span className="nd-listing-more nd">… {words.codeMoreLetters(text.length - longestLine)}</span>
       ) : null}

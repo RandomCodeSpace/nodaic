@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { changesOf, goneOf, linesOf, type CodeGone, type CodeRange } from './code-lines.ts';
 import { codeSource, countsOf, hunkSource, type DiffPlace, type Source } from './diff-lines.ts';
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
+import type { Tone } from './tone.ts';
 
 interface FileFacts {
   /** The path of the file. Each path is there one time. */
@@ -72,6 +73,21 @@ export interface CodeLines extends DiffPlace {
 /** Something of the application below a line, for example a remark. */
 export interface CodePlace extends CodeLines {
   id: string;
+}
+
+/** Lines with a color of their own, for example the ones of a script that delete a file. */
+export interface CodeMark extends CodeLines {
+  tone: Tone;
+  /** What the color says, for a screen reader. */
+  label?: string | undefined;
+}
+
+/** A mark as places in the file */
+export interface MarkSpan {
+  from: number;
+  to: number;
+  tone: Tone;
+  label: string | undefined;
 }
 
 /** 10 to 50 lines cost the same in a scroll, and one line for each piece a third more. */

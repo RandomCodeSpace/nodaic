@@ -574,6 +574,11 @@
       white-space: normal;
     }
 
+    /* A color of the application. A changed line keeps its own one, and only its number and its edge have this one. */
+    &[data-tone]:not([data-nd-kind]) {
+      --nd-listing-back: var(--nd-tone-wash);
+    }
+
     &[data-nd-chosen]:not([data-nd-kind]) {
       --nd-listing-back: var(--nd-row-selected);
     }
@@ -697,6 +702,15 @@
 
     @media (forced-colors: active) {
       border-inline-start: 0.1875rem solid Highlight;
+    }
+  }
+
+  .nd-listing-line[data-tone] > .nd-listing-side {
+    color: var(--nd-tone-text);
+    box-shadow: inset 0.1875rem 0 var(--nd-tone);
+
+    @media (forced-colors: active) {
+      border-inline-start: 0.1875rem solid CanvasText;
     }
   }
 

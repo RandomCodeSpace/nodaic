@@ -56,10 +56,12 @@ import {
   runsOf,
   type CodeFile,
   type CodeLines,
+  type CodeMark,
   type CodePiece,
   type CodePlace,
   type CodePlan,
   type Found,
+  type MarkSpan,
   type Slice,
 } from './code-files-plan.ts';
 import { useCodeFilesWords } from './code-files-words.ts';
@@ -87,6 +89,7 @@ export {
   type CodeFile,
   type CodeFileState,
   type CodeLines,
+  type CodeMark,
   type CodePlace,
 } from './code-files-plan.ts';
 export type { CodeGone, CodeRange } from './code-lines.ts';
@@ -149,6 +152,8 @@ interface CodeFilesBase<Label extends string> extends Omit<
   onLinesPress?: ((lines: CodeLines) => void) | undefined;
   /** The lines with a mark, for example the ones in the address of the page. */
   selected?: CodeLines | undefined;
+  /** Lines with a color, for example the ones of a script that delete a file. A changed line keeps its green or red. */
+  marks?: readonly CodeMark[] | undefined;
   /** Something of your own below a line, for example a remark. A new one takes the focus. */
   places?: readonly CodePlace[] | undefined;
   /**
@@ -248,6 +253,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     onGoneOpen,
     onLinesPress,
     selected,
+    marks,
     places = noPlaces,
     renderPlace,
     colors,
@@ -854,8 +860,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
 
   const native = hasStarted && highlights() !== undefined;
   useLayoutEffect(() => {
-    const marks = search && native ? highlights() : undefined;
-    if (!search || !marks) return undefined;
+    const sets = search && native ? highlights() : undefined;
+    if (!search || !sets) return undefined;
     const own: [Highlight, Range][] = [];
     const { expression, found } = search;
     for (const { piece, element } of drawn.byKey.values())
@@ -864,7 +870,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
           const range = rangeIn(element.children[line - piece.from], index, index + text.length);
           const isPresent =
             found?.path === piece.path && found.at === piece.at + line - piece.from && found.from === index;
-          if (range) own.push([isPresent ? marks.current : marks.found, range]);
+          if (range) own.push([isPresent ? sets.current : sets.found, range]);
         }
     for (const [set, range] of own) set.add(range);
     return () => {
@@ -1135,6 +1141,11 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   };
   const goalSpan = goal && spanFor(goal.path, goal.first, goal.last);
   const chosenSpan = selected && spanFor(selected.path, selected.from ?? selected, selected);
+  const spansOf = (path: string): readonly MarkSpan[] | undefined =>
+    marks?.flatMap((mark) => {
+      const span = mark.path === path ? spanFor(path, mark.from ?? mark, mark) : undefined;
+      return span ? [{ from: span[0], to: span[1], tone: mark.tone, label: mark.label }] : [];
+    });
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- one listener for the buttons in it
@@ -1216,6 +1227,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
               canLoad={onNeedLines !== undefined}
               chosen={selected?.path === part.path ? (chosenSpan ?? undefined) : undefined}
               goal={goal?.path === part.path ? goalSpan : undefined}
+              marks={spansOf(part.path)}
               search={native ? undefined : search?.expression}
               found={native ? undefined : search?.found}
               aside={aside}

@@ -103,6 +103,11 @@ a file away, keep the text of its open remark too.
 
 [A link to some lines](../../../examples/code-files/select.tsx)
 
+`marks` gives lines a color, for example the ones of a script that a person must look at before it runs. `label` says to a screen
+reader what the color means. Show the reasons near the code too, because a color alone does not say them.
+
+[Lines with a color](../../../examples/code-files/marks.tsx)
+
 ## Add buttons to a hunk
 
 `hunkActions` gives the buttons for each hunk. With an `icon`, the label goes away in a narrow part. A screen reader still

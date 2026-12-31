@@ -17,6 +17,7 @@ import {
   type CodeFilesControl,
   type CodeFilesProps,
   type CodeLines,
+  type CodeMark,
   type CodePlace,
   type DiffHunk,
   type DiffLine,
@@ -103,6 +104,22 @@ const rest = async (): Promise<void> => {
   });
   await frames(2);
 };
+
+const markOf = (line: number, tone: CodeMark['tone'], from?: number): CodeMark => ({
+  path: 'run.sh',
+  side: 'new',
+  line,
+  tone,
+  label: `Reason ${String(line)}`,
+  ...(from !== undefined && { from: { side: 'new', line: from } }),
+});
+const marked = (): (string | null)[][] =>
+  [...document.querySelectorAll('.nd-listing-line[data-tone]')].map((row) => [
+    textOf(row),
+    row.getAttribute('data-tone'),
+    row.querySelector('.nd-hidden')?.textContent ?? null,
+  ]);
+const ground = (text: string): string => getComputedStyle(rowOf(text) ?? document.body).backgroundColor;
 
 type Own = Omit<CodeFilesProps, 'label' | 'files' | 'size' | 'memory' | 'start' | 'onSeen' | 'control'> & {
   files?: readonly CodeFile[];
@@ -719,6 +736,36 @@ describe('a press on a number', () => {
     expect(document.activeElement).toBe(sideOf('one line 1'));
     expect(topOf(rowOf('one line 1'))).toBeGreaterThanOrEqual(40);
     expect(view().querySelectorAll('.nd-listing-side[tabindex="0"]')).toHaveLength(1);
+  });
+
+  test('lines have a color of the application, also without a diff, and nothing else draws for a new one', async () => {
+    const files = [
+      { path: 'run.sh', code: Array.from({ length: 60 }, (_, at) => `line ${String(at + 1)} end`) },
+    ];
+    const screen = await render(
+      <View files={files} marks={[markOf(3, 'danger'), markOf(8, 'attention', 6)]} />,
+    );
+    expect(marked()).toEqual([
+      ['line 3 end', 'danger', 'Reason 3'],
+      ['line 6 end', 'attention', 'Reason 8'],
+      ['line 7 end', 'attention', 'Reason 8'],
+      ['line 8 end', 'attention', 'Reason 8'],
+    ]);
+    expect(new Set(['line 3', 'line 7', 'line 9'].map(ground)).size).toBe(3);
+    await expectNoFaults();
+    const changed: MutationRecord[] = [];
+    const observer = new MutationObserver((all) => void changed.push(...all));
+    observer.observe(view(), { subtree: true, childList: true, attributes: true, characterData: true });
+    // The same marks as new objects
+    await screen.rerender(<View files={files} marks={[markOf(3, 'danger'), markOf(8, 'attention', 6)]} />);
+    await frames(2);
+    expect(changed).toEqual([]);
+    await screen.rerender(<View files={files} marks={[markOf(3, 'danger')]} />);
+    await frames(2);
+    expect(marked()).toHaveLength(1);
+    // Only the words and the color of the old mark go away.
+    expect(changed.some(({ addedNodes }) => addedNodes.length > 0)).toBe(false);
+    observer.disconnect();
   });
 
   test('with a finger, all of the line is the number, but not while a text is selected', async () => {
