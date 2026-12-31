@@ -143,8 +143,11 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
   const start = focusOf(initialFocus);
   const press = (touch: boolean): void => {
     byTouch.current = touch;
-    if (!shown) change(true, 'press');
-    else if (light) {
+    if (!shown) {
+      // Now, so that the popover needs no second drawing.
+      read(button.current);
+      change(true, 'press');
+    } else if (light) {
       // The pointer opened it, and this press keeps it open. From now on, it is as after a press.
       state.keep();
       if (popup.current) goInto(popup.current, start);

@@ -327,6 +327,17 @@ test.each([
   else expect(menu.right).toBeCloseTo(field.right, 0);
 });
 
+test('with room, no limit is written, because all rows inherit it', async () => {
+  await render(<Printer all={long} />);
+  await open();
+  const place = document.querySelector<HTMLElement>('.nd-popover-place');
+  expect(place?.style.translate).not.toBe('');
+  expect(place?.getAttribute('style')).not.toContain('--available');
+  await page.viewport(1000, 420);
+  await expect.poll(() => place?.style.getPropertyValue('--available-height')).toMatch(/px$/);
+  expect(box('.nd-choice-menu').bottom).toBeLessThanOrEqual(412);
+});
+
 test('a choice draws only two rows and the values', async () => {
   await render(<Printer all={long} />);
   await open();

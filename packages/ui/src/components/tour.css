@@ -6,7 +6,7 @@
   }
   .nd-tour {
     position: relative;
-    inline-size: min(20rem, var(--available-width));
+    inline-size: min(20rem, var(--available-width, 100vw - 1rem));
     padding: 1rem;
     overflow-wrap: anywhere;
     background: var(--nd-float);

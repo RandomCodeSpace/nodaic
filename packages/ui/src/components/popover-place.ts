@@ -2,6 +2,7 @@
 // sees. The rules are those of Floating UI with `flip`, `shift` and `size`, without its code.
 
 import type { Box } from './anchor.ts';
+import { isRtl } from './direction.ts';
 import { inside, onChange } from './window-place.ts';
 
 export type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -141,14 +142,23 @@ function set(box: HTMLElement, name: string, value: string): void {
   if (box.style.getPropertyValue(name) !== value) box.style.setProperty(name, value);
 }
 
+/**
+ * Tells the styles how large the popup can be. All parts of the popup inherit it, and so a write gives each of them its styles
+ * again. Most popups are smaller than the limit, and then they need no write.
+ */
+function limit(box: HTMLElement, name: 'width' | 'height', most: number, size: number): void {
+  const property = `--available-${name}`;
+  if (size > most || box.style.getPropertyValue(property) !== '') set(box, property, `${String(most)}px`);
+}
+
 /** Puts the box with the popup beside `from`. The result says where it stands. */
 export function placePopover(box: HTMLElement, popup: HTMLElement, from: Box, wish: Wish): Side {
   const view = seen();
   const { gap, edge = space } = wish;
-  const rtl = getComputedStyle(box).direction === 'rtl';
+  const rtl = isRtl(box);
   const [wide, high] = [view.right - view.left - 2 * edge, view.bottom - view.top - 2 * edge];
   // Its natural width
-  set(box, '--available-width', `${String(wide)}px`);
+  limit(box, 'width', wide, popup.offsetWidth);
   const size = {
     width: popup.offsetWidth,
     height: Math.min(popup.offsetHeight + hidden(popup), document.documentElement.clientHeight),
@@ -160,8 +170,8 @@ export function placePopover(box: HTMLElement, popup: HTMLElement, from: Box, wi
     left: from.left - gap - view.left - edge,
     right: view.right - edge - from.right - gap,
   }[side];
-  set(box, '--available-width', `${String(isUpright(side) ? wide : Math.min(wide, room))}px`);
-  set(box, '--available-height', `${String(isUpright(side) ? Math.min(high, room) : high)}px`);
+  limit(box, 'width', isUpright(side) ? wide : Math.min(wide, room), size.width);
+  limit(box, 'height', isUpright(side) ? Math.min(high, room) : high, popup.offsetHeight);
   const now = { width: popup.offsetWidth, height: popup.offsetHeight };
   const to = shifted(wished(from, now, side, align, gap, rtl), from, view, side, wish);
   const isSeen =
@@ -178,6 +188,8 @@ export function placePopover(box: HTMLElement, popup: HTMLElement, from: Box, wi
 
 /** Runs `update` now, and when the anchor, the popup or the window changes. The result ends it. */
 export function followAnchor(popup: HTMLElement, anchor: Element | null, update: () => void): () => void {
+  // It only reads, so it comes before the first write of `update`.
+  const end = anchor ? watchPlace(anchor, update) : undefined;
   const stop = onChange((event) => {
     // The popup itself scrolls.
     if (!(event?.target instanceof Node && popup.contains(event.target))) update();
@@ -185,7 +197,6 @@ export function followAnchor(popup: HTMLElement, anchor: Element | null, update:
   const size = new ResizeObserver(update);
   size.observe(popup);
   if (anchor) size.observe(anchor);
-  const end = anchor ? watchPlace(anchor, update) : undefined;
   return () => {
     stop();
     size.disconnect();

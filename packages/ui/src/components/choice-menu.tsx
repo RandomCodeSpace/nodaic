@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useCallback,
   useId,
   useLayoutEffect,
   useRef,
@@ -192,11 +193,10 @@ const Opened = withRef(function Opened(
 ): ReactElement {
   // It stays what it is while it is open, so nothing in it is lost.
   const [asSheet] = useState(() => typeof window !== 'undefined' && onPhone());
-  const [direction, read] = useDirectionOf();
+  const [direction, read] = useDirectionOf(button);
   useScrollMark();
   const popup = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(popup, ref);
-  const body = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   /** The option that the keys went to. */
@@ -214,13 +214,18 @@ const Opened = withRef(function Opened(
   const sets = present && values ? values(present.value) : [];
   const hasSide = values !== undefined || options.some(({ note }) => given(note));
 
-  // Before the menu gets its place.
+  // If it is open from the start, its button came into the page together with it.
   useLayoutEffect(() => read(button.current), [read, button]);
   const [room] = useState(() => roomFor(groups, values));
-  useLayoutEffect(() => {
-    for (const [name, value] of Object.entries(room))
-      body.current?.style.setProperty(`--nd-cm-${name}`, String(value));
-  }, [room]);
+  // A ref gets the element before each effect, and so before the first read of a size. All parts inherit these values, so a
+  // later write would give all of them their styles again.
+  const giveRoom = useCallback(
+    (body: HTMLDivElement | null) => {
+      for (const [name, value] of Object.entries(room))
+        body?.style.setProperty(`--nd-cm-${name}`, String(value));
+    },
+    [room],
+  );
 
   const choose = (at: number): void => {
     const option = options[at];
@@ -329,7 +334,7 @@ const Opened = withRef(function Opened(
   };
   const content = (
     <>
-      <div ref={body} className="nd-cm-body nd" data-side={hasSide && !asSheet ? '' : undefined}>
+      <div ref={giveRoom} className="nd-cm-body nd" data-side={hasSide && !asSheet ? '' : undefined}>
         <ChoiceMenuList
           id={id}
           label={label}
@@ -355,10 +360,11 @@ const Opened = withRef(function Opened(
       ) : null}
     </>
   );
-  const start = (element: HTMLElement): HTMLElement | null => {
+  const start = (element: HTMLElement): HTMLElement => {
     showRow(element, chosenAt);
     // A field opens the keyboard of a phone.
-    return byTouch.current || matchMedia('(pointer: coarse)').matches ? null : field.current;
+    const isTouch = byTouch.current || matchMedia('(pointer: coarse)').matches;
+    return (isTouch ? null : field.current) ?? element;
   };
   if (asSheet)
     return (
@@ -366,7 +372,7 @@ const Opened = withRef(function Opened(
         {...parts}
         kind="choice-menu"
         state={{ ...state, id, direction, read }}
-        first={(element) => start(element) ?? element}
+        first={start}
         pull={followPull}
         className={cx('nd-sheet nd-menu-sheet nd-choice-menu', className)}
       >
@@ -391,7 +397,11 @@ const Opened = withRef(function Opened(
       }}
       around="nd-positioner nd-popover-place"
       direction={direction}
-      first={start}
+      first={(element) => {
+        // The menu is in view already, so the browser does not have to look for the place of the field.
+        start(element).focus({ preventScroll: true });
+        return false;
+      }}
       className={cx('nd-popup nd-choice-menu', className)}
     >
       {content}

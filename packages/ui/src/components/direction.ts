@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type RefObject } from 'react';
 
 type Direction = 'ltr' | 'rtl';
 
@@ -22,10 +22,15 @@ export function isRtl(element: Element): boolean {
 
 /**
  * The direction of an element in the page. A popup is not inside that element, so it gets the
- * direction from here. It is undefined until an element is read.
+ * direction from here. It is undefined until an element is read. A part that comes into the page later than its element gives
+ * it as `from`, and then it needs no second drawing.
  */
-export function useDirectionOf(): [Direction | undefined, (element: Element | null | undefined) => void] {
-  const [direction, setDirection] = useState<Direction>();
+export function useDirectionOf(
+  from?: RefObject<Element | null>,
+): [Direction | undefined, (element: Element | null | undefined) => void] {
+  const [direction, setDirection] = useState<Direction | undefined>(() =>
+    from?.current ? directionOf(from.current) : undefined,
+  );
   const read = useCallback((element: Element | null | undefined) => {
     if (element) setDirection(directionOf(element));
   }, []);
