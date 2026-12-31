@@ -166,7 +166,7 @@
   /* Without a box, the ring is at the selected row, or at the first one, where the arrow key goes. */
   .nd-choices[data-plain] .nd-choices-list:focus-visible {
     & .nd-pick[data-highlighted],
-    &:not(:has([data-highlighted])) .nd-pick:first-child {
+    &:not([aria-activedescendant]) .nd-pick:first-child {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
     }
