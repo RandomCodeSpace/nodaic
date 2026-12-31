@@ -191,7 +191,7 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "12.2 kB"
+    "limit": "13 kB"
   },
   {
     "name": "Chat: Message",

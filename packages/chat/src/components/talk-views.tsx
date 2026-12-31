@@ -1,12 +1,21 @@
 'use client';
 
-import { Duration, MoreIcon, Spinner, type MenuLink, type Moment } from '@nodaic/ui';
-import { rowAttribute } from '@nodaic/ui/internal';
-import { memo, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import {
+  CircleQuestionIcon,
+  Duration,
+  FileIcon,
+  ImageIcon,
+  Spinner,
+  type MenuLink,
+  type Moment,
+} from '@nodaic/ui';
+import { rowAttribute, toolsAttribute } from '@nodaic/ui/internal';
+import { memo, useMemo, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { useChatWords, type ChatWords } from './words.tsx';
 import type {
   AskedEntry,
   Entry,
+  EntryFile,
   EntryFix,
   LineEntry,
   OwnEntry,
@@ -22,6 +31,8 @@ import type { TextBlock, TextFormat } from './text-format.ts';
 
 export interface Drawing<Item extends Entry> {
   format: TextFormat;
+  /** The form of the words of a person. */
+  userFormat: TextFormat;
   /** Draws the entries of the application. */
   own: ((entry: Extract<Item, OwnEntry>) => ReactNode) | undefined;
   detail: ((entry: Item | StepEntry) => ReactNode) | undefined;
@@ -65,16 +76,6 @@ export function momentText(moment: Moment, now = Date.now()): string {
   return formatOf(time.toDateString() !== new Date(now).toDateString()).format(time);
 }
 
-function Time({ at }: { at: Moment | undefined }): ReactElement | null {
-  if (at === undefined) return null;
-  // A server can be in a different time zone.
-  return (
-    <time className="nd-talk-time nd" suppressHydrationWarning>
-      {momentText(at)}
-    </time>
-  );
-}
-
 function Fix({ id, fix }: { id: string; fix: EntryFix | undefined }): ReactElement | null {
   return fix ? (
     <button type="button" className="nd-talk-fix nd" data-act={fix.value} data-id={id}>
@@ -87,23 +88,50 @@ interface Usable {
   menu: MenuLink | undefined;
 }
 
-/** The element of an entry with actions: the toolbar comes into it, and a right click or a long press opens the menu. */
-const usable = (id: string, menu: MenuLink | undefined): object =>
-  menu ? { [rowAttribute]: id, ...menu.area(id) } : {};
-
-/** For a finger and a screen reader: the toolbar comes only with a pointer or a key. */
+/** The menu for a finger, a key and a screen reader. For a pointer, the toolbar has it. */
 function More({ id, menu }: Usable & { id: string }): ReactElement | null {
   const words = useChatWords();
   return menu ? (
-    <button type="button" className="nd-talk-more nd" aria-label={words.messageActions} {...menu.button(id)}>
-      <MoreIcon />
-    </button>
+    <button
+      type="button"
+      className="nd-talk-more nd"
+      aria-label={words.messageActions}
+      {...menu.button(id)}
+    />
   ) : null;
 }
 
-const User = memo(function User({ entry, menu }: { entry: UserEntry } & Usable): ReactElement {
+function File({
+  id,
+  file: { id: act, name, detail, picture },
+}: {
+  id: string;
+  file: EntryFile;
+}): ReactElement {
+  const press = { 'data-act': act, 'data-id': id };
+  return picture === undefined ? (
+    <button {...press} type="button" className="nd-talk-file nd">
+      {isPicture(name) ? <ImageIcon /> : <FileIcon />}
+      <span className="nd-talk-name nd">{name}</span>{' '}
+      {detail === undefined ? null : <small className="nd-talk-size nd">{detail}</small>}
+    </button>
+  ) : (
+    <button {...press} type="button" className="nd-talk-picture nd">
+      <img src={picture} alt={name} />
+    </button>
+  );
+}
+
+const isPicture = (name: string): boolean => /\.(?:avif|bmp|gif|heic|jpe?g|png|svg|webp)$/i.test(name);
+
+const User = memo(function User({
+  entry,
+  menu,
+  format,
+}: { entry: UserEntry; format: TextFormat } & Usable): ReactElement {
   const words = useChatWords();
-  const { id, text, time, files, state, note, fix, shortened } = entry;
+  const { id, text, files, state, note, fix, shortened } = entry;
+  const blocks = useMemo(() => format.cut(text, false).blocks, [format, text]);
   const under =
     note ?? (state === 'sending' ? words.sending : state === 'failed' ? words.messageFailed : undefined);
   return (
@@ -112,23 +140,23 @@ const User = memo(function User({ entry, menu }: { entry: UserEntry } & Usable):
       data-id={id}
       data-state={state}
       aria-label={words.userMessage}
-      {...usable(id, menu)}
+      {...(menu && { [rowAttribute]: id })}
     >
-      <p className="nd-typed nd">{text}</p>
-      <Time at={time} />
-      {files && files.length > 0 ? (
-        <ul className="nd-talk-files nd">
-          {files.map((file) => (
-            <li key={file.id} className="nd-talk-file nd">
-              <button type="button" className="nd-talk-link nd" data-act={file.id} data-id={id}>
-                {file.name}
-              </button>
-              {file.detail}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {shortened ? <Fix id={id} fix={{ value: showAll, label: words.showAll }} /> : null}
+      <div className="nd-talk-card nd-prose nd-flow nd" data-compact="" data-size="large" {...menu?.area(id)}>
+        {blocks.map((block, at) => (
+          // A block has only its place.
+          // oxlint-disable-next-line react/no-array-index-key
+          <format.Block key={at} block={block} />
+        ))}
+        {files && files.length > 0 ? (
+          <div className="nd-talk-files nd">
+            {files.map((file) => (
+              <File key={file.id} id={id} file={file} />
+            ))}
+          </div>
+        ) : null}
+        {shortened ? <Fix id={id} fix={{ value: showAll, label: words.showAll }} /> : null}
+      </div>
       {under === undefined && !fix ? null : (
         <p className="nd-talk-note nd">
           {under} <Fix id={id} fix={fix} />
@@ -155,6 +183,19 @@ const stateWords = (words: ChatWords, state: StepEntry['state']): string | undef
           ? words.stopped
           : undefined;
 
+/** A path that is too long loses its start: the text goes from right to left, and the path in it does not. */
+function Path({ path }: { path: string }): ReactElement {
+  const at = path.lastIndexOf('/') + 1;
+  return (
+    <span className="nd-talk-path nd">
+      <bdi>
+        {at > 0 ? <span className="nd-talk-folder nd">{path.slice(0, at)}</span> : null}
+        {path.slice(at)}
+      </bdi>
+    </span>
+  );
+}
+
 const Step = memo(function Step({
   entry,
   open,
@@ -166,17 +207,46 @@ const Step = memo(function Step({
   depth: number;
 } & Usable): ReactElement {
   const words = useChatWords();
-  const { id, action, subject, code, file, state, result, tone, took, since } = entry;
+  const { id, icon, action, subject, code, file, state, result, tone, took, since, clock } = entry;
+  const running = state === 'running';
+  // The loader says that it runs.
+  const end = result ?? (running ? undefined : stateWords(words, state));
   const content = (
     <>
-      <span className="nd-talk-action nd">{action}</span>
-      {/* A path that is too long loses its start: the text goes from right to left, and the path in it does not. */}
-      <span className="nd-talk-subject nd" data-form={file ? 'file' : code ? 'code' : undefined}>
-        {file ? <bdi>{subject}</bdi> : subject}
+      {clock ? (
+        // A server can be in a different time zone.
+        <time className="nd-talk-clock nd" suppressHydrationWarning>
+          {since === undefined ? null : momentText(since)}
+        </time>
+      ) : null}
+      {icon ?? <i className="nd-talk-point nd" />}
+      <span className="nd-talk-title nd">
+        {action}
+        {subject === undefined || file ? null : ' '}
+        {subject === undefined || file ? null : code ? (
+          <code className="nd-talk-code nd">{subject}</code>
+        ) : (
+          subject
+        )}
       </span>
-      <span className="nd-talk-result nd">{result ?? stateWords(words, state)}</span>
-      {since !== undefined && state === 'running' ? (
-        <Duration since={since} />
+      {file && subject !== undefined ? <Path path={subject} /> : null}
+      {end === undefined && !running ? null : (
+        <span
+          className="nd-talk-result nd"
+          data-tone={tone}
+          data-long={end !== undefined && end.length > 12 ? '' : undefined}
+        >
+          {running ? <Spinner tone="info" label={words.running} /> : null}
+          {end}
+        </span>
+      )}
+      {/* The color of the mark says it to the eye. */}
+      {result !== undefined && state === 'failed' ? (
+        <span className="nd-hidden nd"> {words.failed}</span>
+      ) : null}
+      {running && since !== undefined ? (
+        // A screen reader can say each change of a name, so a time that counts is not in it.
+        <Duration since={since} aria-hidden="true" />
       ) : took === undefined ? null : (
         <Duration value={took} />
       )}
@@ -186,11 +256,12 @@ const Step = memo(function Step({
     className: 'nd-talk-step nd',
     'data-id': id,
     'data-state': state,
-    'data-tone': tone,
+    'data-clock': clock ? '' : undefined,
     'data-depth': depth > 0 ? Math.min(depth, 4) : undefined,
+    'aria-current': running ? 'step' : undefined,
     // A step has a menu, but no toolbar: its result and its time stand where a toolbar would be.
     ...menu?.area(id),
-  };
+  } as const;
   return entry.opens || entry.steps ? (
     <button {...own} type="button" data-act={opens} aria-expanded={open}>
       {content}
@@ -200,6 +271,12 @@ const Step = memo(function Step({
   );
 });
 
+/** The words of a turn: its state, its time and more words, with a point between them. */
+const turnWords = (words: ChatWords, { state, stateLabel, text }: TurnEntry): string[] =>
+  [stateLabel ?? (state === 'running' ? undefined : stateWords(words, state)), text].flatMap((part) =>
+    part ? [part] : [],
+  );
+
 const Turn = memo(function Turn({
   entry,
   open,
@@ -208,15 +285,47 @@ const Turn = memo(function Turn({
   entry: TurnEntry;
   open: boolean;
 } & Usable): ReactElement {
-  const { id, text, state, parts, time, steps, note, fix } = entry;
+  const words = useChatWords();
+  const { id, state, tone, took, since, parts, steps } = entry;
+  const running = state === 'running';
+  const folds = entry.opens === true || (steps !== undefined && steps.length > 0);
+  const said = turnWords(words, entry);
+  const nothing = said.length === 0 && took === undefined && !running;
+  const time = running
+    ? // A screen reader can say each change of a name, so a time that counts is not in it.
+      since !== undefined && <Duration since={since} short aria-hidden="true" />
+    : took !== undefined && <Duration value={took} short />;
+  const line = (
+    <>
+      {running ? <Spinner tone="info" /> : null}
+      {said.length > 0 || running ? (
+        <span
+          className="nd-talk-said nd"
+          data-tone={tone ?? (running ? 'info' : state === 'failed' ? 'danger' : undefined)}
+        >
+          {said.join(' · ') || words.running}
+        </span>
+      ) : null}
+      {time && said.length > 0 && !running ? ' · ' : null}
+      {time}
+      {nothing && folds ? words.steps : null}
+    </>
+  );
   return (
-    <div className="nd-talk-turn nd" data-id={id} data-state={state} {...usable(id, menu)}>
-      {steps && steps.length > 0 ? (
-        <button type="button" className="nd-talk-open nd" data-act={opens} data-id={id} aria-expanded={open}>
-          {text}
+    <div
+      className="nd-talk-turn nd"
+      data-id={id}
+      data-state={state}
+      data-act={folds ? opens : undefined}
+      data-open={folds ? open : undefined}
+      {...(menu && { [toolsAttribute]: '', ...menu.area(id) })}
+    >
+      {folds ? (
+        <button type="button" className="nd-talk-open nd" aria-expanded={open}>
+          {line}
         </button>
       ) : (
-        <span className="nd-talk-open nd">{text}</span>
+        <span className="nd-talk-open nd">{line}</span>
       )}
       {parts?.map((part) => {
         const content = (
@@ -237,53 +346,46 @@ const Turn = memo(function Turn({
           </span>
         );
       })}
-      <Time at={time} />
-      {note === undefined && !fix ? null : (
-        <p className="nd-talk-note nd">
-          {note} <Fix id={id} fix={fix} />
-        </p>
-      )}
       <More id={id} menu={menu} />
     </div>
   );
 });
 
+/** A question that has its answer: a line as a step, and the answer is the strong part of it. */
 const Asked = memo(function Asked({ entry, open }: { entry: AskedEntry; open: boolean }): ReactElement {
-  const words = useChatWords();
+  const { id, question, answer } = entry;
   const content = (
     <>
-      {entry.question} <b className="nd-talk-answer nd">{entry.answer}</b>
+      <CircleQuestionIcon />
+      <span className="nd-talk-title nd">{question}</span>
+      <b className="nd-talk-result nd" data-strong="">
+        {answer}
+      </b>
     </>
   );
   return entry.opens ? (
-    <button
-      type="button"
-      className="nd-talk-asked nd"
-      data-act={opens}
-      data-id={entry.id}
-      aria-expanded={open}
-    >
+    <button type="button" className="nd-talk-step nd" data-act={opens} data-id={id} aria-expanded={open}>
       {content}
     </button>
   ) : (
-    <p className="nd-talk-asked nd" data-id={entry.id} aria-label={words.answerIs(entry.answer)}>
+    <div className="nd-talk-step nd" data-id={id}>
       {content}
-    </p>
+    </div>
   );
 });
 
 const Line = memo(function Line({ entry, open }: { entry: LineEntry; open: boolean }): ReactElement {
-  const { id, text, tone, border, time, fix } = entry;
+  const { id, text, icon, tone, border, fix } = entry;
   return (
-    <p className="nd-talk-line nd" data-id={id} data-tone={tone} data-border={border ? '' : undefined}>
+    <p className={border ? 'nd-talk-border nd' : 'nd-talk-news nd'} data-id={id} data-tone={tone}>
+      {icon}
       {entry.opens ? (
         <button type="button" className="nd-talk-open nd" data-act={opens} data-id={id} aria-expanded={open}>
           {text}
         </button>
       ) : (
-        text
+        <span className="nd-part nd">{text}</span>
       )}
-      <Time at={time} />
       <Fix id={id} fix={fix} />
     </p>
   );
@@ -334,7 +436,7 @@ const isOwn = <Item extends Entry>(entry: Item | StepEntry): entry is Extract<It
 /** One piece of the plan, as exactly one element. */
 export function drawPiece<Item extends Entry>(
   piece: Piece<Item>,
-  { format, own, detail, menu }: Drawing<Item>,
+  { format, userFormat, own, detail, menu }: Drawing<Item>,
 ): ReactElement | null {
   if (piece.kind === 'block')
     return <Words key={piece.key} block={piece.block} tail={piece.tail} format={format} />;
@@ -355,7 +457,7 @@ export function drawPiece<Item extends Entry>(
   const known: Entry = entry;
   switch (known.kind) {
     case 'user':
-      return <User key={key} entry={known} menu={menu} />;
+      return <User key={key} entry={known} menu={menu} format={userFormat} />;
     case 'step':
       return <Step key={key} entry={known} open={open} depth={depth} menu={menu} />;
     case 'turn':

@@ -142,9 +142,9 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
         const isOpen = open.has(entry.id);
         add({ key: entry.id, depth: 0, kind: 'entry', entry, open: isOpen });
         if (!isOpen) continue;
-        if (entry.kind === 'turn') addSteps(entry.steps ?? [], 0);
-        else if ('opens' in entry && entry.opens)
+        if ('opens' in entry && entry.opens)
           add({ key: `${entry.id} detail`, depth: 0, kind: 'detail', entry });
+        if (entry.kind === 'turn') addSteps(entry.steps ?? [], 0);
       }
     }
     if (newer) addAlone({ key: newerKey, depth: 0, kind: 'side', side: 'newer', state: newer });

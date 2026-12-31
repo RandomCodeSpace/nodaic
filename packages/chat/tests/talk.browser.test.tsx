@@ -48,7 +48,7 @@ const turns = (from: number, to: number): Entry[] =>
   Array.from({ length: to - from }, (_, at) => turn(from + at)).flat();
 
 const view = (): HTMLElement => {
-  const found = document.querySelector<HTMLElement>('.nd-talk-view');
+  const found = document.querySelector<HTMLElement>('.nd-conversation-view');
   if (!found) throw new Error('No view');
   return found;
 };
@@ -245,7 +245,7 @@ describe('a conversation from data', () => {
     expect(onAction.mock.lastCall?.[1]).toMatchObject({ id: 't0 turn' });
     await page.getByRole('button', { name: 'Send again' }).click();
     expect(onAction).toHaveBeenLastCalledWith('again', failed);
-    await page.getByRole('button', { name: 'plan.md' }).click();
+    await page.getByRole('button', { name: 'plan.md 2 kB' }).click();
     expect(onAction).toHaveBeenLastCalledWith('file 1', failed);
     expect(byId('failed')?.textContent).toContain('This message failed.');
     await expectNoFaults();

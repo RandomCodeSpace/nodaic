@@ -5,10 +5,13 @@ import {
   announce,
   keepSame,
   nearMemory,
+  focusCameByKey,
+  rowAttribute,
   RowTools,
   useNearView,
   useScrollMark,
   watchClicks,
+  watchInput,
   type NearMemory,
   type NearPlace,
 } from '@nodaic/ui/internal';
@@ -16,6 +19,7 @@ import {
   Fragment,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -27,9 +31,9 @@ import {
 import { Over } from './conversation-over.tsx';
 import { useChatWords } from './words.tsx';
 import type { Entry, OwnEntry, StepEntry } from './talk-entries.ts';
-import { drawPiece, opens, type Drawing } from './talk-views.tsx';
+import { drawPiece, momentText, opens, type Drawing } from './talk-views.tsx';
 import { liveWords } from './talk-words.ts';
-import { plainText, guessLines } from './plain-text.tsx';
+import { plainText } from './plain-text.tsx';
 import {
   newerKey,
   olderKey,
@@ -66,6 +70,8 @@ export interface ConversationProps<Item extends Entry = Entry> {
   entries: readonly Item[];
   /** The form of the answers, for example `markdown`. Without it, they are plain words. */
   format?: TextFormat | undefined;
+  /** The form of the words of a person, for example `markdownWith({ lineBreaks: true })`. */
+  userFormat?: TextFormat | undefined;
   /** Draws an entry of the kind `own`. It draws again when the entry has other values. */
   own?: ((entry: Extract<Item, OwnEntry>) => ReactNode) | undefined;
   /** The content of an open entry. It is asked only while the entry is open and near the view. */
@@ -87,6 +93,8 @@ export interface ConversationProps<Item extends Entry = Entry> {
   dock?: ReactNode;
   /** A different view over the entries. The `dock` stays in use, and the list keeps its place. */
   over?: ReactNode;
+  /** `full` uses the complete width of the place. Without it, the lines have the best length to read. */
+  width?: 'full' | undefined;
   /** The name of the list for a screen reader. */
   label?: string | undefined;
   control?: Ref<ConversationControl> | undefined;
@@ -130,18 +138,35 @@ function visitOf(name: string | undefined): Visit {
   return visit;
 }
 
-/** No text is wider than this. */
-const widest = 860;
+/** No text is wider than this, if the list has not the complete width. */
+const widest = 720;
+/** A card has less room than the text of an answer. */
+const cardPart = 0.8;
 
-function guessOf<Item extends Entry>(piece: Piece<Item>, width: number, format: TextFormat): number {
-  const room = Math.min(width, widest);
+interface Look {
+  format: TextFormat;
+  userFormat: TextFormat;
+  full: boolean;
+}
+
+function guessOf<Item extends Entry>(
+  piece: Piece<Item>,
+  width: number,
+  { format, userFormat, full }: Look,
+): number {
+  const room = full ? width : Math.min(width, widest);
   if (piece.kind === 'block') return format.guess(piece.block, room);
   if (piece.kind === 'side') return 36;
   if (piece.kind === 'slot') return 80;
   if (piece.kind === 'detail') return 200;
   const entry: Entry = piece.entry;
-  if (entry.kind === 'user') return guessLines(entry.text, room) * 22 + (entry.files?.length ? 60 : 34);
-  if (entry.kind === 'step') return 26;
+  if (entry.kind === 'user') {
+    let height = entry.files?.length ? 74 : 34;
+    for (const block of userFormat.cut(entry.text, false).blocks)
+      height += userFormat.guess(block, room * cardPart);
+    return height;
+  }
+  if (entry.kind === 'step' || entry.kind === 'asked') return width < 480 ? 44 : 24;
   if (entry.kind === 'own') return entry.height ?? 80;
   return 36;
 }
@@ -213,14 +238,39 @@ function drawPieces<Item extends Entry>(
       piece?.kind === 'slot' ||
       (piece?.kind === 'entry' && piece.key === message && inMessage.length === 1 && isBetween(piece.entry));
     if (alone && only) all.push(<Fragment key={message}>{only}</Fragment>);
-    else
+    else {
+      // The toolbar of an answer stands in the line of its turn, and comes when the pointer is on the answer.
+      const turn = lineOf(pieces, messages, message, at);
       all.push(
-        <article key={message} className="nd-talk-message nd" aria-label={names.answer} data-talk-message="">
+        <article
+          key={message}
+          className="nd-talk-message nd"
+          aria-label={names.answer}
+          data-talk-message=""
+          {...(turn !== undefined && drawing.menu && { [rowAttribute]: turn })}
+        >
           {inMessage}
         </article>,
       );
+    }
   }
   return all;
+}
+
+/** The line of the turn that ends this message, if it is one of the pieces in the page. */
+function lineOf(
+  pieces: readonly Piece[],
+  messages: readonly string[],
+  message: string,
+  end: number,
+): string | undefined {
+  // Its open content can come after it.
+  for (let at = end - 1; messages[at] === message; at -= 1) {
+    const piece = pieces[at];
+    if (piece?.kind === 'entry' && piece.entry.kind === 'turn') return piece.entry.id;
+    if (piece?.kind === 'block') return undefined;
+  }
+  return undefined;
 }
 
 const isBetween = (entry: Entry): boolean =>
@@ -233,6 +283,7 @@ const isBetween = (entry: Entry): boolean =>
 export function Conversation<Item extends Entry = Entry>({
   entries,
   format = plainText,
+  userFormat = plainText,
   own,
   detail,
   actions,
@@ -245,12 +296,16 @@ export function Conversation<Item extends Entry = Entry>({
   end,
   dock,
   over,
+  width,
   label,
   control,
   onAtEndChange,
 }: ConversationProps<Item>): ReactElement {
   useScrollMark();
-  useEffect(() => watchClicks(), []);
+  useEffect(() => {
+    watchClicks();
+    watchInput();
+  }, []);
   const words = useChatWords();
   const [visit] = useState(() => visitOf(memory));
   const [open, setOpen] = useState(visit.open);
@@ -288,10 +343,11 @@ export function Conversation<Item extends Entry = Entry>({
   );
 
   const button = useRef<(atEnd: boolean) => void>(null);
+  const docked = useRef<HTMLDivElement>(null);
   const near = useNearView<Piece<Item>, HTMLElement>({
     items: planned.pieces,
     keyOf,
-    guess: (piece, width) => guessOf(piece, width, format),
+    guess: (piece, room) => guessOf(piece, room, { format, userFormat, full: width === 'full' }),
     follow: true,
     start: visit.place,
     memory: visit.near,
@@ -300,6 +356,7 @@ export function Conversation<Item extends Entry = Entry>({
     loose: (key) => key === olderKey || key === newerKey,
     onAtEndChange: (atEnd) => {
       button.current?.(atEnd);
+      docked.current?.toggleAttribute('data-edge', !atEnd);
       if (atEnd) visit.keepPlace({ end: true });
       onAtEndChange?.(atEnd);
     },
@@ -404,18 +461,40 @@ export function Conversation<Item extends Entry = Entry>({
       }}
     />
   );
+  useLayoutEffect(() => {
+    const { current } = view;
+    // Both sides have the room of the scroll bar, so the text is in the middle above the field.
+    const bar = current ? current.offsetWidth - current.clientWidth : 0;
+    if (bar > 0) current?.parentElement?.style.setProperty('--nd-own-bar', `${String(bar)}px`);
+  }, [view]);
   return (
-    <div className="nd-talk nd-chat nd">
+    <div
+      className="nd-conversation nd-talk nd-chat nd"
+      data-size="large"
+      data-width={width === 'full' ? 'full' : undefined}
+    >
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- it only looks at how the focus came */}
       <section
         ref={view}
-        className="nd-talk-view nd"
+        className="nd-conversation-view nd"
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard must be able to scroll the list
         tabIndex={0}
         aria-label={label ?? words.conversation}
+        // After a press, a key such as Page Up makes the browser show its line for the focus. So the list has its own.
+        onFocus={({ target, currentTarget }) => {
+          if (target === currentTarget && focusCameByKey()) currentTarget.setAttribute('data-by-key', '');
+        }}
+        onBlur={({ currentTarget }) => currentTarget.removeAttribute('data-by-key')}
       >
         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- one listener for the buttons in it */}
         <div ref={near.body} className="nd-talk-list nd" onClick={press}>
-          {drawPieces(planned, first, last, { format, own, detail, menu: actions && menu }, names)}
+          {drawPieces(
+            planned,
+            first,
+            last,
+            { format, userFormat, own, detail, menu: actions && menu },
+            names,
+          )}
         </div>
       </section>
       {actions ? (
@@ -426,12 +505,16 @@ export function Conversation<Item extends Entry = Entry>({
             const entry = planned.byId.get(id);
             return entry ? actions(entry) : [];
           }}
+          noteOf={(id) => {
+            const entry: Entry | undefined = planned.byId.get(id);
+            return entry && 'time' in entry && entry.time !== undefined ? momentText(entry.time) : undefined;
+          }}
           onAction={run}
         />
       ) : null}
       {covered ? <Over view={view}>{over}</Over> : null}
       {isThere(dock) ? (
-        <div className="nd-talk-dock nd" data-nd-dock="">
+        <div ref={docked} className="nd-edge nd-conversation-dock nd" data-side="bottom" data-nd-dock="">
           {toEnd}
           {dock}
         </div>
@@ -464,7 +547,13 @@ function ToEnd({
   const [atEnd, setAtEnd] = useState(true);
   useImperativeHandle(change, () => setAtEnd);
   return atEnd || hidden ? null : (
-    <button type="button" className="nd-talk-jump nd" aria-label={words.toNewest} onClick={onPress}>
+    <button
+      type="button"
+      className="nd-conversation-jump nd"
+      aria-label={words.toNewest}
+      title={words.toNewest}
+      onClick={onPress}
+    >
       <ArrowDownIcon />
     </button>
   );

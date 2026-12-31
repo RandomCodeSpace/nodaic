@@ -1,4 +1,5 @@
 import type { Moment, TextSource, Tone } from '@nodaic/ui';
+import type { ReactElement } from 'react';
 
 // A conversation is a list of these. All of them are data, so an application needs no element, no memo and no list of its
 // own. `Conversation` compares them, and draws only what is new and near the view.
@@ -19,12 +20,15 @@ export interface EntryFile {
   name: string;
   /** For example the size. */
   detail?: string | undefined;
+  /** The address of a small picture of it. Only an address that you trust: the browser loads it at once. */
+  picture?: string | undefined;
 }
 
 /** What the person wrote. */
 export interface UserEntry extends EntryBase {
   kind: 'user';
   text: string;
+  /** When it was sent. It stands beside the actions. */
   time?: Moment | undefined;
   files?: readonly EntryFile[] | undefined;
   /** Without it, the message arrived. */
@@ -56,7 +60,9 @@ export type StepState = 'waiting' | 'running' | 'done' | 'failed' | 'stopped';
 /** One thing that the assistant did: a command, a file, a thought, an agent with steps of its own. */
 export interface StepEntry extends EntryBase {
   kind: 'step';
-  /** What it does, in one or two words: "Run", "Read". */
+  /** One of the icons of `@nodaic/ui`. Without it, the step has a point. */
+  icon?: ReactElement | undefined;
+  /** What it does, in one or two words: "Ran", "Read". */
   action: string;
   /** With what: a command, a path, a title. */
   subject?: string | undefined;
@@ -71,8 +77,10 @@ export interface StepEntry extends EntryBase {
   tone?: Tone | undefined;
   /** How long it took, in milliseconds. */
   took?: number | undefined;
-  /** When it started, while it runs. */
+  /** When it started. While it runs, its time counts from here. */
   since?: Moment | undefined;
+  /** Shows at the start of the line when it started. All steps of a list have it, or none. */
+  clock?: boolean | undefined;
   /** It opens, and `detail` of the conversation gives the content. */
   opens?: boolean | undefined;
   /** The steps in it, for example of an agent, or of a group "Read 38 files". It opens, and they come below it. */
@@ -91,18 +99,26 @@ export interface TurnPart {
   opens?: boolean | undefined;
 }
 
-/** The one line with the result of a turn. */
+/** The one line of a turn: what it does now, and later its result. It opens the steps. */
 export interface TurnEntry extends EntryBase {
   kind: 'turn';
-  /** The first words: "18 min, 4 steps". They open the steps. */
-  text: string;
+  /** While it runs, what it does now: "Runs the tests". Later, more words about the result, or none. */
+  text?: string | undefined;
+  /** Without it, the turn is done. */
   state?: StepState | undefined;
+  /** In place of the word for the state, for example "Interrupted". */
+  stateLabel?: string | undefined;
+  tone?: Tone | undefined;
+  /** How long it took, in milliseconds. */
+  took?: number | undefined;
+  /** When it started, while it runs. */
+  since?: Moment | undefined;
   parts?: readonly TurnPart[] | undefined;
+  /** When it ended. It stands beside the actions. */
   time?: Moment | undefined;
+  /** It opens, and `detail` of the conversation gives the content. The steps come below it. */
+  opens?: boolean | undefined;
   steps?: readonly StepEntry[] | undefined;
-  /** Why it ended early, and what still works. */
-  note?: string | undefined;
-  fix?: EntryFix | undefined;
 }
 
 /** A question of the assistant that has its answer. One that waits stands above the message field. */
@@ -117,10 +133,10 @@ export interface AskedEntry extends EntryBase {
 export interface LineEntry extends EntryBase {
   kind: 'line';
   text: string;
+  icon?: ReactElement | undefined;
   tone?: Tone | undefined;
   /** It is a border with a line over the complete width. */
   border?: boolean | undefined;
-  time?: Moment | undefined;
   opens?: boolean | undefined;
   fix?: EntryFix | undefined;
 }

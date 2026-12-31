@@ -1,50 +1,38 @@
 /*
- * The conversation. The engine measures from the start of a piece to the start of the next one, so all space is after a
- * piece. No message and no box has a space, a line or a border at its start.
+ * The entries of a conversation. The engine measures from the start of a piece to the start of the next one, so all space is
+ * after a piece. No message and no box has a space, a line or a border at its start.
  */
 @layer nodaic.parts {
-  .nd-talk {
-    position: relative;
-    display: grid;
-    flex: 1;
-    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-    min-inline-size: 0;
-    min-block-size: 0;
-    /* Longer lines are difficult to read. Code, tables and pictures can be wider. */
-    --nd-talk-widest: 54rem;
-    --nd-talk-side: 1.5rem;
-  }
-
-  /* TRAP: with `scrollbar-gutter`, Chromium draws the complete page again in each picture of a scroll. */
-  .nd-talk-view {
-    grid-area: 1 / 1;
-    min-block-size: 0;
-    overflow: hidden scroll;
-    overscroll-behavior: contain;
-    background: var(--nd-surface);
-    scrollbar-width: thin;
-
-    &:focus-visible {
-      outline: 1px solid var(--nd-line-strong);
-      outline-offset: -1px;
-    }
-  }
-
   .nd-talk-list {
     display: flow-root;
-    padding: 1rem var(--nd-talk-side);
+    box-sizing: border-box;
+    /* The room of the scroll bar is a part of the space at the side. */
+    --nd-own-side: max(
+      0px,
+      clamp(1rem, (100% + 2 * var(--nd-conversation-bar) - 36rem) * 999, 1.5rem) - var(--nd-conversation-bar)
+    );
+    max-inline-size: calc(45rem + 2 * var(--nd-own-side));
+    margin-inline: auto;
+    padding: 1.25rem var(--nd-own-side) 0.25rem;
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+    --nd-talk-line: 1.5rem;
+
+    [data-width='full'] > * > & {
+      max-inline-size: none;
+    }
+
+    @media (pointer: coarse) {
+      --nd-talk-line: 2.75rem;
+    }
   }
 
   .nd-talk-message {
-    padding-block-end: 1.25rem;
+    padding-block-end: 1.5rem;
   }
 
   .nd-talk-words {
-    padding-block-end: 0.5rem;
-
-    & > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) {
-      max-inline-size: var(--nd-talk-widest);
-    }
+    padding-block-end: 0.75rem;
   }
 
   /* The words of a mark. The rule works only in a list that has one, because it makes one more style for each element. */
@@ -58,87 +46,163 @@
     white-space: pre-wrap;
   }
 
-  /* The words of the person: a flat ground from side to side, with a line at the start. */
+  /* The first column is free for the toolbar, so it covers no words and moves nothing. */
   .nd-talk-user {
-    position: relative;
+    --nd-talk-widest: min(max(88%, min(100% - 2.5rem, 20rem)), 45rem);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 1.5rem;
-    margin: 0 calc(0.75rem - var(--nd-talk-side)) 1.25rem;
-    /* With the line, its text starts at the edge of all other texts. */
-    padding-block: 0.5rem;
-    padding-inline: 0.5625rem 0.75rem;
-    border-inline-start: 0.1875rem solid var(--nd-accent);
-    background: var(--nd-bubble);
-    color: var(--nd-ink);
-    font: var(--nd-read-size) / var(--nd-read-line) var(--nd-font);
-
-    & > .nd-typed {
-      max-inline-size: var(--nd-talk-widest);
-    }
-
-    & > :is(.nd-talk-files, .nd-talk-note, .nd-talk-fix) {
-      grid-column: 1;
-    }
-  }
-
-  /* A free place for the toolbar, so it covers no text and moves nothing. */
-  .nd-talk-user[data-nd-row],
-  .nd-talk-turn[data-nd-row] {
-    padding-inline-end: 8rem;
-  }
-
-  /* It is there for a screen reader. A finger sees it too, and a pointer gets the toolbar. */
-  .nd-talk-more {
-    position: absolute;
-    inset-block-start: 0.125rem;
-    inset-inline-end: 0.25rem;
-    display: grid;
-    place-items: center;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--nd-dim);
+    grid-template-columns: minmax(0, 1fr) fit-content(var(--nd-talk-widest));
+    column-gap: 0.5rem;
+    align-items: end;
+    padding-block-end: 1.125rem;
 
     @media (hover: hover) {
-      clip-path: inset(50%);
+      --nd-talk-widest: min(max(88%, min(100% - 2.5rem, 20rem)), 45rem, 100% - 7rem);
     }
   }
 
-  .nd-talk-time {
-    color: var(--nd-dim);
-    font-size: var(--nd-text-s);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+  /* The words of the person are on a card. The answer is text on the page. */
+  .nd-talk-card {
+    grid-area: 1 / 2;
+    /* The border is a part of the space. */
+    padding: calc(var(--nd-bubble-block) - 1px + var(--nd-nudge) / 2) calc(var(--nd-bubble-inline) - 1px)
+      calc(var(--nd-bubble-block) - 1px - var(--nd-nudge) / 2);
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-bubble);
+    /* The colors of the page are readable on it, so each part can be in it: code, a link, a file. */
+    --nd-fill: var(--nd-bubble-fill);
+    background: var(--nd-bubble);
+    text-wrap: pretty;
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+
+    /* Only a line of small parts, until the server has the message. */
+    [data-state='sending'] > & {
+      border: 1px dashed var(--nd-line-strong);
+      --nd-fill: inherit;
+      background: none;
+    }
   }
 
   .nd-talk-files {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1rem;
-    margin: 0.25rem 0 0;
-    padding: 0;
-    list-style: none;
+    align-items: flex-end;
+    gap: 0.5rem 0.375rem;
+    margin-block: 0.25rem;
   }
 
-  .nd-talk-file {
+  .nd-talk-file,
+  .nd-talk-picture {
     display: flex;
-    gap: 0.375rem;
     align-items: center;
-    color: var(--nd-dim);
-    font-size: var(--nd-text-s);
+    gap: 0.5rem;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-block-size: 2rem;
+    padding: 0.1875rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-fill);
+    color: var(--nd-ink);
+    font: var(--nd-weight-medium) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+
+    @media (hover: hover) {
+      &:hover > .nd-talk-name {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
   }
 
-  /* A button that looks as a text. Its height is enough for a finger or a pointer. */
-  .nd-talk-link,
+  /* The next file starts a line. */
+  .nd-talk-picture {
+    flex: none;
+    margin-inline-end: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+
+    & > img {
+      max-inline-size: min(16rem, 100%);
+      max-block-size: 12rem;
+      border-radius: var(--nd-radius-m);
+    }
+  }
+
+  .nd-talk-name {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-talk-size {
+    flex: none;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-weight: var(--nd-weight);
+  }
+
+  .nd-talk-note {
+    grid-area: 2 / 1 / auto / -1;
+    justify-self: end;
+    margin: 0;
+    padding-block: 0.375rem;
+    color: var(--nd-dim);
+
+    [data-state='failed'] > & {
+      color: var(--nd-danger-text);
+      font-weight: var(--nd-weight-medium);
+    }
+  }
+
+  /* The toolbar takes no room of its own: beside the card, and after the line of a turn. */
+  .nd-talk-user > .nd-row-tools {
+    position: static;
+    grid-area: 1 / 1;
+    justify-self: end;
+    /* A card of one line is not higher than the buttons, and nothing moves when they come. */
+    margin-block-start: -0.5rem;
+    /* Its middle is the middle of the last line. */
+    padding-block-end: calc(var(--nd-bubble-block) - var(--nd-nudge) / 2 - 0.09375rem);
+  }
+
+  .nd-talk-turn > .nd-row-tools {
+    position: static;
+    order: 1;
+  }
+
+  /* For a screen reader. A pointer has the toolbar, and a finger has a long press. */
+  .nd-talk-more {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    /* It paints nothing, so it needs no clip: each clip costs a piece in each picture. */
+    background: none;
+  }
+
+  /* A button that looks as a text. */
   .nd-talk-fix,
   .nd-talk-open,
   .nd-talk-part {
-    min-block-size: 1.75rem;
+    margin: 0;
     padding: 0;
     border: 0;
+    border-radius: var(--nd-radius-xs);
     background: none;
     color: inherit;
     font: inherit;
@@ -146,203 +210,411 @@
 
     &:is(button) {
       cursor: pointer;
-    }
+      -webkit-tap-highlight-color: transparent;
 
-    &:is(button):hover {
-      text-decoration: underline;
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
     }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
-      outline-offset: 1px;
     }
   }
 
   .nd-talk-fix {
     color: var(--nd-link);
     font-weight: var(--nd-weight-medium);
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+    }
   }
 
-  .nd-talk-note {
-    flex-basis: 100%;
-    margin: 0;
-    color: var(--nd-dim);
-    font-size: var(--nd-text-m);
-  }
-
-  /* One line for each step, with a fixed height. The lines of a list have the same columns. */
   .nd-talk-steps {
-    padding-block-end: 0.75rem;
+    padding-block-end: 0.5rem;
   }
 
+  /* A step: one quiet line. All lines have one height, in each state. */
   .nd-talk-step {
-    display: grid;
-    grid-template-columns: 4.25rem minmax(0, 1fr) auto 3.5rem;
-    column-gap: 0.75rem;
+    position: relative;
+    display: flex;
     align-items: center;
     box-sizing: border-box;
     inline-size: 100%;
-    block-size: 1.75rem;
+    block-size: var(--nd-talk-line);
+    margin: 0;
     padding: 0;
+    padding-inline-start: var(--nd-talk-in, 0);
     border: 0;
-    border-block-end: 1px solid var(--nd-line);
+    border-radius: var(--nd-radius-xs);
     background: none;
-    color: var(--nd-dim);
-    font: var(--nd-text-m) / 1.25rem var(--nd-font);
+    color: var(--nd-text);
+    font: inherit;
     text-align: start;
     white-space: nowrap;
 
-    &:is(button) {
-      cursor: pointer;
+    /* A thin line joins the marks: from the middle of one to the middle of the next one. The mark covers it. */
+    & + &::before {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(var(--nd-talk-line) / -2);
+      inset-inline-start: calc(var(--nd-talk-in, 0rem) + var(--nd-talk-at, 0rem) + 0.5rem - 0.5px);
+      block-size: var(--nd-talk-line);
+      border-inline-start: 1px solid var(--nd-line);
     }
 
-    &:is(button):hover {
-      background: var(--nd-fill);
+    &[data-clock] {
+      --nd-talk-at: 4.25rem;
+    }
+
+    &:is(button) {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
     }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
-      outline-offset: -2px;
     }
 
-    & > .nd-time {
-      text-align: end;
+    & > .nd-icon {
+      order: -1;
+      inline-size: 1rem;
+      /* It stands on the line that joins the steps. */
+      position: relative;
+      margin-inline-end: 0.5rem;
+      background: var(--nd-surface);
+      color: var(--nd-dim);
+      font-size: 0.9375rem;
+      text-align: center;
     }
 
-    &[data-state='failed'],
-    &[data-tone='danger'] {
-      color: var(--nd-danger-text);
-      font-weight: var(--nd-weight-medium);
+    &[data-state='waiting'] {
+      color: var(--nd-dim);
+    }
+
+    &[data-state='running'] {
+      color: var(--nd-ink);
+
+      & > .nd-icon,
+      & > .nd-talk-point {
+        color: var(--nd-live);
+      }
+    }
+
+    &[data-state='failed'] {
+      & > .nd-icon,
+      & > .nd-talk-point {
+        color: var(--nd-danger);
+      }
     }
 
     &[data-depth='1'] {
-      padding-inline-start: 1.25rem;
+      --nd-talk-in: 1.5rem;
     }
 
     &[data-depth='2'] {
-      padding-inline-start: 2.5rem;
+      --nd-talk-in: 3rem;
     }
 
     &:is([data-depth='3'], [data-depth='4']) {
-      padding-inline-start: 3.75rem;
+      --nd-talk-in: 4.5rem;
     }
   }
 
-  .nd-talk-action {
+  /* The arrow of what opens. It keeps its place, and it is quiet until the pointer or the focus comes. */
+  .nd-talk-step[aria-expanded]::after,
+  .nd-talk-turn[data-open]::after,
+  .nd-talk-news > .nd-talk-open[aria-expanded]::after {
+    content: '';
+    flex: none;
+    inline-size: 0.375rem;
+    block-size: 0.375rem;
+    margin-inline: 0.5rem 0.25rem;
+    border: 0 solid var(--nd-dim);
+    border-block-end-width: calc(var(--nd-icon-line) * 1px);
+    border-inline-end-width: calc(var(--nd-icon-line) * 1px);
+    opacity: 0.6;
+    rotate: -45deg;
+  }
+
+  .nd-talk-step[aria-expanded]:is([dir='rtl'] *)::after,
+  .nd-talk-turn[data-open]:is([dir='rtl'] *)::after,
+  .nd-talk-news > .nd-talk-open[aria-expanded]:is([dir='rtl'] *)::after {
+    rotate: 45deg;
+  }
+
+  .nd-talk-step[aria-expanded='true']::after,
+  .nd-talk-turn[data-open='true']::after,
+  .nd-talk-news > .nd-talk-open[aria-expanded='true']::after {
+    translate: 0 -0.09375rem;
+    rotate: 45deg;
+  }
+
+  .nd-talk-step[aria-expanded]:hover,
+  .nd-talk-turn[data-open]:hover {
+    @media (hover: hover) {
+      color: var(--nd-ink);
+
+      &::after {
+        opacity: 1;
+      }
+    }
+  }
+
+  .nd-talk-clock {
+    order: -1;
+    flex: none;
+    min-inline-size: 4.25rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A step without an icon: a full point, or a ring for one that did not come to its end. */
+  .nd-talk-point {
+    order: -1;
+    flex: none;
+    inline-size: 0.25rem;
+    block-size: 0.25rem;
+    margin-inline: 0.28125rem 0.78125rem;
+    border: 0.09375rem solid currentColor;
+    border-radius: 50%;
+    background: currentColor;
+    color: var(--nd-dim);
+
+    [data-state='waiting'] > & {
+      background: none;
+    }
+  }
+
+  .nd-talk-title {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .nd-talk-subject {
+  .nd-talk-code {
+    font-family: var(--nd-font-mono);
+    font-size: 0.92em;
+  }
+
+  /* The start of a path goes away, and the name of the file stays. */
+  .nd-talk-path {
+    flex: 0 9999 auto;
+    min-inline-size: 4.5rem;
+    /* On the side of the title: its own direction is not the one of the line. */
+    margin-inline-end: 0.375rem;
+    padding-block-start: var(--nd-nudge);
     overflow: hidden;
-    color: var(--nd-ink);
+    direction: rtl;
+    font-family: var(--nd-font-mono);
+    font-size: 0.92em;
+    text-align: left;
     text-overflow: ellipsis;
 
-    &[data-form] {
-      font-family: var(--nd-font-mono);
+    &:is([dir='rtl'] *) {
+      margin-inline: 0.375rem 0;
     }
+  }
 
-    /* The start of a path goes away, and the name of the file stays. */
-    &[data-form='file'] {
-      direction: rtl;
-      text-align: left;
-    }
+  .nd-talk-folder {
+    color: var(--nd-dim);
+    font: inherit;
   }
 
   .nd-talk-result {
+    flex: none;
+    max-inline-size: 60%;
+    margin-inline-start: 0.625rem;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &[data-long] {
+      flex: 0 9999 auto;
+      min-inline-size: 4rem;
+    }
+
+    &[data-strong] {
+      color: var(--nd-text);
+      font-size: inherit;
+      font-weight: var(--nd-weight-medium);
+    }
+
+    &[data-tone] {
+      color: var(--nd-tone-text);
+      font-weight: var(--nd-weight-medium);
+    }
+
+    & > .nd-spinner {
+      margin-inline-end: 0.375rem;
+    }
+  }
+
+  .nd-talk-step > .nd-time {
+    order: 2;
+    flex: none;
+    margin-inline-start: auto;
+    padding-inline-start: 0.75rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
   }
 
   .nd-talk-detail {
-    padding-block: 0.5rem 0.75rem;
+    padding-block: 0.25rem 0.5rem;
+    overflow-wrap: anywhere;
+
+    .nd-talk-steps > & {
+      padding-inline-start: 1.5rem;
+    }
   }
 
+  /* One line for a turn. Its height is the same while it runs and after it, and with the toolbar. */
   .nd-talk-turn {
-    position: relative;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 1rem;
     align-items: center;
-    min-block-size: 1.75rem;
-    border-block-start: 1px solid var(--nd-line);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    block-size: 1.75rem;
     color: var(--nd-dim);
-    font: var(--nd-text-m) / 1.25rem var(--nd-font);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    &[data-act] {
+      cursor: pointer;
+    }
+
+    /* The space before its steps */
+    &[data-open='true'] {
+      padding-block-end: 0.25rem;
+    }
+
+    @media (pointer: coarse) {
+      block-size: 2.75rem;
+    }
+  }
+
+  .nd-talk-turn > .nd-talk-open {
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    [data-state='running'] > & {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+  }
+
+  .nd-talk-said {
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    /* A person must see at once why the answer ends there. */
+    [data-state='stopped'] > * > & {
+      color: var(--nd-ink);
+    }
+
+    &[data-tone] {
+      color: var(--nd-tone-text);
+    }
+
+    &[data-tone='info'] {
+      color: var(--nd-live);
+    }
   }
 
   .nd-talk-part {
-    display: inline-flex;
-    gap: 0.375rem;
-    align-items: center;
+    display: inline-block;
+    flex: none;
+    padding-block-start: var(--nd-nudge);
 
-    &[data-tone='danger'] {
-      color: var(--nd-danger-text);
-      font-weight: var(--nd-weight-medium);
+    &::before {
+      content: '·';
+      /* It is no part of the name of the button. */
+      content: '·' / '';
+      display: inline-block;
+      margin-inline: 0.3em;
+      color: var(--nd-dim);
     }
 
-    &[data-tone='warning'] {
-      color: var(--nd-warning-text);
-      font-weight: var(--nd-weight-medium);
+    &[data-tone] {
+      color: var(--nd-tone-text);
     }
 
-    &[data-tone='success'] {
-      color: var(--nd-success-text);
+    @media (hover: hover) {
+      &:is(button):hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
     }
   }
 
-  .nd-talk-added {
-    color: var(--nd-success-text);
+  .nd-talk-added,
+  .nd-talk-removed {
+    margin-inline-start: 0.25rem;
+    color: var(--nd-added);
+    font-weight: var(--nd-weight-medium);
     text-decoration: none;
   }
 
   .nd-talk-removed {
-    color: var(--nd-danger-text);
-    text-decoration: none;
+    color: var(--nd-removed);
   }
 
-  .nd-talk-asked {
-    display: block;
-    inline-size: 100%;
-    margin: 0 0 0.75rem;
-    padding: 0.25rem 0;
-    border: 0;
-    background: none;
-    color: var(--nd-dim);
-    font: var(--nd-text-m) / 1.25rem var(--nd-font);
-    text-align: start;
-
-    &:is(button) {
-      cursor: pointer;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: 1px;
-    }
-  }
-
-  .nd-talk-answer {
-    color: var(--nd-ink);
-    font-weight: var(--nd-weight-medium);
-  }
-
-  .nd-talk-line {
+  /* News between the parts of an answer. Only a tone gives it a color. */
+  .nd-talk-news,
+  .nd-talk-border {
     display: flex;
-    gap: 0 1rem;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
     align-items: center;
-    min-block-size: 1.75rem;
-    margin: 0 0 0.5rem;
+    min-block-size: 1.5rem;
+    margin: 0;
+    padding-block-end: 0.5rem;
     color: var(--nd-dim);
-    font: var(--nd-text-m) / 1.25rem var(--nd-font);
 
-    &[data-border]::after {
-      content: '';
-      flex: 1;
-      border-block-start: 1px solid var(--nd-line);
+    &[data-tone] {
+      color: var(--nd-tone-text);
     }
 
-    &[data-tone='danger'] {
-      color: var(--nd-danger-text);
+    & > .nd-icon {
+      font-size: 0.9375rem;
+    }
+  }
+
+  .nd-talk-news > .nd-talk-open {
+    display: flex;
+    align-items: center;
+  }
+
+  /* A border: a short line, its words, and a line to the end. */
+  .nd-talk-border {
+    flex-wrap: nowrap;
+    padding-block-end: 1.25rem;
+    font-size: var(--nd-text-xs);
+
+    &::before,
+    &::after {
+      content: '';
+      flex: none;
+      inline-size: 1rem;
+      border-block-start: 1px solid var(--nd-line-strong);
+    }
+
+    &::after {
+      flex: 1;
+      border-color: var(--nd-line);
     }
   }
 
@@ -354,7 +626,6 @@
     justify-content: center;
     block-size: 2.25rem;
     color: var(--nd-dim);
-    font: var(--nd-text-m) / 1.25rem var(--nd-font);
   }
 
   .nd-talk-own {
@@ -362,35 +633,49 @@
     padding-block-end: 0.75rem;
   }
 
-  .nd-talk-dock {
-    position: relative;
-    grid-area: 2 / 1;
-    padding: 0 var(--nd-talk-side) 0.75rem;
-    border-block-start: 1px solid var(--nd-line);
+  .nd-talk {
+    container: nd-talk / inline-size;
   }
 
-  .nd-talk-jump {
-    position: absolute;
-    inset-block-end: 0.5rem;
-    inset-inline-end: calc(var(--nd-talk-side) + 0.5rem);
-    display: grid;
-    place-items: center;
-    inline-size: 2rem;
-    block-size: 2rem;
-    padding: 0;
-    border: 1px solid var(--nd-line-strong);
-    border-radius: 0.25rem;
-    background: var(--nd-raised);
-    color: var(--nd-ink);
-    cursor: pointer;
+  /*
+   * On a phone, the result is below the title. The line has the height for both also while it has no result, so nothing
+   * moves when the result comes.
+   */
+  @container nd-talk (inline-size < 30rem) {
+    .nd-talk-step {
+      display: grid;
+      /* The clock, the mark, the title, the path, the arrow, and the time at the end */
+      grid-template-columns:
+        auto auto minmax(0, max-content) minmax(0, max-content) auto
+        minmax(max-content, 1fr);
+      grid-template-rows: 1.25rem 1rem;
+      align-content: center;
+      block-size: 2.75rem;
 
-    &:focus-visible {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: 1px;
+      & > .nd-talk-title {
+        grid-column: 3;
+      }
+
+      & > .nd-talk-path {
+        grid-column: 4;
+      }
+
+      &::after {
+        grid-area: 1 / 5;
+      }
+
+      & > .nd-time {
+        grid-column: 6;
+        justify-self: end;
+      }
+
+      & > .nd-talk-result {
+        grid-area: 2 / 3 / auto / -1;
+        max-inline-size: 100%;
+        margin-inline-start: 0;
+        /* A long result does not make the columns of the first line wider. */
+        contain: inline-size;
+      }
     }
-  }
-
-  .nd-talk-dock > .nd-talk-jump {
-    inset-block-end: calc(100% + 0.5rem);
   }
 }
