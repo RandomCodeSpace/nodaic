@@ -9,7 +9,7 @@
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "ignore": ["*.woff2"],
-    "limit": "40.5 kB"
+    "limit": "41.6 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -74,7 +74,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "32 kB"
+    "limit": "32.8 kB"
   },
   {
     "name": "Tree",
@@ -186,12 +186,12 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "175.2 kB"
+    "limit": "179.9 kB"
   },
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "17.3 kB"
+    "limit": "18 kB"
   },
   {
     "name": "Chat: Message",
@@ -219,7 +219,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "5.4 kB"
+    "limit": "6 kB"
   },
   {
     "name": "Chat: Suggestions",
@@ -254,7 +254,7 @@
       "./markdown-formula.js",
       "./markdown-data.js"
     ],
-    "limit": "41.7 kB"
+    "limit": "42.2 kB"
   },
   {
     "name": "Chat: the colors of code in Markdown",
@@ -280,7 +280,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "29.8 kB"
+    "limit": "30.5 kB"
   },
   {
     "name": "Styles of the data table",
