@@ -28,6 +28,7 @@ button is below the text.
 
 For a fault in the place of a content, use `form="area"`: the title then has its own line. Say what happened, what still works,
 and on the button what helps.
+An `area` also works with only a text, for example in the place of a list that has nothing yet.
 
 [A host that does not answer](../../../examples/note/action.tsx)
 

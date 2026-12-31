@@ -106,6 +106,26 @@ test('Escape takes away a form only if nobody wrote in it', async () => {
   await expect.element(button('Add a host')).toHaveFocus();
 });
 
+const emptyList = (action?: ReactElement): ReactElement => (
+  <Note form="area" action={action}>
+    No host is here yet.
+  </Note>
+);
+const lookOfNote = (): string[] => {
+  const own = document.querySelector('.nd-note');
+  if (!own) throw new Error('No note');
+  const { padding, boxShadow, backgroundColor } = getComputedStyle(own);
+  return [padding, boxShadow, backgroundColor];
+};
+
+test('a note in the place of a content has the same look without an action', async () => {
+  const screen = await render(emptyList(<Button size="small">Add a host</Button>));
+  const before = lookOfNote();
+  await screen.rerender(emptyList());
+  expect(lookOfNote()).toEqual(before);
+  await expectNoFaults();
+});
+
 describe('a note with an action', () => {
   test.each(looks)('has no fault: %s %s', async (look, scheme) => {
     setLook(look, scheme);
