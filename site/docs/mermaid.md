@@ -49,7 +49,8 @@ A flowchart with 60 steps or less has a switch with three views:
 - `source`: the text.
 
 `defaultView` is the first view, and it is `picture` without your choice. The code that moves the steps loads only for
-`live`. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
+`live`. Until then, and if it does not load, the block shows the picture. Then the switch says it, and the next choice of the
+live view tries again. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
 
 The code of the large view loads with its first press. If the person does something else before it is there, it does not open.
 If the code does not load, the button says it, and the next press tries again.
