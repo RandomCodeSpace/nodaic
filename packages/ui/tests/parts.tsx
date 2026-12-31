@@ -901,6 +901,16 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.List>
     </ui.RowLinks>
   ),
+  RowsBand: (
+    <ui.RowsBand
+      label="Next"
+      wide={320}
+      rows={[
+        { id: 'check', title: 'Check of the parts', detail: 'gateway', beside: 'Thu 01:42', end: 'in 15 h' },
+      ]}
+      onOpen={nothing}
+    />
+  ),
   Rows: (
     <ui.Rows
       label="Threads"
