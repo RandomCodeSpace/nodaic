@@ -17,6 +17,7 @@ import {
 import { onPage } from './page-events.ts';
 import {
   focusIsNowhere,
+  isShown,
   isUsable,
   popupIsOpen,
   useAlone,
@@ -276,10 +277,6 @@ export const Workspace = withRef(function Workspace<
   const head = useRef<HTMLDivElement>(null);
   const outer = useContext(WorkspaceContext);
   const taken = outer?.taken ?? 0;
-  // A hidden document keeps its panel open, but it uses no key, no focus and no history.
-  const visible = useShown(root, Boolean(panel ?? sidebar));
-  const shown = visible === true;
-
   const key = (name: string, part: unknown): string | undefined =>
     storageKey && part ? `${storageKey}:${name}` : undefined;
   const [sideSize, setSideSize] = useStoredSize(key('sidebar', sidebar), sidebar?.defaultSize);
@@ -307,7 +304,6 @@ export const Workspace = withRef(function Workspace<
   const [settled, setSettled] = useState<SidebarPlace>('wide');
   const wanted = Boolean(sidebar) && (sidebar?.open ?? ownOpen);
   const sideOpen = wanted && places.indexOf(sideAt) >= places.indexOf(settled);
-  const sideModal = shown && sideOpen && sideAt === 'modal';
   const sideOver = sideOpen && (sideAt === 'over' || sideAt === 'modal');
   const sidebarChange = sidebar?.onOpenChange;
   const changeSide = useCallback(
@@ -351,13 +347,20 @@ export const Workspace = withRef(function Workspace<
     },
     () => 'beside' as const,
   );
-  const sheet = shown && open && panelAt !== 'beside';
   const expanded = open && Boolean(panel?.expanded);
   // The panel of an inner workspace covers all of the outer one.
   const covering = Boolean(outer && panel?.expanded) && panelAt === 'beside';
-  const latest = useRef({ panel, open, sheet, shown, sideOver, changeSide });
+  // A hidden document keeps its panel open, but it uses no key, no focus and no history. Only a part that covers something
+  // follows this. All others ask at the time of an event, so the start of a workspace needs one picture.
+  const covers = (open && (covering || panelAt !== 'beside')) || (sideOpen && sideAt === 'modal');
+  const seen = useShown(root, covers);
+  const shown = seen === true;
+  const isSeen = (): boolean => seen ?? (root.current !== null && isShown(root.current));
+  const sheet = shown && open && panelAt !== 'beside';
+  const sideModal = shown && sideOpen && sideAt === 'modal';
+  const latest = useRef({ panel, open, sheet, sideOver, changeSide });
   useLayoutEffect(() => {
-    latest.current = { panel, open, sheet, shown, sideOver, changeSide };
+    latest.current = { panel, open, sheet, sideOver, changeSide };
   });
   useBackButton(sideModal && (sidebar?.closeOnBack ?? true), () => latest.current.changeSide(false, 'back'));
   useBackButton(sheet && (panel?.closeOnBack ?? true), () =>
@@ -367,13 +370,13 @@ export const Workspace = withRef(function Workspace<
   const before = typeof document === 'undefined' ? null : document.activeElement;
   useFocusBack(open, place, {
     before,
-    shown,
+    isSeen,
     fallback: () => [panel?.focusFallback?.current],
     always: true,
   });
   useFocusBack(sideOpen, bar, {
     before,
-    shown,
+    isSeen,
     fallback: () => [...(root.current?.querySelectorAll('.nd-rail-button') ?? [])],
   });
   useInert(column, expanded);
@@ -386,14 +389,16 @@ export const Workspace = withRef(function Workspace<
   useAlone(side, sideModal);
   useFocusInto(open, place, {
     before,
-    shown: visible,
+    shown: covers ? seen : true,
+    isSeen,
     modal: sheet,
     covers: expanded,
     target: () => (sheet ? place : aside).current,
   });
   useFocusInto(sideOpen, bar, {
     before,
-    shown: visible,
+    shown: covers ? seen : true,
+    isSeen,
     modal: sideModal,
     target: () =>
       (sideModal ? null : bar.current?.querySelector<HTMLElement>('.nd-rail-button')) ?? bar.current,
@@ -410,13 +415,14 @@ export const Workspace = withRef(function Workspace<
   }, [open]);
 
   useEffect(() => {
-    if (!shown || (!open && !sideOver)) return undefined;
+    if (!open && !sideOver) return undefined;
     const from = performance.now();
     let popup = false;
     const first = (event: KeyboardEvent): void => {
       // The Escape key also closes the popup, so only the start of the event is the time to look.
       if (event.key === 'Escape' && root.current)
         popup =
+          !isShown(root.current) ||
           popupIsOpen(root.current) ||
           innerPanelIsOpen(root.current, place.current) ||
           // A part of the workspace around it is above it.
@@ -453,7 +459,7 @@ export const Workspace = withRef(function Workspace<
     return () => {
       for (const end of ends) end();
     };
-  }, [open, shown, sideOver]);
+  }, [open, sideOver]);
 
   const inner = useMemo(
     () => ({ id: `${id}side`, open: sideOpen, toggle: () => latest.current.changeSide(!sideOpen, 'press') }),

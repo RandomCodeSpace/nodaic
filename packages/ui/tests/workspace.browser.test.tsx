@@ -1079,3 +1079,23 @@ test('each pane is a layout root', async () => {
     expect(Math.min(across, height)).toBeGreaterThan(100);
   }
 });
+
+test.each([false, true])(
+  'starts with one picture, with an open panel beside the content: %s',
+  async (open) => {
+    await page.viewport(1600, 800);
+    const commits: string[] = [];
+    await render(
+      <Profiler id="start" onRender={(_, phase) => commits.push(phase)}>
+        <Workspace
+          sidebar={{ label: 'Folders', content: 'Inbox' }}
+          panel={{ id: 'log', label: 'Details', open, onOpenChange: () => undefined, content: 'Words' }}
+        >
+          Text
+        </Workspace>
+      </Profiler>,
+    );
+    await still();
+    expect(commits).toEqual(['mount']);
+  },
+);

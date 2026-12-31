@@ -130,7 +130,7 @@ export function useAlone(
 }
 
 /** False if the application hides the element or something around it, or makes it inert. */
-function isShown(element: HTMLElement): boolean {
+export function isShown(element: HTMLElement): boolean {
   if (element.closest(`[inert]:not([inert="${ours}"])`)) return false;
   // Safari 16.4 does not have `checkVisibility`, and also no `content-visibility`.
   const drawn = 'checkVisibility' in element ? element.checkVisibility() : isDrawn(element);
@@ -142,21 +142,21 @@ function isDrawn(element: Element): boolean {
 }
 
 /**
- * Follows if the element is visible in the page. Only a change of an attribute around the element or of its size starts a
- * look. It is `undefined` until the first picture, and for an element that never had a box.
+ * Follows if the element is visible in the page, while `active`. Only a change of an attribute around the element or of its
+ * size starts a look. It is `undefined` if it is not active, and before the first picture of the element.
  */
 export function useShown(element: RefObject<HTMLElement | null>, active: boolean): boolean | undefined {
   const [shown, setShown] = useState<boolean>();
+  const [was, setWas] = useState(false);
+  if (was !== active) {
+    setWas(active);
+    // An element that is in the page already needs no second picture for the answer.
+    setShown(active && element.current ? isShown(element.current) : undefined);
+  }
   useLayoutEffect(() => {
     const node = element.current;
     if (!active || !node) return undefined;
-    let last: boolean | undefined;
-    const look = (): void => {
-      const next = isShown(node);
-      if (next === last) return;
-      last = next;
-      setShown(next);
-    };
+    const look = (): void => setShown(isShown(node));
     const changes = new MutationObserver(look);
     for (let at: Element | null = node; at; at = at.parentElement)
       changes.observe(at, { attributeFilter: ['hidden', 'inert', 'class', 'style', 'open'] });
@@ -214,15 +214,15 @@ interface FocusBack {
   fallback: () => readonly (Element | null | undefined)[];
   /** Also gives the focus back if nothing has it. */
   always?: boolean;
-  /** The part is visible in the page. A hidden part does not move the focus. */
-  shown: boolean;
+  /** Says if the part is visible in the page. A hidden part does not move the focus. */
+  isSeen: () => boolean;
 }
 
 /** When a part with the focus closes, the focus goes to what opened it. Call it before `useInert`. */
 export function useFocusBack(
   open: boolean,
   part: RefObject<HTMLElement | null>,
-  { before, fallback, always = false, shown }: FocusBack,
+  { before, fallback, always = false, isSeen }: FocusBack,
 ): void {
   const was = useRef(open);
   const opener = useRef<readonly Element[]>([]);
@@ -233,7 +233,7 @@ export function useFocusBack(
     was.current = open;
     // An item of a menu is gone at the end, and then its button is the next choice.
     if (open) opener.current = openers;
-    else if (shown && (part.current?.contains(document.activeElement) || (always && focusIsNowhere())))
+    else if ((part.current?.contains(document.activeElement) || (always && focusIsNowhere())) && isSeen())
       [...opener.current, ...fallback()]
         .filter(isUsable)
         .find((element) => !isNowhere(element) && !part.current?.contains(element))
@@ -249,6 +249,8 @@ interface FocusInto {
   covers?: boolean;
   /** The part is visible in the page. It is undefined if nobody knows it yet. */
   shown: boolean | undefined;
+  /** Looks at it now. */
+  isSeen: () => boolean;
   target: () => HTMLElement | null | undefined;
 }
 
@@ -259,7 +261,7 @@ interface FocusInto {
 export function useFocusInto(
   open: boolean,
   part: RefObject<HTMLElement | null>,
-  { before, modal, covers = false, shown, target }: FocusInto,
+  { before, modal, covers = false, shown, isSeen, target }: FocusInto,
 ): void {
   const was = useRef('');
   /** The part was open when the application hid it. */
@@ -285,7 +287,7 @@ export function useFocusInto(
     // A menu gives the focus back by itself.
     if (!modal && (!before || isNowhere(before) || isUsable(active) || before.closest(popups))) return;
     const element = target();
-    if (element) focusOn(element);
+    if (element && isSeen()) focusOn(element);
   });
 }
 
