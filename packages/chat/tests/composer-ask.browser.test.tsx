@@ -644,6 +644,28 @@ describe('with `inline`, the text of a question', () => {
   });
 });
 
+test.each([
+  [568, 320, 284],
+  [1280, 800, 300],
+])('a high question says that more is below in a low place, %i x %i', async (width, height, place) => {
+  await page.viewport(width, height);
+  await render(
+    <Place height={place} sized>
+      <Conversation dock={<Asks inline ask={{ ...answers, note: 'Each command', question: lines }} />}>
+        {lines}
+      </Conversation>
+    </Place>,
+  );
+  await expect.element(page.getByText('More below')).toBeVisible();
+  const [form, yes, box] = ['.nd-composer', '.nd-composer-yes', '[data-testid=place]'].map((part) =>
+    find(part).getBoundingClientRect(),
+  );
+  // The buttons are in view, and some of the conversation too.
+  expect(yes?.bottom).toBeLessThanOrEqual(form?.bottom ?? 0);
+  expect(form?.bottom).toBeLessThanOrEqual((box?.bottom ?? 0) + 0.5);
+  expect((form?.top ?? 0) - (box?.top ?? 0)).toBeGreaterThan(20);
+});
+
 describe('the height of a high question', () => {
   const asks = <Asks ask={{ question: lines }} />;
 

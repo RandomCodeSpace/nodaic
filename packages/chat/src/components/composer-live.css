@@ -49,7 +49,7 @@
     }
 
     /* The buttons of the question stand beside the text there. */
-    @container (inline-size < 36rem) {
+    @container (inline-size < 30rem) {
       .nd-composer[data-ask='wider'] > & {
         grid-column: 1 / span 2;
       }

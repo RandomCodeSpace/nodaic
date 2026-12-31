@@ -10,14 +10,19 @@ export type MoreBelow = boolean | string;
 
 /** With less than this below, the soft edge alone is there, so the words never cover the last row. */
 const least = 48;
-/** In a box that is lower than this, the words would take the place of the rows. */
-const lowest = 128;
 
 /**
  * Says at the lower edge of a box that there is more, and a press goes on by one view. It is the last child of the box. It is
  * only for the eye and the pointer: the keys and a screen reader scroll the box itself.
  */
-export function ScrollMore({ text }: { text: string | true }): ReactElement {
+export function ScrollMore({
+  text,
+  lowest = 128,
+}: {
+  text: string | true;
+  /** In a box that is lower than this, in pixels, the words would take the place of the rows. */
+  lowest?: number;
+}): ReactElement {
   const words = useWords();
   const place = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -47,7 +52,7 @@ export function ScrollMore({ text }: { text: string | true }): ReactElement {
       end();
       box.removeAttribute('data-more');
     };
-  }, []);
+  }, [lowest]);
   return (
     <div ref={place} className="nd-scroll-more nd" aria-hidden="true">
       <button

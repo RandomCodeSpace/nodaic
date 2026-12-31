@@ -716,7 +716,8 @@ function Above({ of, children }: { of: string | undefined; children: ReactNode }
       {...(asks && { role: 'group', 'aria-label': words.questionDetails })}
     >
       <div className="nd-composer-over nd">{children}</div>
-      {asks ? <ScrollMore text /> : null}
+      {/* Also in a low pane, a person must know that they do not see all of the question. */}
+      {asks ? <ScrollMore text lowest={80} /> : null}
     </div>
   );
 }
