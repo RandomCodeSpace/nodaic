@@ -22,10 +22,14 @@ const html = (text: string, growing = false, rules?: MarkdownRules): string =>
 /** The blocks that the text has now, as plain text. It is what a person sees at the end of a text that grows. */
 const seen = (text: string): string => withoutTags(html(text, true)).trim();
 
+/** A copy has "[x]" before a task, and nobody sees it. */
+const withoutCopied = (markup: string): string =>
+  markup.replaceAll(/<span [^>]* data-nd-copied="">[^<]*<\/span>/g, '');
+
 /** Only the tags of the text itself, and its words. The parts of Nodaic around a table and around code are not in it. */
 function plain(markup: string): string {
   return (
-    markup
+    withoutCopied(markup)
       .replaceAll(/<link [^>]*>/g, '')
       .replaceAll(/<h2 class="sr-only"[^>]*>.*?<\/h2>/g, '')
       // The mark of a task is no control here.
@@ -276,7 +280,7 @@ test('the words for "Find" are the ones that a person sees', () => {
     for (const block of cut(text, false).blocks) {
       const markup = renderToStaticMarkup(<markdown.Block block={block} />);
       const shown = withoutTags(
-        markup.replaceAll(/<\/?(?:a|code|del|em|span|strong)\b[^>]*>/g, ''),
+        withoutCopied(markup).replaceAll(/<\/?(?:a|code|del|em|span|strong)\b[^>]*>/g, ''),
         ' ',
       ).replaceAll(/&#?\w+;/g, ' ');
       const words = (markdown.words?.(block) ?? '').replaceAll(/[&<>"'\u00A0]/g, ' ');

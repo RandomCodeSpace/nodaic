@@ -638,8 +638,7 @@ function drawItem(item: ListItem, isLoose: boolean, key: number, outer: Pen, for
   const box =
     typeof item.checked === 'boolean' ? (
       <Fragment key="box">
-        {/* Only for a copy */}
-        <span className="nd-markdown-gone nd" aria-hidden="true">
+        <span className="nd-markdown-gone nd" aria-hidden="true" data-nd-copied="">
           {item.checked ? '[x]' : '[ ]'}
         </span>
         <span
