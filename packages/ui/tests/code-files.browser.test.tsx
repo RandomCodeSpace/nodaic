@@ -518,6 +518,12 @@ describe('files in groups', () => {
     expect(topOf(second())).toBeCloseTo(0, 0);
   });
 
+  test('with the name of a file say it one time', async () => {
+    const file = { path: 'command', code: ['ls'] };
+    await render(<CodeFiles label="Changes" groups={[{ id: 'a', title: 'Command', files: [file] }]} />);
+    await expect.element(page.getByRole('group', { name: 'command', exact: true })).toBeVisible();
+  });
+
   test('can have the same path, and each one folds, has places and marks on its own', async () => {
     const control = createRef<CodeFilesControl>();
     const pressed = vi.fn();

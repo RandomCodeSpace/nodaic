@@ -135,8 +135,12 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
     // A landmark for each of some hundred files would help nobody.
     <div
       role="group"
-      // The same path can be in two groups.
-      aria-label={props.groupTitle ? `${path}, ${props.groupTitle}` : path}
+      // The same path can be in two groups. A file with the name of its group says it one time.
+      aria-label={
+        props.groupTitle && props.groupTitle.toLowerCase() !== path.toLowerCase()
+          ? `${path}, ${props.groupTitle}`
+          : path
+      }
       aria-busy={state === 'loading' || undefined}
       className="nd-listing-file nd"
       data-nd-file={id}
