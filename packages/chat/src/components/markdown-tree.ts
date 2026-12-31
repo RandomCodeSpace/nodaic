@@ -79,7 +79,11 @@ const emptyLine: readonly PhrasingContent[] = [];
 
 /** The parts of a text that is only one line. A new line in it is a space. */
 export function lineOf(text: string): readonly PhrasingContent[] {
-  const line = text.replaceAll(/\s*\n\s*/g, ' ').trim();
+  const line = text
+    .split('\n')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' ');
   let root = asText(line);
   if (line.length <= mostLetters && hasSigns.test(line) && !isTooDense(line))
     try {
