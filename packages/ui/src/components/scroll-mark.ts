@@ -171,9 +171,10 @@ function follow(): (event: Event) => void {
     const box = boxOf(part);
     // This event comes before all other work of the picture, so the layout is ready and these cost nothing.
     const { clientHeight: view, clientWidth, scrollHeight: all, scrollTop: top } = box;
-    const was = tops.get(part);
+    // The first move of a box is mostly the one of a new conversation to its end. The one of the page is of a person.
+    const was = tops.get(part) ?? (isPage ? 0 : undefined);
     tops.set(part, top);
-    // It moved only to the side. Or it is the first move, which is mostly the one of a new conversation to its end.
+    // Without a change, it moved only to the side.
     if (all <= view || was === undefined || was === top) return;
     let one = moving.get(part);
     if (!one) {
