@@ -28,6 +28,8 @@ const view = (): HTMLElement => {
   if (!found) throw new Error('No view');
   return found;
 };
+/** The space of the list above its first line */
+const space = 20;
 /** The distance of a paragraph from the start of the view. */
 const topOf = (text: string): number => {
   const found = [...view().querySelectorAll('.nd-typed')].find((one) => one.textContent.startsWith(text));
@@ -63,7 +65,8 @@ describe('the place of the reader', () => {
     const screen = await render(talk, { wrapper: Box });
     await rest();
     await turnWheel(-4000);
-    await expect.poll(toGo).toBeGreaterThan(3500);
+    // Not at rest: the list keeps its place only after some time without a scroll.
+    await expect.poll(toGo).toBeGreaterThan(2500);
     const text = firstWords();
     const top = topOf(text);
     await screen.rerender(<p>Another page</p>);
@@ -99,7 +102,7 @@ describe('the place of the reader', () => {
     });
     await rest();
     const [first, second] = [topOf('Part 20.0'), topOf('Part 20.5')];
-    expect(Math.round(first)).toBe(-300);
+    expect(Math.round(first)).toBe(space - 300);
     expect(second).toBeGreaterThan(0);
   });
 
@@ -125,9 +128,9 @@ describe('the place of the reader', () => {
     await screen.rerender(talk(30));
     expect(control.current?.place()).toEqual(place);
     await screen.rerender(talk(0));
-    await expect.poll(() => Math.round(topOf('Part 5.3'))).toBe(-10);
+    await expect.poll(() => Math.round(topOf('Part 5.3'))).toBe(space - 10);
     await rest();
-    expect(Math.round(topOf('Part 5.3'))).toBe(-10);
+    expect(Math.round(topOf('Part 5.3'))).toBe(space - 10);
   });
 
   test('waits in an empty list, but not after the reader moved, and not for an entry that is gone', async () => {
@@ -135,7 +138,7 @@ describe('the place of the reader', () => {
     const place = { id: 'a5', offset: 0 };
     const screen = await render(<Conversation place={place} entries={[]} older={older} />, { wrapper: Box });
     await screen.rerender(<Conversation place={place} entries={turns(0, 40)} />);
-    await expect.poll(() => Math.round(topOf('Part 5.0'))).toBe(0);
+    await expect.poll(() => Math.round(topOf('Part 5.0'))).toBe(space);
     await screen.unmount();
 
     const moved = await render(<Conversation place={place} entries={turns(20, 40)} older={older} />, {

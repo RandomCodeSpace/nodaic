@@ -16,6 +16,7 @@ import {
   watchClicks,
   watchInput,
   type NearMemory,
+  type NearPlace,
   late,
   FindBar,
   type FindControl,
@@ -496,9 +497,6 @@ export function Conversation<Item extends Entry = Entry>({
       reader: new Reader(at === 'end' || known ? undefined : at),
     };
   });
-  // It is before the engine of the list, because an engine that stopped has no place.
-  const leave = useRef<() => void>(null);
-  useLayoutEffect(() => () => leave.current?.(), []);
   const near = useNearView<Piece<Item>, HTMLElement>({
     items: planned.pieces,
     keyOf,
@@ -523,15 +521,16 @@ export function Conversation<Item extends Entry = Entry>({
       keepPlace();
       stops.rested(near.control.inView()?.first);
     },
+    onStop: (now) => keepPlace(now),
   });
   const { view, range } = near;
   const { first, end: last } = range;
-  const placeNow = (): ConversationPlace | undefined =>
-    reader.awaited ?? placeOf(latest.current.planned.pieces, near.control.place());
-  const keepPlace = (): void => {
-    const now = placeNow();
+  const placeNow = (now = near.control.place()): ConversationPlace | undefined =>
+    reader.awaited ?? placeOf(latest.current.planned.pieces, now);
+  const keepPlace = (now?: NearPlace): void => {
+    const read = placeNow(now);
     // An empty list says nothing about the place.
-    if (now !== undefined && latest.current.planned.pieces.length > 0) visit.keepPlace(now);
+    if (read !== undefined && latest.current.planned.pieces.length > 0) visit.keepPlace(read);
   };
 
   useEffect(() => {
@@ -562,9 +561,6 @@ export function Conversation<Item extends Entry = Entry>({
   useLayoutEffect(() => {
     latest.current = { actions, onAction, planned };
   });
-  useLayoutEffect(() => {
-    leave.current = keepPlace;
-  });
   const isComplete = older === undefined && newer === undefined && list.length > 0;
   useLayoutEffect(() => {
     const { awaited } = reader;
@@ -573,8 +569,8 @@ export function Conversation<Item extends Entry = Entry>({
     // In a complete list, an entry that is not there is gone.
     if (to || isComplete) reader.endWait();
     // The jump draws, and React permits that only after this step. It is still before the picture.
-    if (to) queueMicrotask(() => near.control.goTo(to.key, { to: -to.above }));
-  }, [reader, planned, list, isComplete, near.control]);
+    if (to) queueMicrotask(() => near.control.goTo(to.key, { to: spaceOf(near.body.current) - to.above }));
+  }, [reader, planned, list, isComplete, near.control, near.body]);
   useEffect(() => {
     const { current: box } = view;
     if (!box || !reader.awaited) return undefined;
@@ -925,6 +921,10 @@ function watchPointer(change: () => void): () => void {
 
 /** A screen reader says so many letters of an answer that is complete. All of it is in the page. */
 const mostSaid = 600;
+
+/** The space at the start of the list. A place counts from its end, so an offset of 0 has it too. */
+const spaceOf = (body: HTMLElement | null): number =>
+  body ? Number.parseFloat(getComputedStyle(body).paddingBlockStart) || 0 : 0;
 
 const isThere = (part: ReactNode): boolean => part !== undefined && part !== null && part !== false;
 

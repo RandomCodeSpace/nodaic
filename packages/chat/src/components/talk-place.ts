@@ -7,7 +7,7 @@ import { around, type Piece } from './talk-plan.ts';
 /** A place in an entry. It is plain data, so you can keep it as JSON. */
 export interface EntryPlace {
   id: string;
-  /** How far the start of the entry is above the start of the view, in pixels. */
+  /** How far the start of the entry went up, in pixels. With 0, it is at the start of the view, below the usual space. */
   offset: number;
   /**
    * Which part of the entry it is, for example a paragraph of a long answer. `offset` is then from the start of this part, so

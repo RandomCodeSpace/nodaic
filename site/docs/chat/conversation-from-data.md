@@ -150,6 +150,21 @@ the same place. In a `Workspace`, the panes at the side are not on the paper.
 With a name in `memory`, the conversation keeps its place and what is open until the next visit in this page. To keep the open
 entries for longer, give `{ name, read, write }`.
 
+To keep the place for longer, read `place()` of the `control`, for example when the page goes away, and give it back as `place`. It
+is plain data: `'end'`, or an entry and how far it went up. If `entries` does not have this entry yet, the list goes there as soon
+as it comes, but not after the reader moved.
+
+```tsx
+const [place] = useState(() => readPlace(id));
+useEffect(() => {
+  const keep = () => writePlace(id, control.current?.place());
+  window.addEventListener('pagehide', keep);
+  return () => window.removeEventListener('pagehide', keep);
+}, [id]);
+
+return <Conversation control={control} place={place} entries={entries} />;
+```
+
 An application can also [keep the page itself](../start.md#keep-a-page-for-its-next-visit).
 
 ## Say news to a screen reader
@@ -169,6 +184,8 @@ The words of each entry have their own direction, so an English message in an Ar
 [ConversationProps](../../../packages/chat/src/components/talk.tsx#ConversationProps)
 
 [ConversationControl](../../../packages/chat/src/components/talk.tsx#ConversationControl)
+[EntryPlace](../../../packages/chat/src/components/talk-place.ts#EntryPlace)
+
 
 [UserEntry](../../../packages/chat/src/components/talk-entries.ts#UserEntry)
 
