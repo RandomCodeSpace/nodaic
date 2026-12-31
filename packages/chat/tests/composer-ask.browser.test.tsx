@@ -4,7 +4,13 @@ import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type { ReactElement, ReactNode } from 'react';
 import { finger } from '../../ui/tests/finger.ts';
-import { Composer, Conversation, type ComposerAsk, type ComposerLive, type ComposerProps } from '../src/index.ts';
+import {
+  Composer,
+  Conversation,
+  type ComposerAsk,
+  type ComposerLive,
+  type ComposerProps,
+} from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const wait = (time: number): Promise<void> => new Promise((done) => void setTimeout(done, time));
@@ -261,9 +267,7 @@ describe('a high question', () => {
     for (const live of [waits, open]) {
       const asks = <Asks live={live} ask={{ question: lines, ...answers }} />;
       const screen = await render(
-        <Place height={height}>
-          {talks ? <Conversation dock={asks}>{lines}</Conversation> : asks}
-        </Place>,
+        <Place height={height}>{talks ? <Conversation dock={asks}>{lines}</Conversation> : asks}</Place>,
       );
       expectAllInPlace(live === open ? 'with steps' : 'alone');
       await screen.unmount();
