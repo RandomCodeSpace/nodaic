@@ -14,6 +14,11 @@
     }
   }
 
+  /* On the strong ground of a primary button, it keeps the color of the words. */
+  .nd-button:not([data-variant='primary'], [data-variant='danger']) > .nd-copy-done {
+    color: var(--nd-success);
+  }
+
   /* The word beside the icon stands over what is there, so nothing moves. */
   .nd-copy-said {
     position: absolute;

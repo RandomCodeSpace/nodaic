@@ -166,6 +166,31 @@ describe('CopyButton as an icon', () => {
   });
 });
 
+const colorOf = (value: string): string => {
+  const probe = document.body.appendChild(document.createElement('i'));
+  probe.style.color = value;
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+};
+
+describe('the check mark of a CopyButton', () => {
+  test.each([
+    ['an icon', <CopyButton key="1" text="abc" />, true],
+    ['words', <CopyButton key="2" showLabel text="abc" />, true],
+    ['a primary button', <CopyButton key="3" showLabel variant="primary" text="abc" />, false],
+  ] as const)('is green in %s', async (_, part, green) => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    onTestFinished(() => write.mockRestore());
+    await render(part);
+    await page.getByRole('button').click();
+    await expect.poll(() => document.querySelector('.nd-copy-done')).not.toBeNull();
+    const mark = document.querySelector('.nd-copy-done');
+    if (!mark) throw new Error('No mark');
+    expect(getComputedStyle(mark).color === colorOf('var(--nd-success)')).toBe(green);
+  });
+});
+
 describe('CopyButton with a text that comes later', () => {
   const status = page.getByRole('status');
 

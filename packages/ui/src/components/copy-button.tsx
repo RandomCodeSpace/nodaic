@@ -87,7 +87,14 @@ export const CopyButton = withRef(function CopyButton(
     }
   };
   const name = label || words.copy;
-  const icon = result === 'copied' ? <CheckIcon /> : result === 'failed' ? <CloseIcon /> : <CopyIcon />;
+  const icon =
+    result === 'copied' ? (
+      <CheckIcon className="nd-copy-done" />
+    ) : result === 'failed' ? (
+      <CloseIcon />
+    ) : (
+      <CopyIcon />
+    );
   const common = {
     ref,
     busy: busy || result === 'waiting',
