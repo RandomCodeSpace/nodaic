@@ -136,7 +136,7 @@ export interface Used {
   focus: string;
   /** The pieces with the two ends of the selection, one in each line. */
   selection: string;
-  /** The places that had the focus, because somebody can write in them. */
+  /** The places with the focus or with typed words. */
   places: ReadonlySet<string>;
 }
 export const noUse: Used = { focus: '', selection: '', places: new Set() };

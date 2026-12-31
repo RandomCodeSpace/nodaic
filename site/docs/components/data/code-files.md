@@ -40,7 +40,7 @@ that comes before this line.
 ## The head of a file
 
 The head stays at the top while the lines of its file are in view. A press on it folds the file, and the head does not move
-below the pointer. A file with `viewed` starts folded.
+below the pointer. A file with `viewed` starts folded. A remark with typed words stays below the head of a folded file.
 
 A tag shows the status of the file, but not for a normal change. `statusTag` shows it always, or never. `aside` gives
 something for the end of the head, for example a checkbox. The head is one line while the name of the file has room.
@@ -94,9 +94,10 @@ the start of the file.
 [Remarks on lines](../../../examples/code-files/remarks.tsx)
 
 A new place takes the focus. While a person writes in it, it stays in the page, also if the person scrolls far away. The next
-letter brings it back into view.
+letter brings it back into view. A field with typed words stays in the page until its file goes away.
 
-`LineRemark` shows a remark, and `LineRemarkField` is the field for a new one. The application keeps the texts.
+`LineRemark` shows a remark, and `LineRemarkField` is the field for a new one. The application keeps the texts. If you take
+a file away, keep the text of its open remark too.
 
 `selected` marks some lines, for example the ones in the address of the page.
 
@@ -165,12 +166,15 @@ screen reader hears "12 added, 3 removed". For a small bar, use a [DiffMeter](me
 
 ## Use the keyboard
 
-Tab goes to the view, and then to the heads and their controls in the order of the page. The numbers together are one stop.
+Tab goes to the view, and then to the heads and their controls in the order of the files, also to the ones that are not in
+the page yet. The numbers together are one stop. If the part with the focus goes away, the focus goes to the line or to the
+head of the file. If the file goes away, it goes to the head of the file that takes its place.
 
 | Key | What it does |
 | --- | --- |
 | Arrow keys, Page Up, Page Down, Home, End | Scroll the view |
 | Enter, Space on a head | Folds or opens the file |
+| Up, Down on a head | Go to the head of the file before or after it |
 | Ctrl+A, Cmd+A | Selects the text of the present file |
 | Up, Down on a number | Go to the line above or below |
 | Home, End on a number | Go to the first or the last line of the file |

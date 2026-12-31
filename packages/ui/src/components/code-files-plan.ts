@@ -402,6 +402,8 @@ export interface PlanInput {
   /** The places with old lines that are open: the path and the line. */
   open: ReadonlySet<string>;
   places: readonly CodePlace[];
+  /** The keys of the places that somebody writes in. They stay below the head of a folded file. */
+  written: ReadonlySet<string>;
   heads: boolean;
   /** Each hunk has a bar, because there is something to do in it. */
   bars: boolean;
@@ -413,7 +415,7 @@ export interface CodePlan {
 }
 
 export const goneKey = (path: string, spot: number): string => `${path}\ngone ${String(spot)}`;
-export const placeKey = ({ id }: CodePlace): string => `place\n${id}`;
+export const placeKey = ({ id }: Pick<CodePlace, 'id'>): string => `place\n${id}`;
 /** A new answer to "did the person read it?" ends what they folded or opened. */
 export const foldKey = ({ path, viewed = false }: CodeFile): string => `${path}\n${String(viewed)}`;
 
@@ -424,7 +426,7 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
   let done = new Map<string, { state: readonly unknown[]; pieces: readonly CodePiece[] }>();
   let count = 0;
   const newKey = (): string => `lines ${String((count += 1))}`;
-  return ({ files: given, folds, open, places, heads, bars }) => {
+  return ({ files: given, folds, open, places, written, heads, bars }) => {
     const nextFiles = new Map<string, FilePlan>();
     const nextDone: typeof done = new Map();
     const byPath = new Map<string, CodePlace[]>();
@@ -436,8 +438,9 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
       const last = files.get(path);
       const plan = last && sameFile(last.file, file) ? last : planFile(file, last, newKey);
       nextFiles.set(path, plan);
-      const own = byPath.get(path) ?? [];
       const folded = heads && folds.has(foldKey(file)) !== (file.viewed ?? false);
+      const all = byPath.get(path) ?? [];
+      const own = folded ? all.filter((place) => written.has(placeKey(place))) : all;
       const isOpen = open.size === 0 ? [] : [...open].filter((key) => key.startsWith(`${path}\n`));
       const state = [plan, folded, heads, bars, isOpen.join('\n'), ...own.flatMap(factsOf)];
       const before = done.get(path);
@@ -493,7 +496,6 @@ function piecesOf(
   const { path, state = 'ready' } = file;
   const pieces: CodePiece[] = [];
   if (heads) pieces.push({ kind: 'head', key: path, path, folded });
-  if (folded) return pieces;
   const note = (kind: NoteKind): void => {
     pieces.push({ kind: 'note', key: `${path}\n${kind}`, path, note: kind });
   };
@@ -518,6 +520,10 @@ function piecesOf(
     };
     if (at === undefined) lost.push(piece);
     else cuts.push({ at: at + 1, piece, short: false });
+  }
+  if (folded) {
+    cuts.sort((one, two) => one.at - two.at);
+    return [...pieces, ...lost, ...cuts.map(({ piece }) => piece)];
   }
   for (const [spot, lines] of gone) {
     const key = goneKey(path, spot);

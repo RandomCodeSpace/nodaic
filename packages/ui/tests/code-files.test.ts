@@ -28,6 +28,7 @@ const input = (files: readonly CodeFile[], more: Partial<PlanInput> = {}): PlanI
   folds: nothing,
   open: nothing,
   places: [],
+  written: nothing,
   heads: true,
   bars: false,
   ...more,
@@ -204,6 +205,18 @@ describe('a place', () => {
   });
 
   test('without its line stands at the start of the file, but not while the lines load', () => {
+    // Below the head of a folded file are only the ones that somebody writes in.
+    const folded = codePlanner()(
+      input([file], {
+        folds: new Set(['a\nfalse']),
+        places: [place('one', 5), place('two', 30)],
+        written: new Set(['place\ntwo']),
+      }),
+    );
+    expect(folded.pieces.map((piece) => (piece.kind === 'place' ? piece.place.id : piece.kind))).toEqual([
+      'head',
+      'two',
+    ]);
     const lost = codePlanner()(input([file], { places: [place('one', 99)] })).pieces;
     expect(lost[1]).toMatchObject({ kind: 'place', lost: true });
     const waiting = codePlanner()(input([{ path: 'a', state: 'loading' }], { places: [place('one', 99)] }));

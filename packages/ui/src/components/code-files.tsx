@@ -73,6 +73,7 @@ import type { NativeProps } from './native-props.ts';
 import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
 import { onPage } from './page-events.ts';
 import { watchClicks } from './press-guard.ts';
+import { nextStop, nothingHasFocus, tabStops } from './tab-stops.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useNearView } from './use-near-view.ts';
@@ -226,6 +227,10 @@ const keyOf = (piece: CodePiece): string => piece.key;
 /** All that is not a part of the head, but has a press of its own. */
 const controls = 'a, button, input, select, textarea, label, summary, [role="button"], .nd-listing-aside';
 
+/** What a person can type words in. */
+const fields =
+  'textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=hidden])';
+
 /** The lines of one or many files: changes, or complete files. It draws only what is near the view, and scrolls itself. */
 export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   {
@@ -255,6 +260,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     onKeyDown,
     onCopy,
     onFocus,
+    onBlur,
     onMouseDown,
     ...rest
   }: CodeFilesProps<Label>,
@@ -278,9 +284,11 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     return () => clearTimeout(later);
   }, [isWhole]);
   const bars = hunkActions !== undefined;
+  const [used, setUsed] = useState<Used>(noUse);
+  const written = used.places;
   const plan = useMemo(
-    () => planner({ files: given, folds, open, places, heads, bars }),
-    [planner, given, folds, open, places, heads, bars],
+    () => planner({ files: given, folds, open, places, written, heads, bars }),
+    [planner, given, folds, open, places, written, heads, bars],
   );
 
   // --- What is in the page ---
@@ -340,7 +348,6 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const joined = useJoinedRef(near.view, ref);
 
   const [drawn] = useState(() => new DrawnSlices());
-  const [used, setUsed] = useState<Used>(noUse);
   const parts = useMemo(() => partsOf(items, first, end, used), [items, first, end, used]);
 
   useLayoutEffect(() => {
@@ -379,7 +386,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   /** A line that is not there yet. */
   const wanted = useRef<{ path: string; lines: CodeRange; side: DiffSide; top: number }>(undefined);
 
-  const now = { plan, items, folds, near: near.control, places, files };
+  const now = { plan, items, folds, near: near.control, range: near.range, places };
   const latest = useRef(now);
 
   const viewOf = (): HTMLElement | null => near.view.current;
@@ -741,6 +748,20 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     // oxlint-disable-next-line react/exhaustive-deps -- one listener, which reads the newest list
   }, []);
 
+  /** Gives the focus to the head of a file, and brings it into view. Without heads, the view gets it. */
+  const focusHead = (path: string | undefined): void => {
+    const own = (): HTMLElement | null => (path === undefined ? null : headOf(path));
+    const view = viewOf();
+    if (!view) return;
+    const isSeen = (): boolean => {
+      const head = own();
+      if (!head || head.closest('[data-nd-away]')) return false;
+      const [box, { top, bottom }] = [head.getBoundingClientRect(), view.getBoundingClientRect()];
+      return box.top >= top - 1 && box.bottom <= bottom + 1;
+    };
+    if (heads && path !== undefined && !isSeen()) latest.current.near.goTo(path, { to: 0 });
+    (own()?.querySelector<HTMLElement>('.nd-listing-fold') ?? view).focus({ preventScroll: true });
+  };
   /** Gives the focus to the number of a line, and brings it into view. */
   const focusLine = (path: string, at: number): void => {
     const button = (): HTMLElement | null | undefined =>
@@ -764,29 +785,70 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const focusPlace = ({ path, side, line }: DiffPlace & { path: string }): void => {
     const file = latest.current.plan.files.get(path);
     const at = file && findLine(file, { side, line });
-    if (at !== undefined) focusLine(path, at);
+    if (at !== undefined && !isFolded(path)) focusLine(path, at);
+    else if (file) focusHead(path);
+  };
+
+  /** `false`: there is no field in this place. */
+  const focusField = (id: string): boolean => {
+    const place = near.body.current?.querySelector(`[data-nd-place="${CSS.escape(id)}"]`);
+    const field = place?.querySelector<HTMLElement>(fields);
+    field?.focus({ preventScroll: true });
+    return Boolean(field);
   };
 
   const known = useRef<ReadonlySet<string>>(undefined);
   useLayoutEffect(() => {
     const before = known.current;
     known.current = new Set(places.map(({ id }) => id));
-    const old = focused.current;
-    if (old && !known.current.has(old.id)) {
-      focused.current = undefined;
-      // It closed. The focus goes back to its line.
-      if (document.activeElement === document.body) queueMicrotask(() => focusPlace(old));
-    }
     // More than one new place are a list that the application loaded.
     const [fresh, second] = before ? places.filter(({ id }) => !before.has(id)) : [];
     if (!fresh || second) return;
     queueMicrotask(() => {
       latest.current.near.goTo(placeKey(fresh));
-      const own = near.body.current?.querySelector(`[data-nd-place="${CSS.escape(fresh.id)}"]`);
-      own?.querySelector<HTMLElement>('textarea, input, [contenteditable]')?.focus({ preventScroll: true });
+      focusField(fresh.id);
     });
     // oxlint-disable-next-line react/exhaustive-deps -- only new places take the focus
   }, [places]);
+
+  // What had the focus can go away: a remark that closes, a button of a hunk, a file. The focus never goes to the page.
+  const focusedFile = useRef<string>(undefined);
+  const order = useRef<{ plan: CodePlan; paths: readonly string[] }>(undefined);
+  useLayoutEffect(() => {
+    const before = order.current?.paths ?? [];
+    if (order.current?.plan !== plan) order.current = { plan, paths: [...plan.files.keys()] };
+    const path = focusedFile.current;
+    if (path === undefined || !nothingHasFocus()) return;
+    const place = focused.current;
+    queueMicrotask(() => {
+      if (!nothingHasFocus()) return;
+      const { files: left } = latest.current.plan;
+      const at = before.indexOf(path);
+      // A remark can become a field again.
+      if (place && focusField(place.id)) return;
+      if (place && left.has(path)) focusPlace(place);
+      // Without its file, the one that is in its place now
+      else
+        focusHead(
+          before.slice(at).find((each) => left.has(each)) ??
+            before.slice(0, at).findLast((each) => left.has(each)),
+        );
+    });
+  });
+
+  // A place is only in use while it has the focus or typed words. Then a fold or a far scroll does not take it away.
+  useLayoutEffect(() => {
+    if (used.places.size === 0) return;
+    const elements = [...(near.body.current?.querySelectorAll('[data-nd-place]') ?? [])];
+    const isUsed = (key: string): boolean =>
+      elements.some(
+        (element) =>
+          key === placeKey({ id: element.getAttribute('data-nd-place') ?? '' }) &&
+          (element.contains(document.activeElement) || hasWords(element)),
+      );
+    const left = [...used.places].filter(isUsed);
+    if (left.length < used.places.size) keep({ places: new Set(left) });
+  });
 
   // --- The marks of a search ---
 
@@ -885,7 +947,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const isSelecting = document.getSelection()?.isCollapsed === false && event.detail > 0;
     if (target.closest('.nd-listing-head')) {
       const fold = target.closest('.nd-listing-fold');
-      if (!small && (fold || (!target.closest(controls) && !isSelecting))) toggle(path);
+      if (small || (!fold && (target.closest(controls) || isSelecting))) return;
+      // A press on the words of the head, or in Safari, gives the focus to the view.
+      focusHead(path);
+      toggle(path);
       return;
     }
     const line = onLinesPress && drawn.lineOf(target);
@@ -913,9 +978,79 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         return { path: own.path, at: next };
     }
   };
+  /** The place of an element in the list. */
+  const itemOf = (node: HTMLElement): number => {
+    const { items: list, range } = latest.current;
+    const id = node.closest('[data-nd-place]')?.getAttribute('data-nd-place');
+    if (id !== undefined && id !== null) return list.findIndex(({ key }) => key === placeKey({ id }));
+    const line = drawn.lineOf(node);
+    if (line) return list.findIndex((piece) => hasLine(piece, line.path, line.at));
+    const pieces = [...(near.body.current?.querySelectorAll('[data-nd-piece]') ?? [])];
+    const at = node.closest('.nd-listing-head') ? -1 : pieces.findLastIndex((piece) => piece.contains(node));
+    const path = node.closest('[data-nd-file]')?.getAttribute('data-nd-file');
+    return at < 0 ? list.findIndex(({ key }) => key === path) : range.first + at;
+  };
+  /** Tab goes to it, if it is in the page. */
+  const hasStop = (piece: CodePiece): boolean => {
+    if (piece.kind === 'bar') {
+      const file = latest.current.plan.files.get(piece.path)?.file;
+      const hunk = file?.hunks?.[piece.hunk];
+      if (onMoreLines && piece.before > 0) return true;
+      return Boolean(file && hunk && hunkActions && hunkActions(hunk, file).length > 0);
+    }
+    if (piece.kind === 'note') return onNeedLines !== undefined && /^(?:large|failed)$/.test(piece.note);
+    return piece.kind === 'head' || piece.kind === 'gone' || piece.kind === 'place';
+  };
+  /** Tab goes on in the order of the files, also to what is not in the page yet. `false`: the browser finds the next stop. */
+  const tabTo = (target: HTMLElement, back: boolean): boolean => {
+    const body = near.body.current;
+    if (small || !body?.contains(target)) return false;
+    whole();
+    const { items: list, range } = latest.current;
+    const from = itemOf(target);
+    const drawnStop = nextStop(
+      tabStops(body, () => true),
+      target,
+      back,
+    );
+    const to = drawnStop ? itemOf(drawnStop) : back ? -1 : list.length;
+    if (from < 0) return false;
+    const far = back
+      ? list.slice(to + 1, Math.min(range.first, from)).toReversed()
+      : list.slice(Math.max(range.end, from + 1), to);
+    for (const piece of far) {
+      if (!hasStop(piece)) continue;
+      latest.current.near.goTo(piece.key, { to: piece.kind === 'head' ? 0 : 'middle' });
+      const element =
+        piece.kind === 'head'
+          ? headOf(piece.path)
+          : body.querySelectorAll('[data-nd-piece]')[
+              latest.current.items.indexOf(piece) - latest.current.range.first
+            ];
+      const own = element && tabStops(element, () => true).at(back ? -1 : 0);
+      if (!own) continue;
+      own.focus({ preventScroll: true });
+      return true;
+    }
+    return false;
+  };
   const keyDown = (event: KeyboardEvent): void => {
     const { target, key } = event;
     if (!(target instanceof HTMLElement) || event.defaultPrevented) return;
+    const isPlain = !event.altKey && !event.ctrlKey && !event.metaKey;
+    if (key === 'Tab') {
+      if (isPlain && tabTo(target, event.shiftKey)) event.preventDefault();
+      return;
+    }
+    if (target.matches('.nd-listing-fold') && isPlain && (key === 'ArrowDown' || key === 'ArrowUp')) {
+      whole();
+      const paths = [...latest.current.plan.files.keys()];
+      const own = target.closest('[data-nd-file]')?.getAttribute('data-nd-file') ?? '';
+      const next = paths[paths.indexOf(own) + (key === 'ArrowDown' ? 1 : -1)];
+      if (next !== undefined) focusHead(next);
+      event.preventDefault();
+      return;
+    }
     const place = target.closest('[data-nd-place]');
     if (place) {
       const own = places.find(({ id }) => id === place.getAttribute('data-nd-place'));
@@ -924,7 +1059,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         focusPlace(own);
         event.preventDefault();
         event.stopPropagation();
-      } else if (place.closest('[data-nd-away]') && !event.ctrlKey && !event.metaKey && !event.altKey)
+      } else if (place.closest('[data-nd-away]') && isPlain)
         latest.current.near.goTo(placeKey(own), { to: 'middle' });
       return;
     }
@@ -934,7 +1069,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         event.preventDefault();
       return;
     }
-    if (event.altKey || event.ctrlKey || event.metaKey || !target.matches('button.nd-listing-side')) return;
+    if (!isPlain || !target.matches('button.nd-listing-side')) return;
     const line = drawn.lineOf(target);
     if (!line) return;
     const last = (plan.files.get(line.path)?.slices.at(-1)?.at ?? 0) + sliceLength(plan.files.get(line.path));
@@ -975,10 +1110,22 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (line) setStop(target);
     const piece = line && items.find((each) => hasLine(each, line.path, line.at));
     const file = target.closest('[data-nd-file]')?.getAttribute('data-nd-file');
+    if (!small) focusedFile.current = file ?? undefined;
     keep({
       focus: piece?.key ?? (target.closest('.nd-listing-head') ? (file ?? '') : ''),
       ...(focused.current && { places: new Set([...used.places, placeKey(focused.current)]) }),
     });
+  };
+
+  const focusOut = ({ target, relatedTarget }: FocusEvent): void => {
+    // Only the window lost the focus.
+    if (document.activeElement === target) return;
+    focusedFile.current = undefined;
+    focused.current = undefined;
+    const place = target.closest('[data-nd-place]');
+    if (!place || (relatedTarget instanceof Node && place.contains(relatedTarget)) || hasWords(place)) return;
+    const key = placeKey({ id: place.getAttribute('data-nd-place') ?? '' });
+    keep({ places: new Set([...used.places].filter((each) => each !== key)) });
   };
 
   const spanFor = (path: string, one: DiffPlace, two: DiffPlace): Span | undefined => {
@@ -1024,6 +1171,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       onFocus={(event) => {
         onFocus?.(event);
         focusIn(event);
+      }}
+      onBlur={(event) => {
+        onBlur?.(event);
+        focusOut(event);
       }}
       onCopy={(event: ClipboardEvent<HTMLDivElement>) => {
         onCopy?.(event);
@@ -1095,6 +1246,13 @@ const Room = ({ height }: { height: number }): ReactElement => (
     height={height}
   />
 );
+
+/** Somebody typed something in this place, or a field in it has words from the start. */
+const hasWords = (place: Element): boolean =>
+  [...place.querySelectorAll(fields)].some((field) => {
+    const isInput = field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement;
+    return (isInput ? field.value : field.textContent).trim() !== '';
+  });
 
 const isFinger = ({ nativeEvent }: MouseEvent): boolean =>
   nativeEvent instanceof PointerEvent && nativeEvent.pointerType !== ''

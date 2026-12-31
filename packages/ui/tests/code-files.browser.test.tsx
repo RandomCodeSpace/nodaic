@@ -61,9 +61,25 @@ const rowOf = (text: string): HTMLElement | undefined =>
   rows().find((row) => textOf(row).startsWith(`${text} end`));
 const sideOf = (text: string): HTMLElement => find('.nd-listing-side', rowOf(text));
 const headOf = (path: string): HTMLElement => find(`[data-nd-file="${path}"] > .nd-listing-head`);
+const fold = (path: string): HTMLElement => find('.nd-listing-fold', headOf(path));
 /** Where an element starts, from the upper edge of the view. */
 const topOf = (element: Element | undefined): number =>
   (element?.getBoundingClientRect().top ?? Number.NaN) - view().getBoundingClientRect().top;
+const areaOf = (): HTMLTextAreaElement | null => document.querySelector('.nd-listing textarea');
+
+const partsOf = (count: number): CodeFile => ({
+  path: 'src/one.ts',
+  hunks: [hunkOf('a', 5), hunkOf('b', 5, 40)].slice(0, count),
+});
+
+const undo = (): { label: string; onClick: () => void }[] => [{ label: 'Undo', onClick: vi.fn() }];
+
+const inView = (element: Element | null): boolean => {
+  const top = topOf(element ?? undefined);
+  return top >= -1 && top < 580;
+};
+
+const present = (): string | null => document.activeElement?.getAttribute('aria-label') ?? null;
 /** The first line that a person sees below the head. */
 const firstLine = (): HTMLElement | undefined =>
   rows().find((row) => row.getBoundingClientRect().bottom - view().getBoundingClientRect().top > 41);
@@ -128,6 +144,7 @@ function Remarks({
           <LineRemark
             text={texts[id] ?? ''}
             reason={isLost ? 'The line went away' : undefined}
+            onEdit={() => setReady(ready.filter((each) => each !== id))}
             onRemove={() => remove(id)}
           />
         ) : (
@@ -492,6 +509,177 @@ describe('a place below a line', () => {
   });
 });
 
+describe('typed words are never lost', () => {
+  /** Its words are only in the page, and not in the application. */
+  const loose: readonly CodePlace[] = [{ id: 'a', path: 'src/one.ts', side: 'new', line: 6 }];
+  const Loose = ({ viewed = false }): ReactElement => (
+    <View
+      files={[{ ...fileOf('one', 60), viewed }, fileOf('two', 60)]}
+      places={loose}
+      renderPlace={() => <textarea aria-label="Remark" />}
+    />
+  );
+
+  test.each(['a press on the head', 'the application'])('in a file that folds: %s', async (by) => {
+    const screen = await render(<Loose />);
+    await rest();
+    const own = areaOf();
+    own?.focus();
+    await userEvent.keyboard('one');
+    if (by === 'the application') await screen.rerender(<Loose viewed />);
+    else await userEvent.click(headOf('src/one.ts'), { position: { x: 500, y: 20 } });
+    await expect.poll(() => rowOf('one line 1')).toBeUndefined();
+    expect(find('.nd-listing-fold').getAttribute('aria-expanded')).toBe('false');
+    // The remark stands below the head of its file.
+    expect(areaOf()).toBe(own);
+    expect(topOf(own ?? undefined)).toBeLessThan(topOf(headOf('src/two.ts')));
+    expect(document.activeElement).toBe(by === 'the application' ? own : find('.nd-listing-fold'));
+    own?.focus();
+    await userEvent.keyboard(' two');
+    expect(own?.value).toBe('one two');
+    await expectNoFaults();
+    await userEvent.keyboard('{Escape}');
+    expect(document.activeElement).toBe(find('.nd-listing-fold'));
+    find('.nd-listing-fold').click();
+    await rest();
+    expect(areaOf()).toBe(own);
+    expect(topOf(own ?? undefined)).toBeGreaterThan(topOf(rowOf('one line 7')));
+  });
+
+  test('an empty remark goes away with the lines', async () => {
+    await render(<Loose />);
+    await rest();
+    areaOf()?.focus();
+    find('.nd-listing-fold').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(areaOf()).toBeNull();
+    await userEvent.keyboard('{Enter}');
+    expect(areaOf()).not.toBeNull();
+  });
+});
+
+describe('the focus stays in the view', () => {
+  test('when the file of an open remark goes away: at the file in its place, or at the view', async () => {
+    const files = [fileOf('zero', 5), ...two];
+    const [zero, , last] = files;
+    const screen = await render(<Remarks files={files} />);
+    await rest();
+    sideOf('one line 1').click();
+    await expect.element(page.getByRole('textbox')).toHaveFocus();
+    await userEvent.keyboard('a');
+    await screen.rerender(<Remarks files={[zero, last].flatMap((file) => file ?? [])} />);
+    await expect.poll(() => document.activeElement).toBe(fold('src/two.ts'));
+    // Without a file after it, the one before
+    await screen.rerender(<Remarks files={zero ? [zero] : []} />);
+    await expect.poll(() => document.activeElement).toBe(fold('src/zero.ts'));
+    await screen.rerender(<Remarks files={[]} />);
+    await expect.poll(() => document.activeElement).toBe(view());
+  });
+
+  test('when a button goes away with its hunk, and when a remark is ready', async () => {
+    const screen = await render(<View files={[partsOf(2)]} hunkActions={undo} />);
+    await rest();
+    const button = page.getByRole('button', { name: 'Undo' }).nth(1).element();
+    if (button instanceof HTMLElement) button.focus();
+    await screen.rerender(<View files={[partsOf(1)]} hunkActions={undo} />);
+    await expect.poll(() => document.activeElement).toBe(fold('src/one.ts'));
+    await screen.unmount();
+    await render(<Remarks />);
+    await rest();
+    sideOf('one line 7').click();
+    await expect.element(page.getByRole('textbox')).toHaveFocus();
+    await userEvent.keyboard('Why?{Control>}{Enter}{/Control}');
+    await expect.poll(() => document.activeElement).toBe(sideOf('one line 7'));
+    // A button that opens the field again goes away with it, and the field has the focus.
+    await page.getByRole('button', { name: 'Edit the comment' }).click();
+    await expect.element(page.getByRole('textbox')).toHaveFocus();
+  });
+
+  test('a press on the page takes it away', async () => {
+    const screen = await render(<View files={two} />);
+    await rest();
+    fold('src/one.ts').focus();
+    fold('src/one.ts').blur();
+    await screen.rerender(<View files={two.slice(1)} />);
+    await frames();
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('the keyboard reaches each file', () => {
+  const long = [fileOf('a', 3000), fileOf('b', 3000), fileOf('c', 5)];
+
+  test('Up and Down on a head go to the head of the file before and after it', async () => {
+    await render(<View files={long} />);
+    await rest();
+    find('.nd-listing-fold').focus();
+    for (const [key, path] of [
+      ['{ArrowDown}', 'src/b.ts'],
+      ['{ArrowDown}', 'src/c.ts'],
+      ['{ArrowDown}', 'src/c.ts'],
+      ['{ArrowUp}', 'src/b.ts'],
+      ['{ArrowUp}', 'src/a.ts'],
+      ['{ArrowUp}', 'src/a.ts'],
+    ] as const) {
+      await userEvent.keyboard(key);
+      expect(present()).toBe(path);
+      expect(inView(document.activeElement), path).toBe(true);
+      expect(isFull()).toBe(true);
+      await rest();
+      expect(present()).toBe(path);
+    }
+  });
+
+  test('Tab goes on to a file that is not in the page yet, and back', async () => {
+    await render(
+      <>
+        <View files={long} />
+        <button type="button">After</button>
+      </>,
+    );
+    await rest();
+    find('.nd-listing-fold').focus();
+    const forward: (string | null)[] = [];
+    // In a wide view, the lines of a file with long lines are a stop too, because they scroll to the side.
+    for (let at = 0; at < 5; at += 1) {
+      await userEvent.tab();
+      if (document.activeElement?.matches('.nd-listing-fold')) forward.push(present());
+      await rest();
+    }
+    expect(forward).toEqual(['src/b.ts', 'src/c.ts']);
+    await userEvent.tab();
+    await expect.element(page.getByRole('button', { name: 'After' })).toHaveFocus();
+    fold('src/c.ts').focus();
+    const back: (string | null)[] = [];
+    for (let at = 0; at < 4; at += 1) {
+      await userEvent.tab({ shift: true });
+      if (document.activeElement?.matches('.nd-listing-fold')) back.push(present());
+      expect(inView(document.activeElement?.closest('.nd-listing-head') ?? view())).toBe(true);
+      await rest();
+    }
+    expect(back).toEqual(['src/b.ts', 'src/a.ts']);
+  });
+});
+
+test('the words of a remark have their own direction on a page from right to left', async () => {
+  document.documentElement.dir = 'rtl';
+  await render(
+    <>
+      <LineRemark text="A text" reason="Line 900 went away." />
+      <LineRemarkField
+        label="Remark"
+        value="A text."
+        reason="Line 9 went away."
+        onValueChange={vi.fn()}
+        onAdd={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    </>,
+  );
+  for (const part of document.querySelectorAll('.nd-remark-reason, .nd-remark-text, textarea'))
+    expect(getComputedStyle(part).direction, part.className).toBe('ltr');
+});
+
 describe('a press on a number', () => {
   test('chooses a line, and with Shift a range', async () => {
     const press = vi.fn<(lines: CodeLines) => void>();
@@ -557,9 +745,9 @@ describe('a press on a number', () => {
     view().focus();
     await userEvent.keyboard('jk{ArrowDown}{ArrowUp}n');
     find('.nd-listing-fold').focus();
-    await userEvent.keyboard('jk{ArrowDown}{ArrowUp}');
+    await userEvent.keyboard('jk');
     document.removeEventListener('keydown', listen);
-    expect(heard).toEqual(['j', 'k', 'ArrowDown', 'ArrowUp', 'n', 'j', 'k', 'ArrowDown', 'ArrowUp']);
+    expect(heard).toEqual(['j', 'k', 'ArrowDown', 'ArrowUp', 'n', 'j', 'k']);
   });
 });
 
