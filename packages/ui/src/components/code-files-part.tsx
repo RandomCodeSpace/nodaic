@@ -27,6 +27,7 @@ import { UndoIcon } from './icons.tsx';
 import { Note } from './note.tsx';
 import { Skeleton } from './skeleton.tsx';
 import { Tooltip } from './tooltip.tsx';
+import { oneOf } from './one-of.ts';
 import type { Name } from './closed-types.ts';
 import type { BaseWords } from './words.tsx';
 import { sameValue } from './same-value.ts';
@@ -375,13 +376,14 @@ function Bar({
 /** The title of a group, and what the application shows below it. Both scroll away. */
 export function GroupHead({
   name,
-  group: { title, detail, content },
+  group: { title, level = 3, detail, content },
   isAway,
 }: {
   name: string;
   group: Section;
   isAway: boolean;
 }): ReactElement {
+  const Level = `h${oneOf(level, [2, 3, 4, 5, 6] as const, 3)}` as const;
   return (
     <div
       className="nd-listing-group nd"
@@ -392,9 +394,9 @@ export function GroupHead({
     >
       {title ? (
         <div className="nd-listing-group-line nd">
-          <h3 className="nd-listing-group-title nd" dir="auto">
+          <Level className="nd-listing-group-title nd" dir="auto">
             {title}
-          </h3>
+          </Level>
           {detail ? (
             <span className="nd-listing-group-detail nd" dir="auto">
               {detail}

@@ -487,6 +487,7 @@ describe('files in groups', () => {
     {
       id: 'done',
       title: 'Committed',
+      level: 2,
       detail: '2 files, 1 commit',
       content: commits,
       files: [{ path: 'src/one.ts', hunks: [hunkOf('done', count)] }, fileOf('three', count)],
@@ -500,7 +501,7 @@ describe('files in groups', () => {
   test('have a title that scrolls away, and only the head of a file stays', async () => {
     const screen = await render(<Groups count={5} variant="sheet" />);
     await rest();
-    const title = page.getByRole('heading', { name: 'Committed' }).element();
+    const title = page.getByRole('heading', { name: 'Committed', level: 2 }).element();
     expect(document.querySelectorAll('.nd-listing-group')).toHaveLength(1);
     expect(title.parentElement?.offsetHeight).toBe(32);
     expect(group()?.textContent).toContain('2 files, 1 commit');

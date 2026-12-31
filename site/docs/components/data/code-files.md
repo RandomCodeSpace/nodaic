@@ -45,6 +45,7 @@ Give `groups` in place of `files`, for example for the files that are committed 
 | Property | What it is |
 | --- | --- |
 | `title` | A line above the files. Without it, the group has no line |
+| `level` | The level of the title as a heading: 2 to 6. Without it, 3 |
 | `detail` | Quiet words beside the title, for example "2 files, 2 commits" |
 | `content` | Something of your own below the title, for example the commits |
 

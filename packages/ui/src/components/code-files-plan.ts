@@ -79,6 +79,8 @@ export interface CodeGroup {
   id: string;
   /** Without it, the group has no line. */
   title?: string | undefined;
+  /** The level of the title as a heading. Without it, 3. */
+  level?: 2 | 3 | 4 | 5 | 6 | undefined;
   /** Quiet words beside the title, for example "2 files, 2 commits". */
   detail?: string | undefined;
   /** Something of your own below the title, for example the commits. It scrolls away with the title. */
