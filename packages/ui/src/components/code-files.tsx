@@ -130,7 +130,8 @@ export interface CodeFilesControl {
   nextChange: (step?: 1 | -1) => boolean;
   /**
    * Finds a text in all files, also in those that are folded or not in the page, marks it and goes to it. With the same text
-   * and a `step`, it goes to the next one or the one before. An empty text ends it. `at` is the present one, from one.
+   * and a `step`, it goes to the next one or the one before. An empty text ends it. `at` is the present one, from one. If a longer
+   * text has no result, the view goes back to the place before the search.
    */
   find: (text: string, step?: 1 | -1) => { at: number; count: number };
   /** Opens a line with a field for `find`, above the files. The lines stay where they are. */
@@ -796,13 +797,32 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
 
   const finder = useRef<FindControl>(null);
   const results = useRef<{ text: string; plan: CodePlan; list: readonly Found[]; at: number }>(undefined);
+  /** Where the reader was before the search moved the view, and where the view was after its last step. */
+  const origin = useRef<{ from: NearPlace; hit?: NearPlace | undefined }>(undefined);
+  /** Read from the page, because the engine does not count the line of the search above the files. */
+  const originNow = (): { from: NearPlace } => {
+    const { near: own, items: list, range } = latest.current;
+    const from = own.place();
+    const view = viewOf();
+    if (from.end || !view) return { from };
+    const at = list.findIndex(({ key }) => key === from.key) - range.first;
+    const element = near.body.current?.querySelectorAll('[data-nd-piece]')[at];
+    if (!element) return { from };
+    const above = view.getBoundingClientRect().top - element.getBoundingClientRect().top;
+    return { from: { key: from.key, above } };
+  };
   const find = (text: string, step?: 1 | -1 | 0): Hits => {
     const expression = expressionOf(text);
     if (!expression) {
       results.current = undefined;
+      origin.current = undefined;
       setSearch(undefined);
       return { at: 0, count: 0 };
     }
+    const { near: own } = latest.current;
+    const { hit } = origin.current ?? {};
+    // The reader can scroll during a search. Then the new place is the one to go back to.
+    if (!origin.current || (hit && !isPlace(hit, own.place()))) origin.current = originNow();
     let last = results.current;
     const isSame = last?.text === text;
     if (!last || !isSame || last.plan !== latest.current.plan) {
@@ -821,7 +841,15 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     results.current = { ...last, at };
     const found = last.list[at];
     flushSync(() => setSearch({ expression, found }));
-    if (found) show(found.file, [found.at, found.at], false, [found.from, found.to]);
+    if (found) {
+      show(found.file, [found.at, found.at], false, [found.from, found.to]);
+      origin.current.hit = own.isShown() ? own.place() : undefined;
+    } else if (origin.current.hit) {
+      // The first letters had a hit, and the word has none. So the hit says nothing.
+      const { from } = origin.current;
+      origin.current = { from };
+      if (!from.end) own.goTo(from.key, { to: -from.above });
+    }
     // A folded file opened, so the plan is a new one, but the places are the same.
     results.current.plan = latest.current.plan;
     return { at: count === 0 ? 0 : at + 1, count };

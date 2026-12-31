@@ -1753,6 +1753,42 @@ describe('the bar of the search', () => {
     expect(topOf(headOf('src/two.ts'))).toBeCloseTo(findBar().height, 0);
   });
 
+  test('goes back to the place of the reader when a longer word has no result', async () => {
+    const control = createRef<CodeFilesControl>();
+    await render(<View files={many} control={control} />);
+    await rest();
+    await scrollTo(3000);
+    await rest();
+    control.current?.openFind();
+    await expect.element(field).toHaveFocus();
+    const text = textOf(firstLine()).replace(/ end.*/, '');
+    const place = topOf(firstLine());
+    const isBack = (): boolean => Math.abs(topOf(rowOf(text)) - place) < 2;
+    // The first letters are in a file that is far away.
+    await userEvent.keyboard('f80 line');
+    await rest();
+    expect(isBack()).toBe(false);
+    await userEvent.keyboard('?');
+    await expect.element(page.getByText('No result')).toBeVisible();
+    await rest();
+    expect(isBack()).toBe(true);
+    await userEvent.keyboard('{Backspace}');
+    await rest();
+    expect(isBack()).toBe(false);
+    await userEvent.keyboard('?');
+    await rest();
+    await userEvent.keyboard('{Escape}');
+    await rest();
+    expect(isBack()).toBe(true);
+    // With a result, the view stays at it.
+    control.current?.openFind();
+    await userEvent.keyboard('f80 line 7');
+    await rest();
+    await userEvent.keyboard('{Escape}');
+    await rest();
+    expect(inView(rowOf('f80 line 7') ?? null)).toBe(true);
+  });
+
   test('has the keys of the browser only if the application says so, and only for a focus in the view', async () => {
     const taken: boolean[] = [];
     const last = (event: KeyboardEvent): void => {

@@ -103,7 +103,8 @@ one column.
 The find function of the browser sees only the lines near the reader. So give the user a search with `openFind`, or with `find` and
 a field of your own. The search has a line of its own above the files, only while it is open, and the lines stay where they are. It
 has the place and the number of all matches. Enter goes to the next one, Shift+Enter to the one
-before, and Escape closes it. With `search="keys"`, Ctrl+F and Cmd+F open the bar while the focus is in the view, and a
+before, and Escape closes it. It goes to a match with each letter. If the complete word has no result, the view goes back to the place
+where the reader was. With `search="keys"`, Ctrl+F and Cmd+F open the bar while the focus is in the view, and a
 second press opens the search of the browser. Without it, the view takes no keys.
 
 During a search, `onNeedLines` also asks for the files with the state `waiting`, at most 20 at the same time. Until all are there, the
