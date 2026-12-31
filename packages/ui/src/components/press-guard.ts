@@ -85,6 +85,10 @@ const own = ['wheel', 'keydown', 'input'] as const;
 const controlOf = (target: EventTarget | null): Element | null =>
   target instanceof Element ? target.closest(controls) : null;
 
+/** A key, a screen reader or a script presses a control by its name, and not a place. */
+const hasPlace = ({ detail, clientX, clientY }: MouseEvent): boolean =>
+  detail !== 0 && (clientX !== 0 || clientY !== 0);
+
 /** Guards all controls of the page against such a click. A second call does nothing. */
 export function watchClicks(): void {
   if (clicksWatched) return;
@@ -123,21 +127,32 @@ export function watchClicks(): void {
     if (last && isFar(event, last)) forget();
     else see(event.timeStamp);
   }
+  /** A control is at the place of the last click that was not there before. */
+  const isNew = (event: MouseEvent): boolean => {
+    const control = controlOf(event.target);
+    return (
+      last !== undefined &&
+      control !== null &&
+      control !== last.control &&
+      hasPlace(event) &&
+      !isFar(event, last) &&
+      event.timeStamp - last.since < quiet &&
+      // A person can press two controls that are near to each other and do not move.
+      controlOf(document.elementFromPoint(last.x, last.y)) !== last.control
+    );
+  };
+  /** The new control does not get the focus, and a double click is not for it. */
+  const refuse = (event: MouseEvent): void => {
+    if (!isNew(event)) return;
+    event.preventDefault();
+    if (event.type === 'dblclick') stopForAll(event);
+  };
   onPage(
     'click',
     (event) => {
-      // A key, a screen reader or a script presses a control by its name, and not a place.
-      if (event.detail === 0 || (event.clientX === 0 && event.clientY === 0)) return;
+      if (!hasPlace(event)) return;
       const control = controlOf(event.target);
-      if (
-        last &&
-        control &&
-        control !== last.control &&
-        !isFar(event, last) &&
-        event.timeStamp - last.since < quiet &&
-        // A person can press two controls that are near to each other and do not move.
-        controlOf(document.elementFromPoint(last.x, last.y)) !== last.control
-      ) {
+      if (isNew(event)) {
         event.preventDefault();
         stopForAll(event);
         return;
@@ -152,7 +167,7 @@ export function watchClicks(): void {
         watch();
         stops.push(onPage('mouseover', over));
       }
-      stops.push(onPageAll(own, forget));
+      stops.push(onPageAll(own, forget), onPageAll(['mousedown', 'dblclick'], refuse, 'first'));
     },
     'first',
   );

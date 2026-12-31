@@ -26,7 +26,11 @@ function Two({ stays = false }: { stays?: boolean }): ReactElement {
         </p>
       ) : null}
       <p>
-        <button type="button" onClick={() => pressed('Delete')}>
+        <button
+          type="button"
+          onClick={() => pressed('Delete')}
+          onDoubleClick={() => pressed('Delete, two times')}
+        >
           Delete
         </button>
       </p>
@@ -54,6 +58,19 @@ test('a second click does not press the button that came under the pointer', { r
   await userEvent.click(document.body, { position });
   expect(pressed.mock.calls).toEqual([['Allow'], ['Delete']]);
 });
+
+test(
+  'a double click gives the button that came neither the focus nor its second click',
+  { retry: 3 },
+  async () => {
+    pressed.mockClear();
+    await render(<Two />);
+    await wait(800);
+    await userEvent.dblClick(button('Allow'));
+    expect(pressed.mock.calls).toEqual([['Allow']]);
+    expect(document.activeElement).not.toBe(button('Delete'));
+  },
+);
 
 test('a key, a different place and a button that stays work at once', async () => {
   pressed.mockClear();
