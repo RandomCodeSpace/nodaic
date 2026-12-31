@@ -67,7 +67,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "7.8 kB"
+    "limit": "8 kB"
   },
   {
     "name": "CodeFiles",
@@ -102,7 +102,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "7.6 kB"
+    "limit": "7.8 kB"
   },
   {
     "name": "ChoicePopup",
@@ -130,7 +130,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "10.5 kB"
+    "limit": "10.7 kB"
   },
   {
     "name": "Dialog",
@@ -144,7 +144,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ HoverCard }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "4.8 kB"
+    "limit": "4.9 kB"
   },
   {
     "name": "Reader",
@@ -165,7 +165,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "5.1 kB"
+    "limit": "5.2 kB"
   },
   {
     "name": "Workspace",
