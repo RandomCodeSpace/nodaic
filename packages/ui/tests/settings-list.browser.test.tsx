@@ -339,3 +339,31 @@ test.runIf(navigator.userAgent.includes('Chrome'))('a finger has 44 px', async (
   await render(<Files />);
   expect(small()).toEqual([]);
 });
+
+test.runIf(navigator.userAgent.includes('Chrome'))(
+  'a number and the control below it do not share an area',
+  async () => {
+    await page.viewport(360, 700);
+    await finger(true);
+    onTestFinished(() => finger(false));
+    await render(
+      <List columns aria-label="Servers">
+        {['one', 'two', 'three'].map((name) => (
+          <ListItem
+            key={name}
+            title={name}
+            cells={
+              <ListCell numeric>
+                <Button variant="link">12 tools</Button>
+              </ListCell>
+            }
+            actions={<Switch aria-label={`Use ${name}`} />}
+          >
+            {name === 'two' ? undefined : 'Local'}
+          </ListItem>
+        ))}
+      </List>,
+    );
+    expect(small()).toEqual([]);
+  },
+);

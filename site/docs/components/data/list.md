@@ -34,7 +34,8 @@ it, use a [Row](row.md).
 ## Show columns
 
 With `columns`, the values in `cells` and the buttons of all rows stand below each other. A row is 52 px high, or 40 px with `dense`.
-In a narrow place, the number stands beside the title, and the other values below the text.
+In a narrow place, the number stands beside the title, and the other values below the text. A number can be a `Button`: for a
+finger, it keeps its area of 44 px above the control of the row.
 
 [Working copies with their size](../../../examples/list/columns.tsx)
 

@@ -471,6 +471,14 @@
         & > .nd-list-share {
           display: none;
         }
+
+        /* A number that a person presses stands above the control of its row, and below the one of the row before. */
+        & > .nd-button {
+          @media (pointer: coarse) {
+            display: inline-block;
+            margin-block: 0.4375rem 1.5rem;
+          }
+        }
       }
 
       & > .nd-list-actions {
