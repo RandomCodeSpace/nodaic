@@ -38,155 +38,162 @@
     "name": "One icon",
     "path": "packages/ui/dist/index.js",
     "import": "{ CheckIcon }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "500 B"
   },
   {
     "name": "One component without Base UI",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tag }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "460 B"
   },
   {
     "name": "All form controls",
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "7.4 kB"
   },
   {
     "name": "Button",
     "path": "packages/ui/dist/index.js",
     "import": "{ Button }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "5 kB"
   },
   {
     "name": "ShellBlock",
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "6.9 kB"
   },
   {
     "name": "CodeFiles",
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "34.1 kB"
   },
   {
     "name": "Tree",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "4.6 kB"
   },
   {
     "name": "RowLinks",
     "path": "packages/ui/dist/index.js",
     "import": "{ RowLinks }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "2.8 kB"
   },
   {
     "name": "CommandPalette",
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "15.9 kB"
   },
   {
     "name": "ChoiceList",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "6.9 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "8.1 kB"
   },
   {
     "name": "FileUpload",
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "6.9 kB"
   },
   {
     "name": "Menu",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "13.4 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "14 kB"
   },
   {
     "name": "Dialog",
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "14 kB"
   },
   {
     "name": "HoverCard",
     "path": "packages/ui/dist/index.js",
     "import": "{ HoverCard }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "3.9 kB"
   },
   {
     "name": "Reader",
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "16.3 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "18.7 kB"
   },
   {
     "name": "Tooltip",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "4.2 kB"
   },
   {
     "name": "Workspace",
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "15.3 kB"
   },
   {
     "name": "Combobox",
     "path": "packages/ui/dist/index.js",
     "import": "{ Combobox }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "55.5 kB"
   },
   {
     "name": "Everything",
     "path": "packages/ui/dist/index.js",
     "import": "*",
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
+    "limit": "185 kB"
+  },
+  {
+    "name": "The rows that left a list, which load later",
+    "path": "packages/ui/dist/components/rows-gone.js",
+    "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "186.6 kB"
+    "limit": "6 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -447,7 +454,7 @@
     "name": "QrCode",
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
-    "ignore": ["react", "react-dom"],
+    "ignore": ["react", "react-dom", "./rows-gone.js"],
     "limit": "6 kB"
   }
 ]
