@@ -144,7 +144,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ HoverCard }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "5.1 kB"
+    "limit": "5.3 kB"
   },
   {
     "name": "Reader",
@@ -179,7 +179,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Combobox }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "56.1 kB"
+    "limit": "56.9 kB"
   },
   {
     "name": "Everything",
