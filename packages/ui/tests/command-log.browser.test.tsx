@@ -281,7 +281,8 @@ describe('a selection of a person', () => {
     const copy = new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true });
     find('.nd-log-lines').dispatchEvent(copy);
     expect(copy.defaultPrevented).toBe(true);
-    expect(data.getData('text/plain')).toBe(
+    // Firefox gives the event a copy.
+    expect((copy.clipboardData ?? data).getData('text/plain')).toBe(
       `run one\n${linesOf('one', 3000)}\nrun empty\nrun two\n${linesOf('two', 5)}`,
     );
     // A selection of some lines is a copy of the browser.

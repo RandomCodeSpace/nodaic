@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { expect, test } from 'vitest';
+import { beforeAll, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { PortalContext } from '../../ui/src/components/portal-context.ts';
 import { testClosed } from '../../ui/tests/closed.tsx';
+import { Menu, MenuItem } from '@nodaic/ui';
 import { DataTable, TableTranslation } from '../src/index.ts';
 import { parts, base } from './examples.tsx';
 import './setup.ts';
@@ -30,6 +31,19 @@ function Open({ button }: { button: string }) {
     </div>
   );
 }
+// The code of an open menu loads later. After this, a press opens a menu at once.
+beforeAll(async () => {
+  const screen = await render(
+    <Menu defaultOpen trigger={<button type="button">Menu</button>}>
+      <MenuItem>First</MenuItem>
+    </Menu>,
+  );
+  await vi.waitFor(() => {
+    if (!document.querySelector('.nd-menu-item')) throw new Error('No menu');
+  });
+  await screen.unmount();
+});
+
 const panels = ['Columns', 'Filters', 'Actions for Ada'];
 test.each(panels)('the attack includes %s', async (button) => {
   const { container } = await render(<Open button={button} />);

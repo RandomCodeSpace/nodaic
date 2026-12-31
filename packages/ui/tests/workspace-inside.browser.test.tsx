@@ -301,7 +301,8 @@ describe('a workspace in a workspace', () => {
     call('Expand Report');
     await expect.poll(() => wide('Report', 'panel')).toBe(1280);
     const box = element('Report', 'panel').getBoundingClientRect();
-    expect([box.x, box.bottom]).toEqual([320, 900]);
+    expect(box.x).toBe(320);
+    expect(box.bottom).toBeCloseTo(900, 3);
     // The focus stays in the sidebar, and its keys are not for the panel.
     await expect.element(side).toHaveFocus();
     expect(sideElement.closest('[inert], [data-nd-behind]')).toBeNull();
