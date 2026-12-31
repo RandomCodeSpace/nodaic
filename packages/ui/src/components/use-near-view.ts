@@ -49,7 +49,7 @@ export interface NearListOptions<Item> {
   /** An item with the reader in it has a different height. It says how many pixels lower the same content is in it now. */
   shift?: ((reader: NearReader) => number) | undefined;
   /** The list gets other items. The page has them already, but `reader` says what the reader saw until now. */
-  onLeave?: ((reader: () => NearReader) => void) | undefined;
+  onReplace?: ((reader: () => NearReader) => void) | undefined;
   onAtEndChange?: ((atEnd: boolean) => void) | undefined;
   /** The list rests, and these items are in view. */
   onRest?: ((range: NearRange) => void) | undefined;
@@ -210,7 +210,7 @@ export function useNearView<
           return item === undefined ? 0 : (now().edge?.(item) ?? 0);
         },
         shift: (reader) => now().shift?.(reader) ?? 0,
-        leaves: (reader) => now().onLeave?.(reader),
+        replaced: (reader) => now().onReplace?.(reader),
         draw: (next, soon) => {
           const change = (): void => setState((last) => ({ ...last, range: next }));
           if (soon && !inCommit.current) flushSync(change);

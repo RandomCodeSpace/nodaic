@@ -47,7 +47,7 @@ export interface NearHost {
    */
   shift?: ((reader: NearReader) => number) | undefined;
   /** The list gets other items now. `reader` says what the reader saw until now. */
-  leaves?: ((reader: () => NearReader) => void) | undefined;
+  replaced?: ((reader: () => NearReader) => void) | undefined;
   /** The reader came to the end of the list, or left it. */
   atEnd?: ((atEnd: boolean) => void) | undefined;
   /** The list rests, and these items are in view. */
@@ -784,7 +784,7 @@ export function nearView(
       let index = firstInView();
       let distance = started ? topOf(index) : 0;
       if (changed || keys.length === 0) {
-        if (started && keys.length > 0) host.leaves?.(readerNow);
+        if (started && keys.length > 0) host.replaced?.(readerNow);
         const old = keys;
         const [from, end] = [index, range.end];
         const tops = Array.from({ length: Math.max(end - from, 0) }, (_, at) => topOf(from + at));
