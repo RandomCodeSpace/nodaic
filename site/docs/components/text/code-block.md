@@ -39,7 +39,7 @@ text.
 ## Show a command
 
 `variant="quiet"` is for a command in a card or in a sentence of a chat. Without a `title`, there is no line above the
-code. With `copy="hover"`, the button shows at the pointer or the focus. A touch screen always shows it.
+code. Lines that wrap leave room for it only in the first line. With `copy="hover"`, the button shows at the pointer or the focus. A touch screen always shows it.
 
 [A command in a card](../../../examples/code-block/command.tsx)
 

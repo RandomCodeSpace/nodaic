@@ -319,3 +319,25 @@ test('the code has the name of the title, of the label, or "Code"', async () => 
   await screen.rerender(<CodeBlock code="ls" title="Command" />);
   await expect.element(screen.getByRole('group', { name: 'Command' })).toBeVisible();
 });
+
+test.each(['ltr', 'rtl'])(
+  'lines that wrap give the button room only in the first line, in a page %s',
+  async (dir) => {
+    const { container } = await render(
+      <div dir={dir}>
+        <Room width={296}>
+          <CodeBlock code={'abcdefgh'.repeat(30)} wrap="anywhere" />
+        </Room>
+      </div>,
+    );
+    const text = container.querySelector('.nd-code-part');
+    const range = document.createRange();
+    range.selectNodeContents(text ?? document.body);
+    const lines = [...range.getClientRects()].filter(({ width }) => width > 20);
+    const button = container.querySelector('.nd-code-corner')?.getBoundingClientRect();
+    expect(lines.length).toBeGreaterThan(3);
+    expect(lines[0]?.right).toBeLessThanOrEqual(button?.left ?? 0);
+    expect(lines[1]?.right).toBeGreaterThan((button?.left ?? Infinity) + 8);
+    expect(lines[1]?.top).toBeGreaterThanOrEqual((button?.bottom ?? Infinity) - 3);
+  },
+);

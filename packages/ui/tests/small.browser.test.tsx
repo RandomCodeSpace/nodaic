@@ -63,7 +63,7 @@ import {
   flash,
   usePanelStand,
 } from '../src/index.ts';
-import { expectNoFaults, setLook } from './setup.ts';
+import { expectNoFaults, setLook, expectNoFaultsInAnyLook } from './setup.ts';
 
 describe('a second line of a choice', () => {
   test.each([
@@ -1178,4 +1178,39 @@ test.each(
   }
   const corners = grounds.map((part) => getComputedStyle(part).borderTopLeftRadius);
   expect(new Set(corners).size).toBe(1);
+});
+
+test('a line can have a tone, and its text at the start', async () => {
+  const { container } = await render(
+    <>
+      <Separator>or</Separator>
+      <Separator tone="danger" align="start">
+        This part goes away
+      </Separator>
+    </>,
+  );
+  const [plain, danger] = [...container.querySelectorAll('.nd-separator')].map((line) => ({
+    before: Number.parseFloat(getComputedStyle(line, '::before').inlineSize),
+    color: getComputedStyle(line).color,
+  }));
+  expect(danger?.before).toBe(24);
+  expect(plain?.before).toBeGreaterThan(100);
+  expect(danger?.color).not.toBe(plain?.color);
+  await expectNoFaultsInAnyLook();
+});
+
+test('a compact list has rows of 28 px, and of 24 px with `tight`', async () => {
+  for (const [compact, height] of [
+    [true, 28],
+    ['tight', 24],
+  ] as const) {
+    const screen = await render(
+      <List compact={compact}>
+        <ListItem title="claim.go" />
+        <ListItem title="queue.go" />
+      </List>,
+    );
+    expect(screen.container.querySelector('.nd-list-item')?.getBoundingClientRect().height).toBe(height);
+    await screen.unmount();
+  }
 });

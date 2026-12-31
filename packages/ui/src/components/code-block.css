@@ -152,14 +152,13 @@
   /* The button is over the code, so it has the solid surface of the block. */
   .nd-code-corner {
     position: absolute;
-    inset-block-start: 0.3125rem;
-    inset-inline-end: 0.3125rem;
+    /* Code goes from left to right in each page. */
+    inset: 0.3125rem 0.3125rem auto auto;
     border-radius: var(--nd-radius-m);
     background: var(--nd-code);
 
     @media (pointer: coarse) {
-      inset-block-start: 0.5rem;
-      inset-inline-end: 0.5rem;
+      inset: 0.5rem 0.5rem auto auto;
     }
 
     .nd-code-block[data-variant='quiet'] > & {
@@ -199,6 +198,24 @@
     display: block;
     min-block-size: 1.65em;
     padding-inline: 0.75rem;
+  }
+
+  /* Lines that wrap give the button its room only in the first line. A block that scrolls has the button above each line. */
+  .nd-code-block[data-wrap]:not([data-cut]) {
+    & > pre:first-child:not(:last-child)::before {
+      content: '';
+      float: right;
+      inline-size: 2.75rem;
+      block-size: 1.25rem;
+
+      @media (pointer: coarse) {
+        block-size: 1.5rem;
+      }
+    }
+
+    & :is(.nd-code-part, .nd-code-line) {
+      padding-inline-end: 0.75rem;
+    }
   }
 
   .nd-code-line {
