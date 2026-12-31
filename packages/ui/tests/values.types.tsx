@@ -1057,6 +1057,11 @@ export const accessible = [
   />,
   // @ts-expect-error -- nothing opens it
   <ui.ChoiceMenu key="" label="Printer" searchLabel="Search" groups={[]} />,
+  <ui.ChoiceButton key="" variant="quiet" round detail="A4" marks={[]}>
+    Office printer
+  </ui.ChoiceButton>,
+  // @ts-expect-error -- it has no name
+  <ui.ChoiceButton key="" detail="A4" />,
   <ui.ChoicePopup
     key=""
     label="Files"

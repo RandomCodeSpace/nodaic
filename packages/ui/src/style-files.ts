@@ -18,6 +18,7 @@ export const styleFiles = {
     checkbox: 'base choice',
     'checkbox-group': 'base checkbox choice field',
     choice: 'base',
+    'choice-button': 'base button icons tone visually-hidden',
     'choice-cards': 'base choice field radio-group',
     'choice-list': 'base icons kbd popup row row-input spinner',
     'choice-menu': 'base button dialog icons input menu-sheet popover popup segmented switch tone visually-hidden window-head',

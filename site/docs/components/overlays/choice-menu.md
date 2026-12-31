@@ -45,6 +45,18 @@ never covers the words in it. If there is not enough room, the list scrolls. The
 
 [A menu at a field](../../../examples/choice-menu/anchor.tsx)
 
+## Show the choice in the button
+
+`ChoiceButton` is a button for this menu. It shows the `icon` of the option, its name, quiet words in `detail` and an arrow.
+
+`marks` are one or two states. Each mark lies over the end of the picture before it, with a thin gap between them. This gap
+is a real gap, so it is right on each ground. A screen reader says the `label` of each mark after the name.
+
+[Buttons with marks](../../../examples/choice-menu/button.tsx)
+
+A shield is for what is permitted, and a circle is for all other states. An `icon` in a mark can also be one character. The
+button accepts the other properties of a [Button](../actions/button.md).
+
 ## On a phone
 
 In a window that is less than 40 rem wide, the menu is a sheet at the bottom. The values are cells below the chosen option. A
@@ -78,3 +90,5 @@ The other attributes go to the menu.
 [ChoiceMenuValues](../../../../packages/ui/src/components/choice-menu-values.tsx#ChoiceMenuValues)
 
 [ChoiceMenuSetting](../../../../packages/ui/src/components/choice-menu-settings.tsx#ChoiceMenuSetting)
+
+[ChoiceButtonProps](../../../../packages/ui/src/components/choice-button.tsx#ChoiceButtonProps)

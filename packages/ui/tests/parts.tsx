@@ -74,6 +74,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
     />
   ),
+  ChoiceButton: (
+    <ui.ChoiceButton
+      icon={<ui.FileIcon />}
+      marks={[
+        { shape: 'shield', tone: 'success', icon: <ui.CheckIcon />, label: 'Checked' },
+        { shape: 'circle', tone: 'attention', icon: '!', label: 'Low ink' },
+      ]}
+      detail="A4"
+    >
+      Office printer
+    </ui.ChoiceButton>
+  ),
   ChoiceMenu: (
     <ui.ChoiceMenu
       defaultOpen

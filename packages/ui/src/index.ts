@@ -12,6 +12,7 @@ export * from './components/carousel.tsx';
 export * from './components/changed-files.tsx';
 export * from './components/checkbox.tsx';
 export * from './components/checkbox-group.tsx';
+export * from './components/choice-button.tsx';
 export * from './components/choice-cards.tsx';
 export * from './components/choice-list.tsx';
 export * from './components/choice-menu.tsx';
