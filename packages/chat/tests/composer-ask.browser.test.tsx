@@ -339,6 +339,24 @@ describe('a high question', () => {
   });
 });
 
+test('a name of the application for the field as a container changes nothing', async () => {
+  await page.viewport(390, 700);
+  const screen = await render(<Asks ask={answers} />);
+  const places = (): DOMRect[] =>
+    ['', '-no', '-wider', '-yes', '-note'].map((part) => find(`.nd-composer${part}`).getBoundingClientRect());
+  const before = places();
+  find('.nd-composer').style.setProperty('container', 'own / inline-size');
+  expect(places()).toEqual(before);
+  await screen.unmount();
+  // Also the line of what works now
+  await page.viewport(760, 700);
+  await render(<Composer inline onSend={() => undefined} live={waits} />);
+  const { height } = find('.nd-composer').getBoundingClientRect();
+  find('.nd-composer').style.setProperty('container', 'own / inline-size');
+  expect(find('.nd-composer').getBoundingClientRect().height).toBe(height);
+  expect(height).toBeLessThan(60);
+});
+
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
 
 test('a line stands above the buttons only while a question without a text scrolls', async () => {

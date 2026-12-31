@@ -7,7 +7,7 @@
     --nd-live-text: var(--nd-work-text);
     /* From the content of the field to the line around it: the space and the clear border */
     --nd-live-edge: calc(0.375rem + 1px);
-    container: nd-live / inline-size;
+    container-type: inline-size;
     min-inline-size: 0;
     margin: calc(0px - var(--nd-composer-pad, 0.375rem) - 1px) calc(-0.375rem - 1px) 0.125rem;
     border-block-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
@@ -43,11 +43,13 @@
 
     /* In a field of one line, it is a line of its own: as wide as the field with its sides. */
     .nd-composer[data-inline] > & {
+      /* The field itself is the container. */
+      container-type: normal;
       flex: 1 0 calc(100% + 0.75rem + 2px);
     }
 
     /* The buttons of the question stand beside the text there. */
-    @container nd-composer (inline-size < 36rem) {
+    @container (inline-size < 36rem) {
       .nd-composer[data-ask='wider'] > & {
         grid-column: 1 / span 2;
       }
@@ -240,7 +242,7 @@
     scale: -1 1;
   }
 
-  @container nd-live (inline-size < 30rem) {
+  @container (inline-size < 30rem) {
     /* Without room, the text of now is a part of a word. The press on the line shows it. */
     .nd-live-row:has(> .nd-live-far) .nd-live-text {
       display: none;
@@ -259,7 +261,7 @@
    * In a field of one line with room, it is the start of this line, as wide as its words. What it opens, the counts and the parts
    * above the text have lines of their own. The ground goes to the edge of the field, and to the line above it.
    */
-  @container nd-composer (inline-size >= 30rem) {
+  @container (inline-size >= 30rem) {
     .nd-composer[data-inline] > .nd-live {
       display: contents;
     }
@@ -338,7 +340,7 @@
   }
 
   /* The words "3 of 8" say the same. */
-  @container nd-live (inline-size < 22rem) {
+  @container (inline-size < 22rem) {
     .nd-live-far > .nd-segment-meter {
       display: none;
     }
