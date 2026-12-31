@@ -1,5 +1,5 @@
 import { useLayoutEffect, type NearRange } from '@nodaic/ui/internal';
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import type { Entry } from './talk-entries.ts';
 import type { Piece } from './talk-plan.ts';
 import type { TextFormat } from './text-format.ts';
@@ -16,6 +16,8 @@ interface Hit {
   /** The piece, and which of the hits in it. */
   key: string;
   nth: number;
+  /** The entry of the piece. */
+  id: string;
 }
 
 interface Search {
@@ -32,6 +34,12 @@ export interface MarksOptions<Item extends Entry> {
   range: NearRange;
   format: TextFormat;
   elementsOf: (body: HTMLElement) => readonly Element[];
+  /** All pieces, also the steps in entries that are closed. */
+  everything: () => readonly Piece<Item>[];
+  /** Opens what is around an entry, and draws it. */
+  reveal: (id: string) => void;
+  /** New entries changed the number of hits. */
+  onFound: (found: Found) => void;
   /** Goes to a part of a piece. */
   goTo: (key: string, part: (element: Element) => Range | null) => void;
 }
@@ -44,6 +52,9 @@ export interface Marks {
   markAt: (x: number, y: number) => { entry: string; mark: string } | undefined;
 }
 
+/** A search looks for new entries so late, in milliseconds. */
+const pause = 300;
+
 /** The words of a piece, as a person sees them. */
 function wordsOf<Item extends Entry>(piece: Piece<Item>, format: TextFormat): string {
   if (piece.kind === 'block') {
@@ -53,117 +64,163 @@ function wordsOf<Item extends Entry>(piece: Piece<Item>, format: TextFormat): st
   if (piece.kind !== 'entry') return '';
   const entry: Entry = piece.entry;
   if (entry.kind === 'user' || entry.kind === 'line') return entry.text;
-  if (entry.kind === 'step') return `${entry.action}${entry.subject ?? ''}${entry.result ?? ''}`;
+  if (entry.kind === 'step') return [entry.action, entry.subject, entry.result].filter(Boolean).join(' ');
   if (entry.kind === 'turn') return `${entry.text}${entry.parts?.map(({ text }) => text).join('') ?? ''}`;
   return entry.kind === 'asked' ? `${entry.question} ${entry.answer}` : '';
 }
 
-/** The marks in the page: what somebody looks for, and the words that an answer marks. They cost no element. */
-export function useMarks<Item extends Entry>(options: MarksOptions<Item>): Marks {
-  const latest = useRef(options);
-  const search = useRef<Search>(undefined);
-  const claims = useRef<{ entry: string; mark: string; range: Range }[]>([]);
-  const [owner] = useState(() => ({}));
+interface Engine<Item extends Entry> extends Marks {
+  /** The options of the last picture. */
+  set: (options: MarksOptions<Item>) => void;
+  /** Marks what is in the page now. */
+  draw: () => void;
+  refresh: () => void;
+  stop: () => void;
+}
 
-  const marks = useMemo(() => {
-    const draw = (): void => {
-      const { body, pieces, range, elementsOf } = latest.current;
-      const { current: element } = body;
-      if (!element) return;
-      const now = search.current;
-      const inPage = pieces.slice(range.first, range.end);
-      const marked = inPage.some((piece) => piece.kind === 'block' && piece.entry.marks !== undefined);
-      element.toggleAttribute('data-nd-find', now !== undefined);
-      element.toggleAttribute('data-nd-claims', marked);
-      const found: Range[] = [];
-      const current: Range[] = [];
-      claims.current = [];
-      if (now || marked) {
-        const elements = elementsOf(element);
-        for (const [at, piece] of inPage.entries()) {
-          const own = elements[at];
-          if (!own) continue;
-          if (piece.kind === 'block')
-            for (const { id, words } of piece.entry.marks ?? [])
-              for (const place of rangesOf(own, words).slice(0, 1))
-                claims.current.push({ entry: piece.entry.id, mark: id, range: place });
-          if (!now) continue;
-          const hit = now.hits[now.at];
-          for (const [nth, place] of rangesOf(own, now.text).entries())
-            (hit?.key === piece.key && hit.nth === nth ? current : found).push(place);
-        }
+function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item> {
+  let latest = first;
+  let search: Search | undefined;
+  let claims: { entry: string; mark: string; range: Range }[] = [];
+  const owner = {};
+  const draw = (): void => {
+    const { body, pieces, range, elementsOf } = latest;
+    const { current: element } = body;
+    if (!element) return;
+    const now = search;
+    const inPage = pieces.slice(range.first, range.end);
+    const marked = inPage.some((piece) => piece.kind === 'block' && piece.entry.marks !== undefined);
+    element.toggleAttribute('data-nd-find', now !== undefined);
+    element.toggleAttribute('data-nd-claims', marked);
+    const found: Range[] = [];
+    const current: Range[] = [];
+    claims = [];
+    if (now || marked) {
+      const elements = elementsOf(element);
+      for (const [at, piece] of inPage.entries()) {
+        const own = elements[at];
+        if (!own) continue;
+        if (piece.kind === 'block')
+          for (const { id, words } of piece.entry.marks ?? [])
+            for (const place of rangesOf(own, words).slice(0, 1))
+              claims.push({ entry: piece.entry.id, mark: id, range: place });
+        if (!now) continue;
+        const hit = now.hits[now.at];
+        for (const [nth, place] of rangesOf(own, now.text).entries())
+          (hit?.key === piece.key && hit.nth === nth ? current : found).push(place);
       }
-      showMarks(owner, 'found', found);
-      showMarks(owner, 'found-current', current);
-      showMarks(
-        owner,
-        'claim',
-        claims.current.map(({ range: place }) => place),
-      );
-    };
-    const show = (): Found => {
-      const now = search.current;
-      const hit = now?.hits[now.at];
-      if (!now || !hit) return { count: 0, at: 0 };
-      latest.current.goTo(hit.key, (element) => rangesOf(element, now.text)[hit.nth] ?? null);
-      draw();
-      return { count: now.hits.length, at: now.at + 1 };
-    };
-    return {
-      draw,
-      find: (text: string): Found => {
-        const { pieces, range, format, body, view, elementsOf } = latest.current;
-        if (text.trim() === '') {
-          search.current = undefined;
-          draw();
-          return { count: 0, at: 0 };
-        }
-        const hits = pieces.flatMap((piece) =>
-          Array.from({ length: countOf(wordsOf(piece, format), text) }, (_, nth) => ({
+    }
+    showMarks(owner, 'found', found);
+    showMarks(owner, 'found-current', current);
+    showMarks(
+      owner,
+      'claim',
+      claims.map(({ range: place }) => place),
+    );
+  };
+  const foundNow = (): Found => {
+    const now = search;
+    return now && now.hits.length > 0 ? { count: now.hits.length, at: now.at + 1 } : { count: 0, at: 0 };
+  };
+  const show = (): Found => {
+    const now = search;
+    const hit = now?.hits[now.at];
+    if (!now || !hit) return foundNow();
+    if (!latest.pieces.some(({ key }) => key === hit.key)) latest.reveal(hit.id);
+    latest.goTo(hit.key, (element) => rangesOf(element, now.text)[hit.nth] ?? null);
+    draw();
+    return foundNow();
+  };
+  const hitsOf = (text: string): Hit[] => {
+    const { everything, format } = latest;
+    return everything().flatMap((piece) =>
+      'entry' in piece
+        ? Array.from({ length: countOf(wordsOf(piece, format), text) }, (_, nth) => ({
             key: piece.key,
             nth,
-          })),
-        );
-        const top = view.current?.getBoundingClientRect().top ?? 0;
-        const elements = body.current ? elementsOf(body.current) : [];
-        const seen = elements.findIndex((element) => element.getBoundingClientRect().bottom > top);
-        const from = new Set(pieces.slice(range.first + Math.max(seen, 0)).map(({ key }) => key));
-        search.current = {
-          text,
-          hits,
-          at: Math.max(
-            hits.findIndex(({ key }) => from.has(key)),
-            0,
-          ),
-        };
+            id: piece.entry.id,
+          }))
+        : [],
+    );
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  /** The list is a different one. The hit in view stays the same. */
+  const refresh = (): void => {
+    if (!search) return;
+    // An answer that grows gives many new lists.
+    timer ??= setTimeout(() => {
+      timer = undefined;
+      const now = search;
+      if (!now) return;
+      const hits = hitsOf(now.text);
+      const old = now.hits[now.at];
+      const at = hits.findIndex(({ key, nth }) => key === old?.key && nth === old.nth);
+      search = { ...now, hits, at: Math.max(at, 0) };
+      draw();
+      latest.onFound(foundNow());
+    }, pause);
+  };
+  return {
+    set: (options) => {
+      latest = options;
+    },
+    draw,
+    refresh,
+    find: (text: string): Found => {
+      const { pieces, range, body, view, elementsOf, everything } = latest;
+      if (text.trim() === '') {
+        search = undefined;
         draw();
-        return show();
-      },
-      findNext: (by: 1 | -1): Found => {
-        const now = search.current;
-        if (now && now.hits.length > 0) now.at = (now.at + by + now.hits.length) % now.hits.length;
-        return show();
-      },
-      markAt: (x: number, y: number) => {
-        const range = rangeAt(
-          claims.current.map((claim) => claim.range),
-          x,
-          y,
-        );
-        return claims.current.find((claim) => claim.range === range);
-      },
-      stop: () => {
-        for (const kind of ['found', 'found-current', 'claim'] as const) showMarks(owner, kind, []);
-      },
-    };
-  }, [owner]);
+        return { count: 0, at: 0 };
+      }
+      const hits = hitsOf(text);
+      const top = view.current?.getBoundingClientRect().top ?? 0;
+      const elements = body.current ? elementsOf(body.current) : [];
+      const seen = elements.findIndex((element) => element.getBoundingClientRect().bottom > top);
+      // With one more letter, the place in view stays if it still has the text.
+      const start = search?.hits[search.at]?.key ?? pieces[range.first + Math.max(seen, 0)]?.key;
+      const all = everything();
+      const from = new Set(all.slice(all.findIndex(({ key }) => key === start)).map(({ key }) => key));
+      search = {
+        text,
+        hits,
+        at: Math.max(
+          hits.findIndex(({ key }) => from.has(key)),
+          0,
+        ),
+      };
+      draw();
+      return show();
+    },
+    findNext: (by: 1 | -1): Found => {
+      const now = search;
+      if (now && now.hits.length > 0) now.at = (now.at + by + now.hits.length) % now.hits.length;
+      return show();
+    },
+    markAt: (x: number, y: number) => {
+      const range = rangeAt(
+        claims.map((claim) => claim.range),
+        x,
+        y,
+      );
+      return claims.find((claim) => claim.range === range);
+    },
+    stop: () => {
+      clearTimeout(timer);
+      timer = undefined;
+      for (const kind of ['found', 'found-current', 'claim'] as const) showMarks(owner, kind, []);
+    },
+  };
+}
 
+/** The marks in the page: what somebody looks for, and the words that an answer marks. They cost no element. */
+export function useMarks<Item extends Entry>(options: MarksOptions<Item>): Marks {
+  const [marks] = useState(() => createMarks(options));
   const { pieces, range } = options;
-  useLayoutEffect(() => {
-    latest.current = options;
-  });
+  useLayoutEffect(() => marks.set(options));
   // New elements have no marks yet.
   useLayoutEffect(() => marks.draw(), [marks, pieces, range]);
+  useLayoutEffect(() => marks.refresh(), [marks, pieces]);
   useLayoutEffect(() => marks.stop, [marks]);
   return marks;
 }

@@ -57,6 +57,7 @@ export { areaAttribute } from './components/menu-attributes.ts';
 export { guardPress, isGuarded, watchClicks, watchPresses } from './components/press-guard.ts';
 export { moveBeside, roomBeside } from './components/place-beside.ts';
 export { isRtl } from './components/direction.ts';
+export { isOff } from './components/off.ts';
 export { useEdge } from './components/use-edge.ts';
 export { useLayoutEffect } from './components/use-layout-effect.ts';
 export { barWidth, watchScroll } from './components/scroll-mark.ts';

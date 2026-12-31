@@ -30,7 +30,8 @@ export function rangesOf(element: Element, words: string): Range[] {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   let text = '';
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (!(node instanceof Text)) continue;
+    // The words for a screen reader and the times are not in the text that somebody looks for.
+    if (!(node instanceof Text) || node.parentElement?.closest('.nd-hidden, .nd-time')) continue;
     nodes.push({ node, from: text.length });
     text += node.data;
   }

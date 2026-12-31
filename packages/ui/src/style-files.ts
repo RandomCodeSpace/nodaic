@@ -165,7 +165,7 @@ export const styleFiles = {
     step: 'base late-tools step-lane ui/dot ui/file-name ui/flow ui/tone ui/visually-hidden',
     'step-lane': 'base',
     suggestions: 'base ui/choice-popup',
-    talk: 'base conversation step-lane ui/dot ui/duration ui/edge-bar ui/flow ui/icons ui/prose ui/prose-image ui/row-tools ui/spinner ui/tone ui/visually-hidden',
+    talk: 'base conversation step-lane ui/button ui/dot ui/duration ui/edge-bar ui/flash ui/flow ui/icons ui/prose ui/prose-image ui/row-tools ui/spinner ui/time ui/tone ui/visually-hidden',
     thoughts: 'base ui/dot ui/flow ui/icons ui/visually-hidden',
     'turn-line': 'base late-tools ui/diff-count ui/flow ui/spinner ui/tone',
     welcome: 'base path',

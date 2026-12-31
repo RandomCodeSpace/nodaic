@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownIcon, useMenu, type ItemAction, type TextSource } from '@nodaic/ui';
+import { ArrowDownIcon, flash, useMenu, type ItemAction, type TextSource } from '@nodaic/ui';
 import {
   announce,
   barWidth,
@@ -30,13 +30,17 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { Over } from './conversation-over.tsx';
 import { useChatWords } from './words.tsx';
 import type { Entry, OwnEntry, StepEntry } from './talk-entries.ts';
 import { drawPiece, momentText, opens, Steps, type Drawing, type Touch } from './talk-views.tsx';
+import { useCopyAll } from './talk-copy.ts';
+import { TalkFind, type FindControl } from './talk-find.tsx';
 import { liveWords, wordsOf } from './talk-words.ts';
 import { plainText } from './plain-text.tsx';
 import {
+  around,
   newerKey,
   olderKey,
   planner,
@@ -48,11 +52,22 @@ import {
 import type { TextFormat } from './text-format.ts';
 import { useMarks, type Found } from './use-talk-marks.ts';
 
+export interface GoToOptions {
+  to?: 'start' | 'middle';
+  /** The entry lights up for a moment, so that a person sees where they are. `false`: it does not. */
+  light?: boolean;
+}
+
 export interface ConversationControl {
   toEnd: () => void;
-  /** Goes to an entry. `false`: the list does not have it. Load its part of the history, and call it again. */
-  goTo: (id: string, options?: { to?: 'start' | 'middle' }) => boolean;
+  /**
+   * Goes to an entry, also to a step in a turn that is closed: it opens the turn. `false`: the list does not have it. Load
+   * its part of the history, and call it again.
+   */
+  goTo: (id: string, options?: GoToOptions) => boolean;
   open: (id: string, open?: boolean) => void;
+  /** Opens the search, for example for a command of your application. Its keys do the same. */
+  openFind: () => void;
   /** Looks for a text in all entries, marks each place, and goes to the next one. An empty text ends it. */
   find: (text: string) => Found;
   /** Goes to the next place, or to the one before it. */
@@ -97,6 +112,11 @@ export interface ConversationProps<Item extends Entry = Entry> {
   over?: ReactNode;
   /** `full` uses the complete width of the place. Without it, the lines have the best length to read. */
   width?: 'full' | undefined;
+  /**
+   * The search of a browser finds only what is near the view. So the list has its own, and the same keys open it (Ctrl or
+   * Cmd and F). `none`: the keys are for the browser. `openFind` of `control` works with both.
+   */
+  search?: 'keys' | 'none' | undefined;
   /** The name of the list for a screen reader. */
   label?: string | undefined;
   control?: Ref<ConversationControl> | undefined;
@@ -307,6 +327,7 @@ export function Conversation<Item extends Entry = Entry>({
   dock,
   over,
   width,
+  search = 'keys',
   label,
   control,
   onAtEndChange,
@@ -393,6 +414,21 @@ export function Conversation<Item extends Entry = Entry>({
   }, [live, list, view]);
   useEffect(() => () => live.stop(), [live]);
 
+  const latest = useRef({ actions, onAction, planned });
+  useLayoutEffect(() => {
+    latest.current = { actions, onAction, planned };
+  });
+  /** Opens the entries around this one. The page has it then. */
+  const reveal = (id: string): void => {
+    const closed = (around<Item>(list, id) ?? []).filter((entry) => !open.has(entry.id));
+    if (closed.length === 0) return;
+    const now = new Set([...open, ...closed.map((entry) => entry.id)]);
+    visit.keepOpen(now);
+    flushSync(() => setOpen(now));
+    for (const entry of closed) onOpenChange?.(entry, true);
+  };
+  const [planAll] = useState(() => planner<Item>());
+  const finder = useRef<FindControl>(null);
   const marks = useMarks({
     view,
     body: near.body,
@@ -400,6 +436,11 @@ export function Conversation<Item extends Entry = Entry>({
     range,
     format,
     elementsOf,
+    everything: () =>
+      planAll({ entries: list, open: { has: () => true }, wordsOf: (entry) => answers.live.of(entry.text) })
+        .pieces,
+    reveal,
+    onFound: (found) => finder.current?.show(found),
     goTo: (key, part) => near.control.goTo(key, { to: 'middle', part }),
   });
 
@@ -432,11 +473,17 @@ export function Conversation<Item extends Entry = Entry>({
   };
   useImperativeHandle(control, () => ({
     toEnd: near.control.toEnd,
-    goTo: (id, options) => {
-      const piece = planned.pieces.find((one) => 'entry' in one && one.entry.id === id);
-      return piece !== undefined && near.control.goTo(piece.key, options);
+    goTo: (id, { to, light = true } = {}) => {
+      reveal(id);
+      const piece = latest.current.planned.pieces.find((one) => 'entry' in one && one.entry.id === id);
+      const arrive = (element: Element): null => {
+        if (light) arriveAt(element);
+        return null;
+      };
+      return piece !== undefined && near.control.goTo(piece.key, { ...(to && { to }), part: arrive });
     },
     open: toggle,
+    openFind: () => finder.current?.open(),
     find: marks.find,
     findNext: marks.findNext,
   }));
@@ -465,17 +512,18 @@ export function Conversation<Item extends Entry = Entry>({
     else run(act, id);
   };
 
-  const latest = useRef({ actions, run });
-  useLayoutEffect(() => {
-    latest.current = { actions, run };
-  });
   const [touch] = useState<Touch>(() => ({
     // A turn is an entry of the list, and a step can also be one in a turn.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     actionsOf: (entry) => latest.current.actions?.(entry as Item | StepEntry) ?? [],
-    onAction: (value, id) => latest.current.run(value, id),
+    onAction: (value, id) => {
+      const now = latest.current;
+      const entry = now.planned.byId.get(id);
+      if (entry) now.onAction?.(value, entry);
+    },
   }));
 
+  const copyAll = useCopyAll(near.body, list, range);
   const names = { answer: words.assistantMessage, steps: words.steps };
   const covered = isThere(over);
   const toEnd = (
@@ -508,6 +556,7 @@ export function Conversation<Item extends Entry = Entry>({
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard must be able to scroll the list
         tabIndex={0}
         aria-label={label ?? words.conversation}
+        {...copyAll}
         // After a press, a key such as Page Up makes the browser show its line for the focus. So the list has its own.
         onFocus={({ target, currentTarget }) => {
           if (target === currentTarget && focusCameByKey()) currentTarget.setAttribute('data-by-key', '');
@@ -545,6 +594,13 @@ export function Conversation<Item extends Entry = Entry>({
           onAction={run}
         />
       ) : null}
+      <TalkFind
+        view={view}
+        control={finder}
+        keys={search === 'keys' && !covered}
+        find={marks.find}
+        findNext={marks.findNext}
+      />
       {covered ? <Over view={view}>{over}</Over> : null}
       {isThere(dock) ? (
         <div ref={docked} className="nd-edge nd-conversation-dock nd" data-side="bottom" data-nd-dock="">
@@ -556,6 +612,15 @@ export function Conversation<Item extends Entry = Entry>({
       )}
     </div>
   );
+}
+
+/** After a jump: a light shows the place, and after a key, the focus goes there too. */
+function arriveAt(element: Element): void {
+  flash(element.querySelector('.nd-talk-card') ?? element);
+  if (!focusCameByKey() || !(element instanceof HTMLElement)) return;
+  element.tabIndex = -1;
+  element.addEventListener('blur', () => element.removeAttribute('tabindex'), { once: true });
+  element.focus({ preventScroll: true });
 }
 
 const coarse = '(pointer: coarse)';

@@ -56,7 +56,7 @@ export interface Words {
 export interface PlanOptions<Item extends Entry> {
   entries: readonly Item[];
   /** The entries that are open. */
-  open: ReadonlySet<string>;
+  open: Pick<ReadonlySet<string>, 'has'>;
   wordsOf: (entry: AnswerEntry) => Words;
   older?: HistoryState | undefined;
   newer?: HistoryState | undefined;
@@ -73,6 +73,19 @@ function holderOf(piece: Piece): Holder {
   if (piece.kind === 'block') return 'words';
   if (piece.kind === 'head') return 'steps';
   return 'entry' in piece && piece.entry.kind === 'step' ? 'steps' : 'none';
+}
+
+/** The entries around a step, from the outside. They must be open, or the step is not in the page. */
+export function around<Item extends Entry>(
+  entries: readonly (Item | StepEntry)[],
+  id: string,
+): (Item | StepEntry)[] | undefined {
+  for (const entry of entries) {
+    if (entry.id === id) return [];
+    const inside = 'steps' in entry && entry.steps ? around(entry.steps, id) : undefined;
+    if (inside) return [entry, ...inside];
+  }
+  return undefined;
 }
 
 export const olderKey = ' older';
