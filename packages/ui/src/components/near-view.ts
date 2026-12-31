@@ -876,7 +876,8 @@ export function nearView(
         hadOpenEnd = !hadOpenEnd;
         setFollowing(toGo(view) < exact);
       }
-      look();
+      // A jump waits for its items. The box is not there yet, so what is in view now says nothing, and would take their place.
+      if (!arrival) look();
     },
     toEnd,
     grew: () => {

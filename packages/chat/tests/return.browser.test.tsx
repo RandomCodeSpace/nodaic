@@ -12,25 +12,51 @@ import './story.css';
 
 const { Activity }: Partial<typeof React> = { ...React };
 
-function Kept({ shown, children }: { shown: boolean; children: ReactNode }): ReactElement {
+/** When the box comes back into the page: after the effects of all that is in it, or before the application draws. */
+type Order = 'after' | 'before';
+
+function Kept({
+  shown,
+  order = 'after',
+  children,
+}: {
+  shown: boolean;
+  order?: Order;
+  children: ReactNode;
+}): ReactElement {
   const [box] = useState(() => {
     const element = document.createElement('div');
     element.className = 'box';
     return element;
   });
   const place = useRef<HTMLDivElement>(null);
-  // It runs after the effects of all that is in the box, so they start without a page.
+  const isIn = shown || order === 'before';
   useLayoutEffect(() => {
-    if (shown) place.current?.append(box);
+    if (isIn) place.current?.append(box);
     else box.remove();
-  }, [shown, box]);
+  }, [isIn, box]);
   if (!Activity) throw new Error('No Activity');
   return (
-    <div ref={place}>
+    <div ref={place} data-place="">
       <Activity mode={shown ? 'visible' : 'hidden'}>{createPortal(children, box)}</Activity>
     </div>
   );
 }
+/** Draws the page as an application does that takes the box itself out of the page, and puts it back. */
+async function flip(shown: boolean, order: Order, draw: () => PromiseLike<void>): Promise<void> {
+  if (order === 'after') {
+    await draw();
+    return;
+  }
+  const [place] = document.querySelectorAll('[data-place]');
+  const box = place?.firstElementChild ?? away;
+  if (shown && box) place?.append(box);
+  await draw();
+  if (shown) return;
+  away = box;
+  box?.remove();
+}
+let away: Element | null | undefined;
 const pictures = async (count: number): Promise<void> => {
   for (let at = 0; at < count; at += 1) await new Promise(requestAnimationFrame);
 };
@@ -97,19 +123,16 @@ beforeEach(async () => {
   await page.viewport(900, 700);
 });
 
-const keptTalk = (shown: boolean, count: number): ReactElement => (
-  <Kept shown={shown}>{conversation(count)}</Kept>
-);
-
 describe.skipIf(!Activity)('a kept page that comes back', () => {
   const parts: [string, string, number, (count: number) => ReactElement][] = [
     ['Conversation', '.nd-conversation-view', 1, conversation],
     ['Rows', '.nd-items', 1, rows],
     ['CodeFiles', '.nd-listing', 1, files],
   ];
-  test.each(parts)(
-    'has the same picture at once, and React does not draw it again and again: %s',
-    async (_, selector, most, part) => {
+  const orders: Order[] = ['after', 'before'];
+  test.each(orders.flatMap((order) => parts.map((part) => [...part, order] as const)))(
+    'has the same picture at once, and React does not draw it again and again: %s, box %5$s',
+    async (_, selector, most, part, order) => {
       let draws = 0;
       const count = (): void => {
         draws += 1;
@@ -117,7 +140,7 @@ describe.skipIf(!Activity)('a kept page that comes back', () => {
       const content = part(90);
       const kept = (shown: boolean): ReactElement => (
         <StrictMode>
-          <Kept shown={shown}>
+          <Kept shown={shown} order={order}>
             <React.Profiler id="part" onRender={count}>
               {content}
             </React.Profiler>
@@ -133,11 +156,11 @@ describe.skipIf(!Activity)('a kept page that comes back', () => {
       await new Promise((done) => setTimeout(done, 400));
       const [top, before] = [view.scrollTop, seen(view)];
       expect(top).toBeGreaterThan(1000);
-      await screen.rerender(kept(false));
+      await flip(false, order, () => screen.rerender(kept(false)));
       await pictures(3);
       expect(document.querySelector(selector)).toBeNull();
       draws = 0;
-      await screen.rerender(kept(true));
+      await flip(true, order, () => screen.rerender(kept(true)));
       // The first picture
       await pictures(2);
       expect(find(selector)).toBe(view);
@@ -150,20 +173,55 @@ describe.skipIf(!Activity)('a kept page that comes back', () => {
     },
   );
 
-  test('a conversation at its end is at its new end, and an open step stays open', async () => {
-    const screen = await render(keptTalk(true, 30));
+  // Some of these places have few items above them in the page, so the return needs more of them first.
+  test.each(
+    orders.flatMap((order) => [undefined, `kept ${order}`].map((memory) => [order, memory] as const)),
+  )('a conversation has the same place at each return, box %s, memory %s', async (order, memory) => {
+    const content = <Conversation entries={talk(60)} memory={memory} />;
+    const kept = (shown: boolean): ReactElement => (
+      <Kept shown={shown} order={order}>
+        {content}
+      </Kept>
+    );
+    const screen = await render(kept(true));
+    await pictures(4);
     const view = find('.nd-conversation-view');
-    const toGo = (): number => view.scrollHeight - view.clientHeight - view.scrollTop;
-    await expect.poll(() => view.scrollTop > 0 && toGo() < 2).toBe(true);
-    await screen.getByRole('button', { name: /Read/ }).last().click();
-    await expect.element(screen.getByText('The words of the file')).toBeVisible();
-    await screen.rerender(keptTalk(false, 30));
-    await pictures(3);
-    await screen.rerender(keptTalk(false, 31));
-    await screen.rerender(keptTalk(true, 31));
-    await pictures(2);
-    expect(toGo()).toBeLessThan(2);
-    expect(seen(view).some((each) => each.includes('Answer 30'))).toBe(true);
-    await expect.element(screen.getByText('The words of the file')).toBeInTheDocument();
+    for (const top of [1200, 2300, 3000, 3700, 5100, 6400]) {
+      view.scrollTop = top;
+      await new Promise((done) => setTimeout(done, 300));
+      const before = seen(view);
+      await flip(false, order, () => screen.rerender(kept(false)));
+      await pictures(2);
+      await flip(true, order, () => screen.rerender(kept(true)));
+      await pictures(1);
+      expect(seen(view), `at ${String(top)}`).toEqual(before);
+      await pictures(4);
+      expect(seen(view), `later, at ${String(top)}`).toEqual(before);
+    }
   });
+
+  test.each(orders)(
+    'a conversation at its end is at its new end, and an open step stays open, box %s',
+    async (order) => {
+      const keptTalk = (shown: boolean, count: number): ReactElement => (
+        <Kept shown={shown} order={order}>
+          {conversation(count)}
+        </Kept>
+      );
+      const screen = await render(keptTalk(true, 30));
+      const view = find('.nd-conversation-view');
+      const toGo = (): number => view.scrollHeight - view.clientHeight - view.scrollTop;
+      await expect.poll(() => view.scrollTop > 0 && toGo() < 2).toBe(true);
+      await screen.getByRole('button', { name: /Read/ }).last().click();
+      await expect.element(screen.getByText('The words of the file')).toBeVisible();
+      await flip(false, order, () => screen.rerender(keptTalk(false, 30)));
+      await pictures(3);
+      await screen.rerender(keptTalk(false, 31));
+      await flip(true, order, () => screen.rerender(keptTalk(true, 31)));
+      await pictures(2);
+      expect(toGo()).toBeLessThan(2);
+      expect(seen(view).some((each) => each.includes('Answer 30'))).toBe(true);
+      await expect.element(screen.getByText('The words of the file')).toBeInTheDocument();
+    },
+  );
 });
