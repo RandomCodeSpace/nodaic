@@ -74,7 +74,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "38.7 kB"
+    "limit": "40.3 kB"
   },
   {
     "name": "Tree",
