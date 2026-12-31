@@ -117,6 +117,8 @@ export * from './components/tabs.tsx';
 export * from './components/tag.tsx';
 export * from './components/tags-input.tsx';
 export * from './components/text.tsx';
+export { useText, type ShownText } from './components/growing-text.ts';
+export { createTexts, type Texts, type TextSource } from './components/texts.ts';
 export * from './components/theme.tsx';
 export * from './components/tile.tsx';
 export * from './components/timeline.tsx';

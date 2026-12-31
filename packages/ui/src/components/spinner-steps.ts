@@ -1,4 +1,4 @@
-import { watchClock } from './clock.ts';
+import { nextStep, watchClock } from './clock.ts';
 import { lessMotion } from './less-motion.ts';
 
 // The steps of all spinners in a page. A CSS animation makes the browser draw 60 pictures a second, also with `steps()`.
@@ -7,18 +7,11 @@ import { lessMotion } from './less-motion.ts';
 
 /** The spinner has four places, and its light goes around them. */
 const places = 4;
-/** In milliseconds. The last step is the full second, where the times change too. */
-const moments = [333, 667, 1000];
 
 const inView = new Set<Element>();
 let place = 0;
 let stop: (() => void) | undefined;
 let view: IntersectionObserver | undefined;
-
-function nextStep(now: number): number {
-  const part = now % 1000;
-  return now - part + (moments.find((moment) => moment > part) ?? 1000);
-}
 
 function step(): void {
   place = (place + 1) % places;

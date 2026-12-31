@@ -35,6 +35,12 @@ const wide = (width: number) => (element: HTMLElement | null) => {
   if (element) element.style.width = `${String(width)}px`;
 };
 
+const bar = (value?: number): ReactElement => (
+  <>
+    <ui.Progress label="Copy" {...(value === undefined ? {} : { value })} />
+    <p id="after">Text</p>
+  </>
+);
 const inGrid = (part: ReactElement): ReactElement => (
   <div ref={(element) => element?.style.setProperty('display', 'grid')}>{part}</div>
 );
@@ -341,12 +347,6 @@ describe('a mark on a bar', () => {
   });
 
   test('a bar without an end is a spinner, and takes the same room as a bar', async () => {
-    const bar = (value?: number): ReactElement => (
-      <>
-        <ui.Progress label="Copy" {...(value === undefined ? {} : { value })} />
-        <p id="after">Text</p>
-      </>
-    );
     const screen = await render(bar(20));
     const { top } = box('#after');
     await screen.rerender(bar());

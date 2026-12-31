@@ -10,6 +10,7 @@ export { focusCameByKey, watchInput } from './components/last-input.ts';
 export { lessMotion } from './components/less-motion.ts';
 export { FileName } from './components/file-name.tsx';
 export { useFieldControl } from './components/field.tsx';
+export { shownText, watchText } from './components/growing-text.ts';
 export { icon } from './components/icon.tsx';
 export { useInProse } from './components/in-prose.ts';
 export { areNumbers, useTableBox } from './components/table-box.ts';

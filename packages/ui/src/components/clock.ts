@@ -49,6 +49,15 @@ function seen(): void {
   else tick();
 }
 
+/** The steps of the page in each second. The last one is the full second, where the times change too. */
+const steps = [333, 667, 1000];
+
+/** The next step, for all that changes again and again: the spinners, and a text that grows. */
+export function nextStep(now: number): number {
+  const part = now % 1000;
+  return now - part + (steps.find((step) => step > part) ?? 1000);
+}
+
 /** Calls `change` at each moment that `next` gives. Returns how to stop. */
 export function watchClock(next: (now: number) => number, change: () => void): () => void {
   const now = Date.now();
