@@ -16,6 +16,7 @@ import { AnswerLine, useSaidAnswer, type Answer } from './answer.tsx';
 import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { given } from './given.ts';
+import { CircleCrossIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -89,13 +90,16 @@ export const Field = withRef(function Field<Label extends ReactNode>(
       {hint}
     </p>
   ) : null;
+  const isPlain = !row && !given(action) && answer === undefined;
   const fault = error ? (
     <p id={errorId} className="nd-field-error nd" role="alert">
+      {/* In the line of the answers, where a refused one has it too */}
+      {isPlain ? null : <CircleCrossIcon />}
       {error}
     </p>
   ) : null;
   const control = <FieldContext.Provider value={field}>{children}</FieldContext.Provider>;
-  if (!row && !given(action) && answer === undefined)
+  if (isPlain)
     return (
       <div {...rest} ref={ref} className={cx('nd-field', className)}>
         {heading}

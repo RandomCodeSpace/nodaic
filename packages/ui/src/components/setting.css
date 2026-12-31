@@ -207,6 +207,11 @@
       }
     }
 
+    @media (forced-colors: active) {
+      color: LinkText;
+      text-decoration: underline;
+    }
+
     @media (pointer: coarse) {
       &::after {
         content: '';

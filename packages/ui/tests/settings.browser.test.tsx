@@ -358,6 +358,9 @@ describe('Field in a row', () => {
     await screen.rerender(<Rows width={width} error="It starts with a dot." />);
     expect(heights('.nd-field')).toEqual([before]);
     await expect.element(page.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+    // A color is not the only sign.
+    await expect.element(page.getByRole('alert')).toHaveTextContent('It starts with a dot.');
+    expect(all('.nd-field-error > svg')).toHaveLength(1);
     await expectNoFaults();
   });
 });
