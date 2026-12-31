@@ -8,6 +8,7 @@ import { lessMotion } from './less-motion.ts';
 /** The spinner has four places, and its light goes around them. */
 const places = 4;
 
+const onPage = new Set<Element>();
 const inView = new Set<Element>();
 let place = 0;
 let stop: (() => void) | undefined;
@@ -32,13 +33,14 @@ function end(): void {
 
 /** After a change of the setting for movement, or of the spinners in view. */
 export function planSteps(): void {
-  if (inView.size === 0) end();
+  if ([...inView].every(lessMotion)) end();
   else stop ??= watchClock(nextStep, step);
 }
 
 function look(entries: readonly IntersectionObserverEntry[]): void {
   for (const { target, isIntersecting } of entries)
-    if (isIntersecting) inView.add(target);
+    // The report can come after the spinner went away.
+    if (isIntersecting && onPage.has(target)) inView.add(target);
     else inView.delete(target);
   planSteps();
 }
@@ -53,9 +55,11 @@ export function moveSpinner(spinner: Element): () => void {
     });
   }
   const own = view;
+  onPage.add(spinner);
   own.observe(spinner);
   return () => {
     own.unobserve(spinner);
+    onPage.delete(spinner);
     inView.delete(spinner);
     planSteps();
   };

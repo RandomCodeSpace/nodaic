@@ -101,6 +101,13 @@ describe('a spinner that nobody sees stands still', () => {
     expect(clockState()).toEqual({ waiting: 0, running: false });
   });
 
+  test('after a spinner that went away before the browser saw it', async () => {
+    const screen = await render(<Spinner label="Loads" />);
+    await screen.unmount();
+    await wait(100);
+    expect(spinnerState()).toEqual({ inView: 0, running: false });
+  });
+
   test('in a part that nobody can use', async () => {
     const screen = await render(<div>{running}</div>);
     screen.container.firstElementChild?.setAttribute('inert', '');
@@ -128,8 +135,7 @@ describe('a spinner that nobody sees stands still', () => {
   });
 });
 
-test.each([undefined, 'none'])('a late mark shows after a short time (motion: %s)', async (motion) => {
-  if (motion) document.documentElement.dataset['ndMotion'] = motion;
+test('a late mark shows after a short time', async () => {
   await render(<Spinner late label="Loads the list" />);
   // A screen reader has the words from the start.
   const mark = page.getByRole('img', { name: 'Loads the list' }).element();
@@ -143,4 +149,14 @@ test.each([undefined, 'none'])('a late mark shows after a short time (motion: %s
     return getComputedStyle(mark).opacity;
   };
   expect([at(0), at(299), at(301)]).toEqual(['0', '0', '1']);
+});
+
+test('a late mark needs no animation in a page where nothing moves', async () => {
+  document.documentElement.dataset['ndMotion'] = 'none';
+  await render(<Spinner late label="Loads the list" />);
+  const mark = page.getByRole('img', { name: 'Loads the list' }).element();
+  expect(getComputedStyle(mark).opacity).toBe('0');
+  expect(document.getAnimations()).toEqual([]);
+  await expect.poll(() => getComputedStyle(mark).opacity).toBe('1');
+  expect(clockState()).toEqual({ waiting: 0, running: false });
 });

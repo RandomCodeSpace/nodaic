@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ForwardedRef, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
@@ -12,6 +12,9 @@ import { withRef } from './with-ref.ts';
 export type SpinnerSize = 'small' | 'medium' | 'large';
 
 const sizes: readonly SpinnerSize[] = ['small', 'medium', 'large'];
+
+/** In milliseconds. `spinner.css` has the same number for a page without a script. */
+const lateness = 300;
 
 export interface SpinnerProps extends Omit<NativeProps<'span'>, 'children'> {
   /** What the user waits for. Leave it out only if a text beside the spinner says the same. */
@@ -35,6 +38,12 @@ export const Spinner = withRef(function Spinner(
   const own = useRef<HTMLSpanElement>(null);
   const joined = useJoinedRef(own, ref);
   useEffect(() => (own.current ? moveSpinner(own.current) : undefined), []);
+  const [waits, setWaits] = useState(late);
+  useEffect(() => {
+    if (!waits) return undefined;
+    const timer = setTimeout(() => setWaits(false), lateness);
+    return () => clearTimeout(timer);
+  }, [waits]);
   const name = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
   return (
     <span
@@ -43,7 +52,7 @@ export const Spinner = withRef(function Spinner(
       ref={joined}
       data-tone={toneOrNone(tone)}
       data-size={oneOf(size, sizes, 'small')}
-      data-late={late ? '' : undefined}
+      data-late={waits ? '' : undefined}
       className={cx('nd-spinner', className)}
     />
   );

@@ -62,9 +62,17 @@
       color: var(--nd-tone);
     }
 
-    /* With the opacity, a screen reader has the label from the start. It is a switch and no movement. */
+    /*
+     * With the opacity, a screen reader has the label from the start. It is a switch and no movement. The script does it too,
+     * so a page where nothing moves has no animation at all.
+     */
     &[data-late] {
       animation: nd-spinner-late 0s 300ms both;
+
+      [data-nd-motion='none'] & {
+        animation: none;
+        opacity: 0;
+      }
     }
 
     @media (forced-colors: active) {
