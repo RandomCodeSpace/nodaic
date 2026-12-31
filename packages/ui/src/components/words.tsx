@@ -61,6 +61,7 @@ export const english = {
   remove: (name: string): string => `Remove ${name}`,
   removeFilter: (name: string): string => `Remove filter: ${name}`,
   resizeHint: 'Drag to resize · Double-click to reset',
+  rowsIn: (title: string): string => `Rows in ${title}`,
   search: 'Search',
   searchCommands: 'Search commands',
   selectFile: 'Select a file',

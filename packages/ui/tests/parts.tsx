@@ -719,6 +719,30 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.List>
     </ui.RowLinks>
   ),
+  Rows: (
+    <ui.Rows
+      label="Threads"
+      sections={[
+        {
+          id: 'wait',
+          title: 'Waiting',
+          rows: [
+            {
+              id: 'a',
+              title: 'Move the queue',
+              mark: { icon: <ui.CircleQuestionIcon />, tone: 'warning', label: 'Question' },
+              detail: [{ text: 'Question', tone: 'warning' }, { text: 'gateway' }],
+              end: '4m',
+              look: 'strong',
+            },
+          ],
+        },
+      ]}
+      current="a"
+      onOpen={() => undefined}
+      actions={() => [{ value: 'pin', label: 'Pin', icon: <ui.PinIcon /> }]}
+    />
+  ),
   RowList: (
     <ui.RowList label="Files">
       <ui.RowGroup title="Today" end="2">

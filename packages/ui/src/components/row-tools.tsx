@@ -17,7 +17,7 @@ import { useWords } from './words.tsx';
 // focus. A row itself costs only an attribute, and the application says what a person can do only when somebody asks.
 
 /** What a person can do with a row, a message or a step. */
-export interface RowAction {
+export interface ItemAction {
   value: string;
   label: string;
   /** With it, the action is also in the toolbar. All actions are in the menu. */
@@ -37,7 +37,7 @@ export interface RowToolsProps {
   list: RefObject<HTMLElement | null>;
   /** The menu of all rows. A row gets `menu.area(key)`, and a button in it gets `menu.button(key)`. */
   menu: MenuLink;
-  actionsOf: (key: string) => readonly RowAction[];
+  actionsOf: (key: string) => readonly ItemAction[];
   onAction: (value: string, key: string) => void;
 }
 
@@ -113,7 +113,7 @@ export function RowTools({ list, menu, actionsOf, onAction }: RowToolsProps): Re
     };
   }, [list, place, show]);
 
-  const run = async (action: RowAction, own: string, button: HTMLElement | null): Promise<void> => {
+  const run = async (action: ItemAction, own: string, button: HTMLElement | null): Promise<void> => {
     if (action.off !== undefined) return;
     if (action.copies === undefined) {
       onAction(action.value, own);
@@ -169,7 +169,7 @@ export function RowTools({ list, menu, actionsOf, onAction }: RowToolsProps): Re
   );
 }
 
-const offFor = ({ off }: RowAction): Off => (off === undefined ? {} : { disabled: true, reason: off });
+const offFor = ({ off }: ItemAction): Off => (off === undefined ? {} : { disabled: true, reason: off });
 
 function createPlace(): HTMLElement | null {
   if (typeof document === 'undefined') return null;

@@ -125,31 +125,3 @@ export interface OwnEntry extends EntryBase {
 }
 
 export type Entry = UserEntry | AnswerEntry | StepEntry | TurnEntry | AskedEntry | LineEntry | OwnEntry;
-
-function sameValue(one: unknown, two: unknown): boolean {
-  if (Object.is(one, two)) return true;
-  if (Array.isArray(one) && Array.isArray(two))
-    return one.length === two.length && one.every((value, at) => sameValue(value, two[at]));
-  if (one instanceof Date && two instanceof Date) return one.getTime() === two.getTime();
-  return isPlain(one) && isPlain(two) && sameFields(one, two);
-}
-
-function isPlain(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
-}
-
-function sameFields(one: Record<string, unknown>, two: Record<string, unknown>): boolean {
-  const names = Object.keys(one);
-  return names.length === Object.keys(two).length && names.every((name) => sameValue(one[name], two[name]));
-}
-
-/** The new list with the old object for each entry that has the same content, so that only real changes draw again. */
-export function keepSame<Item extends { id: string }>(
-  last: ReadonlyMap<string, Item>,
-  next: readonly Item[],
-): Item[] {
-  return next.map((entry) => {
-    const old = last.get(entry.id);
-    return old !== undefined && sameValue(old, entry) ? old : entry;
-  });
-}

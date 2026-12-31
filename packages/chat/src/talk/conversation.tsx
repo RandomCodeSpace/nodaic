@@ -1,8 +1,9 @@
 'use client';
 
-import { ArrowDownIcon, useMenu, type RowAction, type TextSource } from '@nodaic/ui';
+import { ArrowDownIcon, useMenu, type ItemAction, type TextSource } from '@nodaic/ui';
 import {
   announce,
+  keepSame,
   nearMemory,
   RowTools,
   useNearView,
@@ -25,7 +26,7 @@ import {
 } from 'react';
 import { Over } from '../components/conversation-over.tsx';
 import { useChatWords } from '../components/words.tsx';
-import { keepSame, type Entry, type OwnEntry, type StepEntry } from './entries.ts';
+import type { Entry, OwnEntry, StepEntry } from './entries.ts';
 import { drawPiece, opens, type Drawing } from './entry-views.tsx';
 import { liveWords } from './live-words.ts';
 import { plainText, guessLines } from './plain-text.tsx';
@@ -59,7 +60,7 @@ export interface ConversationProps<Item extends Entry = Entry> {
   /** A press: the `value` of an action or a fix, or the `id` of a part of a turn or of a file. */
   onAction?: ((action: string, entry: Item | StepEntry) => void) | undefined;
   /** What a person can do with an entry, for example copy it. It is asked only when somebody wants to do something. */
-  actions?: ((entry: Item | StepEntry) => readonly RowAction[]) | undefined;
+  actions?: ((entry: Item | StepEntry) => readonly ItemAction[]) | undefined;
   onOpenChange?: ((entry: Item | StepEntry, open: boolean) => void) | undefined;
   older?: History | undefined;
   newer?: History | undefined;

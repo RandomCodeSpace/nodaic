@@ -11,6 +11,9 @@ const texts = [
   'cancelLabel',
   'children',
   'confirmLabel',
+  // The id of a row, and the name of a list.
+  'current',
+  'memory',
   'foldLabel',
   'lessLabel',
   'directionLabel',
