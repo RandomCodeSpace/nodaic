@@ -1065,6 +1065,11 @@ export const accessible = [
   </ui.ChoiceButton>,
   // @ts-expect-error -- it has no name
   <ui.ChoiceButton key="" detail="A4" />,
+  <ui.CutText key="" end={8}>
+    main
+  </ui.CutText>,
+  // @ts-expect-error -- only a text can be cut
+  <ui.CutText key="">{button}</ui.CutText>,
   <ui.ChoicePopup
     key=""
     label="Files"

@@ -1,0 +1,52 @@
+/* One line that is cut in the middle. The end always stays. */
+@layer nodaic.parts {
+  .nd-cut-text {
+    display: inline-block;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+    vertical-align: bottom;
+    white-space: pre;
+
+    &[data-parts] {
+      position: relative;
+      /* A name of a branch or a path is never from right to left. */
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+  }
+
+  .nd-cut-text-all {
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    forced-color-adjust: none;
+
+    &::selection {
+      color: transparent;
+    }
+  }
+
+  /* The words are in attributes, so the page has the text one time. */
+  .nd-cut-text-parts {
+    display: flex;
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: none;
+
+    &::before {
+      content: attr(data-start);
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &::after {
+      content: attr(data-end);
+      flex: none;
+    }
+  }
+}

@@ -288,6 +288,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.MenuItem>Copy</ui.MenuItem>
     </ui.ContextMenu>
   ),
+  CutText: <ui.CutText>feature/keep-the-order-of-a-queue</ui.CutText>,
   CopyButton: <ui.CopyButton text="abc" />,
   CornerNotice: (
     <ui.CornerNotice title="Allow messages?" actions={<ui.Button>Allow</ui.Button>}>

@@ -66,6 +66,7 @@ const numbers = [
   'whole',
   'added',
   'count',
+  'end',
   'attempt',
   'height',
   'limit',
