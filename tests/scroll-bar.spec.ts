@@ -58,6 +58,11 @@ test('the bar of the page has the mark too', async ({ page, browserName }) => {
   expect((await page.screenshot({ clip })).equals(quiet)).toBe(false);
   await expect(page.locator('[data-nd-scrolls]')).toHaveCount(0);
   await expect.poll(async () => (await page.screenshot({ clip })).equals(quiet)).toBe(true);
+  // A press on its bar moves it too.
+  await page.mouse.move(696, 580);
+  await page.mouse.down();
+  await expect(page.locator('body')).toHaveAttribute('data-nd-scrolls', '');
+  await page.mouse.up();
 });
 
 const size = (page: Page): Promise<string> =>

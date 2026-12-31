@@ -178,6 +178,7 @@ function setPicture(part: HTMLElement, at: number): void {
 
 /** If the pointer is in the room of a bar, also while a border is there in its place. */
 function isInBar(part: HTMLElement, { clientX }: MouseEvent): boolean {
+  if (part === document.documentElement) return clientX >= part.clientWidth;
   // An element in a line has no width of its own.
   if (part.clientWidth === 0 || part.offsetWidth - part.clientWidth < wide) return false;
   const at = clientX - part.getBoundingClientRect().left - barLeft(part);
@@ -263,7 +264,7 @@ function follow(): {
     }
     const { target } = event;
     if (event instanceof PointerEvent && target instanceof HTMLElement && isInBar(target, event)) {
-      held = target;
+      held = target === document.documentElement ? document.body : target;
       watchPointer();
       return;
     }
