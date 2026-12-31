@@ -349,7 +349,6 @@
       background: var(--nd-raised);
       box-shadow: var(--nd-edge-raised);
       opacity: 0;
-      transition: opacity var(--nd-fast) var(--nd-ease);
     }
 
     &:hover > .nd-button,

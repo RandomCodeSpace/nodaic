@@ -1,6 +1,6 @@
 // What the pointer opens: a Popover with `openOnHover`, and a HoverCard.
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -13,7 +13,7 @@ import {
   type OpenDetails,
 } from '../src/index.ts';
 import './focus.ts';
-import { corner, gone, movement, popup, wait } from './popups.tsx';
+import { corner, gone, popup, wait } from './popups.tsx';
 import './rooms.css';
 import { expectNoFaults } from './setup.ts';
 
@@ -72,10 +72,8 @@ const cards = (count: number): ReactElement => (
 
 beforeEach(async () => {
   await page.viewport(1000, 700);
-  movement('0s');
   await leave();
 });
-afterEach(() => movement(''));
 
 describe('Popover with openOnHover', () => {
   test('opens after its delay, and closes after the other one', async () => {

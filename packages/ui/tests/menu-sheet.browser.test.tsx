@@ -22,7 +22,7 @@ import {
   useMenu,
 } from '../src/index.ts';
 import { finger, small } from './finger.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const chromium = navigator.userAgent.includes('Chrome');
@@ -110,13 +110,11 @@ async function open(): Promise<void> {
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(390, 700);
   touch();
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  movement('');
   document.documentElement.removeAttribute('dir');
 });
 

@@ -2,11 +2,10 @@ import './setup.ts';
 import '../src/looks/paper-fonts.css';
 import '../src/looks/transit-fonts.css';
 import type { ReactElement } from 'react';
-import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ShellBlock, type ShellEntry } from '../src/index.ts';
-import { movement } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const entries: readonly ShellEntry[] = [
@@ -89,8 +88,6 @@ test('one button copies all commands, without the output and without the sign be
 });
 
 test('the button is always there, is quiet without the pointer, and never lies on a letter', async () => {
-  movement('0s');
-  onTestFinished(() => movement(''));
   await render(
     <div>
       <button type="button">Before</button>

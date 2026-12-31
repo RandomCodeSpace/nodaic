@@ -70,7 +70,7 @@ test('keeps its button, its focus and its height from running to done, and does 
   const element = button.element();
   if (element instanceof HTMLElement) element.focus();
   const height = document.querySelector('.nd-turn')?.getBoundingClientRect().height;
-  expect(clockState().texts).toBe(1);
+  expect(clockState().waiting).toBe(1);
   for (const state of ['done', 'stopped', 'failed'] as const) {
     await screen.rerender(
       <TurnLine state={state} time={<Duration value={1200} />} changes={changes} detail="Text" />,
@@ -78,7 +78,7 @@ test('keeps its button, its focus and its height from running to done, and does 
     expect(document.activeElement).toBe(element);
     expect(document.querySelector('.nd-turn')?.getBoundingClientRect().height).toBe(height);
   }
-  expect(clockState().texts).toBe(0);
+  expect(clockState().waiting).toBe(0);
 });
 
 test('the changes are a button of their own, and the arrow is after them', async () => {
@@ -251,12 +251,12 @@ test('1,000 messages with a line use one clock and are fast', async () => {
   document.body.getBoundingClientRect();
   const first = performance.now() - start;
   const elements = screen.container.querySelectorAll('*').length;
-  expect(clockState()).toEqual({ texts: 1, running: true });
+  expect(clockState()).toEqual({ waiting: 1, running: true });
   const before = performance.now();
   await screen.rerender(<div className="box">{many(false)}</div>);
   document.body.getBoundingClientRect();
   const change = performance.now() - before;
-  expect(clockState()).toEqual({ texts: 0, running: false });
+  expect(clockState()).toEqual({ waiting: 0, running: false });
   console.info(
     `1000 lines: ${String(elements)} elements, ${first.toFixed(0)} ms, change ${change.toFixed(0)} ms`,
   );

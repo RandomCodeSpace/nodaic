@@ -24,7 +24,7 @@ export type DurationProps = DurationBase &
       }
     | {
         value?: never;
-        /** The start of something that runs. The text then counts each second. */
+        /** The start of something that runs. The text then counts: each second in the first minute, and then each minute. */
         since: Moment;
       }
   );
@@ -62,7 +62,7 @@ function Fixed({ value, short, precise }: { value: number; short: boolean; preci
   if (precise && time > 0 && time < 1000)
     return `${String(Math.max(1, Math.floor(time)))}${words.durationUnits.millisecond}`;
   // A step of an agent is often shorter than a second.
-  if (short || time >= 10_000 || time === 0) return textOf(Math.floor(time / 1000), short, words, true);
+  if (short || time >= 10_000 || time === 0) return textOf(Math.floor(time / 1000), short, words);
   const seconds = Math.max(0.1, Math.floor(time / 100) / 10);
   return `${seconds.toLocaleString(words.locale)}${words.durationUnits.second}`;
 }
@@ -71,24 +71,30 @@ const second = 1000;
 
 function Running({ since, short }: { since: number; short: boolean }): string {
   const words = useWords();
-  const text = useMemo<ClockText>(
-    () => ({
-      // All texts change together, at a full second of the clock. Thus the browser draws them one time.
-      read: (now) =>
-        textOf(Math.max(0, Math.floor(now / second) - Math.floor(since / second)) || 0, short, words),
-      next: (now) => (Math.floor(now / second) + 1) * second,
-    }),
-    [since, short, words],
-  );
+  const text = useMemo<ClockText>(() => {
+    // All texts change together, at a full second of the clock. Thus the browser draws them one time.
+    const passed = (now: number): number =>
+      Math.max(0, Math.floor(now / second) - Math.floor(since / second)) || 0;
+    return {
+      read: (now) => textOf(steady(passed(now)), short, words),
+      next: (now) => {
+        const seconds = passed(now);
+        const pause = seconds < 59 ? 1 : 60 - (seconds % 60);
+        return (Math.floor(now / second) + pause) * second;
+      },
+    };
+  }, [since, short, words]);
   return useClock(text, textOf(0, short, words));
 }
+
+/** After a minute, nobody needs the seconds, and each change costs a picture. */
+const steady = (seconds: number): number => (seconds < 60 ? seconds : seconds - (seconds % 60));
 
 /** At most two units: "41s", "1m 12s", "2h 5m", "3d 4h". `short` takes the first one. */
 function textOf(
   seconds: number,
   short: boolean,
   { durationUnits: units }: Pick<Words, 'durationUnits'>,
-  fixed = false,
 ): string {
   const parts: [number, string][] = [
     [Math.floor(seconds / 86_400), units.day],
@@ -100,12 +106,9 @@ function textOf(
     0,
     parts.findIndex(([amount], index) => amount > 0 || index === parts.length - 1),
   );
-  return (
-    parts
-      .slice(first, first + (short ? 1 : 2))
-      // A text that counts keeps both units, so that it does not jump.
-      .filter(([amount], index) => index === 0 || amount > 0 || !fixed)
-      .map(([amount, unit]) => `${String(amount)}${unit}`)
-      .join(' ')
-  );
+  return parts
+    .slice(first, first + (short ? 1 : 2))
+    .filter(([amount], index) => index === 0 || amount > 0)
+    .map(([amount, unit]) => `${String(amount)}${unit}`)
+    .join(' ');
 }

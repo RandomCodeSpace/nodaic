@@ -696,7 +696,7 @@ describe('the light of a jump', () => {
       const row = rowOf(line);
       const [text, side] = [textOf(line), row?.querySelector('.nd-code-view-side')];
       if (!row || !text || !side) throw new Error('No line');
-      expect(row.dataset['ndFlash']).toBe('still');
+      expect(row.dataset['ndFlash']).toBe('');
       // With a light above it, no letter would have the complete color of the text.
       const colors = await seenIn(text);
       expect(

@@ -56,7 +56,6 @@ import {
   Text,
   TextArea,
   TextInput,
-  Theme,
   Tile,
   Tooltip,
   TooltipProvider,
@@ -1024,7 +1023,7 @@ test('a scroll area without a surface has a soft edge at the side with more', as
 
 const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
 
-test('flash stays for a moment without movement, and a second call starts the time again', async () => {
+test('flash stays for a moment, and a second call starts the time again', async () => {
   document.documentElement.dataset['ndMotion'] = 'none';
   await render(<Button>Here</Button>);
   const button = document.querySelector('button');
@@ -1036,7 +1035,7 @@ test('flash stays for a moment without movement, and a second call starts the ti
   await wait(900);
   flash(button);
   await wait(900);
-  expect(button.dataset['ndFlash']).toBe('still');
+  expect(button.dataset['ndFlash']).toBe('');
   await expect.poll(() => button.dataset['ndFlash'], { timeout: 2000 }).toBeUndefined();
   delete document.documentElement.dataset['ndMotion'];
 });
@@ -1091,22 +1090,13 @@ test.each([
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('a skeleton fills its place, and a busy dot moves only if the user permits it', async () => {
-  const screen = await render(
+test('a skeleton fills its place', async () => {
+  await render(
     <div ref={(element) => element?.style.setProperty('height', '200px')}>
       <Skeleton size="block" />
     </div>,
   );
   expect(document.querySelector('.nd-skeleton-line')?.getBoundingClientRect().height).toBe(200);
-  await screen.rerender(<Dot busy label="Works" />);
-  const dot = document.querySelector('.nd-dot');
-  expect(dot?.getAnimations()).toHaveLength(1);
-  await screen.rerender(
-    <Theme look="paper" motion="less">
-      <Dot busy label="Works" />
-    </Theme>,
-  );
-  expect(document.querySelector('.nd-dot')?.getAnimations()).toHaveLength(0);
 });
 
 const invitations = (chosen: boolean): ReactElement => (

@@ -20,7 +20,7 @@ import type { NativeProps } from './native-props.ts';
 
 export type Look = 'paper' | 'transit';
 export type Scheme = 'light' | 'dark' | 'system';
-export type Motion = 'full' | 'less' | 'steps' | 'none';
+export type Motion = 'full' | 'none';
 
 interface ThemeValue {
   look: Look;
@@ -66,8 +66,8 @@ export interface ThemeProps extends NativeProps<'div'> {
   /** Leave it out to keep the scheme of the page. */
   scheme?: Scheme;
   /**
-   * Leave it out to follow the setting of the system. `full` moves also if the system wants less, and with `none`, the marks
-   * of running work stand still too.
+   * Only the `Spinner` moves by itself. Leave it out to follow the setting of the system. With `full`, it moves also if the
+   * system wants less, and with `none`, it stands still.
    */
   motion?: Motion;
 }

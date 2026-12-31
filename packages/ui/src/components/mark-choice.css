@@ -39,7 +39,6 @@
     border-radius: 50%;
     outline: 2px solid transparent;
     outline-offset: 2px;
-    transition: outline-color var(--nd-fast) var(--nd-ease);
 
     /* The system gives a transparent line a color. */
     @media (forced-colors: active) {

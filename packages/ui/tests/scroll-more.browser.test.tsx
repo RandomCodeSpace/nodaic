@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Dialog, Row, RowList, ScrollArea } from '../src/index.ts';
-import { movement } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const nothing = (): void => undefined;
@@ -24,10 +23,8 @@ const isShown = (): boolean => getComputedStyle(find('.nd-scroll-more')).visibil
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(800, 700);
 });
-afterEach(() => movement(''));
 
 describe('the words at the lower edge', () => {
   test('are there while something is below, move nothing, and a press goes on by one view', async () => {

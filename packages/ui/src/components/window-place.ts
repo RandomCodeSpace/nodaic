@@ -99,15 +99,9 @@ export function follow(
   const stop = onChange(update);
   const size = new ResizeObserver(() => update());
   for (const part of [popup, ...parts]) if (part) size.observe(part);
-  // A window that opens at the same time is a little smaller until its end.
-  const settled = ({ target }: Event): void => {
-    if (parts.some((part) => part === target)) update();
-  };
-  document.addEventListener('transitionend', settled);
   return () => {
     stop();
     size.disconnect();
-    document.removeEventListener('transitionend', settled);
   };
 }
 

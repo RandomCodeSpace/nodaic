@@ -31,7 +31,7 @@ export function MenuSheet({ box, title, titleId, list, children }: SheetProps): 
   );
   return (
     <>
-      <div className="nd-backdrop nd-menu-shade nd" />
+      <div className="nd-backdrop nd" />
       {/* The title and the button stand beside the menu. A screen reader stays in the sheet, and knows what they belong to. */}
       <div
         ref={box}

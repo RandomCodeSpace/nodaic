@@ -1,81 +1,74 @@
 @layer nodaic.parts {
+  /*
+   * Four points in one element, each one a ground. `spinner-steps.ts` changes `data-step`, and only these few pixels are drawn
+   * again. All sizes are whole pixels. Without a script it stands still.
+   */
   .nd-spinner {
+    --nd-spinner-weak: color-mix(in srgb, currentColor 26%, transparent);
+    --nd-spinner-middle: color-mix(in srgb, currentColor 56%, transparent);
+    --nd-point-1: currentColor;
+    --nd-point-2: var(--nd-spinner-weak);
+    --nd-point-3: var(--nd-spinner-weak);
+    --nd-point-4: var(--nd-spinner-middle);
+    --nd-point-edge: calc(100% - 0.6px), transparent;
     display: inline-block;
     flex: none;
-    inline-size: 1em;
-    block-size: 1em;
-    /* A quiet track, and a strong half that turns */
-    border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
-    border-block-start-color: currentColor;
-    border-inline-end-color: currentColor;
-    border-radius: 50%;
-    vertical-align: -0.125em;
-    animation: nd-turn 800ms linear infinite var(--nd-marks, running);
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    /* In a line of text, it stands on the line of the letters. */
+    vertical-align: -0.0625rem;
+    background:
+      radial-gradient(closest-side, var(--nd-point-1) var(--nd-point-edge)) 0 0,
+      radial-gradient(closest-side, var(--nd-point-2) var(--nd-point-edge)) 100% 0,
+      radial-gradient(closest-side, var(--nd-point-3) var(--nd-point-edge)) 100% 100%,
+      radial-gradient(closest-side, var(--nd-point-4) var(--nd-point-edge)) 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0.3125rem 0.3125rem;
+
+    &[data-step='1'] {
+      --nd-point-1: var(--nd-spinner-middle);
+      --nd-point-2: currentColor;
+      --nd-point-4: var(--nd-spinner-weak);
+    }
+
+    &[data-step='2'] {
+      --nd-point-1: var(--nd-spinner-weak);
+      --nd-point-2: var(--nd-spinner-middle);
+      --nd-point-3: currentColor;
+      --nd-point-4: var(--nd-spinner-weak);
+    }
+
+    &[data-step='3'] {
+      --nd-point-1: var(--nd-spinner-weak);
+      --nd-point-3: var(--nd-spinner-middle);
+      --nd-point-4: currentColor;
+    }
+
+    &[data-size='medium'] {
+      inline-size: 1rem;
+      block-size: 1rem;
+      background-size: 0.4375rem 0.4375rem;
+      vertical-align: -0.1875rem;
+    }
+
+    &[data-size='large'] {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      background-size: 0.625rem 0.625rem;
+      vertical-align: -0.4375rem;
+    }
 
     &[data-tone] {
       color: var(--nd-tone);
     }
 
-    /* With the opacity, a screen reader has the label from the start. */
+    /* With the opacity, a screen reader has the label from the start. It is a switch and no movement. */
     &[data-late] {
-      animation:
-        nd-turn 800ms linear infinite var(--nd-marks, running),
-        nd-spinner-late 0s 300ms both;
-    }
-
-    /* In a part that is closed or covered, nobody sees it. */
-    [inert] & {
-      animation-play-state: paused;
+      animation: nd-spinner-late 0s 300ms both;
     }
 
     @media (forced-colors: active) {
-      border-color: CanvasText;
-      border-block-start-color: Canvas;
-      forced-color-adjust: none;
-    }
-
-    &[data-kind='dots'] {
-      --nd-dots-time: 1.2s;
-      display: inline-flex;
-      /* Its line of text is below the points. This puts them at the middle of small letters. */
-      vertical-align: 0.15em;
-      align-items: center;
-      justify-content: space-between;
-      border: 0;
-      border-radius: 0;
-      animation: none;
-
-      &[data-late] {
-        animation: nd-spinner-late 0s 300ms both;
-      }
-    }
-  }
-
-  /* Only the opacity changes, so the browser draws very little. */
-  .nd-spinner-dot {
-    flex: none;
-    inline-size: 0.25em;
-    block-size: 0.25em;
-    border-radius: 50%;
-    background: currentColor;
-    /* Also at its lowest, a point is easy to see on a dark page. */
-    opacity: 0.55;
-    animation: nd-dots var(--nd-dots-time) linear infinite var(--nd-marks, running);
-
-    &:nth-child(2) {
-      animation-delay: calc(var(--nd-dots-time) / 3);
-    }
-
-    &:nth-child(3) {
-      animation-delay: calc(var(--nd-dots-time) / 1.5);
-    }
-
-    [inert] & {
-      animation-play-state: paused;
-    }
-
-    @media (forced-colors: active) {
-      background: CanvasText;
+      color: CanvasText;
       forced-color-adjust: none;
     }
   }
@@ -84,63 +77,5 @@
     from {
       opacity: 0;
     }
-  }
-
-  @keyframes nd-dots {
-    0%,
-    66.67%,
-    100% {
-      opacity: 0.55;
-    }
-
-    33.33% {
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .nd-spinner {
-      animation-duration: 4s;
-    }
-
-    .nd-spinner[data-late] {
-      animation-duration: 4s, 0s;
-    }
-
-    /*
-     * Without motion, the three points are full. A `:not(… *)` here would be shorter, but with it the browser looks at each
-     * element of the page again when the motion changes.
-     */
-    .nd-spinner-dot {
-      opacity: 1;
-      animation-name: none;
-    }
-  }
-
-  [data-nd-motion='steps'] .nd-spinner {
-    animation-timing-function: steps(32);
-  }
-
-  /* The three points change together, five times in each second. */
-  [data-nd-motion='steps'] .nd-spinner[data-kind='dots'] {
-    --nd-dots-time: 1.2s;
-  }
-
-  :is([data-nd-motion='less'], [data-nd-motion='none']) .nd-spinner-dot {
-    opacity: 1;
-    animation: none;
-  }
-
-  :is([data-nd-motion='full'], [data-nd-motion='steps']) .nd-spinner-dot {
-    opacity: 0.55;
-    animation-name: nd-dots;
-  }
-
-  [data-nd-motion='steps'] .nd-spinner-dot {
-    animation-timing-function: steps(2);
-  }
-
-  [data-nd-marks='still'] .nd-spinner-dot {
-    opacity: 1;
   }
 }

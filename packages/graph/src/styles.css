@@ -941,7 +941,6 @@
     font-size: var(--nd-text-s);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--nd-fast) var(--nd-ease);
 
     &[data-visible] {
       opacity: 1;

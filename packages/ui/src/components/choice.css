@@ -212,7 +212,6 @@
     padding: 1px;
     border-radius: 99rem;
     background: var(--nd-switch-off);
-    transition: background-color var(--nd-fast) var(--nd-ease);
 
     &::before {
       content: '';
@@ -222,7 +221,6 @@
       background: var(--nd-switch-thumb);
       position: relative;
       inset-inline-start: 0;
-      transition: inset-inline-start var(--nd-fast) var(--nd-ease);
     }
 
     &:checked {

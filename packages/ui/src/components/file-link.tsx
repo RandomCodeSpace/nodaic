@@ -217,7 +217,7 @@ export const FileLink = withRef(function FileLink<Path extends string>(
   const quiet = note ? <span className="nd-file-link-note nd"> {note}</span> : null;
   const mark = (
     <span className="nd-file-link-icon nd" aria-hidden="true">
-      {busy ? <Spinner kind="dots" /> : (icon ?? <FileIcon />)}
+      {busy ? <Spinner /> : (icon ?? <FileIcon />)}
     </span>
   );
   // A short name fits in each line, so it is a normal text.

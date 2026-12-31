@@ -124,7 +124,7 @@ const Entry = memo(function Entry({ command, output, running }: EntryProps): Rea
   const words = useWords();
   return (
     <li className="nd-shell-entry nd" data-running={running ? '' : undefined}>
-      {running ? <Spinner kind="dots" label={words.commandRuns} className="nd-shell-dots nd" /> : null}
+      {running ? <Spinner label={words.commandRuns} className="nd-shell-dots nd" /> : null}
       <pre className="nd-shell-command nd">
         <code className="nd-shell-text nd">{whole([{ text: command }])}</code>
       </pre>

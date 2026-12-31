@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -18,38 +18,15 @@ import {
   TextInput,
   type FocusTarget,
 } from '../src/index.ts';
-import {
-  gone,
-  mount,
-  movement,
-  names,
-  open,
-  options,
-  parts,
-  popup,
-  settle,
-  trigger,
-  wait,
-} from './popups.tsx';
+import { gone, mount, names, open, options, parts, popup, settle, trigger, wait } from './popups.tsx';
 
 beforeEach(async () => {
   await page.viewport(1000, 700);
 });
-afterEach(() => movement(''));
 
-describe.each([
-  ['with an animation', '120ms'],
-  ['without an animation', '0s'],
-])('onClosed, %s', (_, time) => {
+describe('onClosed, for each part', () => {
   test.each(names)('%s says one time that it is closed', async (name) => {
-    movement(time);
-    const during: string[] = [];
-    const closed = vi.fn<() => void>(() => {
-      const running = popup(name)
-        ?.getAnimations()
-        .some(({ playState }) => playState === 'running');
-      during.push(running ? 'moves' : 'ends');
-    });
+    const closed = vi.fn<() => void>();
     await mount(name, {
       onClosed: closed,
       // Firefox can say that the mouse left the page when a different test page starts.
@@ -66,7 +43,6 @@ describe.each([
       expect(closed).toHaveBeenCalledTimes(count);
       trigger().blur();
     }
-    expect(during).toEqual(['ends', 'ends']);
   });
 });
 
@@ -92,36 +68,6 @@ function Removed(): ReactElement {
 }
 
 describe('onClosed', () => {
-  test('waits for the end of the animation', async () => {
-    movement('400ms');
-    const closed = vi.fn<() => void>();
-    await mount('Dialog', { onClosed: closed });
-    await open('Dialog');
-    await userEvent.keyboard('{Escape}');
-    await wait(100);
-    expect(popup('Dialog')).not.toBeNull();
-    expect(closed).not.toHaveBeenCalled();
-    await gone('Dialog');
-    expect(closed).toHaveBeenCalledOnce();
-  });
-
-  test('does not run if the part opens again before the end', async () => {
-    movement('400ms');
-    const closed = vi.fn<() => void>();
-    const dialog = (shown: boolean): ReactElement => (
-      <Dialog open={shown} onOpenChange={() => {}} onClosed={closed} title="Rename" />
-    );
-    const screen = await render(dialog(true));
-    await screen.rerender(dialog(false));
-    await wait(100);
-    await screen.rerender(dialog(true));
-    await wait(600);
-    expect(closed).not.toHaveBeenCalled();
-    expect(popup('Dialog')).not.toBeNull();
-    await screen.rerender(dialog(false));
-    await expect.poll(() => closed.mock.calls.length).toBe(1);
-  });
-
   test('the application can remove the part and move the focus', async () => {
     await render(<Removed />);
     await settle('Dialog');

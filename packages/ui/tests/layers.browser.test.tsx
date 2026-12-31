@@ -2,15 +2,7 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { cdp, page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import {
-  CodeBlock,
-  ImageStrip,
-  Prose,
-  ProseTable,
-  ScrollArea,
-  Spinner,
-  VisuallyHidden,
-} from '../src/index.ts';
+import { CodeBlock, ImageStrip, Prose, ProseTable, ScrollArea, VisuallyHidden } from '../src/index.ts';
 import './rooms.css';
 import { setLook } from './setup.ts';
 
@@ -162,43 +154,4 @@ test('a hidden text is cut with nothing that makes a layer', async () => {
   expect([clipPath, overflow, position]).toEqual(['none', 'clip', 'absolute']);
   const { left, top } = text.getBoundingClientRect();
   expect(document.elementFromPoint(left, top)).not.toBe(text);
-});
-
-const Ring = ({ still }: { still: boolean }): ReactElement => (
-  <div {...(still ? { 'data-nd-marks': 'still' } : {})}>
-    <Spinner label="Loading" />
-    <Spinner kind="dots" label="Working" />
-  </div>
-);
-const moving = (): number =>
-  document
-    .getAnimations()
-    .filter((one) => one.effect instanceof KeyframeEffect && one.effect.target?.closest('.nd-spinner'))
-    .length;
-
-describe('a region with still marks', () => {
-  test.each(['full', 'steps', 'less'])('has no animation at all, with the motion: %s', async (motion) => {
-    document.documentElement.dataset['ndMotion'] = motion;
-    const screen = await render(<Ring still={false} />);
-    await next();
-    expect(moving()).toBeGreaterThan(0);
-    await screen.rerender(<Ring still />);
-    await next();
-    expect(moving()).toBe(0);
-    // The points are full, as without motion.
-    const dot = document.querySelector('.nd-spinner-dot');
-    expect(dot && getComputedStyle(dot).opacity).toBe('1');
-    delete document.documentElement.dataset['ndMotion'];
-  });
-
-  test('is each part that nobody can use', async () => {
-    const screen = await render(
-      <div inert>
-        <Ring still={false} />
-      </div>,
-    );
-    screen.container.firstElementChild?.setAttribute('inert', '');
-    await next();
-    expect(moving()).toBe(0);
-  });
 });

@@ -29,7 +29,7 @@ Set the look and scheme on the root element.
 | --- | --- | --- |
 | `data-nd-look` | `paper`, `transit` | `paper` |
 | `data-nd-scheme` | `light`, `dark`, `system` | `system` |
-| `data-nd-motion` | `full`, `less`, `steps`, `none` | The setting of the system |
+| `data-nd-motion` | `full`, `none` | The setting of the system |
 
 ## Follow the system
 
@@ -37,24 +37,14 @@ Choose `system` to follow the device setting. The colors change when the device
 changes from light to dark. To keep a chosen scheme, save it in local storage.
 Read it in an external script in the page head before the browser draws the page.
 
-## Show less movement
+## Stop the spinner
 
-The components follow the setting of the system for less movement. To switch most movement off in your application
-also without that setting, set `data-nd-motion="less"` on the `html` element. To follow the system again, remove
-the attribute. `Theme` has the property `motion` for one section.
+Nothing moves by itself, so a page is fast also on a remote screen. Windows and menus open at once, and a color changes at
+once. Only the [Spinner](components/feedback/spinner.md) moves, three times a second.
 
-The value `steps` is for a remote screen, which sends each change as a picture. It is the same as `less`, but the marks
-of running work still move, about eight times in each second: a `Spinner`, a busy `Button` and an endless `Progress`.
-
-With `none`, nothing moves. The marks of running work stand still, so say in words that something runs. With `full`,
-everything moves, also if the system wants less. Use it only for a choice of the user.
-
-A change of the attribute is cheap, also on a page with many elements. So you can stop the marks while your page has much
-to do.
-
-A mark of running work is still in a part that is `inert`. To keep all marks of one section still, for example in a list
-beside the work that a person looks at, set `data-nd-marks="still"` on an element around them. Each mark keeps its form and
-has no animation at all, so it costs nothing. The rest of the section moves as before.
+It stands still if the system wants less movement. With `data-nd-motion="none"` on the `html` element, it always stands
+still, so say in words that something runs. With `full`, it moves also if the system wants less. Use it only for a choice of
+the user. `Theme` has the property `motion` for one section.
 
 ## Change one section
 

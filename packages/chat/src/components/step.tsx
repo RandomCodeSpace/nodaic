@@ -163,7 +163,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           data-strong={strongResult ? '' : undefined}
           data-long={lettersOf(plain ? word : result) > 12 ? '' : undefined}
         >
-          {running ? <Spinner kind="dots" tone="info" /> : null}
+          {running ? <Spinner tone="info" /> : null}
           {plain ? word : result}
         </span>
       ) : null}{' '}

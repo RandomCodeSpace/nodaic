@@ -340,32 +340,19 @@ describe('a mark on a bar', () => {
     expect(box('.nd-meter-part').width).toBeGreaterThanOrEqual(2);
   });
 
-  test.each(['ltr', 'rtl'])('a bar without an end moves from its start to its end: %s', async (direction) => {
-    document.documentElement.dir = direction;
-    document.documentElement.dataset['ndMotion'] = 'full';
-    onTestFinished(() => {
-      delete document.documentElement.dataset['ndMotion'];
-    });
-    await render(
-      <div ref={wide(300)}>
-        <ui.Progress label="Copy" />
-      </div>,
+  test('a bar without an end is a spinner, and takes the same room as a bar', async () => {
+    const bar = (value?: number): ReactElement => (
+      <>
+        <ui.Progress label="Copy" {...(value === undefined ? {} : { value })} />
+        <p id="after">Text</p>
+      </>
     );
-    const [run] = find('.nd-progress-bar').getAnimations();
-    if (!run) throw new Error('Nothing moves');
-    run.pause();
-    const at = (time: number): number[] => {
-      run.currentTime = time;
-      const [frame, bar] = [box('.nd-progress'), box('.nd-progress-bar')];
-      return direction === 'ltr'
-        ? [bar.left - frame.left, frame.right - bar.right]
-        : [frame.right - bar.right, bar.left - frame.left];
-    };
-    // Outside before the start, in the middle, and outside behind the end
-    expect(at(0)[0]).toBeCloseTo(-90, 0);
-    expect(at(700)[0]).toBeGreaterThan(30);
-    expect(at(700)[1]).toBeGreaterThan(30);
-    expect(at(1399)[1]).toBeLessThan(-85);
+    const screen = await render(bar(20));
+    const { top } = box('#after');
+    await screen.rerender(bar());
+    expect(box('[role="progressbar"] > .nd-spinner').width).toBe(12);
+    expect(box('#after').top).toBe(top);
+    expect(find('[role="progressbar"]').hasAttribute('aria-valuenow')).toBe(false);
   });
 });
 

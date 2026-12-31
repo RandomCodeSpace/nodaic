@@ -1,22 +1,9 @@
-/* The height changes in one step, and only the opacity moves. */
 @layer nodaic.parts {
   .nd-fold {
     min-inline-size: 0;
-    animation: nd-fold var(--nd-fast) var(--nd-ease);
-    transition: opacity var(--nd-fast) var(--nd-ease);
-
-    &[data-closing] {
-      opacity: 0;
-    }
 
     &[hidden] {
       display: none;
-    }
-  }
-
-  @keyframes nd-fold {
-    from {
-      opacity: 0;
     }
   }
 }

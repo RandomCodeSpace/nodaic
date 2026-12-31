@@ -24,13 +24,6 @@
     overflow: hidden auto;
     scrollbar-width: thin;
     overscroll-behavior: contain;
-    animation: nd-menu var(--nd-fast) var(--nd-ease);
-  }
-
-  @keyframes nd-menu {
-    from {
-      opacity: 0;
-    }
   }
 
   .nd-menu-item {

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, type ReactElement } from 'react';
 import { ChevronDownIcon } from './icons.tsx';
-import { lessMotion } from './less-motion.ts';
 import { useWords } from './words.tsx';
 
 /** The words on the soft edge. `true` is the normal text. */
@@ -56,10 +55,7 @@ export function ScrollMore({ text }: { text: string | true }): ReactElement {
         onClick={() => {
           const box = place.current?.parentElement;
           // The last row of this view is the first one of the next view.
-          box?.scrollBy({
-            top: Math.max(box.clientHeight - 80, 40),
-            behavior: lessMotion(box) ? 'instant' : 'smooth',
-          });
+          box?.scrollBy({ top: Math.max(box.clientHeight - 80, 40), behavior: 'instant' });
         }}
       >
         {text === true ? words.moreBelow : text}

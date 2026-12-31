@@ -16,12 +16,5 @@
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight-medium);
     text-align: center;
-    animation: nd-say var(--nd-fast) var(--nd-ease);
-  }
-
-  @keyframes nd-say {
-    from {
-      opacity: 0;
-    }
   }
 }

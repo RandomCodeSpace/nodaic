@@ -28,7 +28,6 @@ import { useBackButton } from './back-button.ts';
 import { CloseButton } from './close-button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { lessMotion } from './less-motion.ts';
 import { useNativePopups } from './native-popup.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
@@ -182,29 +181,6 @@ function useSize(
   return show;
 }
 
-/** Slides a panel in or out. `done` runs at the end, and not after `cancel`. */
-function slide(
-  element: HTMLElement,
-  open: boolean,
-  still: boolean,
-  done?: () => void,
-): Animation | undefined {
-  if (still || document.hidden || lessMotion(element)) {
-    done?.();
-    return undefined;
-  }
-  const { direction, transform } = getComputedStyle(element);
-  const outside = `translateX(${direction === 'rtl' ? '-' : ''}100%)`;
-  // A panel in the middle of a movement goes on from there.
-  const here = transform === 'none' ? undefined : transform;
-  const animation = element.animate(
-    { transform: open ? [here ?? outside, 'none'] : [here ?? 'none', outside] },
-    { duration: open ? 160 : 120, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: open ? 'none' : 'forwards' },
-  );
-  if (done) animation.addEventListener('finish', done);
-  return animation;
-}
-
 /** Keeps a panel over the complete outer workspace. The parts between them scroll and cut, so it has a fixed place. */
 function useCover(
   element: RefObject<HTMLElement | null>,
@@ -333,8 +309,6 @@ export const Workspace = withRef(function Workspace<
 
   // The panel
   const open = panel?.open ?? false;
-  const [gone, setGone] = useState(!open);
-  if (open && gone) setGone(false);
   const railWidth = sidebar?.rail ? 48 : 0;
   const sidebars = useSyncExternalStore(
     onResize,
@@ -384,7 +358,7 @@ export const Workspace = withRef(function Workspace<
   useInert(place, Boolean(panel) && !open);
   useAlone(place, sheet);
   useAlone(place, shown && open && covering, outerRoot);
-  useCover(aside, outer?.root, shown && covering && !gone);
+  useCover(aside, outer?.root, shown && covering && open);
   useInert(bar, Boolean(sidebar) && !sideOpen);
   useInert(rail, railWidth > 0 && (sideOpen || sideAt === 'modal'));
   useAlone(side, sideModal);
@@ -404,34 +378,14 @@ export const Workspace = withRef(function Workspace<
   });
 
   const wasOpen = useRef(open);
-  const moving = useRef<Animation>(undefined);
   useLayoutEffect(() => {
     if (wasOpen.current === open) return;
     wasOpen.current = open;
-    if (!aside.current) {
-      setGone(true);
-      return;
-    }
-    const last = moving.current;
-    moving.current = slide(
-      aside.current,
-      open,
-      !latest.current.shown,
-      open
-        ? undefined
-        : () => {
-            const now = latest.current.panel;
-            setGone(true);
-            if (now?.wide) now.onWideChange(false);
-            now?.onClosed?.();
-          },
-    );
-    last?.cancel();
+    if (open || !aside.current) return;
+    const now = latest.current.panel;
+    if (now?.wide) now.onWideChange(false);
+    now?.onClosed?.();
   }, [open]);
-  // A browser does not have to end a movement that nobody sees.
-  useEffect(() => {
-    if (!shown && moving.current?.playState === 'running') moving.current.finish();
-  }, [shown]);
 
   useEffect(() => {
     if (!shown || (!open && !sideOver)) return undefined;
@@ -604,7 +558,7 @@ export const Workspace = withRef(function Workspace<
             <div
               ref={place}
               className="nd-workspace-place nd"
-              hidden={gone && !open}
+              hidden={!open}
               data-place={panelAt}
               data-open={open || undefined}
               data-wide={panel.wide || undefined}
@@ -664,7 +618,7 @@ export const Workspace = withRef(function Workspace<
                 <PanelBody
                   id={panel.id}
                   tab={panel.tab}
-                  shown={!gone || open}
+                  shown={open}
                   positions={positions}
                   head={panel.header === false ? undefined : head}
                 >

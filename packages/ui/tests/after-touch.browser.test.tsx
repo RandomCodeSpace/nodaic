@@ -4,7 +4,6 @@ import { render } from 'vitest-browser-react';
 import { Dot, Tabs } from '../src/index.ts';
 import { search } from './after-touch.ts';
 import { finger } from './finger.ts';
-import { movement } from './popups.tsx';
 import './setup.ts';
 import { scenes } from './touch-scenes.tsx';
 
@@ -16,12 +15,10 @@ describe.runIf(server.browser === 'chromium')(
     beforeAll(async () => {
       await page.viewport(320, 700);
       await finger(true);
-      movement('0s');
       document.documentElement.dir = 'rtl';
     });
     afterAll(async () => {
       document.documentElement.removeAttribute('dir');
-      movement('');
       await finger(false);
       await page.viewport(1024, 768);
     });

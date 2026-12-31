@@ -150,11 +150,6 @@ export async function gone(name: string): Promise<void> {
   await expect.poll(() => popup(name)).toBeNull();
 }
 
-/** The time of all animations. */
-export function movement(milliseconds: string): void {
-  document.documentElement.style.setProperty('--nd-fast', milliseconds);
-}
-
 export function wait(milliseconds: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, milliseconds);

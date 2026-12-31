@@ -14,12 +14,7 @@ If the text says the state, leave out `label`. Then a screen reader does not say
 
 [Dots in a list](../../../examples/dot/list.tsx)
 
-## Show that something works
-
-With `busy`, the dot becomes weak and strong. Use it one time in a place. The text beside it must say what works, because
-a user can turn movements off.
-
-[A run that works](../../../examples/dot/busy.tsx)
+For work that runs now, use a [Spinner](../feedback/spinner.md). A dot always stands still.
 
 ## Name a dot that is alone
 

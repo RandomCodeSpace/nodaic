@@ -9,12 +9,14 @@ order: 605
 Give it a `label`, or put a text beside it that says the same. If you know how much is done, use
 [Progress](progress.md). A [Button](../actions/button.md) has its own `busy` state.
 
-## Use a quiet mark
+It is the one mark for work that runs, in each component and in each place. Only its size and its color can differ. All
+other states have a mark that stands still, for example a [Dot](../data/dot.md).
 
-In a list or in a line of text, use `kind="dots"`. Three small points light one after the other. Only their opacity
-changes, so they cost little on a slow or remote screen.
+## What it costs
 
-[Points in a line of text](../../../examples/spinner/dots.tsx)
+A spinner has no animation. One timer moves all spinners of a page together, three times a second, and only while a person
+can see them. So a slow or remote screen gets three small pictures a second, and not 60. It stands still if the system or
+your application wants no movement: see [Looks](../../looks.md#stop-the-spinner).
 
 ## Show it only for a long wait
 

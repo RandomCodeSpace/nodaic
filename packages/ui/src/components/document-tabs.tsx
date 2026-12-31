@@ -9,7 +9,6 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { lessMotion } from './less-motion.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -240,10 +239,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             const row = list.current;
-            row?.scrollBy({
-              left: row.clientWidth * (side === 'left' ? -0.8 : 0.8),
-              behavior: lessMotion() ? 'instant' : 'smooth',
-            });
+            row?.scrollBy({ left: row.clientWidth * (side === 'left' ? -0.8 : 0.8), behavior: 'instant' });
           }}
         >
           <ChevronRightIcon />

@@ -1,7 +1,7 @@
 'use client';
 
 import { MinusIcon, PlusIcon } from '@nodaic/ui';
-import { icon, lessMotion } from '@nodaic/ui/internal';
+import { icon } from '@nodaic/ui/internal';
 import {
   EdgeLabelRenderer,
   Handle,
@@ -331,10 +331,8 @@ function LiveGraph(props: LiveProps): ReactElement {
   const part = useSyncExternalStore(engine.subscribe, engine.current, engine.current);
 
   const go = useCallback(
-    (view: View | null, animate = true) => {
-      if (!view) return;
-      const duration = animate && !lessMotion(box.current) ? 200 : 0;
-      void flow.setViewport({ x: view.x, y: view.y, zoom: view.k }, { duration });
+    (view: View | null) => {
+      if (view) void flow.setViewport({ x: view.x, y: view.y, zoom: view.k });
     },
     [flow],
   );
@@ -423,7 +421,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       engine.update(engine.view, true);
       // React Flow can start again with its own view, for example in StrictMode.
       const { x, y } = flow.getViewport();
-      if (Math.abs(x - engine.view.x) + Math.abs(y - engine.view.y) > 1) go(engine.view, false);
+      if (Math.abs(x - engine.view.x) + Math.abs(y - engine.view.y) > 1) go(engine.view);
       return;
     }
     // If the direction of the text changes, the same part stays in the view.
@@ -436,7 +434,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       else delete bar.current.dataset['corner'];
     }
     follow(view);
-    go(view, false);
+    go(view);
   }, [engine, fit, embedded, flow, startNow, follow, go]);
   const latestReset = useRef(reset);
   useLayoutEffect(() => {
@@ -533,7 +531,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       const { x, y } = flow.getViewport();
       // React Flow does not take a view before its own start. The graph must not show without its first view.
       if (Math.abs(x - engine.view.x) + Math.abs(y - engine.view.y) > 1 && frames++ < 10) {
-        go(engine.view, false);
+        go(engine.view);
         drawing.current = requestAnimationFrame(show);
         return;
       }
@@ -701,7 +699,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     if (!space) return;
     touch();
     const factor = 2 ** (-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.002));
-    go(around(engine, limits, factor, event.clientX - space.left, event.clientY - space.top), false);
+    go(around(engine, limits, factor, event.clientX - space.left, event.clientY - space.top));
   });
 
   const press = (event: PointerEvent<HTMLCanvasElement>): void => {
@@ -711,7 +709,6 @@ function LiveGraph(props: LiveProps): ReactElement {
     if (event.type === 'pointerdown') event.currentTarget.setPointerCapture(event.pointerId);
     go(
       engine.jump({ x: event.clientX - place.left, y: event.clientY - place.top }, place.width, place.height),
-      false,
     );
   };
 
@@ -869,7 +866,7 @@ function LiveGraph(props: LiveProps): ReactElement {
             if (state.fromHandle?.type === 'target') connect(other, state.fromNode.id);
             else connect(state.fromNode.id, other);
           }}
-          onInit={() => go(engine.view, false)}
+          onInit={() => go(engine.view)}
           onMove={(event, { x: left, y: top, zoom }: Viewport) => {
             if (event) touch();
             follow({ x: left, y: top, k: zoom });

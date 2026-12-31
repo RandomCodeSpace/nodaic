@@ -13,9 +13,9 @@ import {
   Reader,
   StopTrack,
 } from '../src/index.ts';
-import { movement } from './popups.tsx';
-import './rooms.css';
 import { setLook } from './setup.ts';
+// After the CSS of Nodaic, as in an application
+import './rooms.css';
 
 const nothing = (): void => undefined;
 const levels = [
@@ -78,7 +78,6 @@ const sides = (selector: string): number[] => [box(selector).left, box(selector)
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(390, 700);
   const real = window.matchMedia.bind(window);
   vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
@@ -87,7 +86,6 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  movement('');
 });
 
 describe.each(classes)('with the class %s', (width) => {

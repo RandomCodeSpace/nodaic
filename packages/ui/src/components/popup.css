@@ -19,15 +19,6 @@
     outline: 0;
     transform-origin: var(--transform-origin);
     overflow-wrap: anywhere;
-    transition:
-      opacity var(--nd-fast) var(--nd-ease),
-      transform var(--nd-fast) var(--nd-ease);
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-      transform: scale(0.97);
-    }
 
     @media (forced-colors: active) {
       border-color: CanvasText;

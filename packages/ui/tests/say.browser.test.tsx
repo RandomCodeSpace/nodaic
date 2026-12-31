@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, Dialog, say, Theme } from '../src/index.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 let end: () => void = vi.fn<() => void>();
@@ -31,12 +31,10 @@ const corner = { position: { x: 5, y: 5 } };
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(600, 500);
 });
 afterEach(() => {
   end();
-  movement('');
 });
 
 test('says the result at the control, and takes no focus and no press', async () => {

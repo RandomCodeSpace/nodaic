@@ -39,7 +39,6 @@
   .nd-choices-popup {
     max-block-size: var(--nd-choices-room, 100vh);
     padding: 0.25rem;
-    animation: nd-choices var(--nd-fast) var(--nd-ease);
   }
 
   @keyframes nd-choices {
@@ -99,7 +98,7 @@
     border-radius: 50%;
     background: var(--nd-surface);
     pointer-events: none;
-    animation: nd-choices-busy 1ms 300ms both;
+    animation: nd-choices-busy 0s 300ms both;
   }
 
   @keyframes nd-choices-busy {

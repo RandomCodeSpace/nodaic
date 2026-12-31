@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } fro
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ImageStrip, Lightbox, ProseImage } from '../src/index.ts';
-import { movement } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 import './rooms.css';
 
@@ -31,11 +30,9 @@ const size = (): number[] =>
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(800, 700);
 });
 afterEach(() => {
-  movement('');
   vi.restoreAllMocks();
 });
 

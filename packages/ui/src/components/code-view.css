@@ -124,7 +124,7 @@
   }
 
   /* A changed line keeps its clean green or red. The number and the edge of the goal say where the jump went. */
-  .nd-code-view-line[data-nd-change][data-nd-flash='still']::after {
+  .nd-code-view-line[data-nd-change][data-nd-flash]::after {
     content: none;
   }
 
@@ -165,18 +165,11 @@
       inset: 0;
       z-index: -1;
       background: var(--nd-light);
-      opacity: 0;
-      pointer-events: none;
-      animation: nd-code-light 1400ms var(--nd-ease);
-    }
-
-    /* Without movement, it stays for a moment. */
-    .nd-code-view-line[data-nd-flash='still'] > &::after {
       opacity: 0.5;
-      animation: none;
+      pointer-events: none;
     }
 
-    .nd-code-view-line[data-nd-change][data-nd-flash='still'] > &::after {
+    .nd-code-view-line[data-nd-change][data-nd-flash] > &::after {
       content: none;
     }
 
@@ -189,14 +182,6 @@
       inline-size: 0.1875rem;
       background: var(--nd-accent);
       pointer-events: none;
-    }
-  }
-
-  /* The same as `nd-flash` */
-  @keyframes nd-code-light {
-    from,
-    45% {
-      opacity: 0.5;
     }
   }
 
@@ -289,7 +274,7 @@
     }
 
     /* The still light goes on behind the button. */
-    &:has(+ .nd-code-view-line[data-nd-flash='still']:not([data-nd-change])) > .nd-code-view-end {
+    &:has(+ .nd-code-view-line[data-nd-flash]:not([data-nd-change])) > .nd-code-view-end {
       background: linear-gradient(
         to right,
         transparent,

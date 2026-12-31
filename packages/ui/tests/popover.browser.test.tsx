@@ -12,7 +12,7 @@ import {
   type OpenDetails,
   type PopupAnchor,
 } from '../src/index.ts';
-import { corner, gone, movement, popup, settle, wait } from './popups.tsx';
+import { corner, gone, popup, settle, wait } from './popups.tsx';
 import './rooms.css';
 
 const box = (): DOMRect => {
@@ -24,10 +24,8 @@ const many = Array.from({ length: 60 }, (_, line) => <p key={line}>Line {line} o
 
 beforeEach(async () => {
   await page.viewport(1000, 700);
-  movement('0s');
 });
 afterEach(() => {
-  movement('');
   document.getSelection()?.removeAllRanges();
 });
 

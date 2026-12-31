@@ -17,7 +17,6 @@ import {
   TextInput,
   Tooltip,
 } from '../src/index.ts';
-import { movement } from './popups.tsx';
 import { setLook } from './setup.ts';
 
 const options = [
@@ -53,9 +52,7 @@ test.runIf(server.browser === 'chromium').each(['paper', 'transit'])(
     await cdp().send('Emulation.setEmulatedMedia', {
       features: [{ name: 'forced-colors', value: 'active' }],
     });
-    movement('0s');
     onTestFinished(async () => {
-      movement('');
       await cdp().send('Emulation.setEmulatedMedia', { features: [] });
     });
     setLook(look, 'light');

@@ -26,8 +26,6 @@
     /* The same as a button, because the two stand in one row. */
     --nd-field: 2rem;
     --nd-row: 2rem;
-    --nd-fast: 120ms;
-    --nd-ease: cubic-bezier(0.2, 0, 0, 1);
     /* What the clock and the round corners of a phone cover, if the page has `viewport-fit=cover`. */
     --nd-safe-top: env(safe-area-inset-top, 0px);
     --nd-safe-right: env(safe-area-inset-right, 0px);
@@ -52,33 +50,6 @@
       --nd-field: 2.75rem;
       --nd-row: 2.75rem;
     }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :root {
-      --nd-fast: 0ms;
-    }
-
-    [data-nd-motion='full'] {
-      --nd-fast: 120ms;
-    }
-  }
-
-  /* With `steps`, only the marks of running work move, about eight times in each second. With `none`, nothing moves. */
-  [data-nd-motion='less'],
-  [data-nd-motion='steps'],
-  [data-nd-motion='none'] {
-    --nd-fast: 0ms;
-  }
-
-  /*
-   * An endless mark is still in a part that nobody can use, and where an application says it. It has no animation then: a
-   * paused one still has a layer of its own in Chromium. The build puts `--nd-marks-name` into each endless animation.
-   */
-  [inert],
-  [data-nd-marks='still'] {
-    --nd-marks: paused;
-    --nd-marks-name: none;
   }
 
   [data-nd-scheme='light'] {
@@ -108,13 +79,6 @@
     box-sizing: border-box;
     content: '\200B';
     content: '\200B' / '';
-  }
-
-  /* For `Spinner` and for a button that is busy */
-  @keyframes nd-turn {
-    to {
-      rotate: 1turn;
-    }
   }
 }
 

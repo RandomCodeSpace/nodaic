@@ -1,6 +1,6 @@
 // Dialog, Drawer, ConfirmDialog, Reader and SearchDialog: their place, their size and their layers.
 import { createRef, useState, type ReactElement, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -28,7 +28,7 @@ import {
   type OpenReason,
 } from '../src/index.ts';
 import { CloseIcon } from '../src/components/icons.tsx';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import './rooms.css';
 import { expectNoFaults, setLook } from './setup.ts';
 import { still } from './workspace-tools.ts';
@@ -76,9 +76,7 @@ const reasons = (change: ReturnType<typeof vi.fn<Change>>): OpenReason[] =>
 beforeEach(async () => {
   setLook('paper', 'light');
   await page.viewport(1000, 700);
-  movement('0s');
 });
-afterEach(() => movement(''));
 
 /** A phone opens its keyboard: only the visual part of the window gets smaller. */
 function keyboard(height: number): () => void {
@@ -1583,9 +1581,6 @@ const opacities = (): string[] =>
   [...document.querySelectorAll('.nd-backdrop')].map((dim) => getComputedStyle(dim).opacity);
 
 test('each window has a shade for all that is below it, and no shade changes with the next window', async () => {
-  // Slow, so that a change of a shade would show.
-  document.documentElement.style.setProperty('--nd-fast', '100ms');
-  onTestFinished(() => void document.documentElement.style.removeProperty('--nd-fast'));
   const screen = await render(windowsOver(false, false));
   await ready();
   await expect.poll(opacities).toEqual(['1']);
@@ -1865,34 +1860,6 @@ test('words in a line are lifted as low as their line, and the frame touches no 
   expect(frame.left).toBeLessThan(left);
   expect(frame.left - find('#before').getBoundingClientRect().right).toBeGreaterThanOrEqual(1.5);
   expect(frame.right).toBeCloseTo(right + 4, 0);
-});
-
-test('the lifted row gets its light back together with the page', async () => {
-  document.documentElement.style.setProperty('--nd-fast', '300ms');
-  onTestFinished(() => void document.documentElement.style.removeProperty('--nd-fast'));
-  await render(<Files />);
-  await page.getByRole('button', { name: 'two.txt' }).click();
-  await ready();
-  await still();
-  const seen: [number, number][] = [];
-  const look = (): void => {
-    const [dim, frame] = [document.querySelector('.nd-backdrop'), document.querySelector('.nd-lift')];
-    if (!dim) return;
-    // Without the frame, the row has all of its light.
-    seen.push([
-      Number(getComputedStyle(dim).opacity),
-      frame ? Number(getComputedStyle(frame, '::after').opacity) : 0,
-    ]);
-    requestAnimationFrame(look);
-  };
-  await userEvent.keyboard('{Escape}');
-  look();
-  await expect.poll(() => document.querySelector('.nd-backdrop, .nd-lift')).toBeNull();
-  expect(seen.length).toBeGreaterThan(3);
-  // TRAP: `getComputedStyle` of WebKit takes the time of now and not of the picture. If the movement of `::after` ends between
-  // the two values above, it gives a value from the start of the movement. No picture shows it, so the last ones do not count.
-  for (const [dim, row] of seen.filter(([left]) => left > 0.02))
-    expect(Math.abs(dim - row), JSON.stringify(seen)).toBeLessThan(0.15);
 });
 
 /** The gray value of a point in the picture that a person sees. */

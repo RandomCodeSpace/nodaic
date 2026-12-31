@@ -15,7 +15,7 @@ import {
   Toaster,
   Workspace,
 } from '../src/index.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -91,11 +91,9 @@ const isOnTop = (element: Element): boolean => {
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(1000, 700);
 });
 afterEach(() => {
-  movement('');
   vi.restoreAllMocks();
 });
 

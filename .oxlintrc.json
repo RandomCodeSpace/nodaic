@@ -50,7 +50,7 @@
   },
   "overrides": [
     {
-      "files": ["**/scripts/**", "**/tests/**", "*.config.ts", "packages/*/*.config.ts"],
+      "files": ["**/scripts/**", "**/tests/**", "bench/**", "*.config.ts", "packages/*/*.config.ts"],
       "rules": { "no-console": "off" }
     }
   ]

@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 import { search } from '../../ui/tests/after-touch.ts';
 import { finger } from '../../ui/tests/finger.ts';
-import { movement } from '../../ui/tests/popups.tsx';
 import './dock.css';
 import './setup.ts';
 import { held, scenes, selectText } from './touch-scenes.tsx';
@@ -14,12 +13,10 @@ describe.runIf(server.browser === 'chromium')(
     beforeAll(async () => {
       await page.viewport(320, 700);
       await finger(true);
-      movement('0s');
       document.documentElement.dir = 'rtl';
     });
     afterAll(async () => {
       document.documentElement.removeAttribute('dir');
-      movement('');
       await finger(false);
       await page.viewport(1024, 768);
     });

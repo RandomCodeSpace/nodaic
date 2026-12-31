@@ -1,6 +1,6 @@
 // `more` in each part that has it, and the line below the head of a window. See also `scroll-more.browser.test.tsx`.
 import type { ReactElement, ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -15,7 +15,6 @@ import {
   Translation,
   Workspace,
 } from '../src/index.ts';
-import { movement } from './popups.tsx';
 import './rooms.css';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -116,9 +115,7 @@ const seen = (): boolean => getComputedStyle(words()).visibility === 'visible';
 beforeEach(async () => {
   setLook('paper', 'light');
   await page.viewport(1000, 700);
-  movement('0s');
 });
-afterEach(() => movement(''));
 
 describe.each(boxes)('%s', (_, boxWith) => {
   test('says that there is more, and never covers the last row', async () => {

@@ -1,22 +1,12 @@
 'use client';
 
-import {
-  useRef,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-  type RefCallback,
-  type RefObject,
-} from 'react';
-import { useLayoutEffect } from './use-layout-effect.ts';
+import { type ForwardedRef, type ReactElement, type ReactNode, type RefCallback } from 'react';
 import type { Name } from './closed-types.ts';
 import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
 import { MeterMark } from './meter-mark.tsx';
 import type { NativeProps } from './native-props.ts';
 import { toneOf, tones, type Tone } from './tone.ts';
-import { useJoinedRef } from './use-joined-ref.ts';
-import { lessMotion } from './less-motion.ts';
 import { withRef } from './with-ref.ts';
 
 /** A meter has a name with all its values, or it is only decoration because words beside it say the same. */
@@ -199,14 +189,13 @@ export const GroupMeter = withRef(function GroupMeter<Value extends string, Labe
         .map((item) => placeOf(states, item))
         .toSorted((first, second) => first - second)
         .map((at) => ({ at, share: 1 / items.length }));
-  const glide = useGlide(shown.map(({ share }) => share));
   return frame(
     {
       ...rest,
       ...(many ? undefined : { 'data-equal': true }),
       ...(shown.length > 0 ? undefined : { 'data-empty': true }),
     },
-    useJoinedRef(glide, ref),
+    ref,
     'nd-group-meter',
     words(found),
     shown.map(({ at, share }, index) => (
@@ -271,10 +260,9 @@ export const ShareMeter = withRef(function ShareMeter<
   const total = list.reduce((sum, part) => sum + amount(part.value), 0);
   const shares = list.map((part) => (total > 0 ? amount(part.value) / total : 0));
   const place = limit === undefined || total === 0 ? undefined : Math.min(1, amount(limit) / total);
-  const glide = useGlide(shares);
   return frame(
     { ...rest, ...(total > 0 ? undefined : { 'data-empty': true }) },
-    useJoinedRef(glide, ref),
+    ref,
     'nd-share-meter',
     [
       ...list.map((part) => `${part.label} ${part.valueText ?? countText(part.value)}`),
@@ -318,13 +306,9 @@ export const ForecastMeter = withRef(function ForecastMeter<Label extends string
 ): ReactElement {
   const share = (value: number): number => (max > 0 ? Math.min(1, amount(value) / max) : 0);
   const paints = { 'data-tone': toneOf(tone, 'info') };
-  const glide = useGlide(
-    [share(forecast), share(used)],
-    expected === undefined ? undefined : share(expected),
-  );
   return frame(
     rest,
-    useJoinedRef(glide, ref),
+    ref,
     'nd-forecast-meter',
     `${countText(used)} of ${countText(max)} used, forecast ${countText(forecast)}` +
       (expected === undefined ? '' : `, expected by now ${countText(expected)}`),
@@ -350,10 +334,9 @@ export const DiffMeter = withRef(function DiffMeter<Label extends string>(
 ): ReactElement {
   const total = amount(added) + amount(removed);
   const shares = [added, removed].map((value) => (total > 0 ? amount(value) / total : 0));
-  const glide = useGlide(shares);
   return frame(
     { ...rest, ...(total > 0 ? undefined : { 'data-empty': true }) },
-    useJoinedRef(glide, ref),
+    ref,
     'nd-diff-meter',
     `${countText(added)} added, ${countText(removed)} removed`,
     shares.map((share, at) => (
@@ -367,54 +350,6 @@ export const DiffMeter = withRef(function DiffMeter<Label extends string>(
     )),
   );
 });
-
-/**
- * Shows a change of the widths with a movement. The widths change at once, and each part then moves from its old place
- * to the new one with a transform, so the page does not get a new layout in each step. `pin` is the place of a mark.
- */
-function useGlide(widths: readonly number[], pin?: number): RefObject<HTMLSpanElement | null> {
-  const box = useRef<HTMLSpanElement>(null);
-  const before = useRef({ widths, pin });
-  useLayoutEffect(() => {
-    const old = before.current;
-    before.current = { widths, pin };
-    const element = box.current;
-    const same = old.pin === pin && old.widths.join() === widths.join();
-    if (!element || same || lessMotion(element)) return;
-    const full = element.clientWidth;
-    // A place counts from the start of the line.
-    const back = getComputedStyle(element).direction === 'rtl' ? -1 : 1;
-    const origin = back === 1 ? 'left' : 'right';
-    const move = (part: Element | null | undefined, x: number, scale: number): void => {
-      part?.animate(
-        [
-          {
-            transformOrigin: origin,
-            transform: `translateX(${String(x * back * full)}px) scaleX(${String(scale)})`,
-          },
-          { transformOrigin: origin, transform: 'none' },
-        ],
-        { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-      );
-    };
-    const parts = element.querySelectorAll('.nd-meter-part');
-    // The parts of a forecast lie on each other. All others are in a row.
-    const row = !element.querySelector('.nd-forecast-track');
-    let from = 0;
-    let to = 0;
-    for (const [at, width] of widths.entries()) {
-      const was = old.widths[at];
-      if (was !== undefined && width > 0) move(parts[at], from - to, was / width);
-      if (row) {
-        from += was ?? 0;
-        to += width;
-      }
-    }
-    if (pin !== undefined && old.pin !== undefined)
-      move(element.querySelector('.nd-meter-pin'), old.pin - pin, 1);
-  });
-  return box;
-}
 
 export interface MeterKeyProps extends Omit<NativeProps<'ul'>, 'children'> {
   /** The parts of a `ShareMeter`, or the states of a `GroupMeter`. */

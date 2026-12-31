@@ -13,12 +13,11 @@ import {
   TextArea,
   TextInput,
 } from '../src/index.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { setLook } from './setup.ts';
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(1000, 700);
 });
 

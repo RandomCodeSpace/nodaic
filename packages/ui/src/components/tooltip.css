@@ -24,12 +24,5 @@
     background: var(--nd-tip);
     color: var(--nd-on-tip);
     font-size: var(--nd-text-s);
-    animation: nd-tooltip var(--nd-fast) var(--nd-ease);
-  }
-
-  @keyframes nd-tooltip {
-    from {
-      opacity: 0;
-    }
   }
 }

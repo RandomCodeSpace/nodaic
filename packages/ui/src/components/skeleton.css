@@ -8,7 +8,6 @@
       border: 1px solid transparent;
       border-radius: var(--nd-radius-s);
       background: var(--nd-fill);
-      animation: nd-wait 1.4s ease-in-out infinite var(--nd-marks, running);
     }
 
     & > .nd-skeleton-line:last-child:not(:first-child) {
@@ -48,18 +47,6 @@
   @keyframes nd-late {
     from {
       visibility: hidden;
-    }
-  }
-
-  @keyframes nd-wait {
-    50% {
-      opacity: 0.45;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .nd-skeleton > .nd-skeleton-line {
-      animation: none;
     }
   }
 }

@@ -66,13 +66,9 @@
       }
     }
 
-    /* The application loads this message. A short wait shows nothing. */
+    /* The application loads this message. */
     &[data-waiting]::before {
-      animation: nd-own-wait 1.2s linear 300ms infinite var(--nd-marks, running);
-    }
-
-    [inert] &::before {
-      animation-play-state: paused;
+      opacity: 0.4;
     }
 
     &[data-chosen]::after {
@@ -207,22 +203,5 @@
     @media (pointer: coarse) {
       --nd-rail-width: 2.75rem;
     }
-  }
-
-  @keyframes nd-own-wait {
-    50% {
-      opacity: 0.2;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .nd-message-rail[data-waiting]::before {
-      animation-duration: 3.6s;
-    }
-  }
-
-  [data-nd-motion='steps'] .nd-message-rail[data-waiting]::before {
-    animation-duration: 1.2s;
-    animation-timing-function: steps(4);
   }
 }

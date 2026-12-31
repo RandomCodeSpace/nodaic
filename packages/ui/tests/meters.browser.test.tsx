@@ -280,36 +280,11 @@ function budget(used: number): React.ReactElement {
   );
 }
 
-/** The properties that move now. */
-function moving(): string[] {
-  const own = new Set(['offset', 'computedOffset', 'easing', 'composite']);
-  return document.getAnimations().flatMap(({ effect }) => {
-    if (!(effect instanceof KeyframeEffect)) return [];
-    return Object.keys(effect.getKeyframes()[0] ?? {}).filter((name) => !own.has(name));
-  });
-}
-
-describe('a change of a value', () => {
-  test('moves only with a transform', async () => {
-    const screen = await render(budget(20));
-    expect(moving()).toEqual([]);
-    await screen.rerender(budget(60));
-    expect([...new Set(moving())].toSorted()).toEqual(['transform', 'transformOrigin']);
-    for (const animation of document.getAnimations()) animation.finish();
-    expect(boxes(/Budget/).map((box) => box.width)).toEqual([320, 240]);
-  });
-
-  test('does not move with less movement', async () => {
-    const less = window.matchMedia.bind(window);
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      query.includes('reduced-motion')
-        ? Object.defineProperty(less(query), 'matches', { value: true })
-        : less(query),
-    );
-    const screen = await render(budget(20));
-    await screen.rerender(budget(60));
-    expect(moving()).toEqual([]);
-  });
+test('a change of a value shows at once', async () => {
+  const screen = await render(budget(20));
+  await screen.rerender(budget(60));
+  expect(document.getAnimations()).toEqual([]);
+  expect(boxes(/Budget/).map((box) => box.width)).toEqual([320, 240]);
 });
 
 test.each([

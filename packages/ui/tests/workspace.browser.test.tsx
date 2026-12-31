@@ -640,53 +640,27 @@ describe('the panel', () => {
     expect(change).toHaveBeenCalledExactlyOnceWith('panel', false, { reason: 'escape' });
   });
 
-  test('slides only if it opens or closes, and says when it is gone', async () => {
+  test('opens and closes at once, and says when it is gone', async () => {
     await page.viewport(1600, 800);
     const closed = vi.fn();
     const move = vi.spyOn(Element.prototype, 'animate');
     const screen = await render(<App onClosed={closed} />);
-    expect(move).not.toHaveBeenCalled();
     await screen.getByRole('button', { name: 'Mail' }).click();
-    expect(move).toHaveBeenCalledTimes(1);
-    expect(move.mock.calls[0]?.[1]).toMatchObject({ duration: 160 });
-    await still();
     await screen.getByRole('button', { name: 'Chat' }).click();
-    expect(move).toHaveBeenCalledTimes(1);
+    expect(panel(screen).checkVisibility()).toBe(true);
     const place = panel(screen).parentElement;
+    expect(closed).not.toHaveBeenCalled();
     await screen.getByRole('button', { name: 'Close' }).click();
     // The content has its room at once, and nothing in the panel can be used.
-    expect(move).toHaveBeenCalledTimes(2);
-    expect(move.mock.calls[1]?.[1]).toMatchObject({ duration: 120 });
     expect(place?.inert).toBe(true);
     expect(width(screen, 'column')).toBe(1280);
-    await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
-    await expect.poll(() => panel(screen).checkVisibility()).toBe(false);
-    // Opened again in the middle of the movement, it does not close.
+    expect(panel(screen).checkVisibility()).toBe(false);
+    expect(closed).toHaveBeenCalledOnce();
     await screen.getByRole('button', { name: 'Mail' }).click();
     expect(place?.inert).toBe(false);
-    await screen.getByRole('button', { name: 'Close' }).click();
-    screen
-      .getByRole('button', { name: 'Mail' })
-      .element()
-      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await still();
-    expect(closed.mock.calls.length).toBeLessThanOrEqual(2);
     expect(panel(screen).checkVisibility()).toBe(true);
-  });
-
-  test('does not slide if the user wants less movement', async () => {
-    await page.viewport(1600, 800);
-    const normal = window.matchMedia.bind(window);
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      normal(query.includes('reduced-motion') ? 'all' : query),
-    );
-    const move = vi.spyOn(Element.prototype, 'animate');
-    const closed = vi.fn();
-    const screen = await render(<App first="mail" onClosed={closed} />);
-    await screen.getByRole('button', { name: 'Close' }).click();
-    await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
+    expect(closed).toHaveBeenCalledOnce();
     expect(move).not.toHaveBeenCalled();
-    expect(panel(screen).checkVisibility()).toBe(false);
   });
 
   test('each panel keeps its place of reading, also if its content comes later', async () => {

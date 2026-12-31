@@ -6,13 +6,13 @@ import '@nodaic/ui/transit-fonts.css';
 import '@nodaic/graph/styles.css';
 import './page.css';
 import './site.css';
-import { watchMarks } from '../../ui/src/components/mark-beat.ts';
 import { watchScroll } from '../../ui/src/components/scroll-mark.ts';
+import { moveSpinner } from '../../ui/src/components/spinner-steps.ts';
 import type { openIndex } from './find.ts';
 
 const root = document.documentElement;
 watchScroll();
-watchMarks();
+for (const spinner of document.querySelectorAll('.nd-spinner')) moveSpinner(spinner);
 // The way from this page to the start of the site. All addresses of the site are relative.
 const start = new URL(root.dataset['root'] ?? './', location.href).href;
 for (const name of ['look', 'scheme']) {

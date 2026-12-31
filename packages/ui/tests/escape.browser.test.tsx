@@ -25,7 +25,7 @@ import {
   Workspace,
 } from '../src/index.ts';
 import './escape.css';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { setLook } from './setup.ts';
 
 const nothing = (): void => undefined;
@@ -207,7 +207,6 @@ const inner: Record<string, Inner> = {
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(1000, 700);
 });
 

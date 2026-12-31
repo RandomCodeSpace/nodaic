@@ -294,10 +294,6 @@
   }
 
   .nd-data-open {
-    & > .nd-icon {
-      transition: rotate var(--nd-fast) var(--nd-ease);
-    }
-
     [dir='rtl'] & > .nd-icon {
       rotate: 180deg;
     }

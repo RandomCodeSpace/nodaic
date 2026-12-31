@@ -33,7 +33,7 @@ import {
   type MenuProps,
   type OpenDetails,
 } from '../src/index.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { because, expectNoFaults, setLook } from './setup.ts';
 
 type Change = (open: boolean, details: OpenDetails) => void;
@@ -48,11 +48,9 @@ beforeEach(async () => {
   setLook('paper', 'light');
   await page.viewport(1000, 700);
   // A color in the middle of a movement is no design.
-  movement('0s');
 });
 afterEach(async () => {
   document.documentElement.removeAttribute('dir');
-  movement('');
   await page.viewport(1000, 700);
   // The mouse must not be over the menu of the next test.
   await userEvent.hover(document.documentElement, { position: { x: 990, y: 690 } });

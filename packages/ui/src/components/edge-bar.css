@@ -17,7 +17,6 @@
       background: linear-gradient(var(--nd-surface), transparent);
       opacity: 0;
       pointer-events: none;
-      transition: opacity var(--nd-fast) var(--nd-ease);
     }
 
     &[data-side='bottom']::after {

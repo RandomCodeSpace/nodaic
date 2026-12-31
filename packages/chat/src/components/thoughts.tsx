@@ -1,5 +1,5 @@
 import { cx, withRef } from '@nodaic/ui/internal';
-import { ChevronDownIcon } from '@nodaic/ui';
+import { ChevronDownIcon, Spinner } from '@nodaic/ui';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
@@ -63,7 +63,9 @@ export const Thoughts = withRef(function Thoughts(
             data-state={now}
             aria-current={now === 'running' ? 'step' : undefined}
           >
-            <span className="nd-thought-stop nd" aria-hidden="true" />
+            <span className="nd-thought-stop nd" aria-hidden="true">
+              {now === 'running' ? <Spinner tone="info" /> : null}
+            </span>
             {step.detail ? (
               <details className="nd-part nd" open={step.open}>
                 <summary className="nd-thought-line nd">{line}</summary>

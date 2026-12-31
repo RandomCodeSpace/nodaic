@@ -12,6 +12,7 @@ import {
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
+import { Spinner } from './spinner.tsx';
 import { tones, type Tone } from './tone.ts';
 import type {
   ButtonBase,
@@ -68,6 +69,7 @@ export const Button = withRef(function Button(
     busy = false,
     disabled = false,
     className,
+    children,
     ...rest
   }: ButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
@@ -101,7 +103,10 @@ export const Button = withRef(function Button(
       data-flush={flush && variant === 'quiet' ? (flush === 'end' ? 'end' : 'start') : undefined}
       data-quiet={quiet && variant === 'link' ? '' : undefined}
       data-size={size}
-    />
+    >
+      {busy ? <Spinner className="nd-button-busy nd" /> : null}
+      {children}
+    </button>
   );
 });
 

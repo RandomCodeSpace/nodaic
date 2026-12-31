@@ -27,7 +27,6 @@
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--nd-fast) var(--nd-ease);
 
     & > .nd-icon {
       margin-block-start: calc(var(--nd-nudge) * -1);
@@ -435,32 +434,20 @@
       cursor: progress;
     }
 
-    &[aria-busy]::before {
-      content: '';
-      flex: none;
-      inline-size: 0.875em;
-      block-size: 0.875em;
-      margin-block-start: calc(var(--nd-nudge) * -1);
-      border: 2px solid color-mix(in srgb, var(--nd-button-ink, var(--nd-ink)) 25%, transparent);
-      border-block-start-color: var(--nd-button-ink, var(--nd-ink));
-      border-inline-end-color: var(--nd-button-ink, var(--nd-ink));
-      border-radius: 50%;
-      animation: nd-turn 800ms linear infinite var(--nd-marks, running);
-    }
-
-    /* The ring is over the text, so the button keeps its width. A screen reader still says the text. */
+    /* The spinner is over the text, so the button keeps its width. A screen reader still says the text. */
     @media not (forced-colors: active) {
       &[aria-busy] {
         color: transparent;
 
-        &::before {
+        & > .nd-button-busy {
           position: absolute;
           inset: 0;
           margin: auto;
+          color: var(--nd-button-ink, var(--nd-ink));
         }
 
         /* What has a color of its own. The words are transparent already. */
-        & > :is(svg, img, span, kbd) {
+        & > :where(svg, img, kbd, span:not(.nd-button-busy)) {
           opacity: 0;
         }
       }
@@ -522,15 +509,5 @@
         }
       }
     }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .nd-button[aria-busy]::before {
-      animation-duration: 4s;
-    }
-  }
-
-  [data-nd-motion='steps'] .nd-button[aria-busy]::before {
-    animation-timing-function: steps(32);
   }
 }

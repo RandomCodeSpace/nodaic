@@ -1328,9 +1328,9 @@ export const times = [
   <ui.RelativeTime key="" date={0}>
     Today
   </ui.RelativeTime>,
-  <ui.Spinner key="" kind="dots" tone="info" label="Runs" late />,
-  // @ts-expect-error -- this mark does not exist
-  <ui.Spinner key="" kind="bar" />,
+  <ui.Spinner key="" size="medium" tone="info" label="Runs" late />,
+  // @ts-expect-error -- there is one spinner, and it has three sizes
+  <ui.Spinner key="" size="xl" />,
   // @ts-expect-error -- the time is always the same
   <ui.Spinner key="" late={500} />,
 ];
