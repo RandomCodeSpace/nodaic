@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
+  PinIcon,
   Rows,
   type RowButtons,
   type RowItem,
@@ -331,6 +332,48 @@ test('without room, a row that works says what it does in the place of its state
   expect(part('c', '[data-at="only"]')?.height).toBe(0);
   expect(document.querySelector('.nd-items')?.scrollWidth).toBeLessThanOrEqual(390);
   await expect.element(page.getByRole('button', { name: /Row a.*Works/ })).toBeVisible();
+});
+
+test('without room, all that waits for a person wraps, and the marks stand at the end of a line', async () => {
+  const signs = [{ label: 'Two more', icon: <PinIcon /> }];
+  const long = 'Pick every platform that the next version has, and say why. '.repeat(3);
+  const meter = {
+    states: [{ value: 'done', label: 'done', tone: 'success' }],
+    items: ['done', 'open'],
+    text: '1 of 2',
+  } as const;
+  const rows = [
+    row(0, { signs, wide: { lines: [long, 'The second'] } }),
+    row(3, { signs, wide: { lines: [long, 'The second'] } }),
+    row(1, { signs, meter, wide: { lines: [long] } }),
+  ];
+  await render(
+    <Box form="phone">
+      <Rows
+        label="Threads"
+        rows={rows}
+        wide={320}
+        buttonsOf={(id) => (id === 'r0' ? buttonsOf(id) : undefined)}
+        onOpen={nothing}
+      />
+    </Box>,
+  );
+  const lines = ['[data-at="first"]', '[data-at="second"]'];
+  const places = (id: string): (number | undefined)[] =>
+    lines.flatMap((name) => {
+      const { top, height } = part(id, name);
+      return [Math.round(top - li(id).getBoundingClientRect().top), Math.round(height)];
+    });
+  expect(places('r3')).toEqual(places('r0'));
+  expect(part('r3', '[data-at="first"]').height).toBeGreaterThan(40);
+  expect(part('r3', '.nd-items-last').width).toBe(1);
+  // The area of a button for a finger is 3 px higher than the button, and it takes no press from the row.
+  expect(part('r0', '.nd-button').top - press('r0').getBoundingClientRect().bottom).toBeCloseTo(3, 1);
+  const [words, last] = ['[data-at="only"]', '.nd-items-last'].map((name) => part('r1', name));
+  expect(li('r1').getBoundingClientRect().height).toBe(52);
+  expect(last?.left).toBeGreaterThanOrEqual(words?.right ?? Infinity);
+  expect(last?.right).toBeCloseTo(part('r1', '.nd-items-end').right, 0);
+  expect(part('r1', '.nd-items-last > :last-child').left - part('r1', '.nd-items-meter').right).toBe(8);
 });
 
 test('a row that leaves keeps its words, and Undo stands where the buttons are', async () => {

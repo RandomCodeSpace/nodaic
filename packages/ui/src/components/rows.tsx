@@ -956,7 +956,9 @@ const Row = memo(function Row({
           ? hasButtons
             ? 'buttons'
             : state && !isChild && row.wide?.lines?.length
-              ? 'state'
+              ? state.tone === 'attention'
+                ? 'asks'
+                : 'state'
               : ''
           : undefined
       }

@@ -80,8 +80,9 @@ A line is a text, or a list of texts and parts. A part can have a `tone`, and be
 yourself. The list asks `buttonsOf` only for the rows near the view, and draws a row again only if its data or its buttons changed.
 A button that is `off` says why.
 
-In a place with less than 912 px, for example on a phone, the words and the buttons of a row with buttons stand below its title. A row
-with a `state` and no buttons shows its first line of words in the place of the state. All other rows look the same as without `wide`.
+In a place with less than 912 px, for example on a phone, all words of a row that waits for the person stand below its title, and its
+buttons below them. This is a row with buttons, or with a `state` of the tone `attention`. A row with a different `state` shows its
+first line of words in the place of the state, with its marks at the end. All other rows look the same as without `wide`.
 
 ## Open a part below a row
 
