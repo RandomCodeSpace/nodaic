@@ -91,6 +91,11 @@ describe('an icon with a state', () => {
         </Card>
       </>,
     );
+    // The pointer lies where the last test left it.
+    if (matchMedia('(hover: hover)').matches)
+      await userEvent.hover(document.documentElement, {
+        position: { x: innerWidth - 2, y: innerHeight - 2 },
+      });
     const [rest, chosen, card] = icons();
     expect(colors(rest)[1]).toBe('rgba(0, 0, 0, 0)');
     expect(colors(chosen)[1]).toBe(groundOf(chosen));

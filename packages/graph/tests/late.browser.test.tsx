@@ -489,7 +489,7 @@ describe.each([
       const box = document.createElement('div');
       box.dir = dir;
       document.body.append(box);
-      const stop = scrolling();
+      const stop = saying();
       const screen = await render(
         <>
           {part}
