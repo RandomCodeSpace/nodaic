@@ -30,7 +30,7 @@
       "pieces": 8,
       "observers": 2,
       "observed": 4,
-      "reads": 3
+      "reads": 4
     },
     "ColorChoice": { "elements": 23, "listeners": 3, "shared": 1, "pieces": 5 },
     "ColorInput": { "elements": 12, "listeners": 2, "shared": 1, "pieces": 4 },
@@ -104,7 +104,7 @@
     "Dot": { "elements": 1 },
     "Drawer": { "elements": 1, "shared": 3, "pieces": 1, "openReads": 1 },
     "Duration": { "elements": 1 },
-    "EarlierSteps": { "elements": 6, "pieces": 1 },
+    "EarlierSteps": { "elements": 6, "pieces": 1, "observers": 1, "observed": 1 },
     "EdgeBar": { "elements": 4, "pieces": 1, "observers": 1, "observed": 1 },
     "Editable": { "elements": 3, "listeners": 1, "shared": 1, "pieces": 1 },
     "EmptyState": { "elements": 4, "pieces": 1 },
@@ -191,7 +191,7 @@
     "ProseImage": { "elements": 2, "listeners": 2, "pieces": 2, "openReads": 2 },
     "ProseTable": { "elements": 6, "shared": 2, "pieces": 1, "observed": 2 },
     "QrCode": { "elements": 4, "listeners": 1, "pieces": 2, "observers": 1, "observed": 1 },
-    "Question": { "elements": 8, "pieces": 3 },
+    "Question": { "elements": 8, "pieces": 3, "reads": 1 },
     "RadioGroup": { "elements": 9, "listeners": 2, "shared": 1 },
     "RailButton": { "elements": 2, "shared": 6 },
     "RangeSlider": { "elements": 10, "listeners": 2, "shared": 2 },
@@ -249,8 +249,8 @@
     "Stat": { "elements": 7, "pieces": 1 },
     "StateIcon": { "elements": 2 },
     "Step": { "elements": 11, "pieces": 7 },
-    "StepList": { "elements": 82, "pieces": 22 },
-    "StepPause": { "elements": 3 },
+    "StepList": { "elements": 82, "pieces": 22, "observers": 1, "observed": 1 },
+    "StepPause": { "elements": 3, "observers": 1, "observed": 1 },
     "Steps": { "elements": 20, "pieces": 4 },
     "StopTrack": { "elements": 21, "listeners": 3, "shared": 1, "pieces": 7 },
     "Suggestions": { "elements": 16, "listeners": 1, "shared": 6, "pieces": 5 },
@@ -297,7 +297,7 @@
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 3170, "selectors": 3764, "has": 113, "general": 696 },
+    "ui": { "rules": 3171, "selectors": 3765, "has": 113, "general": 696 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }

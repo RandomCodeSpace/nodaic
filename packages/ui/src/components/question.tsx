@@ -97,7 +97,7 @@ export function KeepButton({ question, row, size = 'small', back }: KeepButtonPr
     const first = back?.current?.querySelector('button');
     // The button that does it stands after this one. It must not come below the pointer that made the first press.
     if (first && button.current)
-      button.current.style.minInlineSize = `min(100%, ${String(first.offsetWidth)}px)`;
+      button.current.style.minInlineSize = `min(100%, ${String(first.getBoundingClientRect().width)}px)`;
   }, [back]);
   return (
     <Button

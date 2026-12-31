@@ -151,7 +151,7 @@ describe.each(Object.keys(places))('%s', (place) => {
     expect(shown()).toEqual([stops[3].label]);
     expect(height()).toBe(before);
     await userEvent.hover(radio(place, 'High'));
-    expect(shown()).toEqual(['High']);
+    await expect.poll(shown).toEqual(['High']);
     expect(height()).toBe(before);
     await radio(place, 'High').click({ force: true });
     await expect.element(radio(place, 'Medium')).toBeChecked();

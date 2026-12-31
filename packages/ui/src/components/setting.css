@@ -123,6 +123,12 @@
       grid-template: minmax(1.5rem, auto) 0 / auto auto minmax(auto, 1fr);
       row-gap: 0;
       justify-items: start;
+
+      /* WebKit takes the shortest width of a column for the room of the hidden words, and this must not be one letter. */
+      & > .nd-reply-text {
+        min-inline-size: auto;
+        overflow-wrap: break-word;
+      }
     }
 
     & > .nd-reply,
