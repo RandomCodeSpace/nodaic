@@ -103,6 +103,7 @@ describe('the marks at the side of a conversation from data', () => {
       text: `Question ${String(at)}`,
     }));
     const onGo = vi.fn();
+    let arrive = (): void => undefined;
     const Parts = (): ReactElement => {
       const [from, setFrom] = useState(90);
       return (
@@ -112,7 +113,9 @@ describe('the marks at the side of a conversation from data', () => {
             messages: all,
             onGo: async (id) => {
               onGo(id);
-              await wait(60);
+              await new Promise<void>((resolve) => {
+                arrive = resolve;
+              });
               setFrom(0);
               return true;
             },
@@ -126,7 +129,8 @@ describe('the marks at the side of a conversation from data', () => {
     slider().focus();
     await userEvent.keyboard('{Home}{ArrowDown}{Enter}');
     expect(onGo).toHaveBeenCalledExactlyOnceWith('own 1');
-    expect(slider().hasAttribute('data-waiting')).toBe(true);
+    await expect.poll(() => slider().hasAttribute('data-waiting')).toBe(true);
+    arrive();
     await expect.poll(() => slider().hasAttribute('data-waiting')).toBe(false);
     // The browser says a scroll only with its next picture.
     await expect.poll(now).toBe(2);
