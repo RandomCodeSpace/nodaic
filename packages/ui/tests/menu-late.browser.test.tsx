@@ -193,14 +193,16 @@ test('the code comes when the page has time, and with the pointer or the focus o
     vi.spyOn(window, 'requestIdleCallback').mockImplementation((run) =>
       window.setTimeout(() => run({ didTimeout: false, timeRemaining: () => 50 }), 100),
     );
-  await render(
+  // The pointer of the test before can be at the place of the button, and it would ask before the page has time.
+  const beside = <p className="test-beside">Beside</p>;
+  const screen = await render(beside);
+  await userEvent.hover(find('.test-beside'));
+  await screen.rerender(
     <>
+      {beside}
       <Actions />
-      <p className="test-below">Below</p>
     </>,
   );
-  // The pointer of the test before can be at the place of the button.
-  await userEvent.hover(find('.test-below'));
   await expect.poll(() => network.asked).toBe(1);
   const again = async (): Promise<number> => {
     network.fail();
@@ -208,7 +210,7 @@ test('the code comes when the page has time, and with the pointer or the focus o
     return network.asked;
   };
   let asked = await again();
-  await userEvent.hover(find('.test-below'));
+  await userEvent.hover(find('.test-beside'));
   expect(network.asked).toBe(asked);
   await userEvent.hover(button);
   await expect.poll(() => network.asked).toBe(asked + 1);
