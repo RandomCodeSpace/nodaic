@@ -27,7 +27,10 @@ const InPlace = (): ReactElement => (
 
 beforeEach(() => {
   setLook('paper', 'light');
-  history.replaceState({ own: 'state' }, '');
+  // Two known entries: a step too many ends at `below`, and not at an entry of an earlier test.
+  history.replaceState({ own: 'below' }, '');
+  history.pushState({ own: 'state' }, '');
+  expect(history.state).toEqual({ own: 'state' });
 });
 afterEach(() => {
   vi.restoreAllMocks();

@@ -573,6 +573,8 @@ test('in a `ViewerPlace`, the large view stands in the place of the content', as
   const place = find(screen.container, '.nd-viewer-place').getBoundingClientRect();
   expect(find(document.body, '.nd-viewer-over').getBoundingClientRect().height).toBe(place.height);
   const percent = (): number => Number.parseInt(find(document.body, '.nd-viewer-percent').textContent, 10);
+  // The drawing gets its size when the browser has measured the box.
+  await expect.poll(percent).toBeGreaterThan(0);
   const box = find(document.body, '.nd-viewer-box').getBoundingClientRect();
   const drawing = find(document.body, '.nd-viewer-box .nd-graph-drawing').getBoundingClientRect();
   // All of it is in view, in the middle.
