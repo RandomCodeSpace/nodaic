@@ -58,8 +58,27 @@
           text-decoration-thickness: from-font;
         }
       }
+    }
 
-      @media (forced-colors: active) {
+    &[data-tone] {
+      color: var(--nd-tone-text);
+    }
+
+    /* Grey until somebody needs it, as a button */
+    &[data-tone='neutral'] {
+      &:focus-visible {
+        color: var(--nd-ink);
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          color: var(--nd-ink);
+        }
+      }
+    }
+
+    @media (forced-colors: active) {
+      &[data-quiet] {
         color: LinkText;
       }
     }

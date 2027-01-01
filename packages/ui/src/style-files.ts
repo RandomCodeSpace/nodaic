@@ -76,7 +76,7 @@ export const styleFiles = {
     lift: 'base',
     lightbox: 'base action-dialog button dialog icons window-head',
     'line-remark': 'base button input',
-    link: 'base icons visually-hidden',
+    link: 'base icons tone visually-hidden',
     list: 'base answer button dot flash icons question tone visually-hidden',
     'mark-choice': 'base',
     menu: 'base button dialog icons menu-sheet popup say scroll-body tone visually-hidden',

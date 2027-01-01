@@ -2,7 +2,7 @@ import '../src/looks/paper-fonts.css';
 import '../src/looks/transit-fonts.css';
 import './rooms.css';
 import { useRef, useState, type ReactElement } from 'react';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -963,6 +963,53 @@ test('an icon in a link stays in its line if the page makes each drawing a block
   expect(text.getBoundingClientRect().height).toBeLessThan(30);
   reset.remove();
 });
+
+const colorOf = (name: string): string => {
+  const found = [...document.querySelectorAll('.nd-link, .nd-button')].find(
+    (one) => one.textContent === name,
+  );
+  if (!found) throw new Error(`No ${name}`);
+  return getComputedStyle(found).color;
+};
+
+test.each(['paper', 'transit'])(
+  'a quiet link has the color of a quiet button with the same tone: %s',
+  async (look) => {
+    // The mouse can still be where a different test left it, and a link below it has its hover color.
+    document.documentElement.style.pointerEvents = 'none';
+    onTestFinished(() => {
+      document.documentElement.style.pointerEvents = '';
+      setLook('paper', 'light');
+    });
+    const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
+    await render(
+      <Stack>
+        {tones.map((tone) => (
+          <p key={tone}>
+            <Link quiet tone={tone} href="#log">
+              {`${tone} link`}
+            </Link>
+            <Link quiet tone={tone} onClick={() => undefined}>
+              {`${tone} press`}
+            </Link>
+            <Button variant="quiet" tone={tone}>
+              {`${tone} button`}
+            </Button>
+          </p>
+        ))}
+      </Stack>,
+    );
+    for (const scheme of ['light', 'dark']) {
+      setLook(look, scheme);
+      for (const tone of tones) {
+        await expect.poll(() => colorOf(`${tone} link`), { message: tone }).toBe(colorOf(`${tone} button`));
+        expect(colorOf(`${tone} press`), tone).toBe(colorOf(`${tone} button`));
+      }
+      expect(new Set(tones.map((tone) => colorOf(`${tone} link`))).size).toBe(tones.length);
+      await expectNoFaults();
+    }
+  },
+);
 
 test('a complete card presses the link in its title, and a button in it works alone', async () => {
   const [open, remove] = [vi.fn<() => void>(), vi.fn<() => void>()];
