@@ -69,10 +69,23 @@
   .nd-live-detail {
     flex: 0 1 auto;
     min-block-size: 0;
-    max-block-size: min(
+    --nd-live-most: min(
       var(--nd-composer-view, 100dvh) * var(--nd-live-part, 0.55),
       var(--nd-composer-view, 100dvh) - var(--nd-live-rest, 13rem)
     );
+    max-block-size: var(--nd-live-most);
+
+    /* It starts at its end. It has room for full rows only, so the first row that shows is complete too. */
+    @supports (block-size: round(down, 1px, 1px)) {
+      /* The head of a list, the space below the last row, and the line */
+      --nd-live-around: calc(2.75rem + 1px);
+      max-block-size: max(
+        4rem,
+        round(down, var(--nd-live-most) - var(--nd-live-around), var(--nd-live-step, 1.875rem)) +
+          var(--nd-live-around)
+      );
+    }
+
     overflow: hidden auto;
     overscroll-behavior: contain;
     border-block-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
@@ -80,28 +93,29 @@
     background: var(--nd-surface);
     scrollbar-width: thin;
     /* The height of the head of a list, which lies over the upper edge. A step that gets the focus stops below it. */
-    scroll-padding-block-start: 1.75rem;
+    scroll-padding-block-start: 2.25rem;
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
     }
 
-    /* A question or files are there too. */
+    /* A question or files are there too. In the dock of a conversation, they take only their height: see `composer.css`. */
     @media not (pointer: coarse) {
       .nd-live:has(+ .nd-composer-above) > & {
-        --nd-live-part: 0.3;
+        --nd-live-part: var(--nd-live-beside, 0.3);
       }
     }
 
     .nd-composer[data-ask] > .nd-live > & {
-      max-block-size: max(4rem, var(--nd-composer-room) / 2);
+      --nd-live-most: max(4rem, var(--nd-composer-room) / 2);
     }
 
     /* Each step has the height of a finger, so the other part gives its room, see `composer.css`. */
     @media (pointer: coarse) {
       --nd-live-part: 0.6;
       --nd-live-rest: 17rem;
+      --nd-live-step: 2.75rem;
     }
   }
 

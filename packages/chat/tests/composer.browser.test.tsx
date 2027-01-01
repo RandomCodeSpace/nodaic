@@ -659,7 +659,8 @@ describe('the area above what works now', () => {
     expect(box?.bottom).toBeCloseTo(line.top, 0);
     for (const side of ['top', 'left', 'right'] as const)
       expect(box?.[side], side).toBeCloseTo(card?.[side] ?? 0, 0);
-    expect(box?.height).toBeCloseTo(330, 0);
+    // 55 % of the window is 330 px. The area has full rows only: the head, nine rows, and the space below them.
+    expect(box?.height).toBeCloseTo(45 + 9 * 30, 0);
     expect(toGo()).toBeLessThan(2);
     // The keyboard can scroll it.
     await expect.poll(() => steps().tabIndex).toBe(0);
@@ -795,10 +796,11 @@ describe('the area above what works now', () => {
     await finger(true);
     try {
       const screen = await render(<Working defaultOpen />);
-      expect(steps().offsetHeight).toBeCloseTo(844 * 0.6, 0);
+      // 60 % of the window is 506 px, and each row has the height of a finger.
+      expect(steps().offsetHeight).toBeCloseTo(45 + 10 * 44, 0);
       const high = Array.from({ length: 40 }, (_, at) => <p key={at}>A message that waits</p>);
       await screen.rerender(<Working defaultOpen above={high} />);
-      expect(steps().offsetHeight).toBeCloseTo(844 * 0.6, 0);
+      expect(steps().offsetHeight).toBeCloseTo(45 + 10 * 44, 0);
       expect(find('.nd-composer').getBoundingClientRect().top).toBeGreaterThan(0);
       // The keyboard is open.
       find('.nd-composer').style.setProperty('--nd-composer-view', '500px');

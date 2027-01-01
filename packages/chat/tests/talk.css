@@ -2,3 +2,9 @@
   display: flex;
   block-size: 600px;
 }
+
+.talk-window {
+  position: fixed;
+  inset: 0;
+  display: flex;
+}

@@ -108,6 +108,9 @@
       /* Above a control in a step */
       z-index: 2;
       background: var(--nd-surface);
+      /* It takes the space above it along, so its words have air also at the edge. */
+      margin-block-start: -0.5rem;
+      padding-block-start: 0.625rem;
       /* To the edges of the sheet, so that no line of a focus shows beside it */
       margin-inline: calc(0px - var(--nd-conversation-inset, 0.9375rem));
       padding-inline: var(--nd-conversation-inset, 0.9375rem);

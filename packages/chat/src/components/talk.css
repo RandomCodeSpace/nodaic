@@ -1155,6 +1155,10 @@
   .nd-talk-alone > .nd-talk-list {
     max-inline-size: none;
     padding: 0;
+
+    & > .nd-talk-steps {
+      padding: 0;
+    }
   }
 
   /* Its search, at the end of the lines. It lies over the text, and each place that it finds comes to the middle. */
