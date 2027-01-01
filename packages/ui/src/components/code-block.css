@@ -183,6 +183,11 @@
       /* The first line stands higher here, and the button stays in the middle of it, above the letters of the second one. */
       @media (pointer: fine) {
         inset-block-start: 0.1875rem;
+
+        /* The block would cut the top of the ring. */
+        & > .nd-button:focus-visible {
+          outline-offset: 1px;
+        }
       }
     }
 
