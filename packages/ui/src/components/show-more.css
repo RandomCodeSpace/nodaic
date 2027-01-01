@@ -28,20 +28,22 @@
    */
   .nd-more-box[data-form='lines'] {
     &:is([data-new], [data-cut]) {
+      max-block-size: var(--nd-more, 15rem);
       overflow: clip;
       mask-image: none;
-    }
-
-    &:is([data-new], [data-cut]):not([data-measure]) {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: var(--nd-more-lines, 4);
-      max-block-size: var(--nd-more, 15rem);
     }
 
     /* The space of a paragraph stays in it, with and without a cut. */
     & > .nd-more-text {
       display: flow-root;
+    }
+
+    /* TRAP: the browser counts only the lines of this element, and not the ones of a `flow-root` in it. */
+    &:is([data-new], [data-cut]):not([data-measure]) > .nd-more-text {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: var(--nd-more-lines, 4);
+      overflow: clip;
     }
 
     &[data-measure] {
