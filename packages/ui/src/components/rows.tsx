@@ -62,7 +62,7 @@ import { sameValue } from './same-value.ts';
 import { useMenu, type MenuLink } from './shared-menu.tsx';
 import { holdRows, watchUse } from './steady-order.ts';
 import { Tile } from './tile.tsx';
-import { cutParts, tipAttribute } from './tooltip-control.ts';
+import { cutParts, tipAttribute, type TipPart } from './tooltip-control.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useNearView } from './use-near-view.ts';
@@ -692,6 +692,8 @@ export const Rows = withRef(function Rows<Label extends string>(
         // A wide row has no place beside it.
         side={isWide ? 'bottom' : 'right'}
         anchorOf={isWide ? titleOf : undefined}
+        // The facts are about the row in the list. Without them, the tooltip also shows the wide words that are cut.
+        partOf={isWide && tipOf ? listPartOf : undefined}
         textOf={cutText}
         factsOf={tipOf && ((row) => tipOf(row.getAttribute('data-key') ?? ''))}
       />
@@ -714,6 +716,13 @@ const noFolds: RowFolds = new Set();
 const noneLeft: readonly Left[] = [];
 
 const titleOf = (row: Element): Element | null => row.querySelector('.nd-items-name');
+/** The press of a wide row has its second part as a padding. The place of the time and the arrow is in the first one. */
+const listPartOf = (row: Element): TipPart => {
+  const { left, right } = row.getBoundingClientRect();
+  const { direction, paddingInlineEnd } = getComputedStyle(row);
+  const beside = Math.max(Number.parseFloat(paddingInlineEnd) - 10, 0);
+  return direction === 'rtl' ? { left: left + beside, right } : { left, right: right - beside };
+};
 const cutText = (row: Element): string =>
   cutParts(row)
     .map(({ textContent }) => textContent)

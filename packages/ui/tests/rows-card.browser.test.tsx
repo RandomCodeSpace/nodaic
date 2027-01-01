@@ -431,3 +431,45 @@ describe('the mark of a row that goes on over the page', () => {
     }
   });
 });
+
+describe('the facts of a row that goes on over the page', () => {
+  const rows = ['x', 'y'].map((id) => ({
+    id,
+    title: id.toUpperCase(),
+    detail: 'gateway',
+    wide: { lines: [`Words of ${id}`] as const },
+  }));
+  const tip = page.getByRole('tooltip');
+  const facts = (form: Form): ReactElement => (
+    <TooltipProvider delay={50}>
+      {list([{ id: 'all', title: '', rows }], form, { tipOf: (id) => <b>Facts of {id}</b> })}
+    </TooltipProvider>
+  );
+
+  test.each(['ltr', 'rtl'])('come only over its part in the list, %s', async (dir) => {
+    document.documentElement.setAttribute('dir', dir);
+    await render(facts('wide'));
+    const { width } = press('x').getBoundingClientRect();
+    const at = (x: number): number => (dir === 'ltr' ? x : width - x);
+    await over('x', at(700));
+    await wait(300);
+    await expect.element(tip).not.toBeInTheDocument();
+    // In the same press, the browser tells only the move.
+    await over('x', at(200));
+    await expect.element(tip).toHaveTextContent('Facts of x');
+    await over('x', at(700));
+    await expect.element(tip).not.toBeInTheDocument();
+    await userEvent.hover(page.getByText('Words of y'));
+    await wait(300);
+    await expect.element(tip).not.toBeInTheDocument();
+  });
+
+  test('come with the keyboard, and over the complete row in a narrow place', async () => {
+    const { rerender } = await render(facts('wide'));
+    await userEvent.tab();
+    await expect.element(tip).toHaveTextContent('Facts of x');
+    await rerender(facts('phone'));
+    await over('y', 340);
+    await expect.element(tip).toHaveTextContent('Facts of y');
+  });
+});

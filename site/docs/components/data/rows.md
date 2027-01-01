@@ -168,7 +168,8 @@ brings the row back in your data. The focus goes to "Undo", and after it to the 
 ## Say more about a row
 
 A title that is cut has a tooltip with all of it. For more facts, give `tipOf`. The list asks it only when the tooltip opens,
-and with the keyboard, the facts describe the row for a screen reader. A finger does not get them, so do not put something there
+and with the keyboard, the facts describe the row for a screen reader. In a list with `wide`, the pointer gets them only over the part of the row
+in the list, and not over the words beside it. A finger does not get them, so do not put something there
 that a person must know.
 
 ## Give a new name
