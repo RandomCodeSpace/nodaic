@@ -155,8 +155,8 @@ Give `true` when they come. The list then goes to the message as soon as `entrie
 
 ## Search
 
-The search of a browser finds only what is near the view. So the conversation has a search of its own, and Ctrl or Cmd with F
-opens it. With `search="none"`, the keys are for the browser, and `openFind` of the `control` opens the search.
+The search of a browser finds only what is near the view. So the conversation has a search of its own, and `openFind` of the
+`control` opens it. With `search="keys"`, Ctrl+F and Cmd+F open it too, and a second press opens the search of the browser.
 
 It looks in all entries. If `older` or `newer` says that there is more, it loads one part after the other, and until the last one
 the count has a plus: "3 of 41+". The place in view stays.

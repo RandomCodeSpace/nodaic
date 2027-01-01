@@ -60,7 +60,7 @@ beforeEach(async () => {
 describe('the search of a conversation', () => {
   test('opens with the keys of the browser, counts all places, and goes from one to the next', async () => {
     const onOpenChange = vi.fn();
-    await render(<Conversation entries={talk} onOpenChange={onOpenChange} />, { wrapper: Box });
+    await render(<Conversation entries={talk} onOpenChange={onOpenChange} search="keys" />, { wrapper: Box });
     view().focus();
     await openFind();
     await expect.element(field).toHaveFocus();
@@ -86,7 +86,7 @@ describe('the search of a conversation', () => {
 
   test('finds a step in a turn that is closed, and opens the turn', async () => {
     const onOpenChange = vi.fn();
-    await render(<Conversation entries={talk} onOpenChange={onOpenChange} />, { wrapper: Box });
+    await render(<Conversation entries={talk} onOpenChange={onOpenChange} search="keys" />, { wrapper: Box });
     view().focus();
     await openFind();
     await userEvent.keyboard('./queue');
@@ -98,7 +98,7 @@ describe('the search of a conversation', () => {
     await expect.element(page.getByRole('button', { name: 'Next place' })).toBeDisabled();
   });
 
-  test('the keys are for the browser in its field, in a different part of the page, and if you say so', async () => {
+  test('the keys are for the browser in its field, in a different part of the page, and if you do not ask for them', async () => {
     const pressed: boolean[] = [];
     const last = (event: KeyboardEvent): void => {
       if (event.key === 'f') pressed.push(event.defaultPrevented);
@@ -110,7 +110,7 @@ describe('the search of a conversation', () => {
     const screen = await render(
       <>
         <input aria-label="Other" />
-        <Conversation entries={talk} control={control} />
+        <Conversation entries={talk} control={control} search="keys" />
       </>,
       { wrapper: Box },
     );
@@ -121,7 +121,7 @@ describe('the search of a conversation', () => {
     await openFind();
     expect(pressed).toEqual([false, true, false]);
     await userEvent.keyboard('{Escape}');
-    await screen.rerender(<Conversation entries={talk} control={control} search="none" />);
+    await screen.rerender(<Conversation entries={talk} control={control} />);
     view().focus();
     await openFind();
     expect(pressed).toEqual([false, true, false, false]);
@@ -137,7 +137,7 @@ describe('the search of a conversation', () => {
       { kind: 'user', id: 'short', text: two },
       { kind: 'answer', id: 'answer', text: 'One queue' },
     ];
-    await render(<Conversation entries={short} width="full" />, { wrapper: Box });
+    await render(<Conversation entries={short} width="full" search="keys" />, { wrapper: Box });
     view().focus();
     const before = byId('short')?.getBoundingClientRect().top;
     await openFind();
@@ -156,7 +156,7 @@ describe('the search of a conversation', () => {
   test('at the start of a long list too, and at the end of the search the text stays', async () => {
     const wide = 'A first word and more words, so that the message is wide enough for the bar above it';
     const long: Entry[] = [{ kind: 'user', id: 'first', text: wide }, ...talk.slice(1)];
-    await render(<Conversation entries={long} />, { wrapper: Box });
+    await render(<Conversation entries={long} search="keys" />, { wrapper: Box });
     view().focus();
     await openFind();
     const { top, bottom } = bar();
@@ -190,6 +190,7 @@ describe('the search of a conversation', () => {
         <Conversation
           entries={entries}
           older={shown === parts.length ? undefined : { state, onLoad: load }}
+          search="keys"
         />
       );
     };
@@ -235,13 +236,13 @@ describe('the search of a conversation', () => {
   });
 
   test('new entries change the count, and the place stays', async () => {
-    const screen = await render(<Conversation entries={talk} />, { wrapper: Box });
+    const screen = await render(<Conversation entries={talk} search="keys" />, { wrapper: Box });
     view().focus();
     await openFind();
     await userEvent.keyboard('queue{Enter}');
     await expect.element(page.getByText('2 of 41')).toBeVisible();
     const more: Entry = { kind: 'answer', id: 'more', text: 'A queue and a queue' };
-    await screen.rerender(<Conversation entries={[...talk, more]} />);
+    await screen.rerender(<Conversation entries={[...talk, more]} search="keys" />);
     await expect.element(page.getByText('2 of 43')).toBeVisible();
   });
 });

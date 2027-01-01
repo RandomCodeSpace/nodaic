@@ -177,10 +177,10 @@ export interface ConversationProps<Item extends Entry = Entry> {
   /** `full` uses the complete width of the place. Without it, the lines have the best length to read. */
   width?: 'full' | undefined;
   /**
-   * The search of a browser finds only what is near the view. So the list has its own, and the same keys open it (Ctrl or
-   * Cmd and F). `none`: the keys are for the browser. `openFind` of `control` works with both.
+   * The search of a browser finds only what is near the view. With `keys`, Ctrl+F and Cmd+F open the one of the list, and a
+   * second press opens the one of the browser. Without it, only `openFind` of `control` opens it.
    */
-  search?: 'keys' | 'none' | undefined;
+  search?: 'keys' | undefined;
   /** The name of the list for a screen reader. */
   label?: string | undefined;
   control?: Ref<ConversationControl> | undefined;
@@ -462,7 +462,7 @@ export function Conversation<Item extends Entry = Entry>({
   dock,
   over,
   width,
-  search = 'keys',
+  search,
   label,
   control,
   onAtEndChange,
