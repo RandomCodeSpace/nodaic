@@ -538,6 +538,10 @@ export const together = [
   // @ts-expect-error -- a button with only an icon is not in a sentence
   <ui.CopyButton key="" text="a" variant="link" />,
   <ui.Link key="" onClick={() => undefined} />,
+  <ui.Link key="" quiet tone="info" href="/" />,
+  <ui.Link key="" tone="danger" onClick={() => undefined} />,
+  // @ts-expect-error -- a tone is a meaning, and not a color
+  <ui.Link key="" quiet tone="blue" href="/" />,
   // @ts-expect-error -- a link must do something
   <ui.Link key="" />,
   // @ts-expect-error -- an action has no new tab
@@ -1232,6 +1236,13 @@ const two = [
   { label: 'a', value: 1 },
   { label: 'b', value: 2 },
 ] as const;
+const five = [
+  { label: 'a', value: 1, shade: 5 },
+  { label: 'b', value: 1, shade: 4 },
+  { label: 'c', value: 1, shade: 3 },
+  { label: 'd', value: 1, shade: 2 },
+  { label: 'e', value: 1, shade: 1 },
+] as const;
 declare const some: ui.SharePart[];
 
 /** Meters with more than one part need a name, or are only decoration. */
@@ -1269,6 +1280,19 @@ export const meters = [
   <ui.ShareMeter key="" label="Storage" parts={[{ label: 'a', value: 1 }]} />,
   // @ts-expect-error -- six parts are too many
   <ui.ShareMeter key="" label="Storage" parts={[...two, ...two, ...two]} />,
+  <ui.ShareMeter key="" label="Context" tone="neutral" parts={five} limit={9} limitTone="attention" />,
+  // @ts-expect-error -- the sixth part must be free
+  <ui.ShareMeter key="" label="Context" parts={[...five, { label: 'f', value: 1 }]} />,
+  <ui.ShareMeter key="" label="Context" parts={[...five, { label: 'f', value: 1, free: true }]} />,
+  // @ts-expect-error -- there are five shades
+  <ui.ShareMeter key="" label="Context" parts={[...two, { label: 'c', value: 1, shade: 6 }]} />,
+  // @ts-expect-error -- a part has a tone or a shade
+  <ui.ShareMeter key="" label="Context" parts={[...two, { label: 'c', value: 1, shade: 1, tone: 'info' }]} />,
+  // @ts-expect-error -- a mark in a cell would need a limit for each row
+  <ui.ShareMeter key="" label="Context" whole={9} parts={two} limitTone="attention" />,
+  <ui.MeterColor key="" shade={5} />,
+  // @ts-expect-error -- the color is the one of a place, or a shade
+  <ui.MeterColor key="" shade={5} part={1} />,
   // @ts-expect-error -- it needs a name
   <ui.ShareMeter key="" parts={two} />,
   <ui.ForecastMeter key="" label="Budget" used={1} forecast={2} expected={1} max={4} tone="warning" />,
@@ -1888,6 +1912,7 @@ export const wideRows = [
 const counts = [{ value: 'a', label: 'running', count: 1 }] as const;
 export const inColumn = [
   <ui.PanePage key="" title="Agents" onBack={run} />,
+  <ui.PanePage key="" title="Agents" above="Write the notes" onBack={run} />,
   // @ts-expect-error -- a page needs a way back
   <ui.PanePage key="" title="Agents" />,
   <ui.CountFilter key="" label="Show" options={counts} value={null} onValueChange={run} />,

@@ -31,7 +31,18 @@
     }
   }
 
-  .nd-pane-title {
+  /* With a line above the title, for example on a phone */
+  .nd-pane-head[data-high] {
+    block-size: 3.5rem;
+  }
+
+  .nd-pane-words {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .nd-pane-title,
+  .nd-pane-above {
     flex: 1;
     min-inline-size: 0;
     margin: 0;
@@ -47,6 +58,18 @@
     &:is([dir='rtl'] *) {
       text-align: right;
     }
+  }
+
+  .nd-pane-above {
+    padding: 0;
+    color: var(--nd-dim);
+    font: var(--nd-weight) var(--nd-text-xs) / var(--nd-text-xs-line) var(--nd-font);
+  }
+
+  .nd-pane-above + .nd-pane-title {
+    padding: 0;
+    font-size: var(--nd-title-m);
+    line-height: var(--nd-title-m-line);
   }
 
   .nd-pane-body {

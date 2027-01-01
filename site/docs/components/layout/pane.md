@@ -24,6 +24,12 @@ back, the title, and your `tools`. The content scrolls below it, and a list such
 person needs no window, and what is beside the column does not move. It works in the `panel` of a
 [Workspace](workspace.md) too, with `header: false`.
 
+`above` is a small line above the title, for example the name of what the page belongs to when it fills the window of a phone. The
+head is 56 px high then, and 44 px without it.
+
+Escape goes back too, also if the control with the focus went away. A menu, a dialog or a field with a text in the page has the
+key first, and a panel around the page gets the next one.
+
 When the page opens, the focus goes to the button "Back". When it closes, the focus goes back to the control that opened it. If
 the page takes the place of this control, give its ref as the `opener`.
 

@@ -1,5 +1,5 @@
 // The parts of a narrow column: a page with its head, counts that filter, and choices in columns.
-import { useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -8,14 +8,18 @@ import {
   ChangedFiles,
   CheckboxGroup,
   CountFilter,
+  Dialog,
   Group,
   IconButton,
+  Menu,
+  MenuItem,
   Pane,
   PanePage,
   RadioGroup,
   Rows,
   SearchIcon,
   TaskList,
+  TextInput,
   type CountOption,
 } from '../src/index.ts';
 import './column.css';
@@ -111,6 +115,20 @@ const pageWith = (content: ReactElement): ReactElement => (
 );
 const pageBody = (): Element | null => document.querySelector('.nd-pane-body');
 
+/** A control that goes away with its press */
+function Once(): ReactElement {
+  const [there, setThere] = useState(true);
+  return there ? <Button onClick={() => setThere(false)}>Remove it</Button> : <p>It is gone</p>;
+}
+
+const todosWith = (above?: ReactNode): ReactElement => (
+  <Pane label="Work" className="column-pane">
+    <PanePage title="Todos" above={above} onBack={nothing}>
+      Text
+    </PanePage>
+  </Pane>
+);
+
 describe('a page in a column', () => {
   test.each([false, true])('takes the focus, and gives it back to its opener (stays: %s)', async (stays) => {
     await render(<Column stays={stays} />);
@@ -176,6 +194,108 @@ describe('a page in a column', () => {
     await screen.rerender(list(2));
     const items = document.querySelector('.nd-items');
     expect(items?.scrollHeight).toBe(items?.clientHeight);
+  });
+
+  test('a small line above the title makes the head 56 px high, and is no part of the name', async () => {
+    const screen = await render(todosWith('A name that is much longer than the column that has it here'));
+    expect(boxOf('.nd-pane-head').height).toBe(56);
+    expect(boxOf('.nd-pane-above').bottom).toBeLessThanOrEqual(boxOf('.nd-pane-title').top);
+    expect(boxOf('.nd-pane-above').height).toBeLessThan(20);
+    expect(boxOf('.nd-pane-above').right).toBeLessThanOrEqual(boxOf('.nd-pane-head').right);
+    await expect.element(page.getByRole('region', { name: 'Todos', exact: true })).toBeVisible();
+    await expectNoFaultsInAnyLook();
+    for (const none of [undefined, false, '']) {
+      await screen.rerender(todosWith(none));
+      expect(boxOf('.nd-pane-head').height).toBe(44);
+    }
+  });
+
+  describe('Escape', () => {
+    const outer = vi.fn<(event: KeyboardEvent) => void>();
+    const onBack = vi.fn<() => void>();
+    beforeEach(() => {
+      outer.mockReset();
+      onBack.mockReset();
+    });
+    /** A panel around the page also closes with Escape, if nobody took the key. */
+    function Panel({ children }: { children: ReactElement }): ReactElement {
+      useEffect(() => {
+        const hear = (event: KeyboardEvent): void => {
+          if (event.key === 'Escape' && !event.defaultPrevented) outer(event);
+        };
+        window.addEventListener('keydown', hear);
+        return () => window.removeEventListener('keydown', hear);
+      }, []);
+      return (
+        <>
+          <p>Outside</p>
+          <Pane label="Work" className="column-pane">
+            <PanePage title="Agents" onBack={onBack}>
+              {children}
+            </PanePage>
+          </Pane>
+        </>
+      );
+    }
+    test('goes back from a control, and only one time for the parts around it', async () => {
+      await render(
+        <Panel>
+          <Button>Inside</Button>
+        </Panel>,
+      );
+      button('Inside').element().focus();
+      await userEvent.keyboard('{Escape}');
+      expect(onBack).toHaveBeenCalledOnce();
+      expect(outer).not.toHaveBeenCalled();
+    });
+
+    test('goes back when the control with the focus went away, but not after a press outside', async () => {
+      await render(
+        <Panel>
+          <Once />
+        </Panel>,
+      );
+      await userEvent.click(button('Remove it'));
+      await expect.element(page.getByText('It is gone')).toBeVisible();
+      expect(document.activeElement).toBe(document.body);
+      await userEvent.keyboard('{Escape}');
+      expect(onBack).toHaveBeenCalledOnce();
+      expect(outer).not.toHaveBeenCalled();
+      await userEvent.click(page.getByText('Outside'));
+      await userEvent.keyboard('{Escape}');
+      expect(onBack).toHaveBeenCalledOnce();
+      expect(outer).toHaveBeenCalledOnce();
+    });
+
+    test('is first for a menu, a dialog and a field with a text', async () => {
+      await render(
+        <Panel>
+          <>
+            <Menu trigger={<Button>More</Button>}>
+              <MenuItem>Rename</MenuItem>
+            </Menu>
+            <Dialog title="A window" trigger={<Button>Open it</Button>}>
+              Text
+            </Dialog>
+            <TextInput aria-label="Name" />
+          </>
+        </Panel>,
+      );
+      await userEvent.click(button('More'));
+      await expect.element(page.getByRole('menu')).toBeVisible();
+      await userEvent.keyboard('{Escape}');
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+      await userEvent.click(button('Open it'));
+      await expect.element(page.getByRole('dialog')).toBeVisible();
+      await userEvent.keyboard('{Escape}');
+      await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+      await userEvent.type(page.getByRole('textbox'), 'a');
+      await userEvent.keyboard('{Escape}');
+      expect(onBack).not.toHaveBeenCalled();
+      await userEvent.clear(page.getByRole('textbox'));
+      await userEvent.keyboard('{Escape}');
+      expect(onBack).toHaveBeenCalledOnce();
+    });
   });
 
   test('a long text without a control is a stop of the Tab key, so that the keys scroll it', async () => {

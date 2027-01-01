@@ -573,6 +573,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   PanePage: (
     <ui.PanePage
       title="Agents"
+      above="Write the notes"
       onBack={nothing}
       tools={
         <ui.IconButton size="small" label="Search">
