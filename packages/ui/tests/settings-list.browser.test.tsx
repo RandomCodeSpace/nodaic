@@ -562,3 +562,91 @@ test.runIf(navigator.userAgent.includes('Chrome'))(
     expect(small()).toEqual([]);
   },
 );
+
+test.runIf(navigator.userAgent.includes('Chrome'))(
+  'a number for a finger does not move the text away from its title',
+  async () => {
+    await page.viewport(360, 700);
+    await finger(true);
+    onTestFinished(() => finger(false));
+    await render(
+      <List columns aria-label="Models">
+        <ListItem
+          title="Large"
+          cells={
+            <>
+              <ListCell width="l">large-2</ListCell>
+              <ListCell numeric>
+                <Button variant="link">12 tools</Button>
+              </ListCell>
+            </>
+          }
+          actions={<Switch aria-label="Use Large" />}
+        />
+      </List>,
+    );
+    const [title, id] = ['.nd-list-title', '.nd-list-cell'].map((one) =>
+      all(one)[0]?.getBoundingClientRect(),
+    );
+    expect((id?.top ?? 0) - (title?.bottom ?? 0)).toBeLessThan(8);
+    expect(small()).toEqual([]);
+  },
+);
+
+function Hosts(): ReactElement {
+  const [asks, setAsks] = useState(false);
+  return (
+    <List>
+      <ListItem
+        title="git.example.org"
+        actions={
+          <>
+            <Button size="small">Edit</Button>
+            <Button size="small" onClick={() => setAsks(true)}>
+              Remove…
+            </Button>
+          </>
+        }
+        question={
+          asks
+            ? { title: 'Remove it?', actions: <Button>Remove</Button>, onCancel: () => setAsks(false) }
+            : null
+        }
+      />
+    </List>
+  );
+}
+
+test('after Cancel, the focus is on the button that asked', async () => {
+  await render(<Hosts />);
+  for (const end of ['{Enter}', '{Escape}']) {
+    button('Remove…').element().focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(button('Cancel: Remove it?')).toHaveFocus();
+    await userEvent.keyboard(end);
+    await expect.element(button('Remove…')).toHaveFocus();
+  }
+});
+
+function Hosted({ gone }: { gone: boolean }): ReactElement {
+  return (
+    <List columns>
+      {['one', 'two'].map((name) => (
+        <ListItem
+          key={name}
+          title={name}
+          gone={gone && name === 'one' ? { text: 'Removed', onUndo: nothing } : null}
+        />
+      ))}
+    </List>
+  );
+}
+
+const titles = (): number[] => all('.nd-list-title').map((one) => one.getBoundingClientRect().left);
+
+test('a row without a mark that is gone keeps the place of its words', async () => {
+  const screen = await render(<Hosted gone={false} />);
+  const before = titles();
+  await screen.rerender(<Hosted gone />);
+  expect(titles()).toEqual(before);
+});

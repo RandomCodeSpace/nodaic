@@ -3,6 +3,7 @@
 import {
   useId,
   useRef,
+  useState,
   type ForwardedRef,
   type KeyboardEvent,
   type ReactElement,
@@ -35,9 +36,13 @@ export interface RowQuestion {
   onCancel: () => void;
 }
 
+/** What a person reads on a control. A control that comes again is a new element with the same words. */
+const wordsOf = (control: Element | null): string | undefined =>
+  control?.matches('button, a') ? (control.getAttribute('aria-label') ?? control.textContent) : undefined;
+
 /**
- * Gives the focus to a button that a row shows in the place of its own ones, and back to the first control in this place when
- * the button goes away. `back` is this place, if it is not the element around the button.
+ * Gives the focus to a button that a row shows in the place of its own ones. When the button goes away, the focus goes back to
+ * the control that had it before, or to the first one in this place. `back` is this place, if it is not the element around the button.
  */
 export function useFocusInPlace(
   button: RefObject<HTMLElement | null>,
@@ -45,6 +50,10 @@ export function useFocusInPlace(
   back?: RefObject<HTMLElement | null>,
 ): void {
   const isFirst = useFirst();
+  // The first drawing of the button is the last time that the control before it is in the page.
+  const [asked] = useState(() =>
+    typeof document === 'undefined' ? undefined : wordsOf(document.activeElement),
+  );
   useLayoutEffect(() => {
     const own = button.current;
     const place = back?.current ?? own?.parentElement;
@@ -58,12 +67,13 @@ export function useFocusInPlace(
       const had = isFree(around);
       queueMicrotask(() => {
         if (!had || own.isConnected || !around.isConnected || !isFree(around)) return;
-        const control = place.isConnected ? tabStops(place, () => true)[0] : undefined;
+        const controls = place.isConnected ? tabStops(place, () => true) : [];
+        const control = (asked && controls.find((each) => wordsOf(each) === asked)) || controls[0];
         if (!control && !around.hasAttribute('tabindex')) around.tabIndex = -1;
         (control ?? around).focus({ preventScroll: true });
       });
     };
-  }, [button, row, back, isFirst]);
+  }, [button, row, back, isFirst, asked]);
 }
 
 /** Nothing has the focus, or something in `around` that can lose it. */

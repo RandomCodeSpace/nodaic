@@ -177,7 +177,8 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
   const asks = question && !gone ? question : undefined;
   const isWhole = !given(title) && !gone;
   const text = gone ? gone.text : children;
-  const shown = gone ? (gone.icon ?? <CheckIcon />) : mark;
+  // Without a mark in the list, a tick would move the words.
+  const shown = gone ? (gone.icon ?? (given(mark) ? <CheckIcon /> : undefined)) : mark;
   const buttons = gone ? (
     <UndoInPlace gone={gone} />
   ) : asks ? (

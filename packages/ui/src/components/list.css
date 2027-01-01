@@ -502,7 +502,7 @@
     }
 
     .nd-list[data-columns] > .nd-list-item {
-      grid-template-rows: none;
+      grid-template-rows: auto 1fr;
       padding-block: 0.5rem;
 
       & > .nd-list-cells {
@@ -518,6 +518,13 @@
         grid-area: 1 / cells / auto / -1;
         align-self: start;
         margin-inline-start: 0.75rem;
+
+        /* It is higher than the title for a finger. The text below the title stays there. */
+        &:has(> .nd-button) {
+          @media (pointer: coarse) {
+            grid-row-end: span 2;
+          }
+        }
 
         & > .nd-list-share {
           display: none;

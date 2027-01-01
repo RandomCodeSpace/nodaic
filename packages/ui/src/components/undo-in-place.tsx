@@ -14,7 +14,7 @@ import { useWords } from './words.tsx';
 export interface ItemGone {
   /** What happened, for example "Removed, 1.7 GB are free again". */
   text: string;
-  /** Without it, the item has a tick. */
+  /** Without it, an item with a mark has a tick in its place. */
   icon?: ReactElement | undefined;
   /** The person wants it back. */
   onUndo: () => void;
