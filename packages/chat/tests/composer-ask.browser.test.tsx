@@ -887,7 +887,11 @@ describe('a screen reader', () => {
 
   test('knows what the buttons are about', async () => {
     const screen = await render(<Asks />);
-    await expect.element(page.getByRole('group', { name: 'Permission Run a command' })).toBeVisible();
+    // The person heard the question when it came, so the groups do not say it again.
+    await expect.element(page.getByRole('group', { name: 'Permission', exact: true })).toBeVisible();
+    await expect
+      .element(page.getByRole('group', { name: 'Details of the question' }))
+      .not.toBeInTheDocument();
     await expectNoFaults();
     await screen.rerender(<Asks live={{ state: 'Question', tone: 'attention' }} />);
     await expect.element(page.getByRole('group', { name: 'Question', exact: true })).toBeVisible();
