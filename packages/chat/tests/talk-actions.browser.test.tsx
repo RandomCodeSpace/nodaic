@@ -43,6 +43,11 @@ const places = (): string =>
     .join(' ');
 const moreOf = (id: string): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.nd-row-tools > button[data-nd-menu$=" ${id}"]`);
+/** The toolbar is in its entry a moment before its buttons are drawn. */
+const pressMore = async (id: string): Promise<void> => {
+  await expect.poll(() => moreOf(id)).not.toBeNull();
+  await userEvent.click(moreOf(id) ?? document.body);
+};
 /** The entry of the turn has the complete answer in it, and the buttons are in its line. */
 const lineOfTurn = (): Element => seen('turn').querySelector('.nd-talk-turn') ?? document.body;
 /** The entry that has the toolbar, and the names of its buttons. */
@@ -173,7 +178,7 @@ describe('the actions of a conversation from data', () => {
       await expect.element(page.getByText('A card of the application')).toBeVisible();
       await userEvent.hover(lineOfTurn());
       await expect.poll(places).toBe('turn');
-      await userEvent.click(moreOf('turn') ?? document.body);
+      await pressMore('turn');
       await expect.element(page.getByRole('menu')).toBeVisible();
       await userEvent.keyboard('{Escape}');
       await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
@@ -199,7 +204,7 @@ describe('the actions of a conversation from data', () => {
     test('a press on the buttons of a different entry takes the focus there', async () => {
       await userEvent.hover(seen('step'));
       await expect.poll(places).toBe('step turn');
-      await userEvent.click(moreOf('step') ?? document.body);
+      await pressMore('step');
       await expect.element(page.getByRole('menu')).toBeVisible();
       expect(places()).toBe('step');
       await userEvent.keyboard('{Escape}');
