@@ -36,6 +36,15 @@ const seen = (id: string): HTMLElement => {
   if (!found) throw new Error(`No ${id}`);
   return found;
 };
+/** The entries with buttons, in their order */
+const places = (): string =>
+  [...document.querySelectorAll('.nd-row-tools')]
+    .map((one) => one.closest('[data-nd-row]')?.getAttribute('data-nd-row'))
+    .join(' ');
+const moreOf = (id: string): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`.nd-row-tools > button[data-nd-menu$=" ${id}"]`);
+/** The entry of the turn has the complete answer in it, and the buttons are in its line. */
+const lineOfTurn = (): Element => seen('turn').querySelector('.nd-talk-turn') ?? document.body;
 /** The entry that has the toolbar, and the names of its buttons. */
 const tools = (): string => {
   const place = document.querySelector('.nd-row-tools');
@@ -151,6 +160,54 @@ describe('the actions of a conversation from data', () => {
       expect(document.querySelector('.nd-conversation-view')?.contains(document.activeElement)).toBe(true);
     },
   );
+
+  describe('after Escape in the menu of an entry', () => {
+    beforeEach(async () => {
+      await render(
+        <>
+          <Conversation entries={entries} own={own} actions={() => [copy]} />
+          <button type="button">Outside</button>
+        </>,
+        { wrapper: Box },
+      );
+      await expect.element(page.getByText('A card of the application')).toBeVisible();
+      await userEvent.hover(lineOfTurn());
+      await expect.poll(places).toBe('turn');
+      await userEvent.click(moreOf('turn') ?? document.body);
+      await expect.element(page.getByRole('menu')).toBeVisible();
+      await userEvent.keyboard('{Escape}');
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(moreOf('turn'));
+    });
+
+    test('the entry under the pointer has its buttons, and the one with the focus keeps its own', async () => {
+      for (const id of ['user', 'step']) {
+        await userEvent.hover(seen(id));
+        await expect.poll(places).toBe(`${id} turn`);
+        expect(document.activeElement).toBe(moreOf('turn'));
+      }
+      // Back at the entry with the focus, there is only one.
+      await userEvent.hover(lineOfTurn());
+      await expect.poll(places).toBe('turn');
+      await userEvent.hover(seen('user'));
+      await expect.poll(places).toBe('user turn');
+      // The focus goes away, and its buttons too.
+      page.getByRole('button', { name: 'Outside' }).element().focus();
+      await expect.poll(places).toBe('user');
+    });
+
+    test('a press on the buttons of a different entry takes the focus there', async () => {
+      await userEvent.hover(seen('step'));
+      await expect.poll(places).toBe('step turn');
+      await userEvent.click(moreOf('step') ?? document.body);
+      await expect.element(page.getByRole('menu')).toBeVisible();
+      expect(places()).toBe('step');
+      await userEvent.keyboard('{Escape}');
+      await expect.poll(() => document.activeElement).toBe(moreOf('step'));
+      await userEvent.hover(lineOfTurn());
+      await expect.poll(places).toBe('step turn');
+    });
+  });
 
   test('the menu of an entry has the name of its button', async () => {
     await render(<Conversation entries={entries} own={own} actions={() => [copy]} />, { wrapper: Box });
