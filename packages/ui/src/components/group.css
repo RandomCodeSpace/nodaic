@@ -105,6 +105,11 @@
     & > .nd-info {
       inset-block-start: 0;
       margin-inline-start: calc(-1 * var(--nd-name-gap, 0.4375rem));
+
+      /* In the rail, a control can stand 2 px below the title. */
+      &::after {
+        inset-block: -1rem -0.25rem;
+      }
     }
 
     /* Also an icon of a different library, which has a size of its own */

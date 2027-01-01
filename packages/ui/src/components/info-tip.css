@@ -2,6 +2,11 @@
 @layer nodaic.parts {
   .nd-info-after {
     white-space: nowrap;
+
+    /* At the end of a full line, the area of the mark ends before a control beside the name. */
+    @media (pointer: coarse) {
+      padding-inline-end: 1.0625rem;
+    }
   }
 
   .nd-info {
@@ -46,7 +51,8 @@
       &::after {
         content: '';
         position: absolute;
-        inset-block: -0.625rem;
+        /* More of it is above the line, because a control can stand directly below it. */
+        inset-block: -0.75rem -0.5rem;
         inset-inline: 0 -1.25rem;
       }
     }

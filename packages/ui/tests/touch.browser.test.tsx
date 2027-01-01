@@ -13,8 +13,10 @@ import {
   CountFilter,
   Dialog,
   Field,
+  Group,
   Heading,
   IconButton,
+  InfoTip,
   MoreIcon,
   Note,
   PanePage,
@@ -23,6 +25,7 @@ import {
   RowList,
   Rows,
   SearchInput,
+  Segmented,
   Setting,
   SettingGroup,
   ShellBlock,
@@ -274,6 +277,69 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
         await drawn(4);
         expect(small(), words.join(' ')).toEqual([]);
         await screen.unmount();
+      }
+      await page.viewport(390, 800);
+    },
+  );
+
+  // The last line of a name is full at some of these widths, and the mark stands directly before the control.
+  test.each([300, 350, 400, 620])(
+    'explained names over and beside a control have areas of 44 px from %i px',
+    async (from) => {
+      const days = (
+        <Segmented
+          aria-label="Days"
+          defaultValue="Each day"
+          options={['Each day', 'Each week', 'Never'].map((value) => ({ value, label: value }))}
+        />
+      );
+      await page.viewport(900, 800);
+      const { container } = await render(
+        <Stack>
+          <Stack gap="s">
+            <Stack direction="row" gap="xs" align="center">
+              <Heading size="m">Paper</Heading>
+              <InfoTip label="Paper">{explains}</InfoTip>
+            </Stack>
+            {days}
+          </Stack>
+          <SettingGroup title="Copies" info={explains}>
+            <Setting title="Make copies of all the files" info={explains}>
+              {days}
+            </Setting>
+            <Setting title="Keep the copies that are older than a year" info={explains} />
+            <Setting title="Check the copies" info={explains} help="The last check was at nine.">
+              {days}
+            </Setting>
+            <Setting title="Say when a copy fails" info={explains} />
+          </SettingGroup>
+          <Switch info={explains}>Say when one of the copies fails</Switch>
+          <Field label="Time" info={explains}>
+            {days}
+          </Field>
+          <Field label="Place" info={explains}>
+            <TextInput />
+          </Field>
+          <div>
+            <Field row label="Color" info={explains}>
+              {days}
+            </Field>
+            <Field row label="Size" info={explains}>
+              {days}
+            </Field>
+            <Field row label="Name" info={explains}>
+              <TextInput />
+            </Field>
+          </div>
+          <Group title="Printers" info={explains}>
+            {days}
+          </Group>
+        </Stack>,
+      );
+      await drawn();
+      for (let width = from; width < from + 50; width += 3) {
+        container.style.inlineSize = `${String(width)}px`;
+        expect(small(), `${String(width)} px`).toEqual([]);
       }
       await page.viewport(390, 800);
     },

@@ -315,6 +315,7 @@ export const SettingGroup = withRef(function SettingGroup(
         <div
           className="nd-settings-head nd"
           data-asks={question ? '' : undefined}
+          data-info={infoId ? '' : undefined}
           onKeyDown={question ? (event) => cancelOnEscape(event, question.onCancel) : undefined}
         >
           {icon}

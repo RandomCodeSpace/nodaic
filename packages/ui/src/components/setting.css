@@ -241,9 +241,20 @@
     unicode-bidi: plaintext;
   }
 
-  /* The area of the mark above, at the title of the group, ends where this one starts. */
-  .nd-settings-head + .nd-setting .nd-info::after {
-    inset-block: -0.3125rem -0.9375rem;
+  /* The area of "More" goes up to the line of the name, so the one of the mark is above it and ends at this line. */
+  .nd-setting-title .nd-info {
+    z-index: 1;
+
+    .nd-setting[data-help='more'] &::after {
+      inset-block: -1.25rem 0;
+    }
+  }
+
+  /* Room for the areas of the two marks */
+  .nd-settings-head[data-info] + .nd-setting {
+    @media (pointer: coarse) {
+      padding-block-start: 0.75rem;
+    }
   }
 
   .nd-setting-help {
@@ -432,7 +443,7 @@
         margin-block-start: 0.5rem;
 
         @media (pointer: coarse) {
-          margin-block-start: 0.5625rem;
+          margin-block-start: 0.625rem;
         }
 
         & > .nd-select {

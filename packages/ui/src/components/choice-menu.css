@@ -388,6 +388,11 @@
     margin-inline: -0.5rem auto;
   }
 
+  /* A control is near above it and below it. */
+  :is(.nd-cm-title, .nd-cm-group, .nd-cm-cell) > .nd-info::after {
+    inset-block: -0.625rem;
+  }
+
   /* Its line is 18 px, and it stands at the end. */
   .nd-cm-group > .nd-info {
     margin-block-end: -0.1875rem;

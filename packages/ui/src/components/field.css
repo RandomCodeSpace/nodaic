@@ -16,6 +16,17 @@
     font-size: var(--nd-text-s);
   }
 
+  /* With a mark after the name. Most of its area is above the line, so the name stays near its control. */
+  div.nd-field-label {
+    @media (pointer: coarse) {
+      margin-block: 0.75rem 0.1875rem;
+
+      & .nd-info::after {
+        inset-block: -1.125rem -0.125rem;
+      }
+    }
+  }
+
   .nd-field-hint {
     color: var(--nd-dim);
   }
@@ -53,6 +64,10 @@
       font-weight: var(--nd-weight-medium);
       line-height: var(--nd-text-m-line);
       overflow-wrap: anywhere;
+
+      @container nd-field (inline-size >= 28rem) {
+        margin-block: 0;
+      }
     }
 
     & > .nd-field-side {
