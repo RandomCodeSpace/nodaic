@@ -65,6 +65,14 @@ const entries: Entry[] = [
     ],
   },
   { kind: 'answer', id: 'answer', text: answer },
+  {
+    kind: 'incoming',
+    id: 'incoming',
+    sender: { name: 'Link check', opens: true },
+    text: 'One is **broken**.\n\nThe others are not.',
+    time: Date.now(),
+    detail: 'waits',
+  },
   { kind: 'line', id: 'plain', text: 'You denied `rm -rf build`' },
   { kind: 'line', id: 'counts', text: 'Again in {time} (1 of 3)', until: Date.now() + 90_000 },
   { kind: 'line', id: 'unknown', text: 'Again in {time} (1 of 3)' },
@@ -165,7 +173,7 @@ describe('the words of an entry', () => {
       expect(seenText(byId(entry.id)).text.trim(), entry.id).toBe(saidOf(entry, false, voice).trim());
       count += 1;
     }
-    expect(count).toBe(20);
+    expect(count).toBe(21);
     const { blocks } = wordsOf(markdown, answer).cut;
     const drawn = [...document.querySelectorAll('.nd-talk-words > *')];
     expect(drawn).toHaveLength(blocks.length);

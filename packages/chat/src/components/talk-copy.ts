@@ -8,9 +8,10 @@ import { saidOf, type Voice } from './talk-said.ts';
 /** The words with their signs, for example the ones of Markdown, so that a person can use them somewhere else. */
 function wordsOf(entry: Entry, voice: Voice): string {
   if (entry.kind === 'answer') return typeof entry.text === 'string' ? entry.text : entry.text.read();
-  if (entry.kind === 'user') {
+  if (entry.kind === 'user' || entry.kind === 'incoming') {
+    const text = entry.kind === 'user' ? entry.text : `${entry.sender.name}\n${entry.text}`;
     const files = entry.files?.map(({ name }) => name) ?? [];
-    return (voice.filesAt === 'start' ? [...files, entry.text] : [entry.text, ...files]).join('\n');
+    return (voice.filesAt === 'start' ? [...files, text] : [text, ...files]).join('\n');
   }
   return saidOf(entry, true, voice);
 }

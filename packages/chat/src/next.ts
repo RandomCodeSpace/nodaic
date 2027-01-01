@@ -16,6 +16,8 @@ export type {
   Entry,
   EntryFile,
   EntryFix,
+  EntrySender,
+  IncomingEntry,
   InnerEntry,
   LineEntry,
   OwnEntry,

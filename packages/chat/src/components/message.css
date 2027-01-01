@@ -54,6 +54,12 @@
     }
   }
 
+  /* A message from somebody else is quiet, and has not the color of the user. */
+  .nd-message[data-other]:not([data-state='sending']) > .nd-message-body {
+    --nd-fill: var(--nd-rail);
+    background: var(--nd-rail);
+  }
+
   /* The light of a jump is on the card of the person, and not on the empty row behind it. The row says when it ends. */
   .nd-message[data-from='user'][data-nd-flash] {
     &::after {
@@ -180,7 +186,7 @@
     }
 
     /* Its text starts below the text of the message. */
-    & > .nd-more > .nd-button {
+    & > .nd-more > .nd-button[data-variant='quiet'] {
       margin-inline-start: -0.625rem;
     }
 
@@ -334,7 +340,7 @@
     }
 
     /* The last line is the button that shows the rest. */
-    & > .nd-message-body > .nd-more:has(> .nd-button) ~ .nd-message-actions {
+    & > .nd-message-body > .nd-more:has(> .nd-button[data-variant='quiet']) ~ .nd-message-actions {
       --nd-last-line: 1.75rem;
       inset-block-end: calc(var(--nd-bubble-block) - 1px - var(--nd-nudge) / 2);
     }

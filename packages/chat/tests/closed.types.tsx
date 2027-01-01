@@ -104,6 +104,7 @@ export const correct: ReactElement[] = [
   <ConversationList {...server} onSelect={(id) => id.length} />,
   <Message from="assistant" state={state} onRetry={nothing} />,
   <Message from="user" state="sending" actions="A" actionsPlace="over" cut />,
+  <Message from="other" author="A service" time="10:05" lines={2} />,
   <Conversation control={control} scrollRef={box} dock="A" newMessages={3} toEndButton={running} />,
   <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
   <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?', time: '14:20' }]} />} />,

@@ -28,6 +28,7 @@ Each entry has a `kind` and an `id`. The `id` stays the same for the same entry 
 | `kind` | What it is |
 | --- | --- |
 | `user` | A message of the person, with its files. `state` says that it is on its way or did not arrive |
+| `incoming` | A message from somebody else, for example from an agent or a service. `sender` says who wrote it |
 | `answer` | Words of the assistant |
 | `turn` | One line for all the work of a turn. It opens the `steps` |
 | `step` | One thing that the assistant did, for example a command or a file |
@@ -47,6 +48,26 @@ and after it. In a [Viewer place](../components/layout/viewer-place.md), the hea
 With `opens`, a press is an action with the `id` of the file, and your application shows the picture.
 
 A file that is no picture is a button, or a link with `href`. If nobody can open it, set `opens: false`: then it is a text.
+
+## Show some lines of a message
+
+With `messageLines`, a message of the person shows exactly so many lines, and "Show more" opens the rest. All paragraphs and lists in
+it count as one text. A message stays open while it is not in the page, and with `memory` also until the next visit. It opens by
+itself if the Tab key goes to a link in the hidden part, or if the [search](#search) finds something there. Your application opens
+one with `open(id)` of the `control`.
+
+If a message is `shortened`, the button for the rest of it comes only when the lines are open.
+
+## Show a message from somebody else
+
+An `incoming` message is for an agent, a different conversation or a service that writes into this one. The `sender` stands in the
+first line of the text, and the `time` at its end. Its card is grey, and not in the color of the person. `messageLines` is for it too.
+A screen reader says "Message from" and the name.
+
+[A message from an agent](../../examples/conversation-data/incoming.tsx)
+
+With `opens` or `href`, the name of the sender is a button or a link. A press on it is the action `sender`. `detail` is for a few words
+after the time. `state: 'failed'` and a `note` say that the message did not arrive.
 
 ## Let an answer grow
 
@@ -144,6 +165,9 @@ end of what is loaded, and the reader stays there when the next page comes.
 `control` is a ref. `goTo` goes to an entry, also to a step in a closed turn: it opens the turn. The entry lights up for a
 moment. It gives `false` if the list does not have the entry. Then load its part of the history, and call it again. `toEnd` goes
 to the end, `open(id)` opens an entry, and `open(id, false)` closes it.
+
+While the part with the entry loads, give `over`, for example a text that says so. It covers the list and does not scroll with it. The
+field in `dock` stays in use. `goTo` works below it, so take `over` away when the entry is there.
 
 ## Show marks at the side
 

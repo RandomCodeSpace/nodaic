@@ -6,8 +6,10 @@ import {
   Duration,
   FileIcon,
   ImageIcon,
+  Link,
   MoreIcon,
   ProseImage,
+  ShowMore,
   Dot,
   Spinner,
   type ItemAction,
@@ -44,6 +46,8 @@ import type {
   Entry,
   EntryFile,
   EntryFix,
+  EntrySender,
+  IncomingEntry,
   InnerEntry,
   LineEntry,
   OwnEntry,
@@ -87,6 +91,10 @@ export interface Drawing<Item extends Entry> {
   touch: Touch | undefined;
   /** Where the files of a message stand. */
   filesAt: 'start' | 'end';
+  /** So many lines of a message show before it is open. */
+  messageLines?: number | undefined;
+  /** A message opens by itself, for example for the focus in it. It is always the same function. */
+  onOpen?: ((id: string, open: boolean) => void) | undefined;
 }
 
 export interface Touch {
@@ -225,6 +233,8 @@ export function menuName(words: ChatWords, entry: Entry, format?: TextFormat): s
       return nameOf(lineParts(entry).before.trim());
     case 'own':
       return words.entryActions;
+    case 'incoming':
+      return words.actionsFor(words.messageFrom(entry.sender.name));
     default:
       return words.messageActions;
   }
@@ -401,16 +411,80 @@ function nameParts(name: string): ReactElement {
   );
 }
 
-const User = memo(function User({
+/** The list itself hears the press. */
+const nothing = (): void => undefined;
+
+/** Who wrote a message. It stands in the first line of the text, and a long name goes on in the next one. */
+function Sender({
+  id,
+  sender: { name, icon, opens: isButton, href },
+}: {
+  id: string;
+  sender: EntrySender;
+}): ReactElement {
+  const content = (
+    <>
+      {icon}
+      {name}
+    </>
+  );
+  const press = { 'data-do': 'sender', 'data-id': id };
+  const address = safeHref(href);
+  return (
+    <span className="nd-sender nd">
+      {address === undefined ? (
+        isButton ? (
+          <Link {...press} onClick={nothing}>
+            {content}
+          </Link>
+        ) : (
+          content
+        )
+      ) : (
+        <Link {...press} href={address}>
+          {content}
+        </Link>
+      )}{' '}
+    </span>
+  );
+}
+
+/** When a message came. */
+function Came({ time, detail }: IncomingEntry): ReactElement {
+  return (
+    <span className="nd-talk-came nd">
+      {time === undefined ? null : (
+        // A server can be in a different time zone.
+        <time className="nd-part nd" title={fullMoment(time)} suppressHydrationWarning>
+          {momentText(time)}
+        </time>
+      )}
+      {time !== undefined && detail ? ' · ' : null}
+      {detail}
+    </span>
+  );
+}
+
+const Message = memo(function Message({
   entry,
   menu,
   usable,
   format,
   open,
   filesAt,
-}: { entry: UserEntry; format: TextFormat; open: boolean; filesAt: 'start' | 'end' } & Usable): ReactElement {
+  lines,
+  onOpen,
+}: {
+  entry: UserEntry | IncomingEntry;
+  format: TextFormat;
+  open: boolean;
+  filesAt: 'start' | 'end';
+  lines: number | undefined;
+  onOpen: ((id: string, open: boolean) => void) | undefined;
+} & Usable): ReactElement {
   const words = useChatWords();
   const { id, files, state, note, fix, shortened } = entry;
+  const other = entry.kind === 'incoming' ? entry : undefined;
   const folds = isLong(entry.text);
   const { blocks } = wordsOf(format, folds && !open ? startOf(entry.text) : entry.text).cut;
   const drawn = blocks.map((block, at) => (
@@ -424,6 +498,41 @@ const User = memo(function User({
   const hasFiles = files !== undefined && files.length > 0;
   const prose = 'nd-prose nd-flow nd';
   const large = { 'data-compact': '', 'data-size': 'large' };
+  /** The words have a box of their own in the card. */
+  const isBoxed = hasFiles || lines !== undefined || other !== undefined;
+  const came =
+    other && (other.time !== undefined || other.detail !== undefined) ? <Came {...other} /> : undefined;
+  const box =
+    drawn.length > 0 || other ? (
+      <>
+        {other ? <Sender id={id} sender={other.sender} /> : null}
+        <div className={prose} {...large}>
+          {drawn}
+        </div>
+      </>
+    ) : null;
+  const text =
+    box && lines !== undefined ? (
+      <ShowMore
+        className="nd-talk-text nd"
+        lines={lines}
+        label={words.showMore}
+        lessLabel={words.showLess}
+        hasMore={folds}
+        open={open}
+        onOpenChange={(next) => onOpen?.(id, next)}
+        end={came}
+      >
+        {box}
+      </ShowMore>
+    ) : other ? (
+      <div className="nd-talk-text nd-more-text nd" data-end="">
+        {box}
+        {came}
+      </div>
+    ) : (
+      box
+    );
   const under =
     note ?? (state === 'sending' ? words.sending : state === 'failed' ? words.messageFailed : undefined);
   return (
@@ -431,33 +540,33 @@ const User = memo(function User({
       className="nd-talk-user nd"
       data-id={id}
       data-state={state}
-      aria-label={entry.label ?? words.userMessage}
+      data-from={other ? 'other' : undefined}
+      aria-label={entry.label ?? (other ? words.messageFrom(other.sender.name) : words.userMessage)}
       {...(menu && { [rowAttribute]: id })}
     >
       <div
-        className={hasFiles ? 'nd-talk-card nd' : `nd-talk-card ${prose}`}
-        {...(!hasFiles && large)}
+        className={isBoxed ? 'nd-talk-card nd' : `nd-talk-card ${prose}`}
+        {...(!isBoxed && large)}
         {...(usable && menu?.area(id))}
       >
-        {hasFiles ? (
+        {isBoxed ? (
           <>
-            {filesAt === 'start' ? <Files id={id} files={files} /> : null}
-            {drawn.length > 0 ? (
-              <div className={prose} {...large}>
-                {drawn}
-              </div>
-            ) : null}
-            {filesAt === 'end' ? <Files id={id} files={files} /> : null}
+            {hasFiles && filesAt === 'start' ? <Files id={id} files={files} /> : null}
+            {text}
+            {hasFiles && filesAt === 'end' ? <Files id={id} files={files} /> : null}
           </>
         ) : (
           drawn
         )}
-        {folds ? (
+        {folds && lines === undefined ? (
           <button type="button" className="nd-talk-fix nd" data-act={opens} data-id={id} aria-expanded={open}>
             {open ? words.showLess : words.showAll}
           </button>
         ) : null}
-        {/* The page does not have the rest yet. In a message that folds, the button comes at the end of the open text. */}
+        {/*
+         * The page does not have the rest yet. In a message that folds, the button comes at the end of the open text. With an
+         * exact number of lines, only the page knows if they are open: see `talk.css`.
+         */}
         {shortened && (!folds || open) ? (
           <Fix id={id} fix={{ value: showAll, label: words.showAll }} />
         ) : null}
@@ -1103,7 +1212,7 @@ export function drawPiece<Item extends Entry>(
 
 function drawOne<Item extends Entry>(
   piece: Piece<Item>,
-  { format, userFormat, own, detail, menu, hasActions, touch, filesAt }: Drawing<Item>,
+  { format, userFormat, own, detail, menu, hasActions, touch, filesAt, messageLines, onOpen }: Drawing<Item>,
 ): ReactElement | null {
   if (piece.kind === 'block')
     return (
@@ -1143,7 +1252,19 @@ function drawOne<Item extends Entry>(
   const known: Entry = entry;
   switch (known.kind) {
     case 'user':
-      return <User key={key} entry={known} open={open} {...used} format={userFormat} filesAt={filesAt} />;
+    case 'incoming':
+      return (
+        <Message
+          key={key}
+          entry={known}
+          open={open}
+          {...used}
+          format={userFormat}
+          filesAt={filesAt}
+          lines={messageLines}
+          onOpen={onOpen}
+        />
+      );
     case 'step':
       return (
         <Step

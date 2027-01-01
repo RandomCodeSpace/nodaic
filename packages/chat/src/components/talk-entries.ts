@@ -51,12 +51,8 @@ export interface EntryFile extends PictureFile {
   tone?: Tone | undefined;
 }
 
-/** What the person wrote. */
-export interface UserEntry extends EntryBase {
-  kind: 'user';
+interface MessageBase extends EntryBase {
   text: string;
-  /** When it was sent. It stands beside the actions. */
-  time?: Moment | undefined;
   files?: readonly EntryFile[] | undefined;
   /** Without it, the message arrived. */
   state?: 'sending' | 'failed' | undefined;
@@ -65,6 +61,35 @@ export interface UserEntry extends EntryBase {
   fix?: EntryFix | undefined;
   /** The text is only the start of the message. A button asks for all of it: the action `showAll`. */
   shortened?: boolean | undefined;
+}
+
+/** What the person wrote. */
+export interface UserEntry extends MessageBase {
+  kind: 'user';
+  /** When it was sent. It stands beside the actions. */
+  time?: Moment | undefined;
+}
+
+/** Who wrote an `incoming` message, for example an agent, a different conversation or a service. */
+export interface EntrySender {
+  name: string;
+  /** An icon of `@nodaic/ui`, or a different `<svg>`. It stands before the name. */
+  icon?: ReactElement | undefined;
+  /** The name is a button. A press on it is the action `sender`. */
+  opens?: boolean | undefined;
+  /** The address of the sender, so that a person can also open it in a new tab. A normal press is the action `sender`. */
+  href?: string | undefined;
+}
+
+/** A message that comes into the conversation from somebody else than the person and the assistant. */
+export interface IncomingEntry extends MessageBase {
+  kind: 'incoming';
+  /** It stands in the first line of the text. A screen reader says it as the name of the message. */
+  sender: EntrySender;
+  /** When it came. It stands at the end of the text. */
+  time?: Moment | undefined;
+  /** After the time, for example "waits for the next step". */
+  detail?: string | undefined;
 }
 
 /** Words of the assistant. */
@@ -229,4 +254,12 @@ export interface OwnEntry extends EntryBase {
   height?: number | undefined;
 }
 
-export type Entry = UserEntry | AnswerEntry | StepEntry | TurnEntry | AskedEntry | LineEntry | OwnEntry;
+export type Entry =
+  | UserEntry
+  | IncomingEntry
+  | AnswerEntry
+  | StepEntry
+  | TurnEntry
+  | AskedEntry
+  | LineEntry
+  | OwnEntry;

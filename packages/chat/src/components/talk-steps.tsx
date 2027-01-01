@@ -7,7 +7,7 @@ import { flushSync } from 'react-dom';
 import { plainText } from './plain-text.tsx';
 import type { StepHead, StepScale } from './step-lane.tsx';
 import type { Entry, InnerEntry, OwnEntry, TurnEntry } from './talk-entries.ts';
-import { planner } from './talk-plan.ts';
+import { isCard, planner } from './talk-plan.ts';
 import { focusPiece, useStops } from './talk-stops.ts';
 import { drawPiece, isForBrowser, opens, Steps } from './talk-views.tsx';
 import type { TextFormat } from './text-format.ts';
@@ -106,9 +106,7 @@ export function ConversationSteps({
 
   const entryOf = (id: string): InnerEntry | undefined => {
     const entry = byId.get(id);
-    return entry && entry.kind !== 'user' && entry.kind !== 'answer' && entry.kind !== 'asked'
-      ? entry
-      : undefined;
+    return entry && !isCard(entry) && entry.kind !== 'answer' && entry.kind !== 'asked' ? entry : undefined;
   };
   const actionsOf = (id: string): readonly ItemAction[] => {
     const entry = entryOf(id);

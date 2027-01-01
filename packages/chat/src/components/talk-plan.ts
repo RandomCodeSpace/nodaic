@@ -3,7 +3,15 @@
 // agent with hundreds of steps.
 import type { ReactNode } from 'react';
 import type { StepScale } from './step-lane.tsx';
-import type { AnswerEntry, Entry, InnerEntry, StepEntry, TurnEntry } from './talk-entries.ts';
+import type {
+  AnswerEntry,
+  Entry,
+  IncomingEntry,
+  InnerEntry,
+  StepEntry,
+  TurnEntry,
+  UserEntry,
+} from './talk-entries.ts';
 import type { TextBlock, TextCut } from './text-format.ts';
 
 /** The last block of an answer that grows. It changes without a new plan. */
@@ -78,9 +86,13 @@ export interface PlanOptions<Item extends Entry> {
   end?: ReactNode;
 }
 
+/** A message of the person or of a different sender: it has a card of its own. */
+export const isCard = (entry: Entry): entry is UserEntry | IncomingEntry =>
+  entry.kind === 'user' || entry.kind === 'incoming';
+
 /** An entry that is a message of its own, or stands between the messages. */
-const alone = (entry: Entry): boolean =>
-  entry.kind === 'user' || (entry.kind === 'line' && entry.border === true);
+export const standsAlone = (entry: Entry): boolean =>
+  isCard(entry) || (entry.kind === 'line' && entry.border === true);
 
 /** A question with its answer is a line as a step. */
 export const isRow = ({ kind }: Entry): boolean => kind === 'step' || kind === 'asked';
@@ -224,7 +236,7 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
     const working = entries.findLast((entry) => entry.kind === 'turn' && entry.state === 'running')?.id;
     for (const entry of entries) {
       byId.set(entry.id, entry);
-      const own = alone(entry);
+      const own = standsAlone(entry);
       if (own || isAlone) message = entry.id;
       // The line with the result ends a message.
       isAlone = own || entry.kind === 'turn';

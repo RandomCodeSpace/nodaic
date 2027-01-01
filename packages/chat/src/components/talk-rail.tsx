@@ -14,6 +14,7 @@ import {
 import { RailContext, type RailValue } from './conversation-context.ts';
 import { MessageRail, type RailMessage, type RailPreview } from './message-rail.tsx';
 import type { Entry, UserEntry } from './talk-entries.ts';
+import { isCard } from './talk-plan.ts';
 import { momentText } from './talk-views.tsx';
 import { wordsOf } from './talk-words.ts';
 import type { TextFormat } from './text-format.ts';
@@ -152,7 +153,7 @@ export function TalkRail({
     let reply: string | undefined;
     // The last answer before the next message has the result.
     for (const next of entries.slice(at + 1)) {
-      if (next.kind === 'user') break;
+      if (isCard(next)) break;
       if (next.kind === 'answer')
         reply = typeof next.text === 'string' ? next.text : shownText(next.text).text;
     }

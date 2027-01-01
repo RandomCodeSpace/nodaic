@@ -165,6 +165,9 @@ export function Talk(): ReactElement {
           </Notice>
           <p>Each month has its name now.</p>
         </Message>
+        <Message from="other" author="Release service" time={<time>14:20</time>} lines={2}>
+          <p>The version is ready.</p>
+        </Message>
         <Message from="user">Thanks. Ship it.</Message>
         <Message from="assistant">
           <TurnLine state="running" doing="Runs the tests" time={<Duration value={72_000} />} detail="…" />

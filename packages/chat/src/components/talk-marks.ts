@@ -34,10 +34,10 @@ function small(text: string): string {
 
 /**
  * What is in the page, but not in the words of an entry (`saidOf`): the words for a screen reader, the times, the buttons,
- * the note below a message, the name of a picture that did not load, and what is only for a copy.
+ * the note and the time of a message, the name of a picture that did not load, and what is only for a copy.
  */
 const unsaid =
-  '.nd-hidden, .nd-time, .nd-row-tools, .nd-talk-clock, .nd-talk-fix, .nd-talk-note, .nd-talk-quick, .nd-talk-more, .nd-prose-image-name, [data-nd-copied]';
+  '.nd-hidden, .nd-time, .nd-row-tools, .nd-talk-clock, .nd-talk-fix, .nd-talk-note, .nd-talk-came, .nd-more > .nd-button, .nd-more-foot, .nd-talk-quick, .nd-talk-more, .nd-prose-image-name, [data-nd-copied]';
 
 /** The text of an element that somebody can look for, with the place of each part of it. */
 export function seenText(element: Element): { text: string; nodes: { node: Text; from: number }[] } {

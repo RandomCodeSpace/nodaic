@@ -146,6 +146,19 @@ a link of the message, and the finger then does not press this part. If an actio
 
 [A long message, quiet buttons and a message on its way](../../examples/conversation/quiet.tsx)
 
+`lines` shows exactly so many lines of a message, without a fade. "Show more" shows the rest.
+
+## Show a message from somebody else
+
+`from="other"` is for a message that comes in, for example from a different agent. It has a quiet grey card. The `author` stands in the
+first line of the text, and the `time` at its end.
+
+```tsx
+<Message from="other" author={<Link href="/links">Link check</Link>} time={<time>10:05</time>} lines={2}>
+  <p>63 links, and one is broken.</p>
+</Message>
+```
+
 ## Make the text easy to read
 
 `size="large"` gives larger letters and more space between the lines, for answers that people read for a long time. Set it

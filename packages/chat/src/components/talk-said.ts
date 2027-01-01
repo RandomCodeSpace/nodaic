@@ -117,12 +117,14 @@ export function saidOf(
   { words, count, format, userFormat, filesAt }: Voice,
 ): string {
   switch (entry.kind) {
-    case 'user': {
+    case 'user':
+    case 'incoming': {
       const { blocks } = wordsOf(
         userFormat,
         isLong(entry.text) && !open ? startOf(entry.text) : entry.text,
       ).cut;
       const own = blocks.map((block) => userFormat.words?.(block) ?? block.text);
+      if (entry.kind === 'incoming') own[0] = joined(entry.sender.name, own[0]);
       const files = entry.files?.map(fileSaid) ?? [];
       return (filesAt === 'start' ? [...files, ...own] : [...own, ...files])
         .filter((part) => part !== undefined)

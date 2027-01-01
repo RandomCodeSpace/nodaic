@@ -1,4 +1,4 @@
-import { useLayoutEffect, type Found, type NearRange } from '@nodaic/ui/internal';
+import { isBelowLines, useLayoutEffect, type Found, type NearRange } from '@nodaic/ui/internal';
 import { useState, type RefObject } from 'react';
 import type { Entry } from './talk-entries.ts';
 import type { Piece } from './talk-plan.ts';
@@ -32,6 +32,8 @@ export interface MarksOptions<Item extends Entry> {
   pieces: readonly Piece<Item>[];
   range: NearRange;
   voice: Voice;
+  /** So many lines of a message show before it is open. */
+  messageLines: number | undefined;
   /** More of the history comes. */
   loads: boolean;
   elementsOf: (body: HTMLElement) => readonly Element[];
@@ -139,7 +141,30 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
     const isBelow =
       piece?.kind === 'entry' && !piece.open && hit.nth >= countOf(wordsOf(piece, latest.voice), now.text);
     if (!piece || isBelow) latest.reveal(hit.id, isBelow);
-    latest.goTo(hit.key, (element) => rangesOf(element, now.text)[hit.nth] ?? null);
+    let isCut = false;
+    const go = (): void =>
+      latest.goTo(hit.key, (element) => {
+        const range = rangesOf(element, now.text)[hit.nth] ?? null;
+        const box = element.querySelector<HTMLElement>(
+          ':scope > .nd-talk-card > .nd-talk-text > .nd-more-box',
+        );
+        const { messageLines: lines } = latest;
+        isCut =
+          piece?.kind === 'entry' &&
+          !piece.open &&
+          !isBelow &&
+          lines !== undefined &&
+          range !== null &&
+          box?.contains(range.startContainer) === true &&
+          isBelowLines(box, lines, range);
+        return range;
+      });
+    go();
+    // Only the page knows which words are below the lines that show.
+    if (isCut) {
+      latest.reveal(hit.id, true);
+      go();
+    }
     draw();
     return foundNow();
   };
