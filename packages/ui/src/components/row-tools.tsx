@@ -285,7 +285,13 @@ export function RowTools({
                 onRun={(action, button) => void run(action, key, button)}
               />
               {all.length > 0 && (more === 'always' || quick.length === 0) ? (
-                <IconButton size={own} label={words.moreActions} {...menu.button(key)}>
+                <IconButton
+                  size={own}
+                  label={words.moreActions}
+                  // In a narrow place, the words before the buttons are not in view.
+                  {...(note && { title: `${words.moreActions}\n${note.title ?? note.text}` })}
+                  {...menu.button(key)}
+                >
                   <MoreIcon />
                 </IconButton>
               ) : null}

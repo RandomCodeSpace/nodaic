@@ -276,6 +276,114 @@ test('a message keeps its elements when its start comes later', async () => {
   expect(byId('in').querySelector('.nd-lane')).not.toBeNull();
 });
 
+test('a file that nobody can open is a text', async () => {
+  const files = [
+    { id: 'gone', name: 'old.log', detail: '2 KB', opens: false },
+    { id: 'there', name: 'new.log', detail: '3 KB' },
+  ];
+  const onAction = vi.fn();
+  await render(
+    <Conversation entries={[{ kind: 'user', id: 'asks', text: 'Read it', files }]} onAction={onAction} />,
+    { wrapper: Box },
+  );
+  await expect.element(page.getByRole('button', { name: 'new.log 3 KB' })).toBeVisible();
+  await expect.element(page.getByRole('button', { name: 'old.log' })).not.toBeInTheDocument();
+  const [gone, there] = [...document.querySelectorAll<HTMLElement>('.nd-talk-file')];
+  expect(gone?.textContent).toContain('old.log 2 KB');
+  expect(gone?.offsetHeight).toBe(there?.offsetHeight);
+  await userEvent.click(gone ?? document.body);
+  expect(onAction).not.toHaveBeenCalled();
+});
+
+const showAsked = (entries: Entry[]): ReactElement => (
+  <Conversation entries={entries} format={markdown} detail={() => <p>More</p>} />
+);
+const longWords =
+  'Which package manager should the lockfile and the continuous integration of this project use from now on, and why';
+const askedEntry = (question: string, reply: string, by?: string): Entry[] => [
+  { kind: 'asked', id: 'asked', question, answer: reply, opens: true, ...(by && { by }) },
+];
+
+describe('a narrow place', () => {
+  test.each([1000, 700, 390])(
+    'has a question that opens in one line at %i px, and all of it after a press',
+    async (width) => {
+      await page.viewport(width, 700);
+      const lineHeight = width === 390 ? 44 : 32;
+      const part = (name: string): HTMLElement => {
+        const found = byId('asked').querySelector<HTMLElement>(`.nd-talk-${name}`);
+        if (!found) throw new Error(`No ${name}`);
+        return found;
+      };
+      /** The end of its last word is not in view. */
+      const isCut = (name: string): boolean => {
+        const range = document.createRange();
+        range.selectNodeContents(part(name).lastChild ?? part(name));
+        return range.getBoundingClientRect().right > part(name).getBoundingClientRect().right + 1;
+      };
+      const screen = await render(showAsked(askedEntry(longWords, `${longWords}, in the end`)), {
+        wrapper: Box,
+      });
+      expect(byId('asked').offsetHeight).toBeLessThanOrEqual(lineHeight);
+      expect([isCut('title'), isCut('result')]).toEqual([true, true]);
+      // A short part gives its room to the long one.
+      await screen.rerender(showAsked(askedEntry(longWords, 'pnpm', 'Survey')));
+      expect(byId('asked').offsetHeight).toBeLessThanOrEqual(lineHeight);
+      expect([isCut('title'), isCut('result')]).toEqual([true, false]);
+      await expectNoFaults();
+      await page.getByRole('button', { name: longWords }).click();
+      expect(isCut('title')).toBe(false);
+      expect(byId('asked').textContent).toContain(longWords);
+      const range = document.createRange();
+      range.selectNodeContents(part('title'));
+      expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(
+        byId('asked').getBoundingClientRect().right,
+      );
+      await screen.rerender(showAsked(askedEntry('Which one?', 'The new one')));
+      await page.getByRole('button', { name: 'Which one?' }).click();
+      expect([isCut('title'), isCut('result')]).toEqual([false, false]);
+    },
+  );
+
+  test('keeps the buttons beside a message in one line, and the time is there only with the room for it', async () => {
+    const entries: Entry[] = [
+      { kind: 'user', id: 'asks', text: 'word '.repeat(60), time: Date.UTC(2026, 0, 1, 12) },
+    ];
+    const actions = ['Copy', 'Edit', 'Branch'].map((label) => ({
+      value: label,
+      label,
+      icon: <CopyIcon />,
+      inRow: label !== 'Branch',
+    }));
+    await render(<Conversation entries={entries} actions={() => actions} />, { wrapper: Box });
+    const seen = new Set<boolean>();
+    for (const width of [1100, 900, 800, 760, 700]) {
+      await page.viewport(width, 700);
+      await userEvent.hover(document.querySelector('.nd-talk-card') ?? document.body);
+      const inBar = (): Element[] => [...byId('asks').querySelectorAll('.nd-row-tools > button')];
+      await expect.poll(() => inBar().length).toBe(3);
+      const buttons = inBar();
+      const tops = new Set(buttons.map((one) => Math.round(one.getBoundingClientRect().top)));
+      expect(tops.size, `${String(width)} px`).toBe(1);
+      const note = document.querySelector('.nd-row-tools-note');
+      const words = document.createRange();
+      words.selectNodeContents(note ?? document.body);
+      const [inner, outer] = [words.getBoundingClientRect(), note?.getBoundingClientRect() ?? new DOMRect()];
+      const isSeen = inner.top < outer.bottom;
+      seen.add(isSeen);
+      // All of it or nothing
+      if (isSeen) {
+        expect(inner.left).toBeGreaterThanOrEqual(outer.left);
+        expect(inner.right).toBeLessThanOrEqual(buttons[0]?.getBoundingClientRect().left ?? 0);
+      }
+      expect(buttons.at(-1)?.getAttribute('title')).toMatch(/^More actions\n.*2026/);
+      await userEvent.hover(document.body, { position: { x: 2, y: 2 } });
+    }
+    // Both happened.
+    expect(seen.size).toBe(2);
+  });
+});
+
 test('a file can be a link, and a press is still an action', async () => {
   const onAction = vi.fn();
   const files = [{ id: 'f', name: 'report.pdf', href: '#report' }];

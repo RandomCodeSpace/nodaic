@@ -70,7 +70,11 @@ export class Reader {
    * pages would never end.
    */
   #fills: Side | undefined;
+  /** The person went to the end and rests there, so no page comes to fill the list. */
+  #rests = false;
   #goal: Side | undefined;
+  /** Where the last wheel, key or finger goes. A finger and a wheel go on for some time. */
+  towards: Side | 'both' | undefined;
 
   constructor(awaited: EntryPlace | undefined) {
     this.#awaited = awaited;
@@ -91,9 +95,19 @@ export class Reader {
     this.#awaited = undefined;
     this.#goal = goal;
   }
+  /** The person went back to the end with one press: what they did before does not count any more. */
+  rest(): void {
+    this.#went.older = -Infinity;
+    this.#went.newer = -Infinity;
+    this.towards = undefined;
+    this.#rests = true;
+  }
   go(side: Side): void {
     this.#went[side] = performance.now();
+    // The way back ends the way there.
+    this.#went[side === 'older' ? 'newer' : 'older'] = -Infinity;
     this.#fills = side;
+    this.#rests = false;
     const asked = this.#asked[side];
     if (asked && performance.now() - asked.time > soon) this.answered(side);
   }
@@ -111,6 +125,7 @@ export class Reader {
     this.#asked[side] = undefined;
   }
   fillsFrom(side: Side): boolean {
+    if (this.#rests) return false;
     this.#fills ??= side;
     return this.#fills === side;
   }

@@ -345,8 +345,9 @@ function Files({ id, files }: { id: string; files: readonly EntryFile[] }): Reac
       {pictures.length > 0 ? <Pictures id={id} files={pictures} /> : null}
       {others.length > 0 ? (
         <div className="nd-talk-group nd">
-          {others.map(({ id: act, name, detail, tone, href }) => {
-            const own = { className: 'nd-talk-file nd', 'data-do': act, 'data-id': id };
+          {others.map(({ id: act, name, detail, tone, href, opens: canOpen }) => {
+            const className = 'nd-talk-file nd';
+            const own = { className, 'data-do': act, 'data-id': id };
             const content = (
               <>
                 {isPicture(name) ? <ImageIcon /> : <FileIcon />}
@@ -362,14 +363,20 @@ function Files({ id, files }: { id: string; files: readonly EntryFile[] }): Reac
                 {'\n'}
               </>
             );
-            return href === undefined ? (
+            if (href !== undefined)
+              return (
+                <a key={act} href={href} {...own}>
+                  {content}
+                </a>
+              );
+            return canOpen === false ? (
+              <span key={act} className={className}>
+                {content}
+              </span>
+            ) : (
               <button key={act} type="button" {...own}>
                 {content}
               </button>
-            ) : (
-              <a key={act} href={href} {...own}>
-                {content}
-              </a>
             );
           })}
         </div>

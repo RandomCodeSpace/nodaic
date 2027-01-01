@@ -1,8 +1,8 @@
-import { StrictMode, useState, type ReactElement, type ReactNode } from 'react';
+import { createRef, StrictMode, useState, type ReactElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Conversation } from '../src/components/talk.tsx';
+import { Conversation, type ConversationControl } from '../src/components/talk.tsx';
 import type { Entry } from '../src/components/talk-entries.ts';
 import './talk.css';
 import { expectNoFaults, setLook } from './setup.ts';
@@ -153,6 +153,69 @@ describe('a history in pages', () => {
     expect(onLoad).toHaveBeenCalledTimes(1);
     await turnWheel(-100);
     expect(onLoad).toHaveBeenCalledTimes(2);
+  });
+
+  test.each(['the button', 'the End key'])(
+    'a page that the application gives up at the return to the end with %s does not come again by itself',
+    async (way) => {
+      const onLoad = vi.fn();
+      /** It gives up the page as soon as the reader is at the end. */
+      const App = (): ReactElement => {
+        const [loads, setLoads] = useState(false);
+        return (
+          <Conversation
+            entries={turns(40, 52)}
+            older={{
+              state: loads ? 'loading' : 'more',
+              onLoad: (reason) => {
+                onLoad(reason);
+                setLoads(true);
+              },
+            }}
+            onAtEndChange={(atEnd) => {
+              if (atEnd) setLoads(false);
+            }}
+          />
+        );
+      };
+      await render(<App />, { wrapper: Box });
+      await rest();
+      expect(onLoad).not.toHaveBeenCalled();
+      await turnWheel(-20_000);
+      await expect.poll(() => onLoad.mock.calls).toEqual([['move']]);
+      if (way === 'the button') await latest().click();
+      else {
+        view().focus();
+        await userEvent.keyboard('{End}');
+      }
+      await expect.poll(toGo).toBeLessThan(2);
+      await wait(1300);
+      expect(onLoad).toHaveBeenCalledTimes(1);
+      // The next real move gets it at once.
+      await turnWheel(-20_000);
+      await expect.poll(() => onLoad.mock.calls).toEqual([['move'], ['move']]);
+    },
+  );
+
+  test('a short list fills its place, and not after a press to go to the end', async () => {
+    const onLoad = vi.fn();
+    const control = createRef<ConversationControl>();
+    const list = (loads: boolean): ReactElement => (
+      <Conversation
+        control={control}
+        entries={lines(0, 3)}
+        older={{ state: loads ? 'loading' : 'more', onLoad }}
+      />
+    );
+    const screen = await render(list(false), { wrapper: Box });
+    await expect.poll(() => onLoad.mock.calls).toEqual([['fill']]);
+    await screen.rerender(list(true));
+    control.current?.toEnd();
+    await screen.rerender(list(false));
+    await wait(200);
+    expect(onLoad).toHaveBeenCalledTimes(1);
+    await turnWheel(-40);
+    await expect.poll(() => onLoad.mock.calls).toEqual([['fill'], ['move']]);
   });
 
   test('the end of what is loaded is not the end, and new pages do not take the reader with them', async () => {
