@@ -208,7 +208,7 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
   );
 
   const explained = (
-    <>
+    <Stack>
       <Heading info="Of all runs.">Logs</Heading>
       <SettingGroup title="Files" info="They are on one disk.">
         <Setting title="Copies" info="Each night." help="Now 3" />
@@ -219,7 +219,7 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
       </Field>
       <Checkbox info="Also the hidden ones.">All</Checkbox>
       <Switch info="Also the hidden ones.">All</Switch>
-    </>
+    </Stack>
   );
   const examples: [string, ReactElement][] = [
     ...Object.entries(parts),

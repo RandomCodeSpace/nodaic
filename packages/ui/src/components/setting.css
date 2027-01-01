@@ -241,6 +241,11 @@
     unicode-bidi: plaintext;
   }
 
+  /* The area of the mark above, at the title of the group, ends where this one starts. */
+  .nd-settings-head + .nd-setting .nd-info::after {
+    inset-block: -0.3125rem -0.9375rem;
+  }
+
   .nd-setting-help {
     grid-area: 2 / name / auto / control;
     align-self: start;

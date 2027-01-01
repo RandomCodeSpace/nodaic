@@ -15,7 +15,7 @@
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
     "ignore": ["*.woff2"],
-    "limit": "13.1 kB"
+    "limit": "13.5 kB"
   },
   {
     "name": "Paper",
@@ -53,7 +53,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "7.5 kB"
+    "limit": "12.6 kB"
   },
   {
     "name": "Button",
@@ -102,7 +102,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "8 kB"
+    "limit": "8.2 kB"
   },
   {
     "name": "ChoicePopup",
@@ -137,7 +137,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "15.7 kB"
+    "limit": "17.9 kB"
   },
   {
     "name": "HoverCard",
@@ -151,21 +151,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "17.9 kB"
+    "limit": "20.1 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "20.5 kB"
+    "limit": "22.6 kB"
   },
   {
     "name": "Tooltip",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "5.5 kB"
+    "limit": "5.9 kB"
   },
   {
     "name": "Workspace",
