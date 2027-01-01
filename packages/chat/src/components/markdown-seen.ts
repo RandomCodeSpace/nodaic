@@ -1,6 +1,6 @@
 import type { Nodes } from 'mdast';
 import type { MarkdownBlock } from './markdown-cut.ts';
-import { mathLanguage } from './markdown-shape.ts';
+import { languageOf, mathLanguage } from './markdown-shape.ts';
 import { treeOf } from './markdown-tree.ts';
 import type { TextBlock } from './text-format.ts';
 
@@ -44,7 +44,7 @@ function read(block: MarkdownBlock): string {
     if (/^ {0,3}(?:`{3,}|~{3,})\s*$/.test(code.at(-1) ?? '')) code.pop();
     const language = /^\W*([^\s{]*)/.exec(first)?.[1] ?? '';
     // A formula has no line for its language.
-    return [language === mathLanguage && noFormulas !== true ? '' : language, ...code].join('\n');
+    return [noFormulas !== true && languageOf(language) === mathLanguage ? '' : language, ...code].join('\n');
   }
   if (needsTree.test(source)) return wordsIn(treeOf(block).root);
   return source

@@ -4,6 +4,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { describe, expect, test } from 'vitest';
+import { colorsOf } from '../src/components/markdown-colors.ts';
 import { cut, type MarkdownBlock, type MarkdownCut } from '../src/components/markdown-cut.ts';
 import {
   Markdown,
@@ -570,6 +571,25 @@ describe('the rules of an application', () => {
     expect(html('```csv\na,b', true, rules)).toContain('<div title="csv">a,b true</div>');
     expect(html('```csv\na,b\n```', true, rules)).toContain('<div title="csv">a,b false</div>');
     expect(html('```constructor\na\n```', false, rules)).toContain('nd-code-block');
+  });
+
+  test('the name of a language has large or small letters, and can have more after a colon', () => {
+    const rules = { blocks: { csv: Own, suggestion: Own, 'a:b': Own } };
+    expect(html('```CSV\na,b\n```', false, rules)).toContain('<div title="csv">a,b false</div>');
+    expect(html('```suggestion:-0+1\na\n```', false, rules)).toContain(
+      '<div title="suggestion">a false</div>',
+    );
+    expect(html('```a:b\na\n```', false, rules)).toContain('<div title="a:b">a false</div>');
+    // Without a component, the name stays as it is in the text.
+    expect(html('```JSON:data\n{}\n```', false, rules)).toContain('JSON:data');
+    expect(html('```MATH\nx\n```')).toContain('nd-markdown-math');
+    const [block] = markdown.cut('```Math\nx\n```', false).blocks;
+    expect(block && markdown.words(block).trim()).toBe('x');
+  });
+
+  test('a file for a container has colors', () => {
+    const [line = []] = colorsOf('FROM node:24 AS build', 'dockerfile') ?? [];
+    expect(line.filter(({ kind }) => kind === 'keyword').map(({ text }) => text)).toEqual(['FROM']);
   });
 
   test('line breaks of a person', () => {

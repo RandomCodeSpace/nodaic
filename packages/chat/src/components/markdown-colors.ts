@@ -1,6 +1,9 @@
 // It loads later: the code of highlight.js for the usual languages.
 import type { CodeKind, CodeToken } from '@nodaic/ui';
 import highlighter from 'highlight.js/lib/common';
+import dockerfile from 'highlight.js/lib/languages/dockerfile';
+
+highlighter.registerLanguage('dockerfile', dockerfile);
 
 /** What each part is for highlight.js, and here. A part that is not in the list has the color of the text. */
 const kinds: Readonly<Record<string, CodeKind>> = {

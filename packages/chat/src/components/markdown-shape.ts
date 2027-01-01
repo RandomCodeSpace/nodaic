@@ -66,8 +66,12 @@ function formulaOf({ children: [only, more] }: Paragraph): RootContent | undefin
 /** The language of a block of code that is a formula, as on GitHub */
 export const mathLanguage = 'math';
 
+/** The name of a language in small letters, without what stands after it, for example the lines in "suggestion:-0+1". */
+export const languageOf = (lang: string | null | undefined): string =>
+  (/^[^\s{:]+/.exec(lang ?? '')?.[0] ?? '').toLowerCase();
+
 function changed(node: RootContent, isBlock: boolean, noFormulas: boolean): RootContent | undefined {
-  if (node.type === 'code' && node.lang === mathLanguage && !noFormulas)
+  if (node.type === 'code' && !noFormulas && languageOf(node.lang) === mathLanguage)
     return { type: 'math', value: node.value, position: node.position, isCode: true };
   if (node.type === 'html') return htmlOf(node, isBlock);
   if (node.type === 'paragraph') return formulaOf(node) ?? node;

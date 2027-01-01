@@ -81,7 +81,7 @@ import { headTone, roomOf } from './markdown-runs.ts';
 import { watchSame } from './markdown-same.ts';
 import { wordsIn } from './markdown-seen.ts';
 import { holdTree, treeOf, withoutFormulas } from './markdown-tree.ts';
-import { mathLanguage, type AlertKind } from './markdown-shape.ts';
+import { languageOf, mathLanguage, type AlertKind } from './markdown-shape.ts';
 import type { TextBlock } from './text-format.ts';
 import { MarkdownCode, MarkdownFormula } from './markdown-code.tsx';
 import { LateLink, outside, RuleLink } from './markdown-link.tsx';
@@ -864,9 +864,13 @@ function drawCode(
 ): ReactElement {
   const language = /^[^\s{]+/.exec(lang ?? '')?.[0] ?? '';
   const { blocks } = pen.rules;
-  const Own = blocks && Object.hasOwn(blocks, language) ? blocks[language] : undefined;
-  const Block = Own ?? MarkdownCode;
-  return <Block key={key} text={text} language={language} growing={pen.block.growing && isOpen(node, pen)} />;
+  const growing = pen.block.growing && isOpen(node, pen);
+  const own = blocks && [language, languageOf(lang)].find((name) => Object.hasOwn(blocks, name));
+  const Own = own === undefined ? undefined : blocks?.[own];
+  if (own === undefined || !Own)
+    return <MarkdownCode key={key} text={text} language={language} growing={growing} />;
+  // The component gets the name that it is for.
+  return <Own key={key} text={text} language={own} growing={growing} />;
 }
 
 function draw(node: Nodes, key: number, pen: Pen): ReactNode {

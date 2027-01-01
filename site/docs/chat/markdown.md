@@ -242,7 +242,8 @@ person sees where a commit or a name comes again. This adds no element.
 ## Draw the code of a language yourself
 
 `blocks` has a component for a language, for example for a diagram. It draws one element. `growing` says that the code is not
-complete.
+complete. Write the name of the language in small letters. It is also for "MERMAID", and `suggestion` is also for
+"suggestion:-0+1".
 
 ```tsx
 import type { MarkdownCodeBlockProps, MarkdownRules } from '@nodaic/chat/markdown';

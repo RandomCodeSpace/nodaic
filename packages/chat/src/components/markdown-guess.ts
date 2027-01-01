@@ -51,7 +51,7 @@ export function guess(given: TextBlock, width: number): number {
     case 'fence': {
       const code = lines.slice(1, /^ {0,3}(?:`{3,}|~{3,})\s*$/.test(lines.at(-1) ?? '') ? -1 : undefined);
       // With a language, there is a line for its name.
-      return codeHeight(code, width) + (/^\W*(?!math\b)\w/.test(lines[0] ?? '') ? 33 : 0) + space;
+      return codeHeight(code, width) + (/^\W*(?!math\b)\w/i.test(lines[0] ?? '') ? 33 : 0) + space;
     }
     case 'table': {
       const all = lines.filter((one) => one.trim() !== '').length - 1;

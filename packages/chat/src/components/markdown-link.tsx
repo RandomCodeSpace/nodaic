@@ -1,6 +1,14 @@
 import { FileLink, Link } from '@nodaic/ui';
 import { safeHref, sameValue, useStarted } from '@nodaic/ui/internal';
-import { useEffect, useReducer, useRef, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import {
+  isValidElement,
+  useEffect,
+  useReducer,
+  useRef,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { LayeredWord, type WordLayers } from './markdown-layers.tsx';
 import type { LinkSource, MarkdownLink } from './markdown-rules.tsx';
 
@@ -34,8 +42,21 @@ export interface RuleLinkProps {
 /** The list or the tip opens it, so a press does nothing more. */
 const nothing = (): void => undefined;
 
+/** A picture in a link says more than the name of its target, so it stays. */
+const hasPicture = (children: ReactNode): boolean =>
+  Array.isArray(children) && children.some((child) => isValidElement(child) && child.type === 'img');
+
 /** What a rule of the application gives for a link, for code or for a word. */
 export function RuleLink({ link, words, layers, children }: RuleLinkProps): ReactElement {
+  if (hasPicture(children) && (link.kind === 'file' || link.label !== undefined || link.icon)) {
+    const { label, name = words === '' ? label : undefined, ...others } = link;
+    const own: MarkdownLink = { ...others, kind: 'link', name, icon: undefined, detail: undefined };
+    return (
+      <RuleLink link={own} words={words} {...(layers && { layers })}>
+        {children}
+      </RuleLink>
+    );
+  }
   const { kind, href, onOpen, label, icon, iconOnly = false, name: said, detail, choices, tip } = link;
   if (!layers && (choices || typeof tip === 'function'))
     return (

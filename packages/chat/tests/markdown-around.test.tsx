@@ -86,6 +86,8 @@ const word = (icon: boolean): MarkdownRules => ({
   words: [{ find: /Tool A/, link: () => ({ kind: 'link', iconOnly: true, ...(icon && { icon: <svg /> }) }) }],
 });
 
+const ownFiles = (address: string): string => `/files/${address}`;
+
 describe('what a rule gives', () => {
   const never: LinkSource = { read: () => undefined, watch: () => () => undefined };
 
@@ -112,6 +114,38 @@ describe('what a rule gives', () => {
     expect(
       html('![A](a.png)', { image: () => ({ kind: 'link', href: 'javascript:alert(1)' }) }),
     ).not.toContain('href');
+  });
+
+  test('a picture in a link stays, also if a rule gives the link a different form', () => {
+    const picture = '<img src="/files/a.png" alt="A chart"/>';
+    const text = '[![A chart](a.png)](src/app.go)';
+    for (const look of [
+      { kind: 'file' },
+      { kind: 'file', label: 'src/app.go:12' },
+      { kind: 'link', label: 'Issue 12', detail: 'open', icon: <i /> },
+    ] as const) {
+      const markup = html(text, {
+        image: ownFiles,
+        link: () => ({ ...look, href: '/open', name: 'Open app.go' }),
+      });
+      expect(markup).toMatch(/<p><a [^>]*href="\/open"[^>]*>/);
+      expect(markup).toContain(`>${picture}</a></p>`);
+      expect(markup).toContain('aria-label="Open app.go"');
+      // Without a target, and before the target is known.
+      expect(html(text, { image: ownFiles, link: () => look })).toContain(picture);
+      expect(html(text, { image: ownFiles, link: () => never })).toContain(picture);
+    }
+    // A picture without words has the name of its target.
+    expect(
+      html('[![](a.png)](b)', {
+        image: ownFiles,
+        link: () => ({ kind: 'link', href: '/b', label: 'Issue 12' }),
+      }),
+    ).toContain('aria-label="Issue 12"');
+    // A picture that is only its words is no picture.
+    expect(html(text, { link: () => ({ kind: 'link', href: '/b', label: 'Issue 12' }) })).toContain(
+      '>Issue 12</a>',
+    );
   });
 
   test('a name is only for what opens something', () => {

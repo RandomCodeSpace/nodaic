@@ -156,7 +156,10 @@ export interface MarkdownRules {
    * server. With a link as from the other rules, the name of the picture opens it, and nothing loads.
    */
   image?: (address: string, alt: string, place: MarkdownPlace) => string | MarkdownPicture | MarkdownTarget;
-  /** Your component for the code blocks of a language, for example `mermaid`. It draws one element. */
+  /**
+   * Your component for the code blocks of a language, for example `mermaid`. It draws one element. The name here is in small
+   * letters. A text can also have large ones, and more after a colon: "suggestion:-0+1" is for `suggestion`.
+   */
   blocks?: Readonly<Record<string, ComponentType<MarkdownCodeBlockProps>>>;
   /** Your component for the tables, in the place of the one of Nodaic. It draws one element. */
   table?: ComponentType<MarkdownTableProps>;

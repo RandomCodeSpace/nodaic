@@ -4,6 +4,7 @@ import { CodeBlock } from '@nodaic/ui';
 import { late, useLayoutEffect, useScrollStop } from '@nodaic/ui/internal';
 import { useMemo, useRef, type ReactElement } from 'react';
 import type { MarkdownCodeBlockProps } from './markdown-rules.tsx';
+import { languageOf } from './markdown-shape.ts';
 
 const colors = late(() => import('./markdown-colors.ts'));
 const formulas = late(() => import('./markdown-formula.ts'));
@@ -15,7 +16,7 @@ const mostLetters = 100_000;
 export function MarkdownCode({ text, language, growing }: MarkdownCodeBlockProps): ReactElement {
   const wanted = !growing && language !== '' && text.length <= mostLetters;
   const loaded = colors.use(wanted);
-  const lines = useMemo(() => loaded?.colorsOf(text, language), [loaded, text, language]);
+  const lines = useMemo(() => loaded?.colorsOf(text, languageOf(language)), [loaded, text, language]);
   return (
     <CodeBlock
       {...(language ? { title: language } : { label: undefined })}
