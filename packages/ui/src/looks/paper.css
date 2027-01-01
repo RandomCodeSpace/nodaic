@@ -244,14 +244,15 @@
     --nd-edge-accent: inset 0 1px 0 #ffffff42, inset 0 -1px 0 #0000001a;
     /* How far the line of a raised part is outside of it. A box that cuts its content has this room inside. */
     --nd-edge-room: 1px;
-    /* A very light line, and around it a fade in the color of the surface. No part has a dark shadow. */
-    --nd-edge-raised: 0 0 0 1px light-dark(#342c1e0d, #f2eee50d), 0 0 0.5rem 0.1875rem var(--nd-raised);
     /*
-     * Three depths: a card is `raised`, a menu or a popover is `float`, and a window is above all of them. A menu can lie on a
-     * card with the same color, so its line is a little stronger.
+     * Three depths, each with a plain line: a card is `raised`, a menu or a popover is `float`, and a window is above all of
+     * them. What lies over the page has a small dark shadow below it. No part has light around it: it makes the words behind
+     * its edge pale.
      */
-    --nd-edge-float: 0 0 0 1px light-dark(#342c1e1f, #f2eee524), 0 0 0.75rem 0.3125rem var(--nd-float);
-    --nd-edge-window: 0 0 0 1px light-dark(#342c1e0d, #f2eee512), 0 0 0.75rem 0.3125rem var(--nd-raised);
+    --nd-edge-raised: 0 0 0 1px color-mix(in srgb, var(--nd-ink) 9%, transparent);
+    --nd-edge-float: 0 0 0 1px color-mix(in srgb, var(--nd-ink) 14%, transparent), 0 8px 20px -8px #0000004d;
+    --nd-edge-window:
+      0 0 0 1px color-mix(in srgb, var(--nd-ink) 14%, transparent), 0 16px 40px -12px #00000059;
     /* Around the field of a message while a person writes in it. For the keyboard, there is the line in `focus`. */
     --nd-edge-focus:
       0 0 0 1px color-mix(in srgb, var(--nd-accent) 38%, transparent),
