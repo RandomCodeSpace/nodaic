@@ -193,3 +193,21 @@ test('code that is `plain` has no ground, small letters and the same line', asyn
   expect(looks.paddingInlineStart).toBe('0px');
   await expectNoFaultsInAnyLook();
 });
+
+test('the list has its width before it measures its rows', async () => {
+  const seen: string[] = [];
+  const widthOf = (element: HTMLElement | null): void => {
+    if (element) seen.push(element.style.getPropertyValue('--nd-items-narrow'));
+  };
+  const List = ({ wide }: { wide: number }): ReactElement => (
+    <Rows ref={widthOf} label="Recent" rows={rows} wide={wide} onOpen={nothing} />
+  );
+  // React gives the refs of a page before it runs the first layout effect.
+  const { rerender } = await render(<List wide={400} />);
+  expect(seen).toEqual(['400px']);
+  await rerender(<List wide={360} />);
+  const list = document.querySelector<HTMLElement>('.nd-items');
+  expect(list?.style.getPropertyValue('--nd-items-narrow')).toBe('360px');
+  await rerender(<List wide={320} />);
+  expect(list?.style.getPropertyValue('--nd-items-narrow')).toBe('');
+});

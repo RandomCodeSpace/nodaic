@@ -1,4 +1,4 @@
-import { useRef, type ReactElement, type RefObject } from 'react';
+import { useCallback, useInsertionEffect, useRef, type ReactElement, type RefObject } from 'react';
 import { Button } from './button.tsx';
 import { SegmentMeter } from './meters.tsx';
 import type { RowItem, RowLine, RowWide, RowWords } from './rows-plan.ts';
@@ -159,16 +159,24 @@ const usual = { wide: 320, bar: 8 };
 /**
  * Gives the CSS the width of the narrow part, and the one of the scroll bar that this part has when it is alone. TRAP: a value
  * gives all rows their styles again, so a long list with the usual ones gets none.
+ *
+ * The answer is for the `ref` of the list. React calls it before all layout effects, so the first measure of the list has the
+ * width already. In an effect after it, all rows would get their styles two times.
  */
 export function useWideWidth(
   view: RefObject<HTMLElement | null>,
   body: RefObject<HTMLElement | null>,
   wide: number | undefined,
-): void {
+): (element: HTMLElement | null) => void {
+  const latest = useRef(wide);
+  useInsertionEffect(() => {
+    latest.current = wide;
+    if (view.current) writeWide(view.current, wide);
+  }, [view, wide]);
+  const hasWidth = wide !== undefined;
   useLayoutEffect(() => {
     const [box, content] = [view.current, body.current];
-    if (!box || !content || wide === undefined) return undefined;
-    if (wide !== usual.wide) box.style.setProperty('--nd-items-narrow', `${String(wide)}px`);
+    if (!box || !content || !hasWidth) return undefined;
     let last = hasOwnBars() ? usual.bar : 0;
     // The bar comes and goes with the height of the content.
     const sizes = new ResizeObserver(() => {
@@ -181,8 +189,15 @@ export function useWideWidth(
     sizes.observe(box);
     return () => {
       sizes.disconnect();
-      box.style.removeProperty('--nd-items-narrow');
       box.style.removeProperty('--nd-items-bar');
     };
-  }, [view, body, wide]);
+  }, [view, body, hasWidth]);
+  return useCallback((element) => {
+    if (element) writeWide(element, latest.current);
+  }, []);
+}
+
+function writeWide({ style }: HTMLElement, wide = usual.wide): void {
+  if (wide === usual.wide) style.removeProperty('--nd-items-narrow');
+  else style.setProperty('--nd-items-narrow', `${String(wide)}px`);
 }

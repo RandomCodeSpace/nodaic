@@ -358,8 +358,7 @@ export const Rows = withRef(function Rows<Label extends string>(
     staysAtStart: !inUse,
   });
   const { first, end } = near.range;
-  const joined = useJoinedRef(near.view, ref);
-  useWideWidth(near.view, near.body, wide);
+  const joined = useJoinedRef(near.view, useJoinedRef(useWideWidth(near.view, near.body, wide), ref));
   useEffect(() => (near.view.current ? watchUse(near.view.current, setInUse) : undefined), [near.view]);
   const { backToStart } = near.control;
   useLayoutEffect(() => {
