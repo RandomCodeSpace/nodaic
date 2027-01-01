@@ -1022,16 +1022,26 @@ describe('the sidebar', () => {
     expect(width(screen, 'side')).toBe(48);
     expect(width(screen, 'area')).toBe(1552);
     const sidebar = screen.container.querySelector<HTMLElement>('.nd-workspace-sidebar');
-    expect(sidebar?.inert).toBe(true);
+    // Its content is out of use without `inert` and `visibility`, because both give each element in it its styles again.
+    const inside = sidebar?.querySelector('button');
+    expect(inside?.checkVisibility({ visibilityProperty: true })).toBe(false);
+    expect(inside && getComputedStyle(inside).visibility).toBe('visible');
+    expect(sidebar?.inert).toBe(false);
+    expect(sidebar?.contains(document.elementFromPoint(24, 400))).toBe(false);
+    expect(screen.getByRole('region', { name: 'Folders' }).query()).toBeNull();
     expect(sidebar?.getBoundingClientRect().width).toBe(320);
     expect(change).toHaveBeenCalledExactlyOnceWith('sidebar', false, { reason: 'press' });
     const show = screen.getByRole('button', { name: 'Open navigation' });
     await expect.element(show).toHaveFocus();
-    await expect.poll(() => sidebar && getComputedStyle(sidebar).visibility).toBe('hidden');
+    await userEvent.tab();
+    expect(sidebar?.contains(document.activeElement)).toBe(false);
+    await userEvent.tab({ shift: true });
+    await expect.element(show).toHaveFocus();
     await expectNoFaults();
     await userEvent.keyboard('{Enter}');
     await expect.element(screen.getByRole('button', { name: 'Close navigation' })).toHaveFocus();
-    expect(sidebar?.inert).toBe(false);
+    expect(inside?.checkVisibility({ visibilityProperty: true })).toBe(true);
+    await expect.element(screen.getByRole('region', { name: 'Folders' })).toBeInTheDocument();
   });
 
   test('starts closed below 960 px, and a wide window opens it again', async () => {

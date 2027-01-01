@@ -156,6 +156,9 @@ type PanelPlace = 'beside' | 'sheet' | 'full';
 
 const places: readonly SidebarPlace[] = ['modal', 'over', 'narrow', 'wide'];
 
+/** `content-visibility: hidden` takes the content out of the keyboard, the screen reader and the drawing. */
+const leavesOut = (): boolean => typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'hidden');
+
 /** From here on, the window has room for a sidebar and a panel beside the content. */
 const roomForAll = 1400;
 
@@ -471,7 +474,8 @@ export const Workspace = withRef(function Workspace<
   useAlone(place, sheet);
   useAlone(place, shown && open && covering, outerRoot);
   useCover(aside, outer?.root, shown && covering && open);
-  useInert(bar, Boolean(sidebar) && !sideOpen);
+  // `inert` gives each element in the sidebar its styles again, so it is only for a browser that cannot leave out the content.
+  useInert(bar, Boolean(sidebar) && !sideOpen && !leavesOut());
   useInert(rail, railWidth > 0 && (sideOpen || sideAt === 'modal'));
   useAlone(side, sideModal);
   useFocusInto(open, place, {
@@ -619,6 +623,8 @@ export const Workspace = withRef(function Workspace<
                 role={sideModal ? 'dialog' : undefined}
                 aria-modal={sideModal || undefined}
                 aria-label={sidebar.label}
+                aria-hidden={sideOpen ? undefined : true}
+                data-nd-closed={sideOpen ? undefined : ''}
               >
                 <div className="nd-workspace-scroll nd">
                   {sidebar.content}

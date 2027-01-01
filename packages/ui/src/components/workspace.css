@@ -153,7 +153,10 @@
     inset-inline-end: calc((var(--nd-control) + 4px - 48px) / 2);
   }
 
-  /* The closed sidebar keeps its width, so its content is not laid out again. */
+  /*
+   * The closed sidebar keeps its width, so its content is not laid out again. `visibility` and
+   * `inert` go down to each element in it, and then a long list gets its styles again. So the content is only left out here.
+   */
   .nd-workspace-sidebar {
     --nd-size: inherit;
     --nd-width: inherit;
@@ -167,12 +170,12 @@
     --nd-code: var(--nd-pane-code);
     background: var(--nd-rail);
     outline: 0;
-    opacity: 0;
-    visibility: hidden;
+    clip-path: inset(50%);
+    content-visibility: hidden;
 
     [data-open] > & {
-      opacity: 1;
-      visibility: visible;
+      clip-path: none;
+      content-visibility: visible;
     }
 
     [data-place='over'] > & {
@@ -456,19 +459,27 @@
     block-size: 8px;
   }
 
-  /* Before the start of the page, only CSS knows the width of the window. */
-  @media (width < 80rem) {
+  /*
+   * Before the start of the page, only CSS knows the width of the window. TRAP: no `@media` for it. Where such a rule starts or
+   * ends, Chromium builds the complete style sheet again and lays out the full page.
+   */
+  .nd-workspace:not([data-started], [data-inside]) {
+    container: nd-workspace-start / inline-size;
+  }
+
+  @container nd-workspace-start (inline-size < 80rem) {
     .nd-workspace:not([data-started]) .nd-workspace-place {
       display: none;
     }
   }
 
-  @media (80rem <= width < 87.5rem) {
+  @container nd-workspace-start (80rem <= inline-size < 87.5rem) {
     .nd-workspace:not([data-started]) .nd-workspace-side[data-open][data-folds] {
       inline-size: 48px;
 
       & > .nd-workspace-sidebar {
-        visibility: hidden;
+        clip-path: inset(50%);
+        content-visibility: hidden;
       }
 
       & > .nd-workspace-rail {
@@ -477,31 +488,32 @@
     }
   }
 
-  @media (width < 60rem) {
+  @container nd-workspace-start (inline-size < 60rem) {
     .nd-workspace:not([data-started]) .nd-workspace-side[data-open] {
       inline-size: 0;
 
       &[data-rail] {
         inline-size: 48px;
       }
-    }
 
-    .nd-workspace:not([data-started]) .nd-workspace-sidebar {
-      visibility: hidden;
-    }
+      & > .nd-workspace-sidebar {
+        clip-path: inset(50%);
+        content-visibility: hidden;
+      }
 
-    .nd-workspace:not([data-started]) .nd-workspace-rail {
-      visibility: visible;
+      & > .nd-workspace-rail {
+        visibility: visible;
+      }
     }
   }
 
-  @media (width < 481px) {
+  @container nd-workspace-start (inline-size < 481px) {
     .nd-workspace:not([data-started]) .nd-workspace-side[data-rail] {
       inline-size: 0;
-    }
 
-    .nd-workspace:not([data-started]) .nd-workspace-rail {
-      visibility: hidden;
+      & > .nd-workspace-rail {
+        visibility: hidden;
+      }
     }
   }
 
