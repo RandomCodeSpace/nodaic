@@ -188,12 +188,19 @@ afterEach(async () => {
 
 // The first test of this file, because the page stops to listen when the code is here.
 test('the code comes when the page has time, and with the pointer or the focus on a button', async () => {
+  // A busy computer can have no time for many seconds. Safari has no such function.
+  if ('requestIdleCallback' in window)
+    vi.spyOn(window, 'requestIdleCallback').mockImplementation((run) =>
+      window.setTimeout(() => run({ didTimeout: false, timeRemaining: () => 50 }), 100),
+    );
   await render(
     <>
       <Actions />
       <p className="test-below">Below</p>
     </>,
   );
+  // The pointer of the test before can be at the place of the button.
+  await userEvent.hover(find('.test-below'));
   await expect.poll(() => network.asked).toBe(1);
   const again = async (): Promise<number> => {
     network.fail();
@@ -204,7 +211,7 @@ test('the code comes when the page has time, and with the pointer or the focus o
   await userEvent.hover(find('.test-below'));
   expect(network.asked).toBe(asked);
   await userEvent.hover(button);
-  expect(network.asked).toBe(asked + 1);
+  await expect.poll(() => network.asked).toBe(asked + 1);
   asked = await again();
   button.element().focus();
   expect(network.asked).toBe(asked + 1);
