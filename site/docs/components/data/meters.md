@@ -56,7 +56,14 @@ Each part of `ShareMeter` is as wide as its share of the sum. The parts have the
 [Space on a disk](../../../examples/meters/shares.tsx)
 
 Give a part a `tone` if it says something, for example if the disk is full. `free` is for the part that nobody uses. `limit`
-draws a mark, and `limitText` is the word below it. `MeterKey` has the words for the colors.
+draws a mark, and `limitText` is the word below it. With `limitTone`, the mark has a color, for example `attention` if something
+happens there. `MeterKey` has the words for the colors.
+
+With `tone`, the first part is the darkest one. If a different part is the most important one, give each part its own `shade`, from
+1 (the strongest) to 5: five shades are easy to tell apart, and also far from the part that is `free`. `MeterKey` takes the same
+parts, and `MeterColor` takes a `shade` for a word in your own list.
+
+[The parts of a memory, from light to dark](../../../examples/meters/shades.tsx)
 
 [A disk with a limit](../../../examples/meters/disk.tsx)
 

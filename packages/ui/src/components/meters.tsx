@@ -6,7 +6,8 @@ import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
 import { MeterMark } from './meter-mark.tsx';
 import type { NativeProps } from './native-props.ts';
-import { toneOf, tones, type Tone } from './tone.ts';
+import { oneOf } from './one-of.ts';
+import { toneOf, toneOrNone, tones, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 
 /** A meter has a name with all its values, or it is only decoration because words beside it say the same. */
@@ -300,8 +301,24 @@ export const GroupMeter = withRef(function GroupMeter<Value extends string, Labe
   );
 });
 
-/** The color of a part: a tone, or none for the part that nobody uses. Without both, it has its data color. */
-type PartColor = { tone?: Tone; free?: never } | { free?: boolean; tone?: never };
+/** A shade of the `tone` of the meter: 1 is the darkest and 5 the lightest. In a dark look, 1 is the lightest. */
+export type MeterShade = 1 | 2 | 3 | 4 | 5;
+
+const shades: readonly MeterShade[] = [1, 2, 3, 4, 5];
+
+/** The color of a part: a tone, a shade, or none for the part that nobody uses. Without these, it has its data color. */
+type PartColor =
+  | {
+      tone?: Tone;
+      /**
+       * Its own shade of the `tone` of the meter, or of grey, for example from 5 to 1 if the last part is the most important
+       * one. Five shades are easy to tell apart.
+       */
+      shade?: never;
+      free?: never;
+    }
+  | { shade: MeterShade; tone?: never; free?: never }
+  | { free?: boolean; tone?: never; shade?: never };
 
 export type SharePart = {
   label: string;
@@ -313,21 +330,29 @@ export type SharePart = {
 /** The color of one part in a bar and in the words for it. */
 function colorOf(part: PartColor, at: number, hue: Tone | undefined): object {
   if (part.free) return { 'data-free': '' };
+  if (part.shade !== undefined && shades.includes(part.shade)) {
+    const tone = toneOf(hue ?? 'neutral', 'neutral');
+    return { 'data-tone': tone, [tone === 'neutral' ? 'data-grey' : 'data-shade']: part.shade };
+  }
   if (part.tone === undefined && hue !== undefined && tones.includes(hue))
     return { 'data-tone': hue, 'data-shade': (at % 5) + 1 };
   return paint(part.tone, at);
 }
 
-/** A list of a known length must have 2 to 5 entries. */
+/** A list of a known length must have 2 to 5 entries, and one more if nobody uses it. */
 type Few<Parts extends readonly unknown[]> = number extends Parts['length']
   ? unknown
   : Parts['length'] extends 2 | 3 | 4 | 5
     ? unknown
-    : 'A share meter has 2 to 5 parts';
+    : [Parts['length'], Extract<Parts[number], { free: true }>] extends [6, infer Free]
+      ? [Free] extends [never]
+        ? 'A share meter has 2 to 5 parts'
+        : unknown
+      : 'A share meter has 2 to 5 parts';
 
 type FullMeter<Parts extends readonly SharePart[], Label extends string> = FrameProps<Label> & {
   whole?: never;
-  /** 2 to 5 parts. Each is as wide as its share of their sum. */
+  /** 2 to 5 parts, and one that is `free`. Each is as wide as its share of their sum. */
   parts: Parts & Few<Parts>;
   /** Draws the parts in shades of one color. Without it, each part has its data color. */
   tone?: Tone;
@@ -335,6 +360,8 @@ type FullMeter<Parts extends readonly SharePart[], Label extends string> = Frame
   limit?: number;
   /** The word below the mark of the `limit`, for example "Limit". */
   limitText?: string;
+  /** The color of the mark, for example `attention` if something happens at the limit. Without it, it has the color of the text. */
+  limitTone?: Tone;
 };
 
 /**
@@ -349,6 +376,7 @@ type CellMeter<Parts extends readonly SharePart[], Label extends string> = Frame
   tone?: Tone;
   limit?: never;
   limitText?: never;
+  limitTone?: never;
 };
 
 export type ShareMeterProps<
@@ -361,7 +389,7 @@ export const ShareMeter = withRef(function ShareMeter<
   const Parts extends readonly SharePart[],
   Label extends string,
 >(
-  { parts, whole, tone, limit, limitText, ...rest }: ShareMeterProps<Parts, Label>,
+  { parts, whole, tone, limit, limitText, limitTone, ...rest }: ShareMeterProps<Parts, Label>,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
   const list: readonly SharePart[] = parts;
@@ -396,7 +424,7 @@ export const ShareMeter = withRef(function ShareMeter<
           ),
         )}
       </span>
-      {place === undefined ? null : <MeterMark place={place} text={limitText} />}
+      {place === undefined ? null : <MeterMark place={place} text={limitText} tone={toneOrNone(limitTone)} />}
     </>,
   );
 });
@@ -467,16 +495,25 @@ export const DiffMeter = withRef(function DiffMeter<Label extends string>(
   );
 });
 
-export interface MeterColorProps extends Omit<NativeProps<'span'>, 'children' | 'part'> {
-  /** The place of the part in the `parts` of the meters, from 1. */
-  part: 1 | 2 | 3 | 4 | 5;
+export type MeterColorProps = Omit<NativeProps<'span'>, 'children' | 'part'> & {
   /** The `tone` of the meters, if they have one. */
   tone?: Tone;
-}
+} & (
+    | {
+        /** The place of the part in the `parts` of the meters, from 1. */
+        part: 1 | 2 | 3 | 4 | 5;
+        shade?: never;
+      }
+    | {
+        /** The `shade` of the part, if it has one. */
+        shade: MeterShade;
+        part?: never;
+      }
+  );
 
 /** The color of one part, for the head of the column that has its numbers. So the table needs no other key. */
 export const MeterColor = withRef(function MeterColor(
-  { part, tone, className, ...rest }: MeterColorProps,
+  { part = 1, shade, tone, className, ...rest }: MeterColorProps,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
   return (
@@ -485,7 +522,7 @@ export const MeterColor = withRef(function MeterColor(
       ref={ref}
       aria-hidden="true"
       className={cx('nd-meter-part nd-meter-color nd-meter-head', className)}
-      {...colorOf({}, part - 1, tone)}
+      {...colorOf(shade === undefined ? {} : { shade }, oneOf(part, shades, 1) - 1, tone)}
     />
   );
 });

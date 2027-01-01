@@ -18,8 +18,13 @@
     flex: none;
     inline-size: 0.125rem;
     border-radius: 1px;
-    background: var(--nd-ink);
+    --nd-pin: var(--nd-ink);
+    background: var(--nd-pin);
     box-shadow: 0 0 0 1px var(--nd-surface);
+
+    &[data-tone] {
+      --nd-pin: var(--nd-tone-point);
+    }
 
     @media (forced-colors: active) {
       background: CanvasText;

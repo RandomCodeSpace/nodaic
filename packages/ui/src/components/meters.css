@@ -220,6 +220,27 @@
     }
   }
 
+  /* The shades that an application gives. Also the fifth one is far from the part that nobody uses. */
+  .nd-meter-part[data-grey='1'] {
+    --nd-meter-color: color-mix(in srgb, var(--nd-ink) 88%, var(--nd-canvas));
+  }
+
+  .nd-meter-part[data-grey='2'] {
+    --nd-meter-color: color-mix(in srgb, var(--nd-ink) 66%, var(--nd-canvas));
+  }
+
+  .nd-meter-part[data-grey='3'] {
+    --nd-meter-color: color-mix(in srgb, var(--nd-ink) 54%, var(--nd-canvas));
+  }
+
+  .nd-meter-part[data-grey='4'] {
+    --nd-meter-color: color-mix(in srgb, var(--nd-ink) 42%, var(--nd-canvas));
+  }
+
+  .nd-meter-part[data-grey='5'] {
+    --nd-meter-color: color-mix(in srgb, var(--nd-ink) 30%, var(--nd-canvas));
+  }
+
   /* The share and the forecast are full bars, so their ends are round. */
   .nd-share-track > .nd-meter-part {
     border-radius: 0;

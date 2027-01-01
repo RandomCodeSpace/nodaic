@@ -7,6 +7,8 @@ import {
   ForecastMeter,
   GroupMeter,
   Meter,
+  MeterColor,
+  MeterKey,
   SegmentMeter,
   ShareMeter,
   type MeterState,
@@ -228,6 +230,57 @@ test('shares are as wide as their part of the sum, in data colors or shades of o
   for (const name of [/Colors/, /Shades/])
     expect(new Set(parts(name).map((part) => getComputedStyle(part).backgroundColor)).size).toBe(3);
 });
+
+/** How light a color is, from 0 to 1 */
+const lightOf = (color: string): number => {
+  const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!pen) return 0;
+  pen.fillStyle = color;
+  pen.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0, blue = 0] = pen.getImageData(0, 0, 1, 1).data;
+  return (red + green + blue) / 765;
+};
+const shaded = [
+  { label: 'a', value: 6, shade: 5 },
+  { label: 'b', value: 3, shade: 4 },
+  { label: 'c', value: 14, shade: 3 },
+  { label: 'd', value: 9, shade: 2 },
+  { label: 'e', value: 50, shade: 1 },
+  { label: 'free', value: 118, free: true },
+] as const;
+
+test.each([
+  ['paper', 'light', 1],
+  ['paper', 'dark', -1],
+  ['transit', 'light', 1],
+  ['transit', 'dark', -1],
+] as const)(
+  'each part can have its own shade, and all are easy to tell apart: %s, %s',
+  async (look, scheme, way) => {
+    setLook(look, scheme);
+    await render(
+      <div ref={room}>
+        <ShareMeter label="Shades" tone="neutral" parts={shaded} limit={134} limitTone="attention" />
+        <MeterKey tone="neutral" parts={shaded} />
+        <MeterColor shade={1} />
+      </div>,
+    );
+    const colors = parts(/Shades/).map((part) => getComputedStyle(part).backgroundColor);
+    const lights = colors.slice(0, 5).map(lightOf);
+    for (const [at, light] of lights.entries())
+      if (at > 0) expect(((lights[at - 1] ?? 0) - light) * way, String(at)).toBeGreaterThan(0.06);
+    // The words for the colors, and a mark alone, have the same ones.
+    const marks = [...document.querySelectorAll('.nd-meter-color')].map(
+      (one) => getComputedStyle(one).backgroundColor,
+    );
+    expect(marks).toEqual([...colors, colors[4]]);
+    const pin = document.querySelector('.nd-meter-pin');
+    const probe = document.querySelector<HTMLElement>('.nd-meter-head');
+    if (!pin || !probe) throw new Error('No mark');
+    probe.style.setProperty('background', 'var(--nd-attention-point)', 'important');
+    expect(getComputedStyle(pin).backgroundColor).toBe(getComputedStyle(probe).backgroundColor);
+  },
+);
 
 describe('forecast', () => {
   test('used lies on the forecast, a higher mark shows the expected, and more than all is cut', async () => {
