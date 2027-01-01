@@ -865,6 +865,38 @@ test('the menu of the toolbar gives the focus back with the keyboard', async () 
   expect(more.element().closest('li')?.contains(press('r2'))).toBe(true);
 });
 
+/** The names of the rows with buttons */
+const withTools = (): string[] =>
+  [...document.querySelectorAll('.nd-row-tools')].map(
+    (one) => one.closest('li')?.querySelector('.nd-items-name')?.textContent ?? '',
+  );
+test('the row under the pointer has its buttons while the focus is in the ones of a different row', async () => {
+  await render(
+    <Box>
+      <Rows
+        label="Threads"
+        rows={many(6)}
+        onOpen={() => undefined}
+        actions={() => [{ value: 'done', label: 'Done' }]}
+      />
+    </Box>,
+  );
+  press('r1')?.focus();
+  await userEvent.keyboard('{ArrowDown}{Tab}');
+  await expect.element(page.getByRole('button', { name: 'More actions' })).toHaveFocus();
+  const [first] = withTools();
+  const focus = document.activeElement;
+  await userEvent.hover(press('r4') ?? document.body);
+  await expect.poll(() => withTools().length).toBe(2);
+  expect(withTools()[0]).toBe(first);
+  expect(document.activeElement).toBe(focus);
+  // The keyboard goes on from its own row, and then there is one.
+  await userEvent.keyboard('{Shift>}{Tab}{/Shift}{ArrowDown}');
+  await expect.poll(() => withTools().length).toBe(1);
+  expect(document.activeElement).toBe(press('r3'));
+  expect(press('r3')?.closest('li')?.querySelector('.nd-row-tools')).not.toBeNull();
+});
+
 test('a tooltip shows a title that is cut, and the words of a sign', async () => {
   const title = 'A title that is much too long for a list with this small width';
   await render(

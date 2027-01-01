@@ -14,8 +14,8 @@ import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWords } from './words.tsx';
 
 // A long list has one toolbar and one menu for all of its rows. The toolbar goes into the row where the pointer rests, or
-// into the row that has the focus. A row itself costs only an attribute, and the application says what a person can do only
-// when somebody asks.
+// into the row that has the focus. A second one is there only while the focus is in the first one and the pointer is at a
+// different row. A row itself costs only an attribute, and the application says what a person can do only when somebody asks.
 
 interface ActionBase {
   value: string;
@@ -102,6 +102,23 @@ const longest = 300;
 /** A hand is never completely still, in pixels. */
 const shake = 3;
 
+/** One toolbar. Its `place` is the element that goes from row to row. */
+interface Bar {
+  place: HTMLElement;
+  at: 0 | 1;
+  owner: HTMLElement | null;
+  /** While the focus can be in the toolbar, its way is no stop. If it is one, Shift and Tab would not leave the row. */
+  way?: { element: HTMLElement; tabIndex?: number } | undefined;
+}
+
+const hasFocus = ({ place }: Bar): boolean => place.contains(document.activeElement);
+/** The person uses it with the keyboard. Firefox does not say it of a button that gets the focus back from a menu. */
+const isByKey = (bar: Bar): boolean =>
+  hasFocus(bar) && (lastInput.byKey || bar.place.querySelector(':focus-visible') !== null);
+/** The menu of its button is open. The focus is in the menu, and comes back to the button. */
+const hasMenu = ({ place }: Bar): boolean => place.querySelector('[aria-expanded="true"]') !== null;
+const isUnderPointer = ({ owner }: Bar): boolean => owner?.matches(':hover') === true;
+
 export function RowTools({
   list,
   menu,
@@ -112,53 +129,61 @@ export function RowTools({
   onAction,
 }: RowToolsProps): ReactElement | null {
   const words = useWords();
-  const [key, setKey] = useState<string>();
-  const [copied, setCopied] = useState<string>();
-  const [place] = useState(createPlace);
-  const owner = useRef<HTMLElement | null>(null);
-  /** While the focus can be in the toolbar, its way is no stop. If it is one, Shift and Tab would not leave the row. */
-  const way = useRef<{ element: HTMLElement; tabIndex?: number }>(undefined);
+  const [keys, setKeys] = useState<readonly (string | undefined)[]>([]);
+  const [copied, setCopied] = useState<{ key: string; value: string }>();
+  const [bars] = useState(createBars);
+  /** The bar that follows the pointer and the keyboard. */
+  const now = useRef<Bar | undefined>(bars[0]);
+  /** The bar that stays in its row, because the focus is in it and the pointer went to a different row. */
+  const held = useRef<Bar>(undefined);
   const [entered, setEntered] = useState(0);
   const wasEntered = useRef(0);
   useLayoutEffect(() => {
     const isNew = entered !== wasEntered.current;
     wasEntered.current = entered;
-    const first = isNew ? place?.querySelector<HTMLElement>('button, a') : null;
-    if (!first || !way.current) return;
-    way.current.tabIndex ??= way.current.element.tabIndex;
-    way.current.element.tabIndex = -1;
+    const bar = isNew ? bars.find(({ way }) => way?.element === document.activeElement) : undefined;
+    const first = bar?.place.querySelector<HTMLElement>('button, a');
+    if (!first || !bar?.way) return;
+    bar.way.tabIndex ??= bar.way.element.tabIndex;
+    bar.way.element.tabIndex = -1;
     first.focus({ preventScroll: true });
-  }, [entered, place]);
+  }, [bars, entered]);
 
-  const show = useCallback(
-    (used: HTMLElement | null) => {
-      const part = used?.querySelector(`[${toolsAttribute}]`);
-      const next = part?.getAttribute(toolsAttribute) === 'none' ? null : used;
-      const to = next && (part ?? next);
-      if (next === owner.current && (to === null || place?.parentElement === to)) return;
-      // The browser takes the focus from an element that moves, and gives it to nothing.
-      if (place?.contains(document.activeElement)) {
-        const [control] = [...(owner.current?.querySelectorAll<HTMLElement>('a, button') ?? [])];
-        const back = control && !place.contains(control) ? control : place.closest<HTMLElement>('[tabindex]');
-        back?.focus({ preventScroll: true });
-      }
-      owner.current?.removeAttribute(usedAttribute);
-      if (way.current?.tabIndex !== undefined) way.current.element.tabIndex = way.current.tabIndex;
-      way.current = undefined;
-      next?.setAttribute(usedAttribute, '');
-      owner.current = next;
-      setCopied(undefined);
-      setKey(next?.getAttribute(rowAttribute) ?? undefined);
-      // The same key can have a new element.
-      if (to === null) place?.remove();
-      else if (place) to.append(place);
-    },
-    [place],
-  );
+  const move = useCallback((bar: Bar, used: HTMLElement | null) => {
+    const { place, owner, at } = bar;
+    const part = used?.querySelector(`[${toolsAttribute}]`);
+    const next = part?.getAttribute(toolsAttribute) === 'none' ? null : used;
+    const to = next && (part ?? next);
+    if (next === owner && (to === null || place.parentElement === to)) return;
+    // The browser takes the focus from an element that moves, and gives it to nothing.
+    if (hasFocus(bar)) {
+      const [control] = [...(owner?.querySelectorAll<HTMLElement>('a, button') ?? [])];
+      const back = control && !place.contains(control) ? control : place.closest<HTMLElement>('[tabindex]');
+      back?.focus({ preventScroll: true });
+    }
+    owner?.removeAttribute(usedAttribute);
+    if (bar.way?.tabIndex !== undefined) bar.way.element.tabIndex = bar.way.tabIndex;
+    bar.way = undefined;
+    next?.setAttribute(usedAttribute, '');
+    bar.owner = next;
+    setCopied(undefined);
+    const key = next?.getAttribute(rowAttribute) ?? undefined;
+    setKeys((old) => (at === 0 ? [key, old[1]] : [old[0], key]));
+    // The same key can have a new element.
+    if (to === null) place.remove();
+    else to.append(place);
+  }, []);
+
+  /** Nobody uses the bar that stayed. */
+  const letGo = useCallback(() => {
+    const bar = held.current;
+    held.current = undefined;
+    if (bar) move(bar, null);
+  }, [move]);
 
   useLayoutEffect(() => {
     const element = list.current;
-    if (!element || !place) return undefined;
+    if (!element || !now.current) return undefined;
     watchInput();
     let scrolled = -Infinity;
     /** The row that gets the toolbar soon. */
@@ -178,24 +203,40 @@ export function RowTools({
       element.removeEventListener('pointermove', pass);
       next = null;
     };
+    const isMenuOpen = (): boolean => bars.some(hasMenu);
+    /** The bar that the next row gets. A bar with the focus of a person who uses the keyboard stays where it is. */
+    const free = (): Bar | undefined => {
+      const bar = now.current;
+      if (!bar || held.current || !isByKey(bar)) return bar;
+      held.current = bar;
+      now.current = bars.find((one) => one !== bar);
+      return now.current;
+    };
     const showNow = (used: HTMLElement | null): void => {
       stop();
-      show(used);
+      if (now.current) move(now.current, used);
+    };
+    /** For the pointer. In the row of the bar that stayed, that one is there. */
+    const showAt = (used: HTMLElement | null): void => {
+      stop();
+      if (held.current?.owner?.isConnected === false) letGo();
+      const bar = used === now.current?.owner ? now.current : free();
+      if (bar) move(bar, used === held.current?.owner ? null : used);
     };
     const showNext = (): void => {
       const left = Math.min(passed + rests, came + longest) - performance.now();
       // A toolbar that comes between the two halves of a press takes the press from the row.
       if (left > 1 || next?.matches(':active')) timer = setTimeout(showNext, left > 1 ? left : rests);
-      else if (next?.isConnected && !holdsFocus()) showNow(next);
+      else if (next?.isConnected && !isMenuOpen()) showAt(next);
       else stop();
     };
     const showSoon = (used: HTMLElement | null, { clientX: x, clientY: y }: PointerEvent): void => {
       if (used && used === next) return;
-      if (used === owner.current) {
+      if (used === now.current?.owner) {
         showNow(used);
         return;
       }
-      showNow(null);
+      showAt(null);
       next = used;
       if (!used) return;
       came = performance.now();
@@ -204,12 +245,8 @@ export function RowTools({
       element.addEventListener('pointermove', pass, { passive: true });
       timer = setTimeout(showNext, rests);
     };
-    /** The menu of its button is open. The focus is in the menu, and comes back to the button. */
-    const hasMenu = (): boolean => place.querySelector('[aria-expanded="true"]') !== null;
-    /** A person uses it with the keyboard, or has its menu open. After a press with the pointer, it follows the pointer. */
-    const holdsFocus = (): boolean => hasMenu() || place.querySelector(':focus-visible') !== null;
     const over = (event: PointerEvent): void => {
-      if (event.pointerType !== 'mouse' || holdsFocus()) return;
+      if (event.pointerType !== 'mouse' || isMenuOpen()) return;
       const byKey = lastInput.byKey && element.contains(document.activeElement);
       if (event.type === 'pointerover' && (byKey || performance.now() - scrolled < still)) {
         // The page moved below the pointer. The next real move of the pointer looks again.
@@ -219,21 +256,32 @@ export function RowTools({
       showSoon(row(event.target), event);
     };
     const leave = (): void => {
-      if (!holdsFocus()) showNow(null);
+      if (isMenuOpen()) return;
+      showAt(null);
+      // Without a pointer in the list, one bar is sufficient.
+      if (held.current) {
+        now.current = held.current;
+        held.current = undefined;
+      }
     };
     const focus = (event: FocusEvent): void => {
       if (!focusCameByKey()) return;
-      showNow(row(event.target));
       const { target } = event;
-      if (!(target instanceof HTMLElement) || !target.hasAttribute(wayAttribute)) return;
-      way.current ??= { element: target };
+      const used = row(target);
+      if (!held.current || used !== held.current.owner) showNow(used);
+      const bar = bars.find(({ owner }) => owner === used);
+      if (!bar || !(target instanceof HTMLElement) || !target.hasAttribute(wayAttribute)) return;
+      bar.way ??= { element: target };
       // The buttons come with the next drawing.
       setEntered((times) => times + 1);
     };
     const blur = (event: FocusEvent): void => {
-      const stays = event.relatedTarget instanceof Node && element.contains(event.relatedTarget);
+      const to = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+      // A row can be in a different one, for example a step in its turn.
+      if (held.current && row(to) !== held.current.owner && !hasMenu(held.current)) letGo();
       // A copy without the clipboard of the browser takes the focus for a moment.
-      if (!stays && !hasMenu() && owner.current?.matches(':hover') !== true) showNow(null);
+      if (element.contains(to) || isMenuOpen() || !now.current || isUnderPointer(now.current)) return;
+      showNow(null);
     };
     const scroll = (): void => {
       scrolled = performance.now();
@@ -252,59 +300,65 @@ export function RowTools({
       element.removeEventListener('focusin', focus);
       element.removeEventListener('focusout', blur);
       element.ownerDocument.removeEventListener('scroll', scroll, { capture: true });
-      place.remove();
-      owner.current?.removeAttribute(usedAttribute);
+      for (const { place, owner } of bars) {
+        place.remove();
+        owner?.removeAttribute(usedAttribute);
+      }
     };
-  }, [list, place, show]);
+  }, [bars, letGo, list, move]);
 
   const run = async (action: ItemAction, own: string, button: HTMLElement | null): Promise<void> => {
     const at = button ?? list.current;
     const target =
       button ?? list.current?.querySelector<HTMLElement>(`[${rowAttribute}="${CSS.escape(own)}"]`);
     if (await runAction(action, at, words.copied, () => onAction(action.value, own, target ?? null)))
-      setCopied(action.value);
+      setCopied({ key: own, value: action.value });
   };
-  const note = key === undefined ? undefined : noteOf?.(key);
-  const all = key === undefined ? [] : actionsOf(key);
-  const quick = all.filter(({ inRow }) => inRow);
-  const own = typeof size === 'function' ? size(key ?? '') : size;
+  const contentOf = (key: string): ReactElement => {
+    const note = noteOf?.(key);
+    const all = actionsOf(key);
+    const quick = all.filter(({ inRow }) => inRow);
+    const own = typeof size === 'function' ? size(key) : size;
+    return (
+      <>
+        {note === undefined ? null : (
+          <span className="nd-row-tools-note nd" title={note.title}>
+            {note.text}
+          </span>
+        )}
+        <QuickButtons
+          actions={quick}
+          size={own}
+          copied={copied?.key === key ? copied.value : undefined}
+          onRun={(action, button) => void run(action, key, button)}
+        />
+        {all.length > 0 && (more === 'always' || quick.length === 0) ? (
+          <IconButton
+            size={own}
+            label={words.moreActions}
+            // In a narrow place, the words before the buttons are not in view.
+            {...(note && { title: `${words.moreActions}\n${note.title ?? note.text}` })}
+            {...menu.button(key)}
+          >
+            <MoreIcon />
+          </IconButton>
+        ) : null}
+      </>
+    );
+  };
   return (
     <>
-      {place && key !== undefined
-        ? createPortal(
-            <>
-              {note === undefined ? null : (
-                <span className="nd-row-tools-note nd" title={note.title}>
-                  {note.text}
-                </span>
-              )}
-              <QuickButtons
-                actions={quick}
-                size={own}
-                copied={copied}
-                onRun={(action, button) => void run(action, key, button)}
-              />
-              {all.length > 0 && (more === 'always' || quick.length === 0) ? (
-                <IconButton
-                  size={own}
-                  label={words.moreActions}
-                  // In a narrow place, the words before the buttons are not in view.
-                  {...(note && { title: `${words.moreActions}\n${note.title ?? note.text}` })}
-                  {...menu.button(key)}
-                >
-                  <MoreIcon />
-                </IconButton>
-              ) : null}
-            </>,
-            place,
-          )
-        : null}
+      {bars.map(({ place, at }) => {
+        const key = keys[at];
+        return key === undefined ? null : createPortal(contentOf(key), place, String(at));
+      })}
       <SharedMenu
         menu={menu}
         onClosed={() => {
           // The person went to a different place with the press that closed it.
-          if (!place?.contains(document.activeElement) && owner.current?.matches(':hover') !== true)
-            show(null);
+          if (held.current && !hasFocus(held.current)) letGo();
+          const bar = now.current;
+          if (bar && !hasFocus(bar) && !isUnderPointer(bar)) move(bar, null);
         }}
       >
         {(id) => menuCode.now()?.itemsFor(actionsOf(id), (action) => void run(action, id, null))}
@@ -394,9 +448,11 @@ export function RowButtons({
 
 const offFor = ({ off }: ItemAction): Off => (off === undefined ? {} : { disabled: true, reason: off });
 
-function createPlace(): HTMLElement | null {
-  if (typeof document === 'undefined') return null;
-  const place = document.createElement('div');
-  place.className = 'nd-row-tools nd';
-  return place;
+function createBars(): readonly Bar[] {
+  if (typeof document === 'undefined') return [];
+  return ([0, 1] as const).map((at) => {
+    const place = document.createElement('div');
+    place.className = 'nd-row-tools nd';
+    return { place, at, owner: null };
+  });
 }
