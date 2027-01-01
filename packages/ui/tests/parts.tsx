@@ -14,6 +14,16 @@ const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www
 
 /** One example of each component. The server test fails if a component is not in this list. */
 export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<Element>>>> = {
+  AnswerButtons: (
+    <ui.AnswerButtons
+      aria-label="Keep the old files?"
+      onAnswer={nothing}
+      options={[
+        { value: 'keep', label: 'Keep them', detail: 'They need 2 GB.', recommended: true },
+        { value: 'remove', label: 'Remove them', warning: 'For ever.', detail: 'Nobody can get them back.' },
+      ]}
+    />
+  ),
   Avatar: <ui.Avatar name="Ada Lovelace" />,
   AvatarGroup: (
     <ui.AvatarGroup label="Members" max={2}>
@@ -654,6 +664,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     >
       Text
     </ui.Reader>
+  Recommended: <ui.Recommended />,
   ),
   ScrollArea: (
     <ui.ScrollArea label="History" more>

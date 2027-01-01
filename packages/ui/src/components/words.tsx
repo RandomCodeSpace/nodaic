@@ -76,6 +76,8 @@ export const english = {
   qrNoRoom: 'This place is too narrow for the code.',
   qrTooLong: 'This text is too long for the code.',
   recent: 'Recent',
+  /** The mark on a choice */
+  recommended: 'Recommended',
   remove: (name: string): string => `Remove ${name}`,
   removeFilter: (name: string): string => `Remove filter: ${name}`,
   resizeHint: 'Drag to resize · Double-click to reset',

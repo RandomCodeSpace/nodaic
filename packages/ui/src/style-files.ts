@@ -5,6 +5,7 @@ export const styleFiles = {
   ui: {
     'action-dialog': 'base',
     answer: 'base',
+    'answer-buttons': 'base recommended spinner',
     avatar: 'base',
     'back-provider': 'base',
     banner: 'base button icons tone',
@@ -107,6 +108,7 @@ export const styleFiles = {
     'radio-group': 'base choice field info-tip',
     rating: 'base radio-group visually-hidden',
     reader: 'base button dialog icons info-tip kbd lift scroll-body scroll-more unsaved window-head',
+    recommended: 'base icons',
     'relative-time': 'base time tooltip',
     'resize-handle': 'base',
     row: 'base button flow icons open-card row-input rows tooltip',

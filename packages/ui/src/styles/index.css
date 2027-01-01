@@ -3,6 +3,7 @@
 @import './page.css';
 @import './tone.css';
 @import '../components/answer.css';
+@import '../components/answer-buttons.css';
 @import '../components/avatar.css';
 @import '../components/banner.css';
 @import '../components/breadcrumbs.css';
@@ -94,6 +95,7 @@
 @import '../components/qr-code.css';
 @import '../components/question.css';
 @import '../components/rating.css';
+@import '../components/recommended.css';
 @import '../components/resize-handle.css';
 @import '../components/row.css';
 @import '../components/row-ground.css';

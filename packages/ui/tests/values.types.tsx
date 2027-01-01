@@ -89,6 +89,18 @@ export const names = [
   <ui.RadioGroup key="" options={sizes} defaultValue="s" />,
   // @ts-expect-error -- no option has this value
   <ui.RadioGroup key="" options={sizes} defaultValue="m" />,
+  <ui.RadioGroup key="" options={[{ value: 's', label: <b>S</b> }]} defaultValue="s" columns letters={24} />,
+  <ui.AnswerButtons
+    key=""
+    aria-label="Size?"
+    options={sizes}
+    onAnswer={(size: 's' | 'l') => size}
+    busy="s"
+  />,
+  // @ts-expect-error -- no option has this value
+  <ui.AnswerButtons key="" aria-label="Size?" options={sizes} onAnswer={run} busy="m" />,
+  // @ts-expect-error -- the group needs the question as its name
+  <ui.AnswerButtons key="" options={sizes} onAnswer={run} />,
   <ui.Segmented key="" options={sizes} defaultValue="s" />,
   // @ts-expect-error -- no option has this value
   <ui.Segmented key="" options={sizes} defaultValue="m" />,
