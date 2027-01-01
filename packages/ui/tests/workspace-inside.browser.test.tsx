@@ -1,6 +1,6 @@
 // A workspace in the content of a different one, as in an application that keeps some documents in the page.
 import * as React from 'react';
-import { Profiler, StrictMode, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { Fragment, Profiler, StrictMode, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -9,10 +9,12 @@ import {
   Dialog,
   Menu,
   MenuItem,
+  ProseImage,
   RailButton,
   Tooltip,
   usePanelRoom,
   usePanelStand,
+  ViewerPlace,
   Workspace,
   type WorkspaceChange,
 } from '../src/index.ts';
@@ -446,25 +448,31 @@ function Popups({ name }: { name: string }): ReactElement {
   );
 }
 
-function Layers({ expanded = false }: { expanded?: boolean }): ReactElement {
+const dot = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>')}`;
+
+function Layers({ expanded = false, place }: { expanded?: boolean; place?: boolean }): ReactElement {
   const [open, setOpen] = useState(expanded);
+  const Around = place ? ViewerPlace : Fragment;
   return (
     <Workspace sidebar={{ label: 'Folders', rail: <RailButton />, content: <Popups name="folders" /> }}>
       {head('outer')}
-      <Workspace
-        panel={{
-          id: 'layers',
-          label: 'Notes',
-          open,
-          expanded,
-          onOpenChange: setOpen,
-          content: <Popups name="notes" />,
-        }}
-      >
-        {head('inner')}
-        <RailButton label="Folders" />
-        <Button onClick={() => setOpen(true)}>Open the notes</Button>
-      </Workspace>
+      <Around>
+        <Workspace
+          panel={{
+            id: 'layers',
+            label: 'Notes',
+            open,
+            expanded,
+            onOpenChange: setOpen,
+            content: <Popups name="notes" />,
+          }}
+        >
+          {head('inner')}
+          <RailButton label="Folders" />
+          <Button onClick={() => setOpen(true)}>Open the notes</Button>
+          {place ? <ProseImage src={dot} alt="Sales" /> : null}
+        </Workspace>
+      </Around>
     </Workspace>
   );
 }
@@ -518,9 +526,12 @@ describe('a high z-index in the content', () => {
     ['over all', 1600, true],
     ['as a sheet', 1000, false],
     ['as a full sheet', 420, false],
-  ])('the panel is above it: %s', async (_, size, expanded) => {
-    await page.viewport(size, 800);
-    const screen = await render(<Layers expanded={expanded} />);
+    // A window of 1280 px at 200 %
+    ['as a sheet over the rail, in a place for pictures', 640, false, true],
+    ['over all, in a place for pictures', 1600, true, true],
+  ])('the panel is above it: %s', async (_, size, expanded, place = false) => {
+    await page.viewport(size, place ? 400 : 800);
+    const screen = await render(<Layers expanded={expanded} place={place} />);
     if (!expanded) await press(screen, 'Open the notes');
     const part = document.querySelector('.nd-workspace-panel');
     // Also in the middle of its movement.
@@ -532,6 +543,19 @@ describe('a high z-index in the content', () => {
     }
     expect(covered(part)).toEqual([]);
     await popups(screen, 'notes');
+  });
+
+  test('a picture is above the content and its panel', async () => {
+    await page.viewport(1600, 800);
+    const screen = await render(<Layers place />);
+    await press(screen, 'Open the notes');
+    await press(screen, 'Sales');
+    await expect.element(screen.getByRole('dialog')).toBeVisible();
+    await still();
+    // The notice of the outer one is above all of its content.
+    expect(new Set(covered(document.querySelector('.nd-viewer-over')))).toEqual(new Set(['test-above']));
+    document.querySelector('[data-place="outer"]')?.remove();
+    expect(covered(document.querySelector('.nd-viewer-over'))).toEqual([]);
   });
 
   test.each([

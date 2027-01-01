@@ -1,8 +1,8 @@
 /* A picture or a drawing in the place of the content, and over all on a phone. */
 @layer nodaic.parts {
   .nd-viewer-place {
+    /* TRAP: it and its content are no layer. The sheet of a `Workspace` in it must come above the sidebar of the outer one. */
     position: relative;
-    isolation: isolate;
     /* In a row or a column of your page, it takes the space that is left. */
     flex: 1 1 0%;
     min-inline-size: 0;
@@ -15,8 +15,6 @@
     /* If the place has no height of its own, it keeps the one of its content while a picture covers it. */
     contain-intrinsic-block-size: auto none;
     overflow: auto;
-    /* No part of the content is above the picture. */
-    isolation: isolate;
     scrollbar-width: thin;
 
     &:focus-visible {
@@ -27,6 +25,8 @@
     /* It keeps its places of reading, and its elements get no new style. */
     &[data-covered] {
       content-visibility: hidden;
+      /* No part of the content is above the picture. */
+      isolation: isolate;
       /* A box that scrolls without a stop for the Tab key is a fault for a check of the page. This one is out of use. */
       overflow: hidden;
     }
@@ -35,7 +35,7 @@
   .nd-viewer-over {
     position: absolute;
     inset: 0;
-    z-index: 1;
+    z-index: 0;
     display: flex;
     flex-direction: column;
     background: var(--nd-panel);
