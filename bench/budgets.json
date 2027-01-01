@@ -333,7 +333,7 @@
     },
     "TurnLine": { "elements": 15, "pieces": 4 },
     "Veil": { "elements": 7, "shared": 2, "pieces": 2, "observed": 1, "backWrites": 3 },
-    "ViewerPlace": { "elements": 4, "shared": 5, "pieces": 3, "observed": 2 },
+    "ViewerPlace": { "elements": 4, "shared": 5, "pieces": 2, "observed": 2 },
     "VisuallyHidden": { "elements": 1, "pieces": 1 },
     "Welcome": { "elements": 10 },
     "Workspace": {
