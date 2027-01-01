@@ -136,7 +136,7 @@ export const styleFiles = {
     spinner: 'base tone',
     splitter: 'base resize-handle',
     stack: 'base layout',
-    stat: 'base icons tone visually-hidden',
+    'stat-number': 'base icons tone visually-hidden',
     'state-icon': 'base tone',
     steps: 'base icons visually-hidden',
     'stop-track': 'base button menu',

@@ -30,4 +30,4 @@ Put the unit in the value or in the label, so that the number has a meaning alon
 
 The stat also accepts the attributes of a `dl`.
 
-[StatProps](../../../../packages/ui/src/components/stat.tsx#StatProps)
+[StatProps](../../../../packages/ui/src/components/stat-number.tsx#StatProps)
