@@ -218,6 +218,15 @@ describe('a file that changes', () => {
     expect(textsOf(after)).toEqual(more.map(({ text }) => text));
   });
 
+  test('gives a file the same names in each visit, also if the files come in a different order', () => {
+    const files = ['a.ts', 'b.ts'].map((path) => ({ path, hunks: [hunk(1, 1, ...context(1, 400))] }));
+    const plan = codePlanner();
+    plan(input([{ path: 'a.ts', state: 'loading' }, ...files.slice(1)]));
+    const names = slicesOf(plan(input(files)).pieces).map(({ key }) => key);
+    expect(new Set(names).size).toBe(names.length);
+    expect(slicesOf(codePlanner()(input(files)).pieces).map(({ key }) => key)).toEqual(names);
+  });
+
   test('draws a word again if the line that it is compared with is in a different slice', () => {
     const plan = codePlanner();
     const removed = Array.from({ length: 20 }, (_, at) => ({

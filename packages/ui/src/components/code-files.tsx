@@ -23,6 +23,7 @@ import type { Name } from './closed-types.ts';
 import { highlights, pickAttribute, rangeIn, selectedText } from './code-files-copy.ts';
 import { DrawnSlices, type LineColors } from './code-files-lines.tsx';
 import {
+  between,
   columnsOf,
   firstFiles,
   firstLines,
@@ -281,20 +282,44 @@ export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label>
 
 const nothing: ReadonlySet<string> = new Set();
 
+/** The place of the reader, and where its piece was. The file can have different lines in the next visit. */
+interface KeptPlace {
+  place: NearPlace;
+  /** The piece of the place. */
+  piece: CodePiece | undefined;
+}
+
+/** The place in the lines of this visit. If its file changed, it stays near the same line, or at least in the same file. */
+function placeAgain(
+  { place, piece }: KeptPlace,
+  pieces: readonly CodePiece[],
+  heightOf: (piece: CodePiece) => number,
+): NearPlace | undefined {
+  if (place.end || !piece) return place;
+  const at = piece.kind === 'lines' ? piece.at : -1;
+  const same = pieces.find(({ key }) => key === piece.key);
+  if (same && (same.kind !== 'lines' || same.at === at)) return place;
+  const own = pieces.find((each) => hasLine(each, piece.file, at));
+  if (own)
+    return { key: own.key, above: place.above + (heightOf(own) * (at - own.at)) / (own.to - own.from) };
+  const head = pieces.find(({ file }) => file === piece.file);
+  return head && { key: head.key, above: 0 };
+}
+
 /** What a view keeps for the next visit. */
 class Visit {
   readonly near: NearMemory = nearMemory();
-  #place: NearPlace | undefined;
+  #place: KeptPlace | undefined;
   #folds: ReadonlySet<string> = nothing;
   #open: ReadonlySet<string> = nothing;
-  get place(): NearPlace | undefined {
+  get place(): KeptPlace | undefined {
     return this.#place;
   }
   get folds(): ReadonlySet<string> {
     return this.#folds;
   }
-  keepPlace(place: NearPlace | undefined): void {
-    this.#place = place;
+  keepPlace(place: NearPlace | undefined, pieces: readonly CodePiece[]): void {
+    this.#place = place && { place, piece: pieces.find(({ key }) => !place.end && key === place.key) };
   }
   keepFolds(folds: ReadonlySet<string>): void {
     this.#folds = folds;
@@ -472,7 +497,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const probe = useRef<HTMLSpanElement>(null);
   const lastMeasured = useRef(measured);
   const startPlace = (): NearPlace | undefined => {
-    if (visit.place || !start) return visit.place;
+    if (visit.place) return placeAgain(visit.place, plan.pieces, (piece) => guess(piece, measured.width));
+    if (!start) return undefined;
     const id = plan.idOf(start);
     const own = id === undefined ? undefined : plan.files.get(id);
     if (!own) return undefined;
@@ -505,7 +531,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       return box ? box.top - own.element.getBoundingClientRect().top - top : 0;
     },
     onStop: (place, isAtStart) => {
-      if (!small) visit.keepPlace(isAtStart ? undefined : place);
+      if (!small) visit.keepPlace(isAtStart ? undefined : place, latest.current.items);
     },
     // One column and two sides have the lines in a different order, so the slices say nothing.
     onReplace: (reader) => {
@@ -950,7 +976,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const view = viewOf();
     if (!seen || !view) return;
     if (lastRun.current && own.isShown()) lastRun.current.place ??= own.place();
-    if (!small) visit.keepPlace(own.isAtStart() ? undefined : own.place());
+    if (!small) visit.keepPlace(own.isAtStart() ? undefined : own.place(), latest.current.items);
     const inView = list.slice(seen.first, seen.end);
     const [reads] = inView.flatMap((piece) => present.files.get(piece.file) ?? []);
     if (reads && reads.id !== seenFile.current) {
@@ -1112,7 +1138,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         const piece = line && list.find((each) => hasLine(each, line.file, line.at));
         return piece ? [piece.key] : [];
       });
-      keep({ selection: keys.join('\n') });
+      keep({ selection: keys.join(between) });
     });
     // oxlint-disable-next-line react/exhaustive-deps -- one listener, which reads the newest list
   }, []);
@@ -1560,7 +1586,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     );
     const [one, two] = [slices[0], slices.at(-1)];
     if (!one || !two) return false;
-    flushSync(() => keep({ selection: `${one.key}\n${two.key}` }));
+    flushSync(() => keep({ selection: `${one.key}${between}${two.key}` }));
     const from = drawn.byKey.get(one.key)?.element.querySelector('.nd-listing-text');
     const to = drawn.byKey.get(two.key)?.element.lastElementChild;
     if (!from || !to) return false;

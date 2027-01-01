@@ -204,11 +204,14 @@ export function spanOf(file: FilePlan, lines: CodeRange, side: DiffSide = 'new')
 export interface Used {
   /** The piece with the focus, or an empty text. */
   focus: string;
-  /** The pieces with the two ends of the selection, one in each line. */
+  /** The names of the pieces with the two ends of the selection, with `between` between them. */
   selection: string;
   /** The places with the focus or with typed words. */
   places: ReadonlySet<string>;
 }
+/** No name has it. */
+export const between = '\0';
+
 export const noUse: Used = { focus: '', selection: '', places: new Set() };
 export const sameUse = (one: Used, two: Used): boolean =>
   one.focus === two.focus &&
@@ -230,7 +233,7 @@ export interface PagePart {
 
 /** What is in the page, by file. */
 export function partsOf(items: readonly CodePiece[], first: number, end: number, used: Used): PagePart[] {
-  const keys = new Set([used.focus, ...used.selection.split('\n'), ...used.places].filter(Boolean));
+  const keys = new Set([used.focus, ...used.selection.split(between), ...used.places].filter(Boolean));
   const isUsed = keys.size > 0;
   const parts: PagePart[] = [];
   let away = new Set<string>();

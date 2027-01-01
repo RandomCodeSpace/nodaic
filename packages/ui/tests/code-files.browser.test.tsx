@@ -681,6 +681,45 @@ test('a view with a name keeps its place also if it goes away in the middle of a
   expect(topOf(firstLine())).toBeCloseTo(top, 0);
 });
 
+/** To the middle of the third file. */
+const scrollIn = async (): Promise<void> => {
+  await rest();
+  await scrollTo(10_500);
+  await rest();
+  expect(textOf(firstLine())).toMatch(/^three /u);
+};
+
+describe('a view with a name comes back to the same file', () => {
+  const seven = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+  const all = seven.map((name) => fileOf(name, 200));
+
+  test('also if the files came in a different order', async () => {
+    const files = seven.map((name): CodeFile =>
+      name === 'three' ? fileOf(name, 200) : { path: `src/${name}.ts`, state: 'loading' },
+    );
+    const screen = await render(<View memory="order" files={files} />);
+    await rest();
+    await screen.rerender(<View memory="order" files={all} />);
+    await scrollIn();
+    const [text, top] = [textOf(firstLine()), topOf(firstLine())];
+    await screen.unmount();
+    await render(<View memory="order" files={all} />);
+    await rest();
+    expect(textOf(firstLine())).toBe(text);
+    expect(topOf(firstLine())).toBeCloseTo(top, 0);
+  });
+
+  test('also if its lines changed', async () => {
+    const screen = await render(<View memory="lines" files={all} />);
+    await scrollIn();
+    await screen.unmount();
+    const files = seven.map((name) => fileOf(name, name === 'three' ? 20 : 200));
+    await render(<View memory="lines" files={files} />);
+    await rest();
+    expect(topOf(headOf('src/three.ts'))).toBeCloseTo(0, 0);
+  });
+});
+
 describe('long lines', () => {
   test('wrap in a narrow view, and in a wide one each file scrolls to the side alone', async () => {
     await page.viewport(500, 700);

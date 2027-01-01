@@ -254,6 +254,8 @@ export interface FilePlan {
   file: CodeFile;
   /** All lines, also if the file is folded. */
   slices: readonly Slice[];
+  /** So many names its slices got until now. */
+  names: number;
   /** The hunks. In a complete file, each one is some changed lines without an unchanged one between them. */
   bars: readonly BarPiece[];
   /** The old lines that are not in a complete file, by the line that is there now. */
@@ -572,10 +574,13 @@ function planFile(
   group: string | undefined,
   last: FilePlan | undefined,
   sideBySide: boolean,
-  newKey: () => string,
 ): FilePlan {
   const { path, hunks, code } = file;
   const id = fileKey(path, group);
+  // The names of a file do not depend on the other files: they can come in a different order in the next visit, and the view
+  // keeps its place and the heights by these names.
+  let names = last?.names ?? 0;
+  const newKey = (): string => `${id}\nlines ${String((names += 1))}`;
   const facts = {
     id,
     group,
@@ -594,7 +599,7 @@ function planFile(
     const old = goneOf(file.gone, lines.length);
     const { bars, gone } = kinds || old.size > 0 ? changesIn(id, source, old) : facts;
     const largest = Math.max(lines.length, gone.size > 0 ? (bars.at(-1)?.oldEnd ?? 0) : 0);
-    return { ...facts, slices, bars, gone, digits: String(largest).length, isCode: true, two: false };
+    return { ...facts, names, slices, bars, gone, digits: String(largest).length, isCode: true, two: false };
   }
   const bars: BarPiece[] = [];
   let [added, removed, largest, oldEnd, at] = [0, 0, 1, 0, 0];
@@ -634,9 +639,11 @@ function planFile(
     old: hunk.oldStart,
     new: hunk.newStart,
   }));
+  const slices = cutSlices(id, starts, last?.slices ?? [], newKey);
   return {
     ...facts,
-    slices: cutSlices(id, starts, last?.slices ?? [], newKey),
+    names,
+    slices,
     bars,
     added: file.added ?? added,
     removed: file.removed ?? removed,
@@ -786,8 +793,6 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
   let files = new Map<string, FilePlan>();
   let done = new Map<string, { state: readonly unknown[]; pieces: readonly CodePiece[] }>();
   let shown: readonly Section[] = [];
-  let count = 0;
-  const newKey = (): string => `lines ${String((count += 1))}`;
   return ({ sections: given, folds, open, places, reverted, written, heads, sideBySide, bars, goneOpen }) => {
     const sections = withReverted(given, reverted, shown);
     shown = sections;
@@ -801,7 +806,7 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
         const last = files.get(id);
         const isSame =
           last && last.two === (sideBySide && file.hunks !== undefined) && sameFile(last.file, file);
-        nextFiles.set(id, isSame ? last : planFile(file, group, last, sideBySide, newKey));
+        nextFiles.set(id, isSame ? last : planFile(file, group, last, sideBySide));
         if (!firsts.has(file.path)) firsts.set(file.path, id);
       }
     const isGrouped = sections.some(({ id }) => id !== undefined);
