@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { transform } from 'lightningcss';
 import { parseSync } from 'oxc-parser';
 import { parse } from 'postcss';
+import parser, { type Node } from 'postcss-selector-parser';
 import { describe, expect, test } from 'vitest';
 import { compileCss } from '../../../scripts/build-css.ts';
 import { keyCss, keyless, weights } from '../../../scripts/keyed-css.ts';
@@ -64,6 +65,36 @@ test('each selector keeps its key in the build of an application', () => {
   expect([...found].filter((selector) => !isBar(selector)).toSorted()).toEqual(
     Object.keys(exceptions).toSorted(),
   );
+});
+
+/** The element with this attribute has others in it that the selector asks for. */
+function isAround(node: Pick<Node, 'parent'>): boolean {
+  const { parent } = node;
+  if (!parent) return false;
+  const next = parent.nodes.slice(parent.nodes.findIndex((each) => each === node) + 1);
+  return next.some((each) => each.type === 'combinator' && !/[+~]/.test(each.value)) || isAround(parent);
+}
+
+test('a class that changes gives nothing in its element new styles', () => {
+  // Chromium does that for all elements in it, on the complete page, if a selector has `[class]` on a parent.
+  const found = new Set<string>();
+  for (const css of Object.values(complete))
+    parse(css).walkRules((rule) => {
+      if (!rule.selector.includes('[class')) return;
+      parser((root) => {
+        for (const selector of root.nodes)
+          selector.walkAttributes((node) => {
+            if (node.attribute !== 'class' || !isAround(node)) return;
+            let last = '';
+            selector.walkTags((tag) => {
+              last = tag.value;
+            });
+            found.add(last);
+          });
+      }).processSync(rule.selector);
+    });
+  // The `code` in a `pre` of a text: only these elements get new styles.
+  expect([...found].toSorted()).toEqual(['code', 'kbd', 'samp']);
 });
 
 test.each([...Object.entries(complete), ...files, ...chatFiles])(

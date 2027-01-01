@@ -54,12 +54,15 @@ const elements = {
  *
  * A browser stops at the first part of a `:where()` that fits. The first parts find nearly each text with a look at one,
  * two or three parents. Without them, the styles of 1,000 texts take 61 ms and not 50 ms (measured in Chromium).
+ *
+ * TRAP: no `[class]` before a space or a `>`. Chromium then gives all elements in an element new styles when one class of it
+ * changes, on the complete page of the application. So nothing in a `pre` is a text, and `prose.css` names its `code`.
  */
-const plain = ':not([class], svg)';
+const plain = ':not(.nd, svg, pre)';
 const text =
   ':where(:not(.nd, pre[class])):where(' +
   `.nd-prose > *, .nd-prose > ${plain} > *, .nd-prose > ${plain} > ${plain} > *, ` +
-  ':not(svg *, pre[class] *, .nd-prose .nd:not(.nd-prose, .nd-prose-table, .nd-prose-card, .nd-answer) :not(.nd-prose[data-inner] *)))';
+  ':not(svg *, pre *, .nd-prose .nd:not(.nd-prose, .nd-prose-table, .nd-prose-card, .nd-answer) :not(.nd-prose[data-inner] *)))';
 
 /**
  * An element without a class has `all: revert` in the layer of the guard. It means the design only, as for an element

@@ -1,24 +1,19 @@
 /*
- * An element of the application without a class, for example a `p` or a `time` in a message, looks as the browser draws
- * it, and not as a reset or a different library does. What has a class, or is in an element with a class, is free.
+ * An element of the application without a class directly in a part of Nodaic, for example a `p` or a `time` in a message,
+ * looks as the browser draws it, and not as a reset or a different library does. What has a class, and what is inside of
+ * an element of the application, is free.
+ *
+ * TRAP: no `[class]` before a space or a `>`. Chromium then gives all elements in an element new styles when one class of it
+ * changes, on the complete page of the application.
  */
 @layer nodaic.guard {
-  .nd-chat :is(:--html, svg, :--shape):not([class], .nd [class]:not(.nd) *) {
+  .nd-chat .nd > :is(:--html, svg):not([class]),
+  .nd-chat.nd > :is(:--html, svg):not([class]) {
     all: revert;
   }
 
-  /* `revert` also takes away an attribute of a drawing. The first element gets nothing from the page around it. */
-  :where(.nd-chat svg :--shape:not([class], .nd [class]:not(.nd) *)) {
-    &:where(:not([fill])) {
-      fill: revert;
-    }
-
-    &:where(:not([stroke])) {
-      stroke: revert;
-    }
-  }
-
-  :where(.nd-chat svg:not([class], .nd [class]:not(.nd) *)) {
+  /* `revert` also takes away an attribute of a drawing. A drawing gets nothing from the page around it. */
+  :where(.nd-chat .nd > svg:not([class]), .nd-chat.nd > svg:not([class])) {
     &:where(:not([fill])) {
       fill: initial;
     }
