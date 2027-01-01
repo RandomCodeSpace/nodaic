@@ -1909,6 +1909,24 @@ export const wideRows = [
   <ui.Rows key="" label="Threads" rows={[]} buttonsOf={() => 'Allowed once'} />,
 ];
 
+export const cardSections: readonly ui.RowSection[] = [
+  {
+    id: 'a',
+    title: 'A',
+    look: 'card',
+    count: '1 works',
+    countTone: 'work',
+    action: <ui.Button>Edit</ui.Button>,
+    rows: [{ id: 'b', title: 'B', point: { tone: 'neutral', label: 'Done' } }],
+  },
+  // @ts-expect-error -- the count says only that something waits or works
+  { id: 'c', title: 'C', rows: [], count: '1', countTone: 'danger' },
+  // @ts-expect-error -- a color alone says nothing
+  { id: 'd', title: 'D', rows: [{ id: 'e', title: 'E', point: { tone: 'work' } }] },
+  // @ts-expect-error -- it is not one of the looks
+  { id: 'f', title: 'F', rows: [], look: 'group' },
+];
+
 const counts = [{ value: 'a', label: 'running', count: 1 }] as const;
 export const inColumn = [
   <ui.PanePage key="" title="Agents" onBack={run} />,

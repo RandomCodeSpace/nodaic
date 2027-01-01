@@ -21,6 +21,7 @@ later.
 | Property | Place |
 | --- | --- |
 | `tile` | At the start: what the row belongs to |
+| `point` | At the start, in place of a tile: a small point in the color of its `tone` |
 | `state` | The second line: a point in the color of the `tone`, and why it is so |
 | `detail` | The second line of a row without a state: quiet words |
 | `end`, `since` | At the end of the first line: a word, or how long ago |
@@ -32,6 +33,8 @@ its `tile` is, give the tile a `label`: it is a tooltip, and a screen reader say
 
 The point stands still, so a list with much work costs the same as one without work. `since` changes by itself, at most one
 time in a minute. The words of the `signs` are in one tooltip.
+
+The `label` of a `point` says what its color says, in a tooltip and for a screen reader. In such a row, the state has no second point.
 
 `strong` is for a row that is new or waits for the person.
 
@@ -121,6 +124,18 @@ no elements, so a search costs nothing for each hit. A browser without the
 `sections` have a title. With `folds`, a press on the title closes the section. With `look: 'tray'`, its rows lie on a quiet
 ground, for example the ones that the person pinned.
 
+A section can have a `count` at the end of its title. Give it a `countTone` if it says that rows wait for the person or work now.
+
+[A group as a card](../../../examples/rows/group.tsx)
+
+With `look: 'card'`, the section is one card for a thing with a name, for example a group. It has a line between its rows, and a row
+without a second line is only 36 px high, or 44 px for a finger. Use a `point` in these rows. The `icon` of the title becomes the arrow
+under the pointer and with the focus. Rows without a title can stand between two cards: give them a section with an empty `title`.
+
+`action` puts your own button at the end of a title, for example a `Menu`. A press on it does not close the section. The list stays one stop
+of the Tab key: Tab goes from the title to its button. If the section does not fold, Tab comes to the button from its rows, with Shift.
+A section needs a title for it.
+
 A row can have `rows` below it. With `cards`, it is a card together with them, and it is open at first. Without `cards`, the
 rows below it are a tree that is closed at first. `open` changes this for one row.
 
@@ -185,7 +200,8 @@ row into view.
 ## Use the keyboard
 
 The list is one stop of the Tab key. The arrow keys, Home and End go through it. Left and right close and open a row, or what is below
-it. Letters go to the row that starts with them. Tab goes to the small buttons of the row, and to the ones beside a wide row.
+it. Letters go to the row that starts with them. Tab goes to the small buttons of the row, to the ones beside a wide row, and to the `action` of a
+title.
 
 ## Properties
 
@@ -202,6 +218,8 @@ it. Letters go to the row that starts with them. Tab goes to the small buttons o
 [RowSection](../../../../packages/ui/src/components/rows-plan.ts#RowSection)
 
 [RowItem](../../../../packages/ui/src/components/rows-plan.ts#RowItem)
+
+[RowPoint](../../../../packages/ui/src/components/rows-plan.ts#RowPoint)
 
 [RowState](../../../../packages/ui/src/components/rows-plan.ts#RowState)
 

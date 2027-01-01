@@ -52,6 +52,12 @@ describe('the plan of a list', () => {
     ]);
   });
 
+  test('a section can be one card, and rows below a row are a tree in it', () => {
+    const group: RowSection = { id: 'g', title: 'G', look: 'card', rows: [row('a', [row('b')]), row('c')] };
+    const { pieces } = rowPlanner()([group, { ...group, id: 'empty', rows: [] }], nothing, true);
+    expect(names(pieces)).toEqual([['group', false, ' g', 'a', 'b', 'c']]);
+  });
+
   test('without cards, rows below a row are closed at first', () => {
     const { stops } = rowPlanner()(sections, nothing, false);
     expect(stops.map(({ stop }) => stop.key)).toEqual([' pins', 'p', ' all', 'a', 'd', 'e']);

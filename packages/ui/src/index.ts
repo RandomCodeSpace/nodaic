@@ -114,6 +114,7 @@ export type { RowLeave } from './components/rows-left.tsx';
 export type {
   RowItem,
   RowLine,
+  RowPoint,
   RowSection,
   RowSign,
   RowState,

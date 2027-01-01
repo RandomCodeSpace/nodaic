@@ -960,6 +960,21 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
             },
           ],
         },
+        {
+          id: 'group',
+          title: 'Release',
+          look: 'card',
+          folds: true,
+          icon: <ui.PinIcon />,
+          count: '1 works',
+          countTone: 'work',
+          action: (
+            <ui.IconButton size="small" label="Group Release">
+              <ui.MoreIcon />
+            </ui.IconButton>
+          ),
+          rows: [{ id: 'c', title: 'Build the packages', point: { tone: 'work', label: 'Works' }, end: '4' }],
+        },
       ]}
       cards
       current="a"
