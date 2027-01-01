@@ -34,7 +34,7 @@ import { useNativePopups } from './native-popup.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
 import { holdsText } from './holds-text.ts';
-import { isOff } from './off.ts';
+import { canLeaveOut, isOff } from './off.ts';
 import { oneOf } from './one-of.ts';
 import { PanelContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
@@ -155,9 +155,6 @@ type SidebarPlace = 'wide' | 'narrow' | 'over' | 'modal';
 type PanelPlace = 'beside' | 'sheet' | 'full';
 
 const places: readonly SidebarPlace[] = ['modal', 'over', 'narrow', 'wide'];
-
-/** `content-visibility: hidden` takes the content out of the keyboard, the screen reader and the drawing. */
-const leavesOut = (): boolean => typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'hidden');
 
 /** From here on, the window has room for a sidebar and a panel beside the content. */
 const roomForAll = 1400;
@@ -475,7 +472,7 @@ export const Workspace = withRef(function Workspace<
   useAlone(place, shown && open && covering, outerRoot);
   useCover(aside, outer?.root, shown && covering && open);
   // `inert` gives each element in the sidebar its styles again, so it is only for a browser that cannot leave out the content.
-  useInert(bar, Boolean(sidebar) && !sideOpen && !leavesOut());
+  useInert(bar, Boolean(sidebar) && !sideOpen && !canLeaveOut());
   useInert(rail, railWidth > 0 && (sideOpen || sideAt === 'modal'));
   useAlone(side, sideModal);
   useFocusInto(open, place, {

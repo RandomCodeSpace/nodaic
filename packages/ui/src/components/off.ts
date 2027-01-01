@@ -12,3 +12,7 @@ export function isOff(element: Element): boolean {
 export function isBehind(target: EventTarget | null): target is HTMLElement | SVGElement {
   return target instanceof Element && target.closest(`[${behindAttribute}]`) !== null;
 }
+
+/** `content-visibility: hidden` takes the content of a closed or covered part out of the keyboard, the screen reader and the drawing. */
+export const canLeaveOut = (): boolean =>
+  typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'hidden');

@@ -17,7 +17,7 @@ import { cx } from './cx.ts';
 import { holdsText } from './holds-text.ts';
 import { LightboxInPlace } from './lightbox-in-place.tsx';
 import type { NativeProps } from './native-props.ts';
-import { behindAttribute } from './off.ts';
+import { behindAttribute, canLeaveOut } from './off.ts';
 import { onPage } from './page-events.ts';
 import type { OpenReason } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -32,8 +32,7 @@ export interface ViewerPlaceProps extends NativeProps<'div'> {
   foot?: ReactNode;
 }
 
-/** `viewer.css` takes covered content out of the page with `content-visibility`. Safari 17 does not have it. */
-const canSkip = (): boolean => CSS.supports('content-visibility', 'hidden');
+/** `viewer.css` leaves the covered content out. */
 const covered = { 'data-covered': '', [behindAttribute]: '' };
 
 /**
@@ -94,7 +93,7 @@ export const ViewerPlace = withRef(function ViewerPlace(
     latest.current = leave;
   });
   // With `inert`, the browser gives each element of the content a new style, at the opening and at the closing.
-  useInert(below, open && !canSkip());
+  useInert(below, open && !canLeaveOut());
   // Firefox gives the focus also to a box whose content it skips.
   useScrollStop(below, !open);
   useBackButton(useShown(over, open) === true, () => void latest.current('back'));
