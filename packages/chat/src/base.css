@@ -7,13 +7,12 @@
  * changes, on the complete page of the application.
  */
 @layer nodaic.guard {
-  .nd-chat .nd > :is(:--html, svg):not([class]),
-  .nd-chat.nd > :is(:--html, svg):not([class]) {
+  :is(.nd-chat, .nd-chat .nd) > :is(:--html, svg):not([class]) {
     all: revert;
   }
 
   /* `revert` also takes away an attribute of a drawing. A drawing gets nothing from the page around it. */
-  :where(.nd-chat .nd > svg:not([class]), .nd-chat.nd > svg:not([class])) {
+  :where(:is(.nd-chat, .nd-chat .nd) > svg:not([class])) {
     &:where(:not([fill])) {
       fill: initial;
     }
