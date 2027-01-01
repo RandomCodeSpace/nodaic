@@ -18,6 +18,7 @@ import {
   nothingHasFocus,
   RowButtons,
   rowAttribute,
+  safeHref,
   toolsAttribute,
   useLargeView,
   useLayoutEffect,
@@ -448,7 +449,9 @@ const User = memo(function User({
           <button type="button" className="nd-talk-fix nd" data-act={opens} data-id={id} aria-expanded={open}>
             {open ? words.showLess : words.showAll}
           </button>
-        ) : shortened ? (
+        ) : null}
+        {/* The page does not have the rest yet. In a message that folds, the button comes at the end of the open text. */}
+        {shortened && (!folds || open) ? (
           <Fix id={id} fix={{ value: showAll, label: words.showAll }} />
         ) : null}
       </div>
@@ -466,6 +469,10 @@ const User = memo(function User({
 export const showAll = 'showAll';
 /** The press that opens an entry. The list does it itself. */
 export const opens = 'open';
+/** A press on a link that is for the browser: the person wants a new tab or a window, or the application has nothing for it. */
+export const isForBrowser = (event: MouseEvent, part: HTMLElement | null, has: boolean): boolean =>
+  part instanceof HTMLAnchorElement &&
+  (!has || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
 /** The press that closes an entry at the end of its content, and goes back to its line. */
 export const closes = 'close';
 
@@ -525,6 +532,7 @@ const Step = memo(function Step({
     code,
     file,
     subjectOpens,
+    subjectTitle,
     quiet,
     state,
     result,
@@ -551,8 +559,16 @@ const Step = memo(function Step({
     ) : (
       subject
     );
-  const isOwn = subjectOpens === true && subject !== undefined;
+  const address = safeHref(entry.subjectHref);
+  const isOwn = (subjectOpens === true || address !== undefined) && subject !== undefined;
   const isBeside = isOwn || file === true;
+  const own = {
+    className: form,
+    title: subjectTitle,
+    'data-do': 'subject',
+    'data-id': id,
+    ...(folds ? { tabIndex: -1 } : itemStop),
+  };
   return (
     <div
       className="nd-talk-step nd"
@@ -589,18 +605,16 @@ const Step = memo(function Step({
         {folds && word !== undefined ? <span className="nd-hidden nd"> {word}</span> : null}
       </Title>
       {isBeside && subject !== undefined ? ' ' : null}
-      {isOwn ? (
-        <button
-          type="button"
-          className={form}
-          data-do="subject"
-          data-id={id}
-          {...(folds ? { tabIndex: -1 } : itemStop)}
-        >
+      {isOwn && address !== undefined ? (
+        <a {...own} href={address}>
+          {content}
+        </a>
+      ) : isOwn ? (
+        <button type="button" {...own}>
           {content}
         </button>
       ) : file && subject !== undefined ? (
-        <span className={form} aria-hidden={folds ? true : undefined}>
+        <span className={form} title={subjectTitle} aria-hidden={folds ? true : undefined}>
           {content}
         </span>
       ) : null}
@@ -843,7 +857,7 @@ const Asked = memo(function Asked({
         <Title open={folds ? open : undefined}>{lineOf(format, question, entry, folds)}</Title>{' '}
         <b className="nd-talk-result nd" data-strong="" data-tone={tone}>
           <span className="nd-hidden nd">{words.answer} </span>
-          {lineOf(format, answer, entry, false)}
+          {answer}
         </b>
       </div>
       {folds ? null : (

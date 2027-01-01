@@ -108,6 +108,10 @@ export interface StepEntry extends EntryBase {
   file?: boolean | undefined;
   /** The subject is a button of its own, for example to open the file. A press on it is the action `subject`. */
   subjectOpens?: boolean | undefined;
+  /** The address of the subject, so that a person can also open it in a new tab. A normal press is the action `subject`. */
+  subjectHref?: string | undefined;
+  /** More about the subject when the pointer rests on it, for example the complete path. */
+  subjectTitle?: string | undefined;
   /** It is quieter than the others, for example a thought. */
   quiet?: boolean | undefined;
   /** Without it, the step is done. */
@@ -189,8 +193,9 @@ export interface TurnEntry extends EntryBase {
 /** A question of the assistant that has its answer. One that waits stands above the message field. */
 export interface AskedEntry extends EntryBase {
   kind: 'asked';
-  /** Both can have code, bold words and links in the form of the answers. */
+  /** It can have code, bold words and links in the form of the answers. */
   question: string;
+  /** The words of the person, exactly as they are. */
   answer: string;
   /** The color of the answer, for example `danger` for "Declined". */
   tone?: Tone | undefined;

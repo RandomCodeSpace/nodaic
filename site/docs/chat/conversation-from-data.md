@@ -102,14 +102,15 @@ there.
 | An action without `copies` and `href` | Its `value` |
 | `fix` of a message or a line, for example "Try again" | Its `value` |
 | A part of a turn, or a file | Its `id` |
-| The subject of a step with `subjectOpens` | `subject` |
+| The subject of a step with `subjectOpens` or `subjectHref` | `subject` |
 | Words of an answer in `marks` | The `id` of the mark |
 | "Show all" of a message with `shortened` | `showAll` |
 
 The second value is the entry. The third one has the `target` of the press, for example to open a
 [Popover](../components/overlays/popover.md) there.
 
-With `href`, a file of a message is a link, so a person can also open it in a new tab.
+With `href`, a file of a message is a link, so a person can also open it in a new tab. `subjectHref` does the same for the subject
+of a step, and `subjectTitle` is its tip, for example the complete path.
 
 ## Use the keyboard
 

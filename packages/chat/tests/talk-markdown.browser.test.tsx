@@ -63,11 +63,15 @@ test('a rule gets the entry of its text, and news and questions have the form of
       kind: 'asked',
       id: 'asked',
       question: 'Keep the **old** `cache`?',
-      answer: 'Yes, `v1` too',
+      answer: '*Yes*, `v1` [too](https://example.com)',
       opens: true,
     },
   ];
   await render(<Conversation entries={entries} format={markdownWith({ code })} />, { wrapper: Box });
+  // A person wrote the answer, and its signs are words.
+  const answer = document.querySelector('[data-id="asked"] .nd-talk-result');
+  expect(answer?.textContent).toBe('Answer: *Yes*, `v1` [too](https://example.com)');
+  expect(answer?.querySelector('a, em, code')).toBeNull();
   await expect.element(page.getByText('rm -rf build')).toBeVisible();
   expect(code).toHaveBeenCalledWith('claim.go', expect.objectContaining({ entry: entries[0] }));
   expect(code).toHaveBeenCalledWith('rm -rf build', expect.objectContaining({ entry: entries[1] }));

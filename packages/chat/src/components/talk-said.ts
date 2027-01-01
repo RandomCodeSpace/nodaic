@@ -108,7 +108,7 @@ export interface Voice {
 const lineWords = (format: TextFormat, text: string): string => format.lineWords?.(text) ?? text;
 
 const askedSaid = (format: TextFormat, { by, question, answer }: AskedEntry): string =>
-  joined(by, lineWords(format, question), lineWords(format, answer));
+  joined(by, lineWords(format, question), answer);
 
 /** The text that the page has for an entry which is one piece. Hidden words, times and buttons are not in it. */
 export function saidOf(

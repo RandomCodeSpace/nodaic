@@ -9,7 +9,7 @@ import type { StepHead, StepScale } from './step-lane.tsx';
 import type { Entry, InnerEntry, OwnEntry, TurnEntry } from './talk-entries.ts';
 import { planner } from './talk-plan.ts';
 import { focusPiece, useStops } from './talk-stops.ts';
-import { drawPiece, opens, Steps } from './talk-views.tsx';
+import { drawPiece, isForBrowser, opens, Steps } from './talk-views.tsx';
 import type { TextFormat } from './text-format.ts';
 import { useChatWords } from './words.tsx';
 
@@ -118,11 +118,15 @@ export function ConversationSteps({
     const entry = entryOf(id);
     if (entry) onAction?.(value, entry, { target });
   };
-  const press = ({ target }: MouseEvent): void => {
+  const press = (event: MouseEvent): void => {
+    const { target } = event;
     const part = target instanceof Element ? target.closest<HTMLElement>('[data-act], [data-do]') : null;
     const { act, do: wish, id = '' } = part?.dataset ?? {};
-    if (wish !== undefined) run(wish, id, part);
-    else if (act === opens) {
+    if (wish !== undefined) {
+      if (isForBrowser(event, part, onAction !== undefined)) return;
+      if (part instanceof HTMLAnchorElement) event.preventDefault();
+      run(wish, id, part);
+    } else if (act === opens) {
       const entry = entryOf(id);
       const isOpen = chosen.get(id) ?? (entry && 'open' in entry && entry.open === true);
       setChosen(new Map(chosen).set(id, !isOpen));

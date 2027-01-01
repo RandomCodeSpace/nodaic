@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Conversation } from '../src/components/talk.tsx';
 import type { Entry, StepEntry } from '../src/components/talk-entries.ts';
+import { ConversationSteps } from '../src/components/talk-steps.tsx';
 import './talk.css';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -94,6 +95,40 @@ describe('the steps of a conversation from data', () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(file, false);
     expect(onAction).toHaveBeenCalledTimes(2);
     await expectNoFaults();
+  });
+
+  test('the subject can have an address and a tip, and only a normal press is for the application', async () => {
+    const onAction = vi.fn();
+    const path = '/home/ada/project/services/delivery/claim.go';
+    const more = { file: true, subjectTitle: path };
+    const file = step('claim', { ...more, subjectHref: '#claim', opens: true });
+    const unsafe = step('unsafe', { ...more, subjectHref: 'javascript:alert(1)' });
+    const inTurn: Entry = { kind: 'turn', id: 'turn', open: true, steps: [file, unsafe] };
+    for (const list of [
+      <Conversation key="list" entries={[inTurn]} onAction={onAction} />,
+      <ConversationSteps key="steps" steps={[file, unsafe]} onAction={onAction} />,
+    ]) {
+      onAction.mockClear();
+      const screen = await render(list, { wrapper: Box });
+      const link = page.getByRole('link', { name: 'services/delivery/claim.go', exact: true });
+      await expect.element(link).toHaveAttribute('title', path);
+      const pressed: boolean[] = [];
+      const last = (event: MouseEvent): void => {
+        pressed.push(event.defaultPrevented);
+        event.preventDefault();
+      };
+      document.addEventListener('click', last);
+      await link.click();
+      expect(onAction).toHaveBeenCalledExactlyOnceWith('subject', file, expect.anything());
+      await link.click({ modifiers: ['ControlOrMeta'] });
+      document.removeEventListener('click', last);
+      expect(pressed).toEqual([true, false]);
+      expect(onAction).toHaveBeenCalledOnce();
+      expect(byId('unsafe').querySelector('a')).toBeNull();
+      expect(byId('unsafe').querySelector('.nd-talk-path')?.getAttribute('title')).toBe(path);
+      await expectNoFaults();
+      await screen.unmount();
+    }
   });
 
   test('the toolbar comes into the line, and a press in it does not open the step', async () => {

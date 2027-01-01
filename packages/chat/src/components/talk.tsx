@@ -46,6 +46,7 @@ import {
   closes,
   drawPiece,
   fullMoment,
+  isForBrowser,
   momentText,
   opens,
   Steps,
@@ -803,11 +804,8 @@ export function Conversation<Item extends Entry = Entry>({
     const part = target instanceof Element ? target.closest<HTMLElement>('[data-act], [data-do]') : null;
     const { act, do: wish, id = '' } = part?.dataset ?? {};
     if (wish !== undefined) {
-      if (part instanceof HTMLAnchorElement) {
-        // The person wants a new tab or a window, or the application has nothing for the press.
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !onAction) return;
-        event.preventDefault();
-      }
+      if (isForBrowser(event, part, onAction !== undefined)) return;
+      if (part instanceof HTMLAnchorElement) event.preventDefault();
       run(wish, id, part);
       return;
     }

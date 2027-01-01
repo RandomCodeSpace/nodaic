@@ -225,6 +225,23 @@ describe('the words of an entry', () => {
     await expect.poll(() => isOpen('long')).toBe('false');
   });
 
+  test('a long message that the page does not have completely has a button for the rest when it is open', async () => {
+    const onAction = vi.fn();
+    await page.viewport(1000, 700);
+    const entry: Entry = { kind: 'user', id: 'long', text: 'some words '.repeat(800), shortened: true };
+    await render(<Conversation entries={[entry]} onAction={onAction} />, { wrapper: Box });
+    const whole = page.getByRole('button', { name: 'Show all' });
+    await whole.click();
+    expect(onAction).not.toHaveBeenCalled();
+    const less = page.getByRole('button', { name: 'Show less' });
+    await expect.element(less).toBeVisible();
+    // The two buttons are not one text.
+    const space = whole.element().getBoundingClientRect().left - less.element().getBoundingClientRect().right;
+    expect(space).toBeGreaterThanOrEqual(8);
+    await whole.click();
+    expect(onAction).toHaveBeenCalledExactlyOnceWith('showAll', entry, expect.anything());
+  });
+
   test('a copy of all has the steps of an open turn, the names of files, and who asked', async () => {
     await page.viewport(1000, 700);
     const talk: Entry[] = [

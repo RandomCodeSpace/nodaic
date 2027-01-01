@@ -342,6 +342,11 @@
       margin-block-start: 0.375rem;
     }
 
+    /* "Show less", and then "Show all" for what the page does not have yet */
+    .nd-talk-fix + & {
+      margin-inline-start: 1rem;
+    }
+
     @media (hover: hover) {
       &:hover {
         text-decoration: underline;
@@ -535,8 +540,9 @@
     text-overflow: ellipsis;
     unicode-bidi: plaintext;
     white-space: nowrap;
+    text-decoration: none;
 
-    &:is(button) {
+    &:is(button, a) {
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
@@ -564,7 +570,7 @@
   }
 
   @media (pointer: coarse) {
-    .nd-talk-step > :is(.nd-talk-target, .nd-talk-path):is(button) {
+    .nd-talk-step > :is(.nd-talk-target, .nd-talk-path)[data-do] {
       margin-block: -0.5rem;
       padding-block: calc(0.5rem + var(--nd-nudge)) 0.5rem;
     }
@@ -578,7 +584,7 @@
   }
 
   @media (hover: hover) {
-    .nd-talk-step > :is(.nd-talk-target, .nd-talk-path):is(button):hover {
+    .nd-talk-step > :is(.nd-talk-target, .nd-talk-path)[data-do]:hover {
       color: var(--nd-ink);
       text-decoration: underline;
       text-underline-offset: 0.2em;
@@ -613,12 +619,13 @@
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-decoration: none;
 
     &:is([dir='rtl'] *) {
       margin-inline: 0.25rem 0;
     }
 
-    &:is(button) {
+    &[data-do] {
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
