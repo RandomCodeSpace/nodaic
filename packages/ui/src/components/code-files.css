@@ -730,6 +730,13 @@
       @media (forced-colors: active) {
         margin-inline-end: 0;
       }
+
+      /* The edge of the sheet can be the one of the window, and a finger needs the complete button. */
+      .nd-listing[data-variant='sheet'] & {
+        @media (pointer: coarse) {
+          margin-inline-end: 0.125rem;
+        }
+      }
     }
   }
 

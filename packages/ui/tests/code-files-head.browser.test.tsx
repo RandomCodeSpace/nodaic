@@ -865,6 +865,34 @@ describe('a sheet, for a panel with many files', () => {
       onUndoRevert={() => undefined}
     />
   );
+  test.runIf(navigator.userAgent.includes('Chrome'))(
+    'a finger has the complete last button, also at the edge of the window',
+    async () => {
+      await page.viewport(390, 800);
+      await finger(true);
+      document.body.style.padding = '0';
+      try {
+        await render(
+          <CodeFiles
+            label="Changes"
+            variant="sheet"
+            files={files}
+            aside={({ path }) => (
+              <IconButton variant="quiet" size="small" label={`More for ${path}`}>
+                <MoreIcon />
+              </IconButton>
+            )}
+          />,
+        );
+        expect(smallControls()).toEqual([]);
+        const more = page.getByRole('button', { name: 'More for assets/theme.css' }).element();
+        expect(innerWidth - more.getBoundingClientRect().right).toBeGreaterThanOrEqual(8);
+      } finally {
+        await finger(false);
+      }
+    },
+  );
+
   test('has a bar for each file: the name, its folder, and the counts at the end', async () => {
     await page.viewport(600, 900);
     await render(sheet);
