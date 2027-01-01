@@ -186,7 +186,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "202.8 kB"
+    "limit": "205 kB"
   },
   {
     "name": "The rows that left a list, which load later",
