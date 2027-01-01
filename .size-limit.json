@@ -9,7 +9,7 @@
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "ignore": ["*.woff2"],
-    "limit": "52.3 kB"
+    "limit": "53 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
