@@ -60,7 +60,7 @@ import { useWideWidth, WideSlot, WideWords, type RowButtons } from './rows-wide.
 import { safeHref } from './safe-href.ts';
 import { sameValue } from './same-value.ts';
 import { useMenu, type MenuLink } from './shared-menu.tsx';
-import { holdRows, watchUse } from './steady-order.ts';
+import { holdSections, watchUse } from './steady-order.ts';
 import { Tile } from './tile.tsx';
 import { cutParts, tipAttribute, type TipPart } from './tooltip-control.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -350,7 +350,7 @@ export const Rows = withRef(function Rows<Label extends string>(
   let known = kept.sections;
   if (kept.given !== given || kept.inUse !== inUse) {
     const next = sectionsOf(sections, rows);
-    known = keepSections(kept.sections, inUse ? holdSections(kept.sections, next) : next);
+    known = keepSections(kept.sections, inUse ? holdSections(kept.sections, next, lefts) : next);
     setKept({ given, inUse, sections: known });
   }
   const gone = goneRows.use(Boolean(control));
@@ -732,16 +732,6 @@ const sectionsOf = (
   sections: readonly RowSection[] | undefined,
   rows: readonly RowItem[] | undefined,
 ): readonly RowSection[] => sections ?? [{ id: '', title: '', rows: rows ?? [] }];
-
-/** The rows that are there already keep their order. */
-function holdSections(last: readonly RowSection[], next: readonly RowSection[]): readonly RowSection[] {
-  const old = new Map(last.map((section) => [section.id, section.rows]));
-  return next.map((section) => {
-    const before = old.get(section.id);
-    const rows = before ? holdRows(before, section.rows) : section.rows;
-    return rows === section.rows ? section : { ...section, rows };
-  });
-}
 
 /** The old object for each row and section with the same content. A change in one row draws only this row. */
 function keepSections(last: readonly RowSection[], next: readonly RowSection[]): readonly RowSection[] {

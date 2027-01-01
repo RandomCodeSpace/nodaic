@@ -473,3 +473,32 @@ describe('the facts of a row that goes on over the page', () => {
     await expect.element(tip).toHaveTextContent('Facts of y');
   });
 });
+
+/** Rows without a title, or a card with its name and its rows. */
+const sectionsOf = (...parts: (string | [string, string])[]): RowSection[] =>
+  parts.map((part) =>
+    typeof part === 'string'
+      ? { id: `rows:${part.charAt(0)}`, title: '', rows: part.split('').map(rowOf) }
+      : { id: part[0], title: part[0], look: 'card', rows: part[1].split('').map(rowOf) },
+  );
+
+describe('the order over all sections', () => {
+  test('holds while a person uses the list and 10 seconds after that', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    try {
+      const screen = await render(list(sectionsOf('ab', ['G', 'gh'], 'cd')));
+      const next = sectionsOf('c', ['G', 'hg'], 'dab');
+      press('b').focus();
+      await screen.rerender(list(next));
+      expect(order()).toBe('abghcd');
+      press('b').blur();
+      vi.advanceTimersByTime(9000);
+      await screen.rerender(list(sectionsOf(['G', 'hg'], 'cdab')));
+      expect(order()).toBe('abghcd');
+      vi.advanceTimersByTime(2000);
+      await expect.poll(order).toBe('hgcdab');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

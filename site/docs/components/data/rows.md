@@ -192,8 +192,12 @@ least 160 px, and then the page scrolls.
 
 ## Keep the place
 
-While a person uses the list, and for ten seconds after that, the rows that are there keep their order. A new row comes in at
-its place, and a row that is gone goes away at once. So no row moves away from the pointer.
+While a person uses the list, and for ten seconds after that, the rows and the sections that are there keep their order. A new row
+comes in at its place, and a row that is gone goes away at once. So no row moves away from the pointer.
+
+A row that your data has in a different section now also stays where it was. Its title stays too, if it was the last row there. But a row that
+joins or leaves a card or a tray goes there at once, because a person often does this, and must see it. The same is true for a
+row that you take away with `leave`.
 
 With a name in `memory`, the list keeps its place, and what is open, until the next visit. `goTo` of the `control` brings a
 row into view.
