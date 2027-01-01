@@ -207,4 +207,34 @@
       grid-area: 2 / 2;
     }
   }
+
+  /* Large letters on a phone: whole words on more lines, and not half of a date. */
+  @container nd-band (inline-size < 15rem) {
+    .nd-band-press {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: calc(0.375rem + var(--nd-nudge)) 0.375rem;
+    }
+
+    .nd-band-words {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+
+    .nd-band-name,
+    .nd-band-quiet,
+    .nd-band-beside,
+    .nd-band-end {
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
+
+    .nd-band-end {
+      grid-area: 3 / 1;
+      text-align: start;
+    }
+
+    .nd-band-press[data-tile] > .nd-band-end {
+      margin-inline-start: 1.625rem;
+    }
+  }
 }

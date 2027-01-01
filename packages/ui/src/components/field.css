@@ -112,14 +112,16 @@
   /* The action stands at the start, and the answer at the end. A fault with more than one line makes it higher. */
   .nd-field-under {
     display: flex;
+    /* A fault and a refused answer stand below each other, if the line has no room for both. */
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.5rem;
+    column-gap: 0.5rem;
     min-block-size: 1.5rem;
     margin-block-start: 0.125rem;
 
     & > .nd-field-error {
-      flex: 1;
+      flex: 1 1 min(14rem, 100%);
       min-inline-size: 0;
       margin: 0;
       padding-block: 0.1875rem;
