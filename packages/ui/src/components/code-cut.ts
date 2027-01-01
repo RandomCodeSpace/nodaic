@@ -1,5 +1,5 @@
 import { useRef, useState, type RefObject } from 'react';
-import { flushSync } from 'react-dom';
+import { askTogether } from './ask-together.ts';
 import { oneOf } from './one-of.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
@@ -27,24 +27,6 @@ interface Content {
   lines: number;
   /** For a text that wraps, the lines can be more. */
   letters?: number | undefined;
-}
-
-/** What the blocks of one drawing want to know. The answer is a change, or nothing. */
-let questions: (() => (() => void) | undefined)[] = [];
-
-/** Asks after the complete drawing and before the picture. Each question alone would make the browser do a layout. */
-function askTogether(question: () => (() => void) | undefined): void {
-  questions.push(question);
-  if (questions.length > 1) return;
-  queueMicrotask(() => {
-    const all = questions;
-    questions = [];
-    const changes = all.flatMap((ask) => ask() ?? []);
-    if (changes.length > 0)
-      flushSync(() => {
-        for (const change of changes) change();
-      });
-  });
 }
 
 /**

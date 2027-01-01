@@ -131,7 +131,7 @@ export const styleFiles = {
     'shared-menu': 'base button dialog icons menu menu-sheet popup say scroll-body tone',
     shell: 'base button icons',
     'shell-block': 'base code-block copy-button dot tone',
-    'show-more': 'base button',
+    'show-more': 'base button flow',
     skeleton: 'base',
     'skip-link': 'base',
     slider: 'base',

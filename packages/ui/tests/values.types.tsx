@@ -200,6 +200,10 @@ export const controlled = [
   <ui.Popover key="" open trigger={button} title="Filter" />,
   // @ts-expect-error -- nobody could open it
   <ui.Disclosure key="" open={on} summary="More" />,
+  // @ts-expect-error -- it could not close
+  <ui.ShowMore key="" label="Show more" lines={2} open={on} />,
+  // @ts-expect-error -- a number of lines is its height
+  <ui.ShowMore key="" label="Show more" lines={2} height={200} />,
   <ui.Dialog key="" trigger={button} title="Rename" />,
   <ui.Dialog key="" open={on} onOpenChange={run} title="Rename" />,
   <ui.Dialog key="" defaultOpen title="Welcome" />,

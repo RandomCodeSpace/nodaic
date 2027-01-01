@@ -21,4 +21,54 @@
       mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
     }
   }
+
+  /*
+   * An exact number of lines. The height comes from the real lines, because a code block or a table is not a line for the
+   * browser. The other rule only makes the "…". Nothing of it is there while a script measures the full text.
+   */
+  .nd-more-box[data-form='lines'] {
+    &:is([data-new], [data-cut]) {
+      overflow: clip;
+      mask-image: none;
+    }
+
+    &:is([data-new], [data-cut]):not([data-measure]) {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: var(--nd-more-lines, 4);
+      max-block-size: var(--nd-more, 15rem);
+    }
+
+    /* The space of a paragraph stays in it, with and without a cut. */
+    & > .nd-more-text {
+      display: flow-root;
+    }
+
+    &[data-measure] {
+      max-block-size: none;
+
+      & > .nd-more-text > .nd-more-end {
+        display: none;
+      }
+    }
+  }
+
+  /* A single paragraph and the words after it are one text. */
+  .nd-more-text[data-end] {
+    & > .nd-prose {
+      display: contents;
+    }
+
+    & > p:first-child:nth-last-child(2),
+    & > .nd-prose > p:only-child {
+      display: inline;
+    }
+  }
+
+  .nd-more-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+  }
 }
