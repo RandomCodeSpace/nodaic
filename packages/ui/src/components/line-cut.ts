@@ -118,8 +118,13 @@ export function useLineCut(
       () => showAll(element),
     );
   });
+  const asked = useRef<{ lines: number; content: unknown }>(undefined);
   useLayoutEffect(() => {
-    if (lines !== undefined) measure(lines);
+    const { current } = asked;
+    // A kept page that comes back has the same text. The observer says if its width is a different one.
+    if (lines === undefined || (current?.lines === lines && current.content === content)) return;
+    asked.current = { lines, content };
+    measure(lines);
   }, [measure, lines, content]);
   useEffect(() => {
     const element = box.current;

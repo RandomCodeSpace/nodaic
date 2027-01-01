@@ -23,9 +23,6 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
         Why did the build fail?
       </chat.Message>
       <chat.Message from="system">The build log is open.</chat.Message>
-      <chat.Message from="other" author="Build service" time={<time>09:14</time>} lines={2}>
-        <p>The build is ready.</p>
-      </chat.Message>
     </chat.Conversation>
   ),
   ConversationPages: (
