@@ -1,4 +1,11 @@
-import { announce, nothingHasFocus, sameValue, tabStops, useLayoutEffect } from '@nodaic/ui/internal';
+import {
+  announce,
+  controlsIn,
+  nothingHasFocus,
+  sameValue,
+  tabStops,
+  useLayoutEffect,
+} from '@nodaic/ui/internal';
 import {
   useEffect,
   useRef,
@@ -50,41 +57,39 @@ const settles = 500;
 interface AskGuard {
   /**
    * A press that began at this time was not for this question, or its draft was for the one before. The person then sees the
-   * sign, and the next press counts.
+   * sign, and the next press counts. A press that counts takes the sign away.
    */
   refuses: (began: number, draft?: string) => boolean;
   /** The first letter of a draft: it is for the question that is there now. */
   startDraft: () => void;
   /** The person pressed too early, so the field says it. */
   early: boolean;
-  setEarly: (early: boolean) => void;
 }
 
 /** Keeps a press for one question away from the next one. */
-export function useAskGuard(id: string | undefined, draftKnown: boolean): AskGuard {
+export function useAskGuard(id: string | undefined, draftKnown: boolean, text: string): AskGuard {
   const since = useRef(0);
   const about = useRef(id);
-  /** The question that the person answered too early. */
-  const [pressed, setPressed] = useState<string>();
+  /** The question that the person answered too early, and the text of that time. The sign is only for these two. */
+  const [pressed, setPressed] = useState<{ id: string; text: string }>();
+  const early = pressed !== undefined && pressed.id === id && pressed.text === text;
+  if (pressed && !early) setPressed(undefined);
   useLayoutEffect(() => {
     since.current = performance.now();
   }, [id]);
-  const setEarly = (early: boolean): void => setPressed(early ? id : undefined);
   return {
     refuses: (began, draft = '') => {
       if (id === undefined) return false;
-      const early = began < since.current + settles || (draft !== '' && !draftKnown && about.current !== id);
-      if (early) {
-        about.current = id;
-        setEarly(true);
-      }
-      return early;
+      const isEarly =
+        began < since.current + settles || (draft !== '' && !draftKnown && about.current !== id);
+      if (isEarly) about.current = id;
+      setPressed(isEarly ? { id, text } : undefined);
+      return isEarly;
     },
     startDraft: () => {
       about.current = id;
     },
-    early: id !== undefined && pressed === id,
-    setEarly,
+    early,
   };
 }
 
@@ -221,7 +226,7 @@ export function AskPart({
     if (!nothingHasFocus() && !(part.current?.contains(active) && active?.matches(':disabled'))) return;
     const { place } = held.current;
     const same = place === undefined ? null : part.current?.querySelector(place);
-    giveFocus(area, { current: (same && tabStops(same, () => true)[0]) ?? null });
+    giveFocus(area, { current: (same && controlsIn(same)[0]) ?? null });
   });
   useLayoutEffect(
     () => () => {
@@ -310,7 +315,6 @@ function useGuardedPress(
       if (!isOurs(event.target)) return;
       // A screen reader presses without a key and without a pointer.
       if (guard.refuses((event.detail > 0 ? pointer : key) || event.timeStamp)) stop(event);
-      else guard.setEarly(false);
     },
   };
 }

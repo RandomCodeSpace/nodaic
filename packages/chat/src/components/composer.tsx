@@ -325,7 +325,7 @@ export const Composer = withRef(function Composer(
   /** The person went to a different window, and comes back to the same field. */
   const away = useRef(false);
 
-  const guard = useAskGuard(ask?.id, ask?.draft === 'known');
+  const guard = useAskGuard(ask?.id, ask?.draft === 'known', text);
   const question = useSame(ask?.question);
   useSaidQuestion(ask, live, area);
   useSaidNote(ask, area);
@@ -359,7 +359,6 @@ export const Composer = withRef(function Composer(
     if (text === '') guard.startDraft();
     setOwn(next);
     setTried(null);
-    guard.setEarly(false);
     onValueChange?.(next);
   };
 

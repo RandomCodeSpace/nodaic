@@ -1021,6 +1021,51 @@ test.each(['{Enter}', 'press'])(
   },
 );
 
+const sees = async (is: boolean): Promise<void> =>
+  is
+    ? expect.element(page.getByText(sign)).toBeVisible()
+    : expect.element(page.getByText(sign)).not.toBeInTheDocument();
+
+test('the sign goes when a press counts, when the text changes, and when the question goes', async () => {
+  // The application has the text, and its question stays open while the person sends a message.
+  const sent = vi.fn<(text: string) => void>();
+  const view = (value: string, of: string | null = 'one'): ReactElement => (
+    <Asks
+      value={value}
+      onValueChange={() => undefined}
+      onSend={sent}
+      {...(of === null ? { ask: null } : { of })}
+    />
+  );
+  const early = (): void => void press(field.element(), false);
+  const screen = await render(view('My words', null));
+  await screen.rerender(view('My words'));
+  early();
+  await sees(true);
+  expect(sent).not.toHaveBeenCalled();
+  await settled();
+  press(field.element(), false);
+  expect(sent).toHaveBeenCalledExactlyOnceWith('My words');
+  // The application did not take the text away yet.
+  await sees(false);
+
+  await screen.rerender(view('My words', 'two'));
+  early();
+  await sees(true);
+  await screen.rerender(view('', 'two'));
+  await sees(false);
+
+  await screen.rerender(view('More', 'three'));
+  early();
+  await sees(true);
+  await screen.rerender(view('More', null));
+  await sees(false);
+  // The same question again is not the one of the early press.
+  await screen.rerender(view('More', 'three'));
+  await sees(false);
+  expect(sent).toHaveBeenCalledOnce();
+});
+
 test('a text for the question before asks for a second press, also much later', async () => {
   const screen = await render(<Asks />);
   await field.click();
