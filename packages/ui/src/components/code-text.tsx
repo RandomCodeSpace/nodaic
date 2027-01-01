@@ -19,11 +19,15 @@ export function useFollow(box: RefObject<HTMLElement | null>, active: boolean): 
 
 const size = 100;
 
-/** A long text in parts of 100 lines. While a log grows, only its last part draws again. */
+/**
+ * A long text in parts of 100 lines. While a log grows, only its last part draws again. Each part before the last one ends with
+ * its line break: the browser draws no line for it, and an empty line before it stays.
+ */
 export function parts(code: string): string[] {
   const lines = code.split('\n');
   const result: string[] = [];
-  for (let at = 0; at < lines.length; at += size) result.push(lines.slice(at, at + size).join('\n'));
+  for (let at = 0; at < lines.length; at += size)
+    result.push(lines.slice(at, at + size).join('\n') + (at + size < lines.length ? '\n' : ''));
   return result;
 }
 

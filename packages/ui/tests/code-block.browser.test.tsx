@@ -183,6 +183,29 @@ test('a long text is few elements, and new lines change only the last part', asy
   expect(box().scrollHeight - height).toBeCloseTo(height / 451, -1);
 });
 
+test.each([false, true])(
+  'a long text has all its line breaks, also an empty line at the end of a part (wrap %s)',
+  async (wrap) => {
+    // Lines 100 and 101 are at the two sides of the first break, and line 200 is the last one of its part.
+    const lines = Array.from({ length: 250 }, (_, at) =>
+      [99, 199, 200].includes(at) ? '' : `line ${String(at + 1)}`,
+    );
+    const screen = await render(<CodeBlock code={lines.map(() => 'word').join('\n')} wrap={wrap} />);
+    const height = (): number => box().querySelector('code')?.getBoundingClientRect().height ?? 0;
+    const full = height();
+    await screen.rerender(<CodeBlock code={lines.join('\n')} wrap={wrap} />);
+    expect(box().textContent).toBe(lines.join('\n'));
+    expect(height()).toBeCloseTo(full, 0);
+    // What a person copies with a selection
+    const range = document.createRange();
+    range.selectNodeContents(box());
+    const selection = getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    expect(selection?.toString().trimEnd()).toBe(lines.join('\n'));
+  },
+);
+
 test('a kind has a color, and a line of tokens keeps its elements', async () => {
   const first: CodeToken[] = [
     { text: 'const', kind: 'keyword' },
