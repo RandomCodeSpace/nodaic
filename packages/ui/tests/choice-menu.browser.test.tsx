@@ -471,6 +471,100 @@ describe('the sheet of a phone', () => {
   });
 });
 
+function Rights({ note }: { note?: string }): ReactElement {
+  const [who, setWho] = useState('me');
+  const settings: ChoiceMenuSetting[] = [
+    {
+      label: 'Who takes the pages',
+      hideLabel: true,
+      showIcons: true,
+      info: 'The printer waits for a card.',
+      note,
+      value: who,
+      onValueChange: setWho,
+      options: [
+        { value: 'me', label: 'Only me', icon: <FileIcon />, iconTone: 'success' },
+        { value: 'all', label: 'Everybody', icon: <FileIcon />, iconTone: 'attention' },
+      ],
+    },
+    { label: 'Two sides', beside: true, checked: false, onCheckedChange: vi.fn() },
+    { text: '2 jobs wait' },
+  ];
+  return (
+    <ChoiceMenu
+      label="Printer"
+      searchLabel="Search printers"
+      trigger={<Button>Open</Button>}
+      groups={groups}
+      defaultValue="office"
+      values={() => []}
+      settings={settings}
+    />
+  );
+}
+const middle = (selector: string): number => {
+  const { top, height } = box(selector);
+  return top + height / 2;
+};
+
+describe('settings on one line', () => {
+  const chosenWho = page.getByRole('radiogroup', { name: 'Who takes the pages' });
+
+  test('stand beside each other while there is room, with one middle', async () => {
+    await render(<Rights />);
+    await open();
+    expect(document.querySelectorAll('.nd-cm-setting')).toHaveLength(2);
+    expect(middle('.nd-cm-settings .nd-choice')).toBe(middle('.nd-cm-settings .nd-segmented'));
+    expect(box('.nd-cm-settings .nd-choice').left).toBeGreaterThan(
+      box('.nd-cm-settings .nd-segmented').right,
+    );
+    await expectNoFaults();
+  });
+
+  test('stand below each other if the words need the room', async () => {
+    await render(<Rights note={'The printer waits for your card, and then it prints. '.repeat(3)} />);
+    await open();
+    expect(box('.nd-cm-settings .nd-choice').top).toBeGreaterThan(box('.nd-cm-settings .nd-cm-note').bottom);
+  });
+
+  test('stand below each other on a phone, and the choices have the width', async () => {
+    await page.viewport(390, 844);
+    await render(<Rights />);
+    await trigger.click();
+    await expect.element(chosenWho).toBeVisible();
+    expect(document.querySelectorAll('.nd-cm-setting')).toHaveLength(3);
+    expect(box('.nd-cm-settings .nd-choice').top).toBeGreaterThan(
+      box('.nd-cm-settings .nd-segmented').bottom,
+    );
+    expect(box('.nd-cm-settings .nd-segmented').width).toBeGreaterThan(290);
+    await expectNoFaults();
+  });
+
+  test('a hidden name is there for a screen reader, and the "i" comes after the choices', async () => {
+    await render(<Rights />);
+    await open();
+    await expect.element(chosenWho).toBeVisible();
+    expect(getComputedStyle(page.getByText('Who takes the pages').element()).position).toBe('absolute');
+    const info = page.getByRole('button', { name: 'About Who takes the pages' });
+    expect(info.element().getBoundingClientRect().left).toBeGreaterThan(
+      box('.nd-cm-settings .nd-segmented').right,
+    );
+  });
+
+  test('each choice has its icon with its color, also on the ground of the chosen one', async () => {
+    await render(<Rights />);
+    await open();
+    for (const look of ['paper', 'transit']) {
+      setLook(look, 'light');
+      const icons = [...document.querySelectorAll('.nd-cm-settings .nd-segment .nd-icon')];
+      expect(icons).toHaveLength(2);
+      const [first, second] = icons.map((icon) => getComputedStyle(icon).color);
+      expect(first).not.toBe(second);
+      expect(document.querySelectorAll('.nd-cm-icon[data-tone]')).toHaveLength(2);
+    }
+  });
+});
+
 test.each([
   ['paper', 'light'],
   ['paper', 'dark'],

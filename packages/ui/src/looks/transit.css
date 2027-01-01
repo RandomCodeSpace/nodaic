@@ -180,6 +180,8 @@
     --nd-attention: light-dark(#d35906, #f78634);
     --nd-attention-text: light-dark(#a33e02, #feae6a);
     --nd-attention-on-thumb: light-dark(#feae6a, #a33e02);
+    /* How much of its color an icon keeps on the thumb */
+    --nd-thumb-tone: 50%;
     --nd-attention-wash: light-dark(#ffffff, #1b1f22);
     --nd-attention-tag: light-dark(#c35305, #f78634);
     --nd-on-attention-tag: light-dark(#ffffff, #0b0d0e);

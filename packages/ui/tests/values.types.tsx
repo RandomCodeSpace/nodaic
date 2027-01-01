@@ -597,18 +597,6 @@ export const together = [
     sidebar={{ label: 'Folders', content: 'Inbox', defaultSize: 400, closeOnBack: false }}
     bottom={{ label: 'Output', content: 'Lines', defaultSize: 200 }}
   />,
-  // @ts-expect-error -- a size is a number of pixels
-  <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', defaultSize: '25rem' }} />,
-  <ui.RailButton key="" size="large" label="Harbor" tone="neutral">
-    <ui.MoonIcon />
-  </ui.RailButton>,
-  // @ts-expect-error -- a button for the sidebar has a picture, and its text is the label
-  <ui.RailButton key="">Menu</ui.RailButton>,
-  // @ts-expect-error -- there is no such size
-  <ui.RailButton key="" size="huge" />,
-  // @ts-expect-error -- the sidebar could not close
-  <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', open: on }} />,
-  <ui.Workspace
   <ui.Workspace
     key=""
     sidebar={{ label: 'Folders', content: 'Inbox', size: 400, onSizeChange: (size: number) => size }}
@@ -623,6 +611,18 @@ export const together = [
   <ui.ResizeHandle key="" label="Folders" value={320} onValueChange={run} min={240} max={560} normal={320} />,
   // @ts-expect-error -- Enter and a double press need a size
   <ui.ResizeHandle key="" label="Folders" value={320} onValueChange={run} min={240} max={560} />,
+  // @ts-expect-error -- a size is a number of pixels
+  <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', defaultSize: '25rem' }} />,
+  <ui.RailButton key="" size="large" label="Harbor" tone="neutral">
+    <ui.MoonIcon />
+  </ui.RailButton>,
+  // @ts-expect-error -- a button for the sidebar has a picture, and its text is the label
+  <ui.RailButton key="">Menu</ui.RailButton>,
+  // @ts-expect-error -- there is no such size
+  <ui.RailButton key="" size="huge" />,
+  // @ts-expect-error -- the sidebar could not close
+  <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', open: on }} />,
+  <ui.Workspace
     key=""
     // @ts-expect-error -- the application or the component has the state, not both
     sidebar={{ label: 'Folders', content: 'Inbox', open: on, defaultOpen: on, onOpenChange: run }}
@@ -968,6 +968,8 @@ export const accessible = [
   // @ts-expect-error -- an empty text is no name
   <ui.Splitter key="" panes={[{ label: '', content: 'A' }]} />,
   // @ts-expect-error -- an empty text is no name
+  <ui.ResizeHandle key="" label="" value={320} onValueChange={run} min={240} max={560} normal={320} />,
+  // @ts-expect-error -- an empty text is no name
   <ui.Workspace key="" sidebar={{ label: '', content: 'Inbox' }} />,
   <ui.Workspace
     key=""
@@ -980,8 +982,6 @@ export const accessible = [
   <ui.Table key="" caption="" rows={sizes} rowKey={(row) => row.value} columns={[]} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Tabs key="" label="" options={tabs} />,
-  <ui.ResizeHandle key="" label="" value={320} onValueChange={run} min={240} max={560} normal={320} />,
-  // @ts-expect-error -- an empty text is no name
   // @ts-expect-error -- an empty text is no name
   <ui.TimelineItem key="" title="" />,
   // @ts-expect-error -- an empty text is no name
@@ -1110,7 +1110,15 @@ export const accessible = [
         options: [{ value: 'a', label: 'All' }],
         note: 'All',
       },
-      { label: 'Two sides', checked: on, onCheckedChange: run },
+      {
+        label: 'Who',
+        hideLabel: true,
+        showIcons: true,
+        value: 'a',
+        onValueChange: run,
+        options: [{ value: 'a', label: 'All', icon: button, iconTone: 'attention' }],
+      },
+      { label: 'Two sides', beside: true, checked: on, onCheckedChange: run },
       { text: '2 jobs wait', actions: button },
     ]}
   />,
