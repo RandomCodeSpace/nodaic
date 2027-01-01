@@ -9,13 +9,16 @@ import {
   CommandPalette,
   CodeFiles,
   CopyIcon,
+  CountFilter,
   Dialog,
   IconButton,
   MoreIcon,
   Note,
+  PanePage,
   ProseImage,
   Row,
   RowList,
+  Rows,
   SearchInput,
   ShellBlock,
   Stack,
@@ -122,6 +125,23 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
       await screen.rerender(text('the first one'));
       expect(height()).toBe(before);
     });
+  });
+
+  test('a count that is the first part of a page has 44 px, also between its head and a list', async () => {
+    await render(
+      <PanePage title="Agents" onBack={() => undefined}>
+        <CountFilter
+          label="Show only"
+          options={[
+            { value: 'work', label: 'running', count: 4 },
+            { value: 'failed', label: 'failed', count: 3 },
+          ]}
+        />
+        <Rows label="Agents" fits rows={[{ id: 'a', title: 'Agent' }]} />
+      </PanePage>,
+    );
+    expect(areaOf('4 running').height).toBeGreaterThanOrEqual(44);
+    expect(small()).toEqual([]);
   });
 
   test('a small picture has 44 px if it is the only control of its place, and else it is a word', async () => {

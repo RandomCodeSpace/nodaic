@@ -9,6 +9,11 @@
     .nd-pane-body > & {
       flex: none;
       margin-inline: 0.625rem;
+
+      /* The area of a count goes over its edge, and the head and the list beside it would take that part. */
+      @media (pointer: coarse) {
+        margin-block: 0.25rem;
+      }
     }
 
     @media (pointer: coarse) {
