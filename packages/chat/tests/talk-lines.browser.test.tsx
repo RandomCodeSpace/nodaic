@@ -32,7 +32,9 @@ const buttonOf = (id: string): string | undefined =>
 const pressMore = (id: string): void => byId(id).querySelector<HTMLElement>('.nd-more .nd-button')?.click();
 const lines = (id: string): number => {
   const { lineHeight } = getComputedStyle(textOf(id).querySelector('.nd-prose') ?? textOf(id));
-  return textOf(id).getBoundingClientRect().height / Number.parseFloat(lineHeight);
+  // The room above and below is for the line of the focus.
+  const room = 2 * Number.parseFloat(getComputedStyle(textOf(id)).paddingTop);
+  return (textOf(id).getBoundingClientRect().height - room) / Number.parseFloat(lineHeight);
 };
 const userFormat = markdownWith({ lineBreaks: true });
 const long = 'Move the preview to its own port, and have the links of the docs checked. '.repeat(8);

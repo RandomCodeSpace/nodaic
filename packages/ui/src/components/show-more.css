@@ -28,8 +28,12 @@
    */
   .nd-more-box[data-form='lines'] {
     &:is([data-new], [data-cut]) {
-      max-block-size: var(--nd-more, 15rem);
-      overflow: clip;
+      --nd-more-room: 3px;
+      /* The line of the focus is outside of a link. So nothing is cut at the sides, and there is room above and below. */
+      max-block-size: calc(var(--nd-more, 15rem) + 2 * var(--nd-more-room));
+      margin-block: calc(-1 * var(--nd-more-room));
+      padding-block: var(--nd-more-room);
+      overflow: visible clip;
       mask-image: none;
     }
 
@@ -43,7 +47,6 @@
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: var(--nd-more-lines, 4);
-      overflow: clip;
     }
 
     &[data-measure] {

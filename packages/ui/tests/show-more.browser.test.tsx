@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-react';
 import { Link, Prose, ShowMore, type ShowMoreProps } from '../src/index.ts';
 import '../src/styles/index.css';
 import '../src/looks/paper.css';
+import { cutEdges } from './cut-edges.ts';
 import './show-more.css';
 
 type Props = Partial<Pick<ShowMoreProps, 'end' | 'hasMore' | 'className'>> & {
@@ -23,7 +24,9 @@ const box = (): HTMLElement => {
   if (!found) throw new Error('No box');
   return found;
 };
-const height = (): number => box().getBoundingClientRect().height;
+/** The height without the room for the line of the focus. */
+const height = (): number =>
+  box().getBoundingClientRect().height - 2 * Number.parseFloat(getComputedStyle(box()).paddingTop);
 const frames = (count: number): Promise<void> =>
   new Promise((done) => {
     const next = (left: number): void => {
@@ -41,7 +44,9 @@ const endOf = (words: string): number => {
     const range = document.createRange();
     range.setStart(node, at);
     range.setEnd(node, at + words.length);
-    return range.getBoundingClientRect().bottom - box().getBoundingClientRect().top;
+    return (
+      range.getBoundingClientRect().bottom - (box().firstElementChild ?? box()).getBoundingClientRect().top
+    );
   }
   throw new Error(`No ${words}`);
 };
@@ -235,6 +240,21 @@ describe('an exact number of lines', () => {
     );
     await frames(3);
     await page.getByRole('button', { name: 'Grow' }).click();
+    await expect.element(more).toBeVisible();
+  });
+
+  test('a link at the start of the first and of the last line that shows has its complete line of the focus', async () => {
+    await render(
+      <Lines>
+        <p>
+          <Link href="#first">First</Link>
+          <br />
+          <Link href="#last">Last</Link> {long}
+        </p>
+      </Lines>,
+    );
+    await expect.element(more).toBeVisible();
+    expect(cutEdges()).toEqual([]);
     await expect.element(more).toBeVisible();
   });
 

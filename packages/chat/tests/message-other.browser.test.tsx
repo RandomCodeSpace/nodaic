@@ -59,7 +59,9 @@ test('a message shows an exact number of lines', async () => {
   await expect.element(more).toBeVisible();
   const box = screen.container.querySelector('.nd-more-box');
   const { lineHeight } = getComputedStyle(screen.container.querySelector('p') ?? document.body);
-  expect(Math.abs(rect(box).height - 2 * Number.parseFloat(lineHeight))).toBeLessThanOrEqual(1);
+  // The room above and below is for the line of the focus.
+  const room = 2 * Number.parseFloat(getComputedStyle(box ?? document.body).paddingTop);
+  expect(Math.abs(rect(box).height - room - 2 * Number.parseFloat(lineHeight))).toBeLessThanOrEqual(1);
   expect(rect(screen.container.querySelector('time')).left).toBeGreaterThan(rect(more.element()).right);
   await more.click();
   await expect.element(page.getByRole('button', { name: 'Show less' })).toBeVisible();
