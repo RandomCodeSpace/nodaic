@@ -48,6 +48,8 @@ export interface NearHost {
    * pixels lower the same content is in the item now. Without it, the start of the item stays in its place.
    */
   shift?: ((reader: NearReader) => number) | undefined;
+  /** What must stay in view when the view gets lower, for example the current row. */
+  stays?: (() => Element | null) | undefined;
   /** The list gets other items now. `reader` says what the reader saw until now. */
   replaced?: ((reader: () => NearReader) => void) | undefined;
   /** The reader came to the end of the list, or left it. */
@@ -162,6 +164,8 @@ export const nearMemory = (like?: NearMemory): NearMemory => ({
 
 /** The list rests if nothing scrolled for so long, in milliseconds. */
 const rests = 150;
+/** Below what must stay in view, in pixels. */
+const besides = 8;
 /** A change of a height belongs to a press for so long. */
 const pressed = 400;
 /** What a press opened can get its content from a server. */
@@ -618,6 +622,16 @@ export function nearView(
     unseen ??= { ...readerNow(), changed: false };
   };
 
+  /** So many pixels must the list go up, because the lower view covers what was in view completely. */
+  const covered = (high: number): number => {
+    if (viewHeight >= high) return 0;
+    const box = host.stays?.()?.getBoundingClientRect();
+    if (!box) return 0;
+    const top = box.top - view.getBoundingClientRect().top;
+    const end = top + box.height;
+    return top < 0 || end > high || end <= viewHeight ? 0 : Math.min(end + besides - viewHeight, top);
+  };
+
   /** The heights of the items in the page changed, or the size of the view. */
   const resized = (): void => {
     if (ended || onPaper) return;
@@ -658,6 +672,7 @@ export function nearView(
     const index = keys.indexOf(reader.key, range.first);
     const place = topOf(own);
     const before = heights.get(own);
+    const high = viewHeight;
     setSize();
     measure();
     if (press && inPage(own) && heights.get(own) !== before) {
@@ -666,7 +681,7 @@ export function nearView(
       hold(own, place);
       if (follow) setFollowing(following && toGo(view) < near);
     } else if (!following) {
-      hold(index, placeFor(reader, index));
+      hold(index, placeFor(reader, index) - covered(high));
       if (follow) setFollowing(toGo(view) < exact);
     } else if (!follows()) {
       hold(index, placeFor(reader, index));
@@ -816,7 +831,23 @@ export function nearView(
   };
 
   keepWidth();
-  const size = new ResizeObserver(resized);
+  /** The height of the items in the page at the last message of the observer. */
+  let reported: number | undefined;
+  const heightInPage = (): number => heights.before(range.end) - heights.before(range.first);
+  const size = new ResizeObserver(() => {
+    resized();
+    // A hidden list has no height.
+    reported = unseen ? undefined : heightInPage();
+  });
+  /**
+   * TRAP: an observer compares only with its last message. Other items can have the same height in the end, but a different
+   * one while they are drawn, for example before a long code is cut. Then no message comes, and the list keeps the wrong heights.
+   */
+  const watchAgain = (): void => {
+    if (reported === heightInPage()) return;
+    size.unobserve(body);
+    size.observe(body);
+  };
   // The content box of the body has no margins, so only the items change it.
   for (const element of [view, body]) size.observe(element);
   const passive = { passive: true };
@@ -906,6 +937,7 @@ export function nearView(
         unseen = { ...last, changed: changed || unseen?.changed === true };
         return;
       }
+      watchAgain();
       settle(index, distance, changed);
       // The last items came, or there are none, and the reader is at the end already.
       if (follow && changed && hadOpenEnd === canFollow()) {

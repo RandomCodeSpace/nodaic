@@ -3,9 +3,13 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { drawn, finger, small } from '../../ui/tests/finger.ts';
-import { CopyIcon, IconButton, ProseImage } from '@nodaic/ui';
+import { CopyIcon, IconButton, ProseImage, type ItemAction } from '@nodaic/ui';
 import { FileCard, Message, TurnLine } from '../src/index.ts';
+import { Conversation } from '../src/components/talk.tsx';
+import type { Entry } from '../src/components/talk-entries.ts';
+import { markdown } from '../src/markdown.ts';
 import { parts } from './parts.tsx';
+import './talk.css';
 import './setup.ts';
 
 const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"/>')}`;
@@ -21,6 +25,24 @@ const edge = (): number[] => {
   const button = document.querySelector('button')?.getBoundingClientRect().left ?? 0;
   return [Math.round(button - row), Math.round(button - (words ?? row))];
 };
+
+/** Where the words of the line of a turn start */
+const wordsOf = (id: string): number | undefined => {
+  const range = document.createRange();
+  range.selectNodeContents(document.querySelector(`[data-id="${id}"] > .nd-talk-open`) ?? document.body);
+  return range.getBoundingClientRect().left;
+};
+
+const actions = (): ItemAction[] => [{ value: 'copy', label: 'Copy' }];
+
+/** Where the words of each line end, without the area after them */
+const ends = (): number[] =>
+  ['short', 'tiny', 'long', 'steps', 'files', 'asides', 'runs'].map((id) => {
+    const line = document.querySelector<HTMLElement>(`[data-id="${id}"]`);
+    const last = line?.querySelector('.nd-talk-open ~ .nd-talk-part:last-of-type') ?? line?.firstElementChild;
+    const room = last ? parseFloat(getComputedStyle(last).paddingInlineEnd) : 0;
+    return (last?.getBoundingClientRect().right ?? 0) - room - (line?.getBoundingClientRect().left ?? 0);
+  });
 
 describe.runIf(server.browser === 'chromium')('with a finger', () => {
   beforeAll(async () => {
@@ -42,6 +64,66 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
   test.each(['card', 'line', 'compact'] as const)('a file of the variant %s has 44 px', async (variant) => {
     await render(<FileCard name="report.pdf" variant={variant} href="/files/report.pdf" />);
     expect(small()).toEqual([]);
+  });
+
+  describe('the line of a turn', () => {
+    const step = { kind: 'step', id: 'step', action: 'Read', subject: 'a.go' } as const;
+    const turn = (id: string, rest: Partial<Extract<Entry, { kind: 'turn' }>>): Entry => ({
+      kind: 'turn',
+      id,
+      steps: [step],
+      ...rest,
+    });
+    const turns: Entry[] = [
+      turn('short', { took: 400 }),
+      turn('tiny', { took: 2000 }),
+      turn('long', { took: 75_000 }),
+      turn('steps', { text: 'Steps' }),
+      turn('files', { took: 400, parts: [{ id: 'f', text: '1 file', opens: true }] }),
+      turn('asides', {
+        took: 2000,
+        parts: [
+          { id: 'f', text: '3 files', added: 5, removed: 1 },
+          { id: 'a', text: '1 aside', opens: true },
+        ],
+      }),
+      turn('runs', { state: 'running', text: 'Works' }),
+    ];
+    const entries = turns.flatMap((one, at): Entry[] => [
+      { kind: 'answer', id: `words${String(at)}`, text: 'I looked at it.' },
+      one,
+    ]);
+
+    test.each([false, true])('has areas of 44 px, also for a short time, with actions: %s', async (has) => {
+      const screen = await render(
+        <div className="talk-box">
+          <Conversation entries={entries} format={markdown} {...(has && { actions })} />
+        </div>,
+      );
+      await drawn(4);
+      expect(small()).toEqual([]);
+      // The words start where the ones of the answer do.
+      expect(wordsOf('short')).toBeCloseTo(wordsOf('steps') ?? 0, 0);
+      const answer = screen.getByText('I looked at it.').first().element().getBoundingClientRect().left;
+      expect(wordsOf('short')).toBeCloseTo(answer, 0);
+    });
+
+    test('has the words in the place that they have for a mouse', async () => {
+      const screen = await render(
+        <div className="talk-box">
+          <Conversation entries={entries} format={markdown} />
+        </div>,
+      );
+      await drawn(4);
+      const withFinger = ends();
+      await finger(false);
+      await drawn(4);
+      const withMouse = ends();
+      await finger(true);
+      for (const [at, end] of withFinger.entries())
+        expect(end, String(at)).toBeCloseTo(withMouse[at] ?? 0, 0);
+      expect(screen.container.scrollWidth).toBeLessThanOrEqual(screen.container.clientWidth);
+    });
   });
 
   describe.each(['user', 'assistant'] as const)('low files in a message of the %s', (from) => {

@@ -163,21 +163,40 @@ const ownPress = 300;
 /** The space below what a press opened, in pixels. After the last step, this is the end of the box. */
 const below = 8;
 
-/**
- * Shows what the press on this button opened, by the smallest scroll of the box. The page never moves, and the button
- * stays in view, below the head of a list.
- */
-function showOpened(view: HTMLElement, button: Element): void {
-  const seen = view.getBoundingClientRect();
-  let end = -Infinity;
-  for (const id of (button.getAttribute('aria-controls') ?? '').split(' ')) {
-    const part = document.getElementById(id);
-    if (part && view.contains(part)) end = Math.max(end, part.getBoundingClientRect().bottom);
+/** The line of a step from data takes the press for its button. */
+const openerOf = (target: Element): Element | null =>
+  target.closest('[data-act][data-open]') ?? target.closest('[aria-expanded]');
+const isOpen = (opener: Element): boolean => opener.matches('[data-open="true"], [aria-expanded="true"]');
+
+const depthOf = (piece: Element): number => Number(piece.getAttribute('data-depth') ?? 0);
+
+/** The last part of what a press opened: what the button names, or what follows the line of a step from data. */
+function lastOpened(view: HTMLElement, opener: Element): Element | null {
+  const ids = opener.getAttribute('aria-controls')?.split(' ') ?? [];
+  const named = ids.map((id) => document.getElementById(id)).findLast((part) => view.contains(part));
+  if (named) return named;
+  const line = opener.closest('[data-talk-box] > *');
+  if (!line) return null;
+  const [id, depth] = [line.getAttribute('data-id'), depthOf(line)];
+  let last = line;
+  for (let next = line.nextElementSibling; next; next = next.nextElementSibling) {
+    if (next.getAttribute('data-id') !== id && depthOf(next) <= depth) break;
+    last = next;
   }
+  return last;
+}
+
+/**
+ * Shows what a press opened, by the smallest scroll of the box. The page never moves, and the line with the press stays in
+ * view, below the head of a list: if the rest does not fit, it is the first line.
+ */
+function showOpened(view: HTMLElement, opener: Element): void {
+  const seen = view.getBoundingClientRect();
+  const end = lastOpened(view, opener)?.getBoundingClientRect().bottom ?? -Infinity;
   const head = Number.parseFloat(getComputedStyle(view).scrollPaddingBlockStart) || 0;
-  const room = button.getBoundingClientRect().top - seen.top - head;
-  const step = Math.min(end + below - seen.bottom, room);
-  if (step > 0) view.scrollBy({ top: step, behavior: 'instant' });
+  const room = opener.getBoundingClientRect().top - seen.top - head;
+  const step = Math.min(Math.max(end + below - seen.bottom, 0), room);
+  if (step !== 0) view.scrollBy({ top: step, behavior: 'instant' });
 }
 
 /**
@@ -193,25 +212,29 @@ function useEnd(box: RefObject<HTMLElement | null>): void {
     let atEnd = true;
     let last = 0;
     let pressed = -ownPress;
-    /** The button of the last press, if it opens something. */
+    /** What the last press opens. Its content can come later, so it counts until the reader scrolls or presses again. */
     let opener: Element | null = null;
     const follow = (): void => {
-      if (performance.now() - pressed < ownPress) {
-        if (opener?.getAttribute('aria-expanded') === 'true') showOpened(view, opener);
-        atEnd = toGo(view) < exact;
-      } else if (atEnd) view.scrollTo({ top: view.scrollHeight, behavior: 'instant' });
+      const shows = opener !== null && isOpen(opener);
+      if (opener && shows) showOpened(view, opener);
+      if (shows || performance.now() - pressed < ownPress) atEnd = toGo(view) < exact;
+      else if (atEnd) view.scrollTo({ top: view.scrollHeight, behavior: 'instant' });
       last = view.scrollTop;
     };
     const scrolled = (): void => {
+      if (view.scrollTop !== last) opener = null;
       // Only a move up stops it. A new row below the view is no move of the reader.
       if (toGo(view) < exact) atEnd = true;
       else if (view.scrollTop < last) atEnd = false;
       last = view.scrollTop;
     };
     const press = ({ target }: MouseEvent): void => {
+      // The event of a scroll before this press can come after it.
+      scrolled();
       pressed = performance.now();
-      // React did not hear this press, so the button still says how it was.
-      opener = target instanceof Element ? target.closest('[aria-expanded="false"]') : null;
+      // React did not hear this press, so the element still says how it was.
+      const next = target instanceof Element ? openerOf(target) : null;
+      opener = next && !isOpen(next) ? next : null;
     };
     follow();
     const sizes = new ResizeObserver(follow);

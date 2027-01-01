@@ -13,7 +13,7 @@ function watch(): ResizeObserver {
 
 /**
  * Gives a box a stop for the Tab key only while its content scrolls. All boxes of a page share one observer. A box that is not in
- * use has none.
+ * use has none. With `data-nd-stop`, the box has this name only while it is a stop.
  */
 export function useScrollStop(box: RefObject<HTMLElement | null>, isUsed = true): void {
   useEffect(() => {
@@ -39,7 +39,13 @@ function update(element: Element | null): void {
   if (!(element instanceof HTMLElement)) return;
   const scrolls =
     element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1;
-  if (scrolls) element.tabIndex = 0;
-  // The focus must not go away because the window became wider.
-  else if (document.activeElement !== element) element.removeAttribute('tabindex');
+  const name = element.dataset['ndStop'];
+  if (scrolls) {
+    element.tabIndex = 0;
+    if (name) element.setAttribute('aria-label', name);
+    // The focus must not go away because the window became wider.
+  } else if (document.activeElement !== element) {
+    element.removeAttribute('tabindex');
+    if (name !== undefined) element.removeAttribute('aria-label');
+  }
 }

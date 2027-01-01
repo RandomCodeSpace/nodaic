@@ -644,7 +644,7 @@ export const Composer = withRef(function Composer(
             {said}
           </output>
           {count}
-          <Answers id={id} name={live && (live.text ? name.join(' ') : name[0])} ask={ask} guard={guard} />
+          <Answers id={id} name={live && name[0]} ask={ask} guard={guard} />
         </AskPart>
       ) : bar !== undefined ? (
         <div className="nd-composer-own nd">
@@ -732,7 +732,9 @@ function Above({ of, children }: { of: string | undefined; children: ReactNode }
     <div
       ref={box}
       className={asks ? 'nd-composer-above nd-scroll-fade nd' : 'nd-composer-above nd'}
-      {...(asks && { role: 'group', 'aria-label': words.questionDetails })}
+      role={asks ? 'group' : undefined}
+      // A name in front of each field of a question says nothing. It is for the box that has the focus itself.
+      data-nd-stop={asks ? words.questionDetails : ''}
     >
       <div className="nd-composer-over nd">{children}</div>
       {/* Also in a low pane, a person must know that they do not see all of the question. */}

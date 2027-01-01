@@ -345,8 +345,9 @@ function Files({ id, files }: { id: string; files: readonly EntryFile[] }): Reac
       {pictures.length > 0 ? <Pictures id={id} files={pictures} /> : null}
       {others.length > 0 ? (
         <div className="nd-talk-group nd">
-          {others.map(({ id: act, name, detail, tone, href }) => {
-            const own = { className: 'nd-talk-file nd', 'data-do': act, 'data-id': id };
+          {others.map(({ id: act, name, detail, tone, href, opens: canOpen }) => {
+            const className = 'nd-talk-file nd';
+            const own = { className, 'data-do': act, 'data-id': id };
             const content = (
               <>
                 {isPicture(name) ? <ImageIcon /> : <FileIcon />}
@@ -362,14 +363,20 @@ function Files({ id, files }: { id: string; files: readonly EntryFile[] }): Reac
                 {'\n'}
               </>
             );
-            return href === undefined ? (
+            if (href !== undefined)
+              return (
+                <a key={act} href={href} {...own}>
+                  {content}
+                </a>
+              );
+            return canOpen === false ? (
+              <span key={act} className={className}>
+                {content}
+              </span>
+            ) : (
               <button key={act} type="button" {...own}>
                 {content}
               </button>
-            ) : (
-              <a key={act} href={href} {...own}>
-                {content}
-              </a>
             );
           })}
         </div>
@@ -773,7 +780,13 @@ const Turn = memo(function Turn({
       {...(menu && { [toolsAttribute]: touch ? 'none' : '', ...(usable && menu.area(id)) })}
     >
       {folds ? (
-        <button type="button" className="nd-talk-open nd" aria-expanded={open} {...stop}>
+        <button
+          type="button"
+          className="nd-talk-open nd"
+          data-room={parts?.[0]?.opens ? undefined : ''}
+          aria-expanded={open}
+          {...stop}
+        >
           {line}
         </button>
       ) : (
@@ -786,7 +799,11 @@ const Turn = memo(function Turn({
             <Lines of={part} spaced />
           </>
         );
-        const own = { className: 'nd-talk-part nd', 'data-tone': part.tone };
+        const own = {
+          className: 'nd-talk-part nd',
+          'data-tone': part.tone,
+          'data-room': part.opens && folds && at === parts.length - 1 ? '' : undefined,
+        };
         return (
           <Fragment key={part.id}>
             {at === 0 && time && said !== '' ? null : ' '}

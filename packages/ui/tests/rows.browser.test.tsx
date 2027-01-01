@@ -438,6 +438,42 @@ test('a row has at most three pieces for the painter', async () => {
   expect(elements('r9')).toBeLessThanOrEqual(11);
 });
 
+test.each([false, true])(
+  'the current row stays in view when a part below the list takes some of its height, with cards %s',
+  async (cards) => {
+    await render(
+      <Box>
+        <Rows label="Threads" rows={many(40)} cards={cards} current="r8" onOpen={() => undefined} />
+      </Box>,
+    );
+    const box = document.querySelector<HTMLElement>('.rows-box');
+    const spaceBelow = (): number => {
+      const end = press('r8')?.closest('.nd-items-row')?.getBoundingClientRect().bottom ?? Infinity;
+      return (view()?.getBoundingClientRect().bottom ?? 0) - end;
+    };
+    const lower = async (size: number): Promise<void> => {
+      box?.style.setProperty('block-size', `${String(size)}px`);
+      await wait(200);
+    };
+    await wait(200);
+    expect(view()?.scrollTop).toBe(0);
+    expect(spaceBelow()).toBeGreaterThan(0);
+    await lower(300);
+    expect(spaceBelow()).toBeCloseTo(8, 0);
+    const top = view()?.scrollTop;
+    await lower(500);
+    expect(view()?.scrollTop).toBe(top);
+    // The reader went away from it, so it takes nobody back.
+    for (const place of [0, 1200]) {
+      await lower(300);
+      view()?.scrollTo({ top: place, behavior: 'instant' });
+      await wait(300);
+      await lower(200);
+      expect(view()?.scrollTop).toBe(place);
+    }
+  },
+);
+
 test('a closed row shows that the current one is in it, and the title of a section has no stop', async () => {
   await render(
     <Box>
@@ -827,6 +863,38 @@ test('the menu of the toolbar gives the focus back with the keyboard', async () 
     await expect.element(more).toHaveFocus();
   }
   expect(more.element().closest('li')?.contains(press('r2'))).toBe(true);
+});
+
+/** The names of the rows with buttons */
+const withTools = (): string[] =>
+  [...document.querySelectorAll('.nd-row-tools')].map(
+    (one) => one.closest('li')?.querySelector('.nd-items-name')?.textContent ?? '',
+  );
+test('the row under the pointer has its buttons while the focus is in the ones of a different row', async () => {
+  await render(
+    <Box>
+      <Rows
+        label="Threads"
+        rows={many(6)}
+        onOpen={() => undefined}
+        actions={() => [{ value: 'done', label: 'Done' }]}
+      />
+    </Box>,
+  );
+  press('r1')?.focus();
+  await userEvent.keyboard('{ArrowDown}{Tab}');
+  await expect.element(page.getByRole('button', { name: 'More actions' })).toHaveFocus();
+  const [first] = withTools();
+  const focus = document.activeElement;
+  await userEvent.hover(press('r4') ?? document.body);
+  await expect.poll(() => withTools().length).toBe(2);
+  expect(withTools()[0]).toBe(first);
+  expect(document.activeElement).toBe(focus);
+  // The keyboard goes on from its own row, and then there is one.
+  await userEvent.keyboard('{Shift>}{Tab}{/Shift}{ArrowDown}');
+  await expect.poll(() => withTools().length).toBe(1);
+  expect(document.activeElement).toBe(press('r3'));
+  expect(press('r3')?.closest('li')?.querySelector('.nd-row-tools')).not.toBeNull();
 });
 
 test('a tooltip shows a title that is cut, and the words of a sign', async () => {

@@ -46,6 +46,8 @@ and after it. In a [Viewer place](../components/layout/viewer-place.md), the hea
 
 With `opens`, a press is an action with the `id` of the file, and your application shows the picture.
 
+A file that is no picture is a button, or a link with `href`. If nobody can open it, set `opens: false`: then it is a text.
+
 ## Let an answer grow
 
 Give the text of a growing answer as a source of `createTexts`. A new word then draws only the last paragraph, and not your
@@ -125,6 +127,10 @@ When an entry or its button goes away, the focus goes to what is in its place, a
 and comes near it, and also until the list fills its place. Say `loading` while it runs and `failed` if it did not work: then
 there is a button that tries again, and `error` says why. If you do nothing, the list asks again when the reader goes on. With
 `words`, the end has a button that loads more. The text that a person reads keeps its place when more messages come in.
+
+`onLoad` gets the reason: `move` if the reader goes there, `press` for a button, `search` for a search, and `fill` if the list
+only fills its place. After a return to the end, the list asks for no older page until the reader moves again. So you can stop
+the one that is on its way.
 
 If an application keeps only some pages, the end of the list is not always the newest message. While `newer` is there, the list
 does not follow its end, and the button to the newest message shows. `onStart` of `older` gets the Home key: load the first page,

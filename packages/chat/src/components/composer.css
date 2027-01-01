@@ -79,6 +79,25 @@
     }
   }
 
+  /*
+   * A person reads the steps, and a message waits or files are there. The dock keeps the field in the conversation, so here the
+   * parts share one limit: what stands there takes only its height from the steps. The last number is for all other lines.
+   */
+  .nd-conversation-dock
+    .nd-composer:not([data-ask], [data-inline]):has(> .nd-live[data-open] + .nd-composer-above) {
+    @media not (pointer: coarse) {
+      --nd-live-beside: 0.55;
+      /* In Safari, the rows of a grid do not share a limit. */
+      display: flex;
+      flex-direction: column;
+      max-block-size: calc(var(--nd-composer-view, 100dvh) * 0.65 + 8.5rem);
+
+      & > .nd-composer-field {
+        flex: none;
+      }
+    }
+  }
+
   /* A question has the room of the draft. */
   .nd-composer[data-ask],
   .nd-composer[data-rows='1'] {

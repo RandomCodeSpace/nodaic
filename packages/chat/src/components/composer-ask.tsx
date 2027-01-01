@@ -351,7 +351,7 @@ export function Answers({
   guard,
 }: {
   id: string;
-  /** The ids of what waits, as the name of the buttons. */
+  /** The id of the word for what waits, for example "Permission". The person heard the complete question before. */
   name: string | undefined;
   ask: ComposerAsk;
   guard: AskGuard;

@@ -97,6 +97,27 @@ describe('the marks at the side of a conversation from data', () => {
     expect(document.activeElement).toBe(slider());
   });
 
+  test('a jump is right if the next messages get the same height as the ones before, after their first drawing', async () => {
+    // A long code is cut only after its first drawing.
+    const code = Array.from({ length: 10 }, (_, at) => `${String(at)} ${'x'.repeat(1600)}`).join('\n');
+    const entries = Array.from({ length: 12 }, (_, at): Entry[] => [
+      { kind: 'user', id: `own ${String(at)}`, text: `Question ${String(at)}` },
+      { kind: 'answer', id: `answer ${String(at)}`, text: `Result\n\n\`\`\`text\n${code}\n\`\`\`` },
+    ]).flat();
+    await render(<Conversation entries={entries} format={markdown} rail />, { wrapper: Box });
+    await expect.poll(isShown).toBe(true);
+    slider().focus();
+    for (const [keys, id] of [
+      ['{Home}{ArrowDown}{Enter}', 'own 1'],
+      ['{End}{ArrowUp}{ArrowUp}{Enter}', 'own 9'],
+      ['{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{Enter}', 'own 5'],
+    ] as const) {
+      await userEvent.keyboard(keys);
+      await wait(300);
+      expect(topOf(id), id).toBeCloseTo(64, -1);
+    }
+  }, 15_000);
+
   test('has also the messages that the list does not have, and goes to them as soon as they are there', async () => {
     const all = Array.from({ length: 100 }, (_, at) => ({
       id: `own ${String(at)}`,

@@ -750,6 +750,7 @@ export function Conversation<Item extends Entry = Entry>({
   useImperativeHandle(control, () => ({
     toEnd: () => {
       reader.leave();
+      reader.rest();
       near.control.toEnd();
     },
     place: () => placeNow() ?? 'end',
@@ -827,8 +828,8 @@ export function Conversation<Item extends Entry = Entry>({
             return null;
           },
         });
-    } else if (act === 'older') older?.onLoad();
-    else if (act === 'newer') newer?.onLoad();
+    } else if (act === 'older') older?.onLoad('press');
+    else if (act === 'newer') newer?.onLoad('press');
   };
 
   const [touch] = useState<Touch>(() => ({
@@ -937,7 +938,7 @@ export function Conversation<Item extends Entry = Entry>({
         place={marks.place}
         missing={missing}
         onRetry={() => {
-          for (const side of [older, newer]) if (side?.state === 'failed') side.onLoad();
+          for (const side of [older, newer]) if (side?.state === 'failed') side.onLoad('press');
         }}
       />
       {covered ? <Over view={view}>{over}</Over> : null}

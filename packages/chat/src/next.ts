@@ -27,7 +27,7 @@ export type {
   UserEntry,
 } from './components/talk-entries.ts';
 export { ConversationSteps, type ConversationStepsProps } from './components/talk-steps.tsx';
-export type { History, OlderHistory } from './components/talk-history.ts';
+export type { History, HistoryReason, OlderHistory } from './components/talk-history.ts';
 export type { ConversationPlace, EntryPlace } from './components/talk-place.ts';
 export type { ConversationRail } from './components/talk-rail.tsx';
 export type { RailMessage } from './components/message-rail.tsx';

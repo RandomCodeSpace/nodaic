@@ -43,7 +43,8 @@ export interface EntryFile extends PictureFile {
   height?: number | undefined;
   /**
    * A press on the picture is an action with the id of the file. Without it, the conversation shows the picture large, with the
-   * other ones of the message before and after it.
+   * other ones of the message before and after it. For a file that is no picture and has no `href`, `false` says that nobody
+   * can open it: it is a text then, and not a button.
    */
   opens?: boolean | undefined;
   /** The color of `detail`, for example `warning` for "Too large to read". */

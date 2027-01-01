@@ -5,6 +5,12 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { newerKey, olderKey, type HistoryState, type Piece, type Side } from './talk-plan.ts';
 import type { Reader } from './talk-place.ts';
 
+/**
+ * Why the list wants a page. `move`: the reader goes to this end with the wheel, a key, a finger or the bar. `press`: a button
+ * of the list. `search`: a search needs all of it. `fill`: the list does not fill its place, and nobody did anything.
+ */
+export type HistoryReason = 'move' | 'press' | 'search' | 'fill';
+
 /** An end of the history that is not complete. */
 export interface History {
   /** `more`: there is more, and `onLoad` can load it. Without a history, the list is complete. */
@@ -15,9 +21,10 @@ export interface History {
   words?: string | undefined;
   /**
    * The reader goes to this end and is near it, or looks for a text, or the list does not fill its place. Say `loading` at
-   * once. If nothing changes, the list asks again when the reader goes on.
+   * once. If nothing changes, the list asks again when the reader goes on. After a return to the end, it asks for no earlier
+   * page until the reader moves again, so you can give up the one that is on its way.
    */
-  onLoad: () => void;
+  onLoad: (reason: HistoryReason) => void;
 }
 
 /** The end with the old messages. */
@@ -92,10 +99,10 @@ export function useHistory(options: HistoryOptions): HistoryLinks {
       const edge = now.pieces[isOlder ? at + 1 : at - 1]?.key ?? '';
       if (reader.isAsked(side, edge)) continue;
       const isNear = at >= now.first && at < now.end;
-      if (!now.searches && !(isNear && (reader.goesTo(side) || (isShort() && reader.fillsFrom(side)))))
-        continue;
+      const moves = isNear && reader.goesTo(side);
+      if (!now.searches && !moves && !(isNear && isShort() && reader.fillsFrom(side))) continue;
       reader.ask(side, edge);
-      history.onLoad();
+      history.onLoad(moves ? 'move' : now.searches ? 'search' : 'fill');
     }
   };
   const lookNow = useRef(look);
@@ -121,8 +128,6 @@ export function useHistory(options: HistoryOptions): HistoryLinks {
   useEffect(() => {
     const { current: box } = view;
     if (!box || !hasMore) return undefined;
-    /** Where the last wheel, key or finger goes. A finger and a wheel go on for some time. */
-    let towards: Side | 'both' | undefined;
     let lastTop = box.scrollTop;
     let lastY = 0;
     const go = (side: Side): void => {
@@ -130,7 +135,7 @@ export function useHistory(options: HistoryOptions): HistoryLinks {
       lookNow.current();
     };
     const move = (side: Side): void => {
-      towards = side;
+      reader.towards = side;
       reader.leave();
       go(side);
     };
@@ -145,6 +150,7 @@ export function useHistory(options: HistoryOptions): HistoryLinks {
         event.key === 'Home' ? before?.onStart : event.key === 'End' && after ? onLatest : undefined;
       if (!jump) {
         move(side);
+        if (event.key === 'End' && !after) reader.rest();
         return;
       }
       event.preventDefault();
@@ -154,7 +160,7 @@ export function useHistory(options: HistoryOptions): HistoryLinks {
     const pointer = ({ target }: PointerEvent): void => {
       reader.leave();
       // The bar belongs to the box itself, and it goes to both sides.
-      towards = target === box ? 'both' : undefined;
+      reader.towards = target === box ? 'both' : undefined;
     };
     const touch = ({ touches }: TouchEvent): void => {
       lastY = touches[0]?.clientY ?? 0;
@@ -167,7 +173,7 @@ export function useHistory(options: HistoryOptions): HistoryLinks {
     const scroll = (): void => {
       const top = box.scrollTop;
       const side = top < lastTop ? 'older' : 'newer';
-      if (top !== lastTop && (towards === side || towards === 'both')) go(side);
+      if (top !== lastTop && (reader.towards === side || reader.towards === 'both')) go(side);
       lastTop = top;
     };
     const passive = { passive: true };
@@ -190,6 +196,7 @@ export function useHistory(options: HistoryOptions): HistoryLinks {
   return {
     toLatest: () => {
       reader.leave();
+      reader.rest();
       const { newer: after, onLatest } = latest.current;
       if (after && onLatest) {
         reader.leaveFor('newer');

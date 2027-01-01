@@ -73,9 +73,12 @@ line, on the same sheet. The line keeps its place if the field is at the lower e
 [The steps above the field](../../examples/composer/steps.tsx)
 
 The area takes up to 55 % of the window, or 60 % on a touch screen, and scrolls. While a question waits, it shares the room with the
-question. It starts at its end and stays there while new
-steps come. A person who went up keeps the place. The `head` of a list stays at its upper edge. If a person opens a step whose
-content is below the lower edge, the area scrolls until this content is there. Escape in the area closes it, and the focus goes back to the line. Closed, it has no elements, and with a
+question. In the `dock` of a `Conversation`, what `above` shows takes only its own height from the area, for example one message that
+waits. The area has room for full rows only, so the first row that shows is complete.
+
+It starts at its end and stays there while new steps come. A person who went up keeps the place. The `head` of a list stays at its upper
+edge. If a person opens a step, the area scrolls until its content is in view, also if this content comes some time later. Content that is
+too high starts directly below the head, with the line of its step. Escape in the area closes it, and the focus goes back to the line. Closed, it has no elements, and with a
 function in `detail`, your application also does no work for it.
 
 A screen reader says the state, the text, the time and what the line opens as the name of the line. This last word is "Steps". Set
