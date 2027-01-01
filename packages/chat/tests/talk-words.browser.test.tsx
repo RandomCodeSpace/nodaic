@@ -1,6 +1,6 @@
 import { CopyIcon } from '@nodaic/ui';
 import { createRef, type ReactElement, type ReactNode } from 'react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { markdown, markdownWith } from '../src/markdown.ts';
@@ -350,6 +350,9 @@ const runs = (seconds: number): Entry[] => [
 ];
 
 test('nothing after the time of a turn moves when this time gets longer', async () => {
+  // A slow computer needs more than a second for the test.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  onTestFinished(() => void vi.useRealTimers());
   const places = new Set<number>();
   const texts = new Set<string>();
   const screen = await render(<Conversation entries={runs(4)} />);
