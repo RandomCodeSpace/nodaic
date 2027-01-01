@@ -356,6 +356,8 @@ export const Rows = withRef(function Rows<Label extends string>(
     },
     onStop: (place, isAtStart) => visit.keepPlace(isAtStart ? undefined : place),
     staysAtStart: !inUse,
+    // For example, a second list below this one opens and takes a part of its height.
+    stays: () => (shown === undefined ? null : (controlOf(shown)?.closest('.nd-items-row') ?? null)),
   });
   const { first, end } = near.range;
   const joined = useJoinedRef(near.view, useJoinedRef(useWideWidth(near.view, near.body, wide), ref));

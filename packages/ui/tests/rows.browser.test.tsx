@@ -438,6 +438,42 @@ test('a row has at most three pieces for the painter', async () => {
   expect(elements('r9')).toBeLessThanOrEqual(11);
 });
 
+test.each([false, true])(
+  'the current row stays in view when a part below the list takes some of its height, with cards %s',
+  async (cards) => {
+    await render(
+      <Box>
+        <Rows label="Threads" rows={many(40)} cards={cards} current="r8" onOpen={() => undefined} />
+      </Box>,
+    );
+    const box = document.querySelector<HTMLElement>('.rows-box');
+    const spaceBelow = (): number => {
+      const end = press('r8')?.closest('.nd-items-row')?.getBoundingClientRect().bottom ?? Infinity;
+      return (view()?.getBoundingClientRect().bottom ?? 0) - end;
+    };
+    const lower = async (size: number): Promise<void> => {
+      box?.style.setProperty('block-size', `${String(size)}px`);
+      await wait(200);
+    };
+    await wait(200);
+    expect(view()?.scrollTop).toBe(0);
+    expect(spaceBelow()).toBeGreaterThan(0);
+    await lower(300);
+    expect(spaceBelow()).toBeCloseTo(8, 0);
+    const top = view()?.scrollTop;
+    await lower(500);
+    expect(view()?.scrollTop).toBe(top);
+    // The reader went away from it, so it takes nobody back.
+    for (const place of [0, 1200]) {
+      await lower(300);
+      view()?.scrollTo({ top: place, behavior: 'instant' });
+      await wait(300);
+      await lower(200);
+      expect(view()?.scrollTop).toBe(place);
+    }
+  },
+);
+
 test('a closed row shows that the current one is in it, and the title of a section has no stop', async () => {
   await render(
     <Box>
