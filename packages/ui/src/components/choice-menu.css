@@ -93,7 +93,8 @@
       flex-grow: 0;
       max-block-size: none;
       block-size: calc(
-        var(--nd-cm-all) + var(--nd-cm-sets, 0) * 3.125rem + min(var(--nd-cm-sets, 0), 1) * 0.5rem
+        var(--nd-cm-all) + var(--nd-cm-sets, 0) * 3.125rem + min(var(--nd-cm-sets, 0), 1) * 0.5rem +
+          var(--nd-cm-above, 0) * 1.5rem
       );
     }
   }
@@ -413,7 +414,7 @@
     gap: 0.25rem 0.5rem;
 
     /* The marks stand in one column, so all choices start at one edge. */
-    .nd-cm-cells[data-info] > & {
+    .nd-cm-cells[data-form='info'] > & {
       grid-template-columns: 3.75rem 1.5rem minmax(0, 1fr);
       column-gap: 0.25rem;
 
@@ -423,6 +424,20 @@
 
       & > .nd-info {
         margin-inline: 0;
+      }
+    }
+
+    /* All are equally wide, but no word is cut for that. */
+    & > .nd-segmented > .nd-segment {
+      min-inline-size: max-content;
+    }
+
+    .nd-cm-cells[data-form='above'] > & {
+      grid-template-columns: fit-content(calc(100% - 1.75rem)) minmax(0, 1fr);
+      column-gap: 0;
+
+      & > :is(.nd-segmented, .nd-cm-note) {
+        grid-column: 1 / -1;
       }
     }
 

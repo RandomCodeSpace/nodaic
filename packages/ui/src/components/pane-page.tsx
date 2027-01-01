@@ -14,8 +14,10 @@ import { focusIsNowhere, isShown, isUsable, openersOf, popupIsOpen } from './alo
 import { IconButton } from './button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import { holdsText } from './holds-text.ts';
 import { ArrowLeftIcon } from './icons.tsx';
+import { InfoMark } from './info-tip.tsx';
 import { useNativePopups } from './native-popup.ts';
 import type { NativeProps } from './native-props.ts';
 import { isOff } from './off.ts';
@@ -33,6 +35,8 @@ export interface PanePageProps<Heading extends string = string> extends Omit<
 > {
   /** What the page is, for example "Agents". */
   title: Name<Heading>;
+  /** What the title means, in the tip of a small "i" after it. */
+  info?: ReactNode;
   /** One small line above the title, for example what the page belongs to when it fills the window of a phone. */
   above?: ReactNode;
   /** The person goes back, with the button or with Escape. Take the page away then. */
@@ -100,7 +104,18 @@ function useEscape(back: RefObject<HTMLElement | null>, onBack: () => void): (ev
  * content scrolls below it. A page in place of a window keeps what is beside the column in view.
  */
 export const PanePage = withRef(function PanePage<Heading extends string>(
-  { title, above, onBack, tools, opener, className, children, onKeyDown, ...rest }: PanePageProps<Heading>,
+  {
+    title,
+    info,
+    above,
+    onBack,
+    tools,
+    opener,
+    className,
+    children,
+    onKeyDown,
+    ...rest
+  }: PanePageProps<Heading>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   useScrollMark();
@@ -150,10 +165,18 @@ export const PanePage = withRef(function PanePage<Heading extends string>(
 
   const closes = useEscape(back, onBack);
   const isHigh = above !== undefined && above !== null && above !== false && above !== '';
-  const heading = (
+  const name = (
     <h2 id={id} className="nd-pane-title nd">
       {title}
     </h2>
+  );
+  const heading = given(info) ? (
+    <div className="nd-pane-name nd">
+      {name}
+      <InfoMark nameId={id}>{info}</InfoMark>
+    </div>
+  ) : (
+    name
   );
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape does the same as the button "Back"

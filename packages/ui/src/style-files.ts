@@ -92,7 +92,7 @@ export const styleFiles = {
     pagination: 'base button icons',
     pane: 'base',
     'pane-foot': 'base button',
-    'pane-page': 'base button edge-bar icons',
+    'pane-page': 'base button edge-bar icons info-tip',
     'password-input': 'base field icons input-group',
     'path-field': 'base button menu',
     'pin-input': 'base',

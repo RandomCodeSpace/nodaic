@@ -15,6 +15,7 @@ import {
   Heading,
   InfoTip,
   InlineForm,
+  PanePage,
   Popover,
   RadioGroup,
   Setting,
@@ -336,6 +337,46 @@ describe('a window with an explanation of its title', () => {
   );
 });
 
+test.each([undefined, 'The server'])(
+  'a page in a panel has it beside its title, with %s above',
+  async (above) => {
+    const screen = await render(
+      <div ref={wide(320)}>
+        <PanePage
+          title="Logs"
+          info={text}
+          above={above}
+          onBack={() => undefined}
+          tools={<Button>Find</Button>}
+        />
+      </div>,
+    );
+    await expect.element(page.getByRole('region', { name: 'Logs', exact: true })).toBeVisible();
+    const title = (): DOMRect => boxOf(page.getByRole('heading').element());
+    expect(boxOf(mark('Logs').element()).left - title().right).toBeCloseTo(0, 0);
+    const long = 'The logs of all servers of the last week';
+    await screen.rerender(
+      <div ref={wide(320)}>
+        <PanePage
+          title={long}
+          info={text}
+          above={above}
+          onBack={() => undefined}
+          tools={<Button>Find</Button>}
+        />
+      </div>,
+    );
+    const [own, tool] = [
+      boxOf(mark(long).element()),
+      boxOf(page.getByRole('button', { name: 'Find' }).element()),
+    ];
+    expect(own.left).toBeCloseTo(title().right, 0);
+    expect(own.right).toBeLessThanOrEqual(tool.left + 2);
+    await mark(long).click();
+    await expect.element(tip).toBeVisible();
+  },
+);
+
 test('a form in the page starts in its first field, and not at the mark before it', async () => {
   await render(
     <InlineForm actions={<Button type="submit">Save</Button>}>
@@ -399,6 +440,15 @@ function Printer(): ReactElement {
   );
 }
 
+const values = (words: readonly string[], info?: string) => () =>
+  ['Effort', 'Context'].map((label) => ({
+    label,
+    info,
+    options: words.map((word) => ({ value: word, label: word })),
+    value: words[0],
+    onValueChange: () => undefined,
+  }));
+
 describe('in a choice menu', () => {
   test('the menu stays open for the tip and for its words, and Escape closes the tip first', async () => {
     await page.viewport(900, 700);
@@ -423,6 +473,42 @@ describe('in a choice menu', () => {
     await expect.element(page.getByRole('group', { name: 'Second floor' })).toHaveAccessibleDescription(text);
     await userEvent.hover(document.querySelector('.nd-cm-group .nd-info') ?? document.body);
     await expect.element(tip).toBeVisible();
+  });
+
+  test.each([360, 390, 430])('cuts no word of a choice in the sheet of a phone of %i px', async (width) => {
+    await page.viewport(width, 800);
+    for (const words of [
+      ['Standard', 'High', 'Max'],
+      ['Automatic', 'Low', 'Medium', 'High'],
+      ['On', 'Off'],
+    ])
+      for (const info of [undefined, text]) {
+        const screen = await render(
+          <ChoiceMenu
+            label="Printer"
+            searchLabel="Search printers"
+            trigger={<Button>Office</Button>}
+            defaultOpen
+            defaultValue="office"
+            groups={[{ options: [{ value: 'office', label: 'Office' }] }]}
+            values={values(words, info)}
+          />,
+        );
+        await expect.element(page.getByRole('radiogroup', { name: 'Effort' })).toBeVisible();
+        const at = `${words.join(' ')} ${info ?? ''}`;
+        for (const word of document.querySelectorAll('.nd-segment > .nd-choice-text'))
+          expect(word.scrollWidth, at).toBeLessThanOrEqual(word.clientWidth);
+        // Short words stay beside the name.
+        const [name, choices] = [
+          boxOf(document.querySelector('.nd-cm-cell-name')),
+          boxOf(document.querySelector('.nd-segmented')),
+        ];
+        expect(choices.top > name.bottom, at).toBe(words.length > 2);
+        // All of them show without a scroll.
+        const list = document.querySelector('.nd-cm-list');
+        expect(list?.scrollHeight, at).toBeLessThanOrEqual(list?.clientHeight ?? 0);
+        await screen.unmount();
+      }
   });
 
   test('has the marks in the sheet of a phone too', async () => {

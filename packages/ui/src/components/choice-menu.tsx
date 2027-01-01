@@ -17,7 +17,13 @@ import type { PopupAnchor } from './anchor.ts';
 import { ChoiceMenuList } from './choice-menu-list.tsx';
 import { FieldContext } from './field-context.ts';
 import { ChoiceMenuSettings, type ChoiceMenuSetting } from './choice-menu-settings.tsx';
-import { ChoiceMenuSide, reasonLines, tell, type ChoiceMenuValues } from './choice-menu-values.tsx';
+import {
+  ChoiceMenuSide,
+  reasonLines,
+  standsAbove,
+  tell,
+  type ChoiceMenuValues,
+} from './choice-menu-values.tsx';
 import { CloseButton } from './close-button.tsx';
 import type { Name, Off, OpenablePopup, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -456,12 +462,13 @@ function showRow(popup: HTMLElement, at: number): void {
 function roomFor(
   groups: OpenedProps['groups'],
   values: OpenedProps['values'],
-): Record<'rows' | 'heads' | 'values' | 'sets' | 'reasons', number> {
+): Record<'rows' | 'heads' | 'values' | 'sets' | 'above' | 'reasons', number> {
   const room = {
     rows: groups.reduce((sum, { options }) => sum + options.length, 0),
     heads: groups.filter(({ label }) => given(label)).length,
     values: 0,
     sets: 0,
+    above: 0,
     reasons: 0,
   };
   for (const { value } of values ? groups.flatMap(({ options }) => options) : []) {
@@ -469,6 +476,7 @@ function roomFor(
     const lines = sets.flatMap(({ options }) => options);
     if (lines.length + sets.length > room.values + room.sets)
       Object.assign(room, { values: lines.length, sets: sets.length });
+    if (standsAbove(sets)) room.above = Math.max(room.above, sets.length);
     room.reasons = Math.max(
       room.reasons,
       lines.reduce((sum, line) => sum + reasonLines(line), 0),

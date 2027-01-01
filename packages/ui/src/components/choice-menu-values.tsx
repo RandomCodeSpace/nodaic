@@ -44,6 +44,18 @@ export function reasonLines({ label, disabled, reason }: ChoiceMenuValues['optio
   return disabled && reason && label.length + reason.length > inLine ? Math.ceil(reason.length / inRow) : 0;
 }
 
+/**
+ * True if the name of a value stands above its choices in a sheet, because a word of a choice would be cut beside it. All values
+ * of an option do the same. At 360 px, the choices have 234 px beside a name, and 210 px beside a name with a mark. All of
+ * them are as wide as the longest one: 26 px and at most 7.5 px for each letter.
+ */
+export function standsAbove(sets: readonly ChoiceMenuValues[]): boolean {
+  return sets.some(({ info, options }) => {
+    const longest = Math.max(...options.map(({ label }) => label.length));
+    return options.length * (26 + longest * 7.5) > (given(info) ? 210 : 234);
+  });
+}
+
 interface ValuesProps {
   id: string;
   /** The chosen option of the list. */
@@ -127,7 +139,10 @@ export function ChoiceMenuSide({ id, option, sets }: ValuesProps): ReactElement 
 /** The same values on a phone, as cells below the option. */
 export function ChoiceMenuCells({ id, sets, option }: ValuesProps): ReactElement {
   return (
-    <div className="nd-cm-cells nd" data-info={sets.some(({ info }) => given(info)) ? '' : undefined}>
+    <div
+      className="nd-cm-cells nd"
+      data-form={standsAbove(sets) ? 'above' : sets.some(({ info }) => given(info)) ? 'info' : undefined}
+    >
       {sets.map(({ label, info, options, value, onValueChange }, set) => {
         const titleId = `${id}set${String(set)}`;
         const off = options.filter(({ disabled, reason }) => disabled && reason);
