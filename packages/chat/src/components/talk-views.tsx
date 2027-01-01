@@ -319,7 +319,8 @@ function Pictures({ id, files }: { id: string; files: readonly EntryFile[] }): R
               src={picture}
               alt={name}
               {...(width !== undefined && height !== undefined && { width, height })}
-              {...(own && { 'data-do': act, 'data-id': id })}
+              // The application decides what opens.
+              {...(own && { 'data-do': act, 'data-id': id, 'aria-haspopup': false })}
               onClick={(event) => {
                 // It has no large view of its own: the application shows the picture, or the message does.
                 event.preventDefault();

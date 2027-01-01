@@ -168,7 +168,7 @@ export const PictureButton = withRef(function PictureButton(
         className={cx('nd-prose-image', className)}
         data-size={size}
         data-failed=""
-        aria-haspopup="dialog"
+        aria-haspopup={rest['aria-haspopup'] ?? 'dialog'}
         aria-label={words.imageFailed(rest['aria-label'] ?? name)}
       >
         <ImageIcon />
@@ -185,7 +185,7 @@ export const PictureButton = withRef(function PictureButton(
       data-sized={place ? '' : undefined}
       data-form={text?.form}
       data-there={there && size === 'small' ? '' : undefined}
-      aria-haspopup="dialog"
+      aria-haspopup={rest['aria-haspopup'] ?? 'dialog'}
     >
       <img
         loading="lazy"
