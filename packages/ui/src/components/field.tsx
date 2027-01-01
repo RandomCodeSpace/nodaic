@@ -17,6 +17,7 @@ import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { given } from './given.ts';
 import { CircleCrossIcon } from './icons.tsx';
+import { InfoAfter } from './info-tip.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -50,6 +51,8 @@ export interface FieldProps<Label extends ReactNode = ReactNode> extends Omit<Na
   label: Title<Label>;
   /** One short sentence that helps before the user types. */
   hint?: ReactNode;
+  /** What the label means, in the tip of a small "i" after it. A screen reader says it with the control. */
+  info?: ReactNode;
   /** What is wrong and how to correct it. It also marks the control as not valid. */
   error?: ReactNode;
   /**
@@ -66,25 +69,41 @@ export interface FieldProps<Label extends ReactNode = ReactNode> extends Omit<Na
 
 /** Gives a control its label, its hint and its error, and connects them for a screen reader. */
 export const Field = withRef(function Field<Label extends ReactNode>(
-  { label, hint, error, row = false, action, answer, className, children, ...rest }: FieldProps<Label>,
+  { label, hint, info, error, row = false, action, answer, className, children, ...rest }: FieldProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
   const hintId = `${id}hint`;
   const errorId = `${id}error`;
   const answerId = `${id}answer`;
+  const infoId = given(info) ? `${id}info` : '';
   const lasts = answer?.kind === 'refused' || answer?.kind === 'locked';
-  const describedBy = [error ? errorId : '', lasts ? answerId : '', hint ? hintId : '']
+  const describedBy = [error ? errorId : '', lasts ? answerId : '', hint ? hintId : '', infoId]
     .filter(Boolean)
     .join(' ');
   const { controlId, field } = useFieldNames(id, describedBy, Boolean(error));
   const name = useRef<HTMLLabelElement>(null);
   const side = useRef<HTMLDivElement>(null);
   useSaidAnswer(answer, name);
-  const heading = (
-    <label ref={name} id={field.labelId} className="nd-field-label nd" htmlFor={controlId || undefined}>
+  const words = (
+    <label
+      ref={name}
+      id={field.labelId}
+      className={infoId ? 'nd-part nd' : 'nd-field-label nd'}
+      htmlFor={controlId || undefined}
+    >
       {label}
     </label>
+  );
+  const heading = infoId ? (
+    <div className="nd-field-label nd">
+      {words}
+      <InfoAfter nameId={field.labelId} textId={infoId}>
+        {info}
+      </InfoAfter>
+    </div>
+  ) : (
+    words
   );
   const help = hint ? (
     <p id={hintId} className="nd-field-hint nd">

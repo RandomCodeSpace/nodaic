@@ -17,7 +17,7 @@ import type { Box } from './anchor.ts';
 import { Floating } from './floating.tsx';
 import { Trigger } from './layer-place.tsx';
 import { usePopup, useClosed } from './popup.ts';
-import { tabStops } from './tab-stops.ts';
+import { controlsIn } from './tab-stops.ts';
 import { textOf, titleOf, WindowTitle } from './window-head.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -85,7 +85,7 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
           control={() => button.current}
           wish={wish}
           around="nd-tour-position"
-          first={(popup) => tabStops(popup, () => true)[0] ?? null}
+          first={(popup) => controlsIn(popup)[0] ?? null}
           finalFocus={finalFocus}
           onPlace={pointTo}
           aria-labelledby={titleOf(id)}

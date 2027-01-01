@@ -78,9 +78,11 @@
 
   .nd-cm-list {
     position: relative;
-    flex: 0 1 auto;
-    block-size: min(18.5rem, var(--nd-cm-all));
+    /* A title and 8.5 rows: the half one says that more follow. Beside many values, it takes all the height there is. */
+    flex: 1 1 auto;
+    block-size: min(18.625rem, var(--nd-cm-all));
     min-block-size: 0;
+    max-block-size: var(--nd-cm-all);
     outline: 0;
     overflow: hidden auto;
     scrollbar-width: thin;
@@ -88,6 +90,8 @@
 
     /* All rows of a sheet, and the values of one of them. It gets lower before the settings do. */
     &[data-sheet] {
+      flex-grow: 0;
+      max-block-size: none;
       block-size: calc(
         var(--nd-cm-all) + var(--nd-cm-sets, 0) * 3.125rem + min(var(--nd-cm-sets, 0), 1) * 0.5rem
       );
@@ -357,6 +361,17 @@
     white-space: nowrap;
   }
 
+  /* Directly after the name, and what follows stays at the end. */
+  :is(.nd-cm-title, .nd-cm-group) > .nd-info {
+    inset-block-start: 0;
+    margin-inline: -0.5rem auto;
+  }
+
+  /* Its line is 18 px, and it stands at the end. */
+  .nd-cm-group > .nd-info {
+    margin-block-end: -0.1875rem;
+  }
+
   .nd-cm-note,
   .nd-cm-warning {
     display: block;
@@ -397,6 +412,20 @@
     align-items: center;
     gap: 0.25rem 0.5rem;
 
+    /* The marks stand in one column, so all choices start at one edge. */
+    .nd-cm-cells[data-info] > & {
+      grid-template-columns: 3.75rem 1.5rem minmax(0, 1fr);
+      column-gap: 0.25rem;
+
+      & > :is(.nd-segmented, .nd-cm-note) {
+        grid-column: 3;
+      }
+
+      & > .nd-info {
+        margin-inline: 0;
+      }
+    }
+
     & > .nd-cm-note {
       grid-column: 2;
     }
@@ -433,7 +462,7 @@
   }
 
   .nd-cm-setting > .nd-choice {
-    & .nd-cm-label {
+    &:not([data-info]) .nd-cm-label {
       margin-inline-end: 0.25rem;
     }
 
@@ -470,14 +499,6 @@
     display: flex;
     align-items: center;
     gap: 0.3125rem;
-
-    &[data-tone='attention'] {
-      color: var(--nd-attention-text);
-
-      @media (forced-colors: active) {
-        color: inherit;
-      }
-    }
 
     & > .nd-icon {
       font-size: 0.875rem;

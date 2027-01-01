@@ -5,7 +5,7 @@ import { cx } from './cx.ts';
 import { given } from './given.ts';
 import type { NativeProps } from './native-props.ts';
 import { cancelOnEscape } from './question.tsx';
-import { isAfter, nothingHasFocus, tabStops } from './tab-stops.ts';
+import { controlsIn, isAfter, nothingHasFocus } from './tab-stops.ts';
 import { useFirst } from './use-first.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -42,7 +42,7 @@ function placesOf(form: Element): Place[] {
 function stopAt(places: readonly Place[]): HTMLElement | undefined {
   for (const { around, previous } of places) {
     if (!around.isConnected) continue;
-    const stops = tabStops(around, () => true);
+    const stops = controlsIn(around);
     const next = stops.find((stop) => !previous || (isAfter(stop, previous) && !previous.contains(stop)));
     const found = next ?? stops.at(-1);
     if (found) return found;
@@ -70,7 +70,7 @@ export const InlineForm = withRef(function InlineForm(
       const { activeElement } = document;
       opener.current = activeElement;
       // An application can give a field the focus with `autoFocus`.
-      if (form && !form.contains(activeElement)) tabStops(form, () => true)[0]?.focus();
+      if (form && !form.contains(activeElement)) controlsIn(form)[0]?.focus();
     }
     const { current: before } = opener;
     return () => {

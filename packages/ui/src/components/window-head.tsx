@@ -1,4 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
+import { given } from './given.ts';
+import { Explained } from './info-tip.tsx';
 
 /** The ids of the name and of the text of a window, from the id of the window. */
 export const titleOf = (id: string): string => `${id}title`;
@@ -13,10 +15,27 @@ interface WordsProps {
 }
 
 /** The visible name of a window or a popover. */
-export function WindowTitle({ of, className, children }: WordsProps): ReactElement {
+export function WindowTitle({
+  of,
+  info,
+  className,
+  children,
+}: WordsProps & {
+  /** What the name means, in the tip of a small "i" after it. */
+  info?: ReactNode;
+}): ReactElement {
+  const id = titleOf(of);
+  if (!given(info))
+    return (
+      <h2 id={id} className={className}>
+        {children}
+      </h2>
+    );
   return (
-    <h2 id={titleOf(of)} className={className}>
-      {children}
+    <h2 aria-labelledby={id} className={className}>
+      <Explained id={id} info={info}>
+        {children}
+      </Explained>
     </h2>
   );
 }

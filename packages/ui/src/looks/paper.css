@@ -182,6 +182,7 @@
     --nd-on-warning-tag: light-dark(#5c3b00, #f2d594);
     --nd-attention: light-dark(#c45506, #ec8941);
     --nd-attention-text: light-dark(#7a3400, #feb988);
+    --nd-attention-on-thumb: var(--nd-attention-text);
     --nd-attention-wash: light-dark(#fae3d3, #3b2616);
     --nd-attention-tag: light-dark(#f8dcc3, #4a2d18);
     --nd-on-attention-tag: light-dark(#7a3400, #f6ae80);

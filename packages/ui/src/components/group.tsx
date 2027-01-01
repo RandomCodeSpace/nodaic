@@ -4,6 +4,7 @@ import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'rea
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { given } from './given.ts';
+import { InfoMark } from './info-tip.tsx';
 import { oneOf } from './one-of.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -12,6 +13,8 @@ export interface GroupProps<Heading extends string = string> extends NativeProps
   title: Name<Heading>;
   /** An icon before the title. */
   mark?: ReactNode;
+  /** What the title means, in the tip of a small "i" after it. */
+  info?: ReactNode;
   /** A quiet text after the title. */
   detail?: ReactNode;
   /** Things at the end of the title line, for example a `Tag`. In a part of a `PanePage`, words can have a second line. */
@@ -27,6 +30,7 @@ export const Group = withRef(function Group<Heading extends string>(
   {
     title,
     mark,
+    info,
     detail,
     aside,
     size = 'medium',
@@ -64,6 +68,7 @@ export const Group = withRef(function Group<Heading extends string>(
           >
             {title}
           </Level>
+          {given(info) ? <InfoMark nameId={id}>{info}</InfoMark> : null}
           {detail === undefined ? null : <span className="nd-group-detail nd">{detail}</span>}
         </div>
         {given(aside) ? <div className="nd-group-aside nd">{aside}</div> : null}

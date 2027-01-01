@@ -30,7 +30,7 @@ This page is about all parts that open above the page: [Menu](menu.md), [Context
 | `pull` | The user pulled a panel down on a phone |
 | `extra-action` | The user chose the `extraAction` of a confirm dialog |
 | `done` | The action of a confirm dialog ended well, or a tour came to its end |
-| `hidden` | An `Activity` of React hides the page of the part, see [Keep a page](../../start.md#keep-a-page-for-its-next-visit) |
+| `hidden` | An `Activity` of React or `Covered` hides the page of the part, see [Keep a page](../../start.md#keep-a-page-for-its-next-visit) |
 | `other` | Something else |
 
 ## Refuse the change

@@ -32,7 +32,7 @@ import {
   type Popup,
   type PopupKind,
 } from './popup.ts';
-import { tabStops } from './tab-stops.ts';
+import { controlsIn } from './tab-stops.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { startsNow, useLayer } from './use-layer.ts';
@@ -217,8 +217,7 @@ const Panel = withRef(function Panel(
     first: (element) =>
       start === false
         ? false
-        : (start?.current ??
-          (first ? first(element, byTouch.current) : (tabStops(element, () => true)[0] ?? null))),
+        : (start?.current ?? (first ? first(element, byTouch.current) : (controlsIn(element)[0] ?? null))),
     finalFocus: finalOf(finalFocus),
     control: () => button.current ?? controlOf(anchor),
   });

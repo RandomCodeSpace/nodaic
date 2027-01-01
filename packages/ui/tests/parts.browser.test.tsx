@@ -52,14 +52,13 @@ describe.each([
 });
 
 // These have no element of their own.
-test.each(Object.entries(parts).filter(([name]) => !['BackProvider', 'Translation'].includes(name)))(
-  '%s gives its element to a ref',
-  async (_, part) => {
-    const target = createRef<Element>();
-    await render(cloneElement(part, { ref: target }));
-    expect(target.current).toBeInstanceOf(Element);
-  },
-);
+test.each(
+  Object.entries(parts).filter(([name]) => !['BackProvider', 'Covered', 'Translation'].includes(name)),
+)('%s gives its element to a ref', async (_, part) => {
+  const target = createRef<Element>();
+  await render(cloneElement(part, { ref: target }));
+  expect(target.current).toBeInstanceOf(Element);
+});
 
 const views = [
   { value: 'graph', label: 'Graph' },

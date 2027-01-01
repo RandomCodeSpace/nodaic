@@ -33,6 +33,8 @@ let pressed: Element | null = null;
 let closed = -Infinity;
 /** The pointer is on the place of the open tooltip. */
 let inside = false;
+/** The last press was on the words of a tooltip. */
+let inTip = false;
 /** The place of the last press or turn of the wheel. A page that moves below a still pointer opens nothing. */
 let still: { x: number; y: number } | null = null;
 
@@ -67,6 +69,8 @@ export function cutParts(element: Element): Element[] {
 function show(element: Element, by: Opener): void {
   const tip = tipOf(element);
   if (!tip || open?.element === element) return;
+  // The application can hide it while the tooltip waits. Safari 16.4 cannot say it.
+  if ('checkVisibility' in element && !element.checkVisibility()) return;
   if (tip.cut && cutParts(element).length === 0) {
     close();
     return;
@@ -85,6 +89,9 @@ function close(calm = false): void {
   open = null;
   closed = calm ? -Infinity : performance.now();
 }
+
+/** Closes the open tooltip, because nobody sees its control any more. */
+export const closeTip = (): void => close(true);
 
 function wait(time: number, then: () => void): void {
   clearTimeout(waiting);
@@ -182,7 +189,10 @@ function listen(): void {
     // A press on a control whose tooltip the pointer or the focus opened keeps it open.
     wasOpen = open?.by === 'press' ? open.element : undefined;
     pressed = controlOf(event.target);
-    if (!(event.target instanceof Element && event.target.closest('.nd-tooltip'))) stop(event);
+    inTip = event.target instanceof Element && event.target.closest('.nd-tooltip') !== null;
+    if (!inTip) stop(event);
+    // A person selects its words, and the pointer can leave it then.
+    else if (open) open.by = 'press';
   });
   onPage('wheel', stop);
   onPage('scroll', (event) => {
@@ -209,6 +219,7 @@ function listen(): void {
     show(target, 'focus');
   });
   onPage('focusout', (event) => {
-    if (open && open.by !== 'pointer' && event.target === open.element) close();
+    // A press on its words takes the focus from the control.
+    if (open && open.by !== 'pointer' && event.target === open.element && !inTip) close();
   });
 }

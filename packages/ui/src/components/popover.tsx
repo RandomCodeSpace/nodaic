@@ -24,7 +24,7 @@ import {
 import { ScrollBody } from './scroll-body.tsx';
 import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 import { controlOf, useOpenControl } from './open-control.ts';
-import { tabStops } from './tab-stops.ts';
+import { controlsIn } from './tab-stops.ts';
 import { useUnsaved, type Unsaved, type UnsavedText } from './unsaved.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -42,10 +42,12 @@ interface PopoverBase extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, 
 }
 
 type PopoverName<Heading extends ReactNode, Label extends string> =
-  | { title?: never; hideTitle?: never; aside?: never; 'aria-label': Name<Label> }
+  | { title?: never; hideTitle?: never; info?: never; aside?: never; 'aria-label': Name<Label> }
   | {
       /** The name of the popover, at its top. Without a title, `aria-label` is necessary. */
       title: Title<Heading>;
+      /** What the title means, in the tip of a small "i" after it. */
+      info?: ReactNode;
       /** Something small at the end of the head, for example a count. Without room beside the title, it is below it. */
       aside?: ReactNode;
       /** Keeps the title for a screen reader only. */
@@ -95,6 +97,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
     trigger,
     anchor,
     title,
+    info,
     aside,
     hideTitle = false,
     description,
@@ -203,7 +206,11 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
           <WindowHead
             title={
               title ? (
-                <WindowTitle of={id} className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}>
+                <WindowTitle
+                  of={id}
+                  info={hideTitle ? undefined : info}
+                  className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}
+                >
                   {title}
                 </WindowTitle>
               ) : null
@@ -228,7 +235,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
 });
 
 function firstIn(popup: HTMLElement): HTMLElement | null {
-  return tabStops(popup, () => true)[0] ?? null;
+  return controlsIn(popup)[0] ?? null;
 }
 
 /** Moves the focus into a popover that is open already. */

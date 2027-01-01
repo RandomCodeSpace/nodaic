@@ -120,7 +120,18 @@ again:
 - Nothing takes the focus, and nothing is measured before the part has a size. Your application can also take the box of the
   part out of the page in this time.
 
-Without `Activity`, `hidden` on an element around the part keeps the places too.
+Without `Activity`, `hidden` on an element around the part keeps the places too. React does not know then that nobody sees the
+part, so what is open above the page stays open. Put `Covered` around the page and say when it is covered:
+
+```tsx
+<Covered value={covered}>
+  <div className={covered ? 'page behind' : 'page'}>{page}</div>
+</Covered>
+```
+
+`Covered` has no element, and nothing runs when the page shows again. So it is also for a page that stays ready behind a different
+one with `content-visibility: hidden`. It closes menus, popovers, tooltips and windows with the reason `hidden`. A panel of a
+`Workspace` in the page is a part of the page and stays.
 
 ## Know what works
 

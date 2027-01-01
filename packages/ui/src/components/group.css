@@ -53,8 +53,8 @@
     }
 
     & > .nd-group-name {
+      --nd-name-gap: 0.625rem;
       flex: 1 1 auto;
-      column-gap: 0.625rem;
 
       & > .nd-group-detail {
         white-space: normal;
@@ -97,9 +97,15 @@
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 0.4375rem;
+    row-gap: 0.4375rem;
+    column-gap: var(--nd-name-gap, 0.4375rem);
     min-inline-size: 0;
     min-block-size: 1.5rem;
+
+    & > .nd-info {
+      inset-block-start: 0;
+      margin-inline-start: calc(-1 * var(--nd-name-gap, 0.4375rem));
+    }
 
     /* Also an icon of a different library, which has a size of its own */
     & > svg {

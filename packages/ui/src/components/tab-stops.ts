@@ -30,6 +30,14 @@ export function tabStops(root: ParentNode, wanted: (element: HTMLElement) => boo
   return candidatesIn(root).filter((element) => wanted(element) && isStop(element));
 }
 
+/** The mark that explains a name. It opens its tip with the focus, so no code gives the focus to it. */
+export const isMark = (element: Element): boolean => element.hasAttribute('data-nd-explains');
+
+/** The controls that code can give the focus to, in the order of the page. */
+export function controlsIn(root: ParentNode): HTMLElement[] {
+  return tabStops(root, (element) => !isMark(element));
+}
+
 export function isAfter(element: Element, other: Element): boolean {
   return (other.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }

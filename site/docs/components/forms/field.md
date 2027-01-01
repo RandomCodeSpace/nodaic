@@ -10,6 +10,11 @@ Put each form control that has no label of its own in a `Field`. For controls th
 example an address, use a [Fieldset](fieldset.md). A [Checkbox](checkbox.md) and a [Switch](switch.md)
 have their own label.
 
+## Explain the label
+
+With `info`, a small "i" stands after the label, and its tip has the sentences that explain it. A `hint` is always visible, so use
+it for a fact that a person needs while they type. See [Info tip](../overlays/info-tip.md).
+
 ## Show an error
 
 Set `error` to say what is wrong and how to correct it. The control gets the error state, and a screen

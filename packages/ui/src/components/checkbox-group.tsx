@@ -93,6 +93,7 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
           checked={chosen.includes(option.value)}
           disabled={disabled || option.disabled}
           help={option.help}
+          info={option.info}
           detail={option.detail}
           onCheckedChange={(on) => change(option.value, on)}
         >

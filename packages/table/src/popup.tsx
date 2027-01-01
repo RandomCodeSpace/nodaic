@@ -1,5 +1,5 @@
 import { Button } from '@nodaic/ui';
-import { Floating, Trigger, tabStops, usePopup, useScrollMark } from '@nodaic/ui/internal';
+import { Floating, Trigger, controlsIn, usePopup, useScrollMark } from '@nodaic/ui/internal';
 import { useId, useRef, type ReactElement, type ReactNode } from 'react';
 
 interface PopupProps {
@@ -41,7 +41,7 @@ export function Popup({ label, count, children }: PopupProps): ReactElement {
           control={() => button.current}
           wish={wish}
           around="nd-data-layer"
-          first={(popup) => tabStops(popup, () => true)[0] ?? null}
+          first={(popup) => controlsIn(popup)[0] ?? null}
           aria-label={label}
           className="nd-data-float nd-data-popup nd"
         >

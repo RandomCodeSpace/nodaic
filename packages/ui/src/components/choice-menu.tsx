@@ -56,6 +56,8 @@ export interface ChoiceMenuGroup<Value extends string = string, Label extends st
   label?: string;
   /** What the quiet words of the options mean, for example their unit. */
   hint?: string;
+  /** What the group is, in the tip of a small "i" after its title. It opens with the pointer and with a press. */
+  info?: ReactNode;
   options: readonly ChoiceMenuOption<Value, Label>[];
 }
 

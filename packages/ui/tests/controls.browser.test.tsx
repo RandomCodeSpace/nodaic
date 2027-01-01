@@ -1,6 +1,6 @@
 import { decodeQR } from 'qr/decode.js';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, onTestFinished, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as ui from '../src/index.ts';
@@ -563,5 +563,76 @@ describe.each([
       </>,
     );
     await expectNoFaults();
+  });
+});
+
+const radio = (name: string) => page.getByRole('radio', { name });
+
+describe('a choice that permits more', () => {
+  const rights = [
+    { value: 'ask', label: 'Ask' },
+    { value: 'off', label: 'Off', disabled: true },
+    { value: 'safe', label: 'Safe' },
+    { value: 'all', label: 'Allow all', tone: 'attention' as const },
+  ];
+
+  test('is not taken by an arrow key: Enter or Space takes it', async () => {
+    const change = vi.fn<(value: string) => void>();
+    const send = vi.fn<(event: { preventDefault: () => void }) => void>((event) => event.preventDefault());
+    await render(
+      <form onSubmit={send}>
+        <Segmented aria-label="Rights" options={rights} defaultValue="safe" onValueChange={change} />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await userEvent.tab();
+    await expect.element(radio('Safe')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    // A screen reader says the state of the radio button with the focus.
+    await expect.element(radio('Allow all')).toHaveFocus();
+    await expect.element(radio('Allow all')).not.toBeChecked();
+    await expect.element(radio('Safe')).toBeChecked();
+    expect(change).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(radio('Allow all')).toBeChecked();
+    expect(change.mock.calls).toEqual([['all']]);
+    expect(send).not.toHaveBeenCalled();
+    // The others are as in the browser: the key takes them, without the one that is off.
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(radio('Safe')).toBeChecked();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.element(radio('Ask')).toBeChecked();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(radio('Allow all')).toHaveFocus();
+    await expect.element(radio('Ask')).toBeChecked();
+    await userEvent.keyboard(' ');
+    await expect.element(radio('Allow all')).toBeChecked();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.element(radio('Ask')).toBeChecked();
+    await radio('Allow all').click({ force: true });
+    await expect.element(radio('Allow all')).toBeChecked();
+  });
+
+  test('goes the other way from right to left', async () => {
+    await render(
+      <div dir="rtl">
+        <Segmented aria-label="Rights" options={rights} defaultValue="safe" />
+      </div>,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(radio('Allow all')).toHaveFocus();
+    await expect.element(radio('Safe')).toBeChecked();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    await expect.element(radio('Ask')).toBeChecked();
+  });
+
+  test.each(['paper', 'transit'])('has words that a person can read in %s', async (look) => {
+    for (const scheme of ['light', 'dark']) {
+      setLook(look, scheme);
+      const screen = await render(<Segmented aria-label="Rights" options={rights} defaultValue="all" />);
+      await expectNoFaults();
+      await screen.unmount();
+    }
   });
 });

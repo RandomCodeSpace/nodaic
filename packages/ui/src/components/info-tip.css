@@ -1,0 +1,54 @@
+/* It is as wide as its picture, and a press has a larger area. It never makes its line higher. */
+@layer nodaic.parts {
+  .nd-info-after {
+    white-space: nowrap;
+  }
+
+  .nd-info {
+    position: relative;
+    /* To the middle of the capital letters */
+    inset-block-start: -0.0625rem;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin-block: -0.5rem;
+    margin-inline: 0 -0.3125rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--nd-faint);
+    vertical-align: middle;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    & > .nd-icon {
+      font-size: 0.875rem;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--nd-ink);
+      }
+    }
+
+    /* The area goes to the end and not over the name: a press on a name is often for its control. */
+    @media (pointer: coarse) {
+      margin-inline-start: 0.25rem;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: -0.625rem;
+        inset-inline: 0 -1.25rem;
+      }
+    }
+  }
+}

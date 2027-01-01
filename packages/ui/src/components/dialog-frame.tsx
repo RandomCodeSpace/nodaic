@@ -37,10 +37,12 @@ export interface FrameParts
 
 /** The name of a window: a title, or `aria-label` for a screen reader only. Only a title has something beside it. */
 export type FrameName<Heading extends ReactNode, Label extends string> =
-  | { title?: never; aside?: never; 'aria-label': Name<Label> }
+  | { title?: never; info?: never; aside?: never; 'aria-label': Name<Label> }
   | {
       /** The name, at the top. Without a title, `aria-label` is necessary. */
       title: Title<Heading>;
+      /** What the title means, in the tip of a small "i" after it. */
+      info?: ReactNode;
       /**
        * Something small at the end of the head, before the close button, for example a count or a meter. Without room beside
        * the title, it is below the title.
@@ -62,6 +64,7 @@ export type DialogFrameProps<
 interface FrameProps extends FrameParts, Omit<Part, 'closeOnBack'>, InitialFocus, FinalFocus {
   kind: 'dialog' | 'drawer' | 'reader';
   title?: ReactNode;
+  info?: ReactNode;
   aside?: ReactNode;
   'aria-label'?: string | undefined;
   trigger?: ReactElement | undefined;
@@ -76,6 +79,7 @@ export const DialogFrame = withRef(function DialogFrame(
   {
     kind,
     title,
+    info,
     aside,
     description,
     before,
@@ -102,7 +106,7 @@ export const DialogFrame = withRef(function DialogFrame(
     unsaved,
   );
   const heading = title ? (
-    <WindowTitle of={state.id} className="nd-modal-title nd">
+    <WindowTitle of={state.id} info={info} className="nd-modal-title nd">
       {title}
     </WindowTitle>
   ) : null;

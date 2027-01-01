@@ -5,6 +5,7 @@ import { ChoiceText, namesOf } from './choice-text.tsx';
 import { cx } from './cx.ts';
 import type { ToggleProps } from './toggle-props.ts';
 import { useFormReset } from './use-form-reset.ts';
+import { given } from './given.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
@@ -28,6 +29,7 @@ export const Checkbox = withRef(function Checkbox<
     children,
     detail,
     help,
+    info,
     mixed = false,
     className,
     onChange,
@@ -44,11 +46,18 @@ export const Checkbox = withRef(function Checkbox<
   useEffect(() => {
     if (input.current) input.current.indeterminate = mixed;
   }, [mixed]);
+  const names = namesOf(id, help, info, rest);
+  const hasInfo = given(info);
+  const Around = hasInfo ? 'div' : 'label';
   return (
-    <label className={cx('nd-choice', className)} data-help={help ? '' : undefined}>
+    <Around
+      className={cx('nd-choice', className)}
+      data-help={help ? '' : undefined}
+      data-info={hasInfo ? '' : undefined}
+    >
       <input
         {...rest}
-        {...namesOf(id, help, rest)}
+        {...names}
         ref={joinedRef}
         type="checkbox"
         className="nd-box nd"
@@ -59,10 +68,10 @@ export const Checkbox = withRef(function Checkbox<
           event.currentTarget.indeterminate = mixed;
         }}
       />
-      <ChoiceText id={id} help={help}>
+      <ChoiceText id={id} help={help} info={info} inputId={names.id}>
         {children}
       </ChoiceText>
       {detail === undefined ? null : <span className="nd-choice-detail nd">{detail}</span>}
-    </label>
+    </Around>
   );
 });

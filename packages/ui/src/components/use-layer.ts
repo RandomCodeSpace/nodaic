@@ -57,7 +57,10 @@ export function useLayer(given: Layer): Handlers {
   /** Why it closes. After a press at a different place, the focus stays there. */
   const why = useRef('');
   const { isGone, isBack } = useHidden(() => {
-    if (isOpen(latest.current)) latest.current.leave('hidden');
+    if (!isOpen(latest.current)) return;
+    const { current: last } = why;
+    why.current = 'hidden';
+    if (!latest.current.leave('hidden')) why.current = last;
   });
   useLayoutEffect(() => {
     const popup = latest.current.popup.current;
@@ -79,6 +82,7 @@ export function useLayer(given: Layer): Handlers {
         },
       };
       own.current = layer;
+      why.current = '';
       starts.set(popup, from);
       const close = openLayer(layer);
       const isIn = (): boolean => place.contains(document.activeElement);
@@ -121,7 +125,8 @@ export function useLayer(given: Layer): Handlers {
           // The hidden content of a window that stays in the page cannot keep the focus.
           const { activeElement: active } = document;
           if (active instanceof HTMLElement && place.contains(active)) active.blur();
-          if (finalFocus === false) return;
+          // What comes in the place of the page has the focus.
+          if (finalFocus === false || reason === 'hidden') return;
           // The person or the application went to a different place, and the focus stays there.
           const isLost = nothingHasFocus();
           if (!isLost && (finalFocus === undefined || reason === 'outside' || reason === 'focus')) return;

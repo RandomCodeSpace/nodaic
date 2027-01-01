@@ -3,7 +3,7 @@ import { announce } from './announce.ts';
 import { Button } from './button.tsx';
 import { Dot } from './dot.tsx';
 import { CheckIcon, CircleCrossIcon, LockIcon } from './icons.tsx';
-import { tabStops } from './tab-stops.ts';
+import { controlsIn } from './tab-stops.ts';
 import { useWords } from './words.tsx';
 
 /** What happened to a change that a person made in a `Setting` or in a `Field`. */
@@ -65,7 +65,7 @@ export function AnswerLine({ answer, id, labelId, control }: AnswerLineProps): R
           {...(kind === 'saved' ? { variant: 'quiet', tone: 'info' } : { variant: 'secondary' })}
           aria-describedby={labelId}
           onClick={() => {
-            if (control.current) tabStops(control.current, () => true)[0]?.focus({ preventScroll: true });
+            if (control.current) controlsIn(control.current)[0]?.focus({ preventScroll: true });
             act();
           }}
         >

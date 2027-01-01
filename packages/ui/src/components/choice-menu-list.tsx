@@ -3,6 +3,7 @@ import type { ChoiceMenuGroup, ChoiceMenuOption } from './choice-menu.tsx';
 import { ChoiceMenuCells, type ChoiceMenuValues } from './choice-menu-values.tsx';
 import { given } from './given.ts';
 import { CheckIcon } from './icons.tsx';
+import { InfoMark } from './info-tip.tsx';
 import { SearchInput } from './input.tsx';
 import { useWords } from './words.tsx';
 
@@ -94,7 +95,7 @@ export function ChoiceMenuList({
         className="nd-cm-list nd"
         data-sheet={sets ? '' : undefined}
       >
-        {groups.map(({ label: title, hint, options }, group) => {
+        {groups.map(({ label: title, hint, info, options }, group) => {
           const start = groups.slice(0, group).reduce((sum, before) => sum + before.options.length, 0);
           const rows = options.flatMap((option, index) => {
             const at = start + index;
@@ -118,11 +119,30 @@ export function ChoiceMenuList({
           });
           if (rows.length === 0 || !given(title)) return rows;
           const titleId = `${id}group${String(group)}`;
+          const infoId = given(info) ? `${titleId}info` : undefined;
           return (
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a list box permits only this
-            <div key={titleId} role="group" aria-labelledby={titleId} className="nd-part nd">
-              <div id={titleId} role="presentation" className="nd-cm-group nd">
-                <span className="nd-cm-group-name nd">{title}</span>
+            <div
+              key={titleId}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a list box permits only this
+              role="group"
+              aria-labelledby={titleId}
+              aria-describedby={infoId}
+              className="nd-part nd"
+            >
+              <div id={infoId ? undefined : titleId} role="presentation" className="nd-cm-group nd">
+                <span id={infoId ? titleId : undefined} className="nd-cm-group-name nd">
+                  {title}
+                </span>
+                {infoId ? (
+                  // A list box can have no button. A screen reader gets the text with the group.
+                  <InfoMark
+                    nameId={titleId}
+                    textId={infoId}
+                    {...(sets ? undefined : { 'aria-hidden': true, tabIndex: -1 })}
+                  >
+                    {info}
+                  </InfoMark>
+                ) : null}
                 {given(hint) ? <span className="nd-part nd">{hint}</span> : null}
               </div>
               {rows}

@@ -3,6 +3,7 @@ import type { ChoiceMenuOption } from './choice-menu.tsx';
 import type { Off } from './closed-types.ts';
 import { given } from './given.ts';
 import { CheckIcon, LockIcon } from './icons.tsx';
+import { InfoMark } from './info-tip.tsx';
 import { Segmented } from './segmented.tsx';
 
 /**
@@ -15,6 +16,8 @@ export type Loose<Value extends string> = [Value] extends [never] ? string : Val
 export interface ChoiceMenuValues<Value extends string = never> {
   /** The name of the value, above its choices. */
   label: string;
+  /** What the value is for, in the tip of a small "i" after its name. */
+  info?: ReactNode;
   options: readonly ({
     value: Loose<Value>;
     label: string;
@@ -54,47 +57,60 @@ export function ChoiceMenuSide({ id, option, sets }: ValuesProps): ReactElement 
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
     <div role="group" aria-label={name} tabIndex={-1} className="nd-cm-side nd">
-      {sets.map(({ label, options, value }, set) => {
+      {sets.map(({ label, info, options, value }, set) => {
         const titleId = `${id}set${String(set)}`;
         const chosen = options.findIndex((one) => one.value === value);
         const stop = chosen < 0 ? options.findIndex((one) => !one.disabled) : chosen;
         return (
-          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `select` cannot have this content
-          <div key={label} role="listbox" aria-labelledby={titleId} className="nd-cm-set nd">
-            <div role="presentation" className="nd-cm-title nd">
+          <div key={label} className="nd-cm-set nd">
+            <div className="nd-cm-title nd">
               <span id={titleId} className="nd-cm-label nd">
                 {label}
               </span>
+              {given(info) ? (
+                <InfoMark nameId={titleId} textId={`${titleId}info`}>
+                  {info}
+                </InfoMark>
+              ) : null}
               {set === 0 ? (
                 <span className="nd-cm-of nd" aria-hidden="true">
                   {name}
                 </span>
               ) : null}
             </div>
-            {options.map((one, at) => {
-              const { value: key, label: text, hint, disabled = false, reason } = one;
-              const words = disabled && reason ? reason : hint;
-              return (
-                <div
-                  key={key}
-                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an `option` cannot have this content
-                  role="option"
-                  aria-selected={at === chosen}
-                  aria-disabled={disabled || undefined}
-                  tabIndex={at === stop ? 0 : -1}
-                  className="nd-cm-row nd"
-                  data-set={set}
-                  data-at={at}
-                  data-on={at === chosen ? '' : undefined}
-                  data-long={reasonLines(one) > 0 ? '' : undefined}
-                >
-                  {disabled ? <LockIcon className="nd-cm-lock nd" /> : null}
-                  <span className="nd-cm-name nd">{text}</span>
-                  {given(words) ? <span className="nd-cm-hint nd">{words}</span> : null}
-                  {at === chosen ? <CheckIcon className="nd-cm-check nd" /> : null}
-                </div>
-              );
-            })}
+            {/* A list box can have no button, so the title is before it. */}
+            <div
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `select` cannot have this content
+              role="listbox"
+              aria-labelledby={titleId}
+              aria-describedby={given(info) ? `${titleId}info` : undefined}
+              className="nd-part nd"
+            >
+              {options.map((one, at) => {
+                const { value: key, label: text, hint, disabled = false, reason } = one;
+                const words = disabled && reason ? reason : hint;
+                return (
+                  <div
+                    key={key}
+                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an `option` cannot have this content
+                    role="option"
+                    aria-selected={at === chosen}
+                    aria-disabled={disabled || undefined}
+                    tabIndex={at === stop ? 0 : -1}
+                    className="nd-cm-row nd"
+                    data-set={set}
+                    data-at={at}
+                    data-on={at === chosen ? '' : undefined}
+                    data-long={reasonLines(one) > 0 ? '' : undefined}
+                  >
+                    {disabled ? <LockIcon className="nd-cm-lock nd" /> : null}
+                    <span className="nd-cm-name nd">{text}</span>
+                    {given(words) ? <span className="nd-cm-hint nd">{words}</span> : null}
+                    {at === chosen ? <CheckIcon className="nd-cm-check nd" /> : null}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         );
       })}
@@ -111,8 +127,8 @@ export function ChoiceMenuSide({ id, option, sets }: ValuesProps): ReactElement 
 /** The same values on a phone, as cells below the option. */
 export function ChoiceMenuCells({ id, sets, option }: ValuesProps): ReactElement {
   return (
-    <div className="nd-cm-cells nd">
-      {sets.map(({ label, options, value, onValueChange }, set) => {
+    <div className="nd-cm-cells nd" data-info={sets.some(({ info }) => given(info)) ? '' : undefined}>
+      {sets.map(({ label, info, options, value, onValueChange }, set) => {
         const titleId = `${id}set${String(set)}`;
         const off = options.filter(({ disabled, reason }) => disabled && reason);
         return (
@@ -120,6 +136,7 @@ export function ChoiceMenuCells({ id, sets, option }: ValuesProps): ReactElement
             <span id={titleId} className="nd-cm-cell-name nd">
               {label}
             </span>
+            {given(info) ? <InfoMark nameId={titleId}>{info}</InfoMark> : null}
             <Segmented
               wide
               aria-labelledby={titleId}

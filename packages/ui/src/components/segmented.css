@@ -85,7 +85,11 @@
       --nd-neutral-text: var(--nd-on-selected-dim);
       background: var(--nd-thumb);
       box-shadow: var(--nd-edge-thumb);
-      color: var(--nd-on-thumb);
+      color: var(--nd-segment-chosen, var(--nd-on-thumb));
+    }
+
+    &[data-care] {
+      --nd-segment-chosen: var(--nd-attention-on-thumb);
     }
 
     &:has(:focus-visible) {

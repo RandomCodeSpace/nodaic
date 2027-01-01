@@ -16,7 +16,7 @@ import { cx } from './cx.ts';
 import { given } from './given.ts';
 import { AlertIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
-import { tabStops } from './tab-stops.ts';
+import { controlsIn } from './tab-stops.ts';
 import { useFirst } from './use-first.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { withRef } from './with-ref.ts';
@@ -67,7 +67,7 @@ export function useFocusInPlace(
       const had = isFree(around);
       queueMicrotask(() => {
         if (!had || own.isConnected || !around.isConnected || !isFree(around)) return;
-        const controls = place.isConnected ? tabStops(place, () => true) : [];
+        const controls = place.isConnected ? controlsIn(place) : [];
         const control = (asked && controls.find((each) => wordsOf(each) === asked)) || controls[0];
         if (!control && !around.hasAttribute('tabindex')) around.tabIndex = -1;
         (control ?? around).focus({ preventScroll: true });

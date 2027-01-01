@@ -1,6 +1,15 @@
 // A part that is hidden for a time and shows again, as in `Activity` of React: an application keeps its last pages this way.
 import * as React from 'react';
-import { lazy, StrictMode, Suspense, useState, type ReactElement, type ReactNode } from 'react';
+import {
+  lazy,
+  StrictMode,
+  Suspense,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-react';
@@ -8,11 +17,13 @@ import type { Late } from '../src/components/late.ts';
 import type * as Code from '../src/components/menu-code.ts';
 import type * as Open from '../src/components/menu-open.ts';
 import {
+  BackProvider,
   Button,
   ChoiceMenu,
   Combobox,
   ConfirmDialog,
   ContextMenu,
+  Covered,
   Dialog,
   HoverCard,
   Menu,
@@ -22,6 +33,7 @@ import {
   Rows,
   TextInput,
   Tooltip,
+  TooltipProvider,
   Workspace,
   type RowItem,
 } from '../src/index.ts';
@@ -375,6 +387,124 @@ const List = ({ current, count = 300 }: { current: string | undefined; count?: n
     <Rows followCurrent label="Rows" rows={rows(count)} current={current} onOpen={nothing} />
   </div>
 );
+
+/** A page that the application keeps behind a different one with its own CSS. React ends no effect. */
+function Behind({ value, children }: { value: boolean; children: ReactNode }): ReactElement {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (box.current) box.current.style.contentVisibility = value ? 'hidden' : '';
+  }, [value]);
+  return (
+    <StrictMode>
+      <Covered value={value}>
+        <div ref={box}>{children}</div>
+      </Covered>
+      <button type="button">Beside</button>
+    </StrictMode>
+  );
+}
+
+const entry = (): boolean => history.state instanceof Object && 'ndPopups' in history.state;
+const withBack = (value: boolean): ReactElement => (
+  <BackProvider always>
+    <Behind value={value}>{parts[4]?.[1]}</Behind>
+  </BackProvider>
+);
+const tip = (delay: number): ReactElement => (
+  <TooltipProvider delay={delay}>
+    <Tooltip text="Facts">{open}</Tooltip>
+  </TooltipProvider>
+);
+
+describe('a page that the application covers', () => {
+  beforeEach(() => change.mockClear());
+
+  test.each(parts)('%s closes at once, and takes no focus', async (_, part, by) => {
+    const screen = await render(<Behind value={false}>{part}</Behind>);
+    const control = page.getByRole(
+      part.type === Combobox ? 'combobox' : part.type === HoverCard ? 'link' : 'button',
+      { name: 'Open' },
+    );
+    const go = (): Promise<void> =>
+      by === 'point' ? control.hover() : control.click(by === 'right' ? { button: 'right' } : undefined);
+    await go();
+    await expect.poll(popups).toHaveLength(1);
+    change.mockClear();
+    await screen.rerender(<Behind value>{part}</Behind>);
+    await pictures(3);
+    expect(popups()).toEqual([]);
+    expect(change).toHaveBeenCalledExactlyOnceWith(false, expect.objectContaining({ reason: 'hidden' }));
+    expect(document.activeElement).toBe(document.body);
+    beside().focus();
+    // The return changes nothing in the page, except the attribute of the application.
+    const seen: string[] = [];
+    const watch = new MutationObserver((list) =>
+      seen.push(...list.map(({ attributeName }) => attributeName ?? '')),
+    );
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    await screen.rerender(<Behind value={false}>{part}</Behind>);
+    await pictures(3);
+    watch.disconnect();
+    expect(seen).toEqual(['style']);
+    expect(change).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(beside());
+    // The next closing gives the focus back as always.
+    await userEvent.unhover(control);
+    await go();
+    await expect.poll(popups).toHaveLength(1);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(popups).toEqual([]);
+    if (by === 'press') await expect.element(control).toHaveFocus();
+  });
+
+  test('a tooltip closes, and one that waits does not come', async () => {
+    const screen = await render(<Behind value={false}>{tip(0)}</Behind>);
+    const control = page.getByRole('button', { name: 'Open' });
+    await control.hover();
+    await expect.poll(tips).toBeGreaterThan(0);
+    await screen.rerender(<Behind value>{tip(0)}</Behind>);
+    expect(tips()).toBe(0);
+    await page.getByRole('button', { name: 'Beside' }).hover();
+    await screen.rerender(<Behind value={false}>{tip(400)}</Behind>);
+    await new Promise((done) => setTimeout(done, 400));
+    await control.hover();
+    await screen.rerender(<Behind value>{tip(400)}</Behind>);
+    await new Promise((done) => setTimeout(done, 600));
+    expect(tips()).toBe(0);
+  });
+
+  test('a part in a part closes too, and a window with words that are not saved stays', async () => {
+    const note = (
+      <Covered value={false}>
+        <Popover title="Note" trigger={<Button>Note</Button>} unsaved>
+          <TextInput aria-label="Words" />
+        </Popover>
+        {parts[3]?.[1]}
+      </Covered>
+    );
+    const screen = await render(<Behind value={false}>{note}</Behind>);
+    await page.getByRole('button', { name: 'Open' }).click();
+    await expect.poll(popups).toEqual(['popover']);
+    await screen.rerender(<Behind value>{note}</Behind>);
+    expect(popups()).toEqual([]);
+    await screen.rerender(<Behind value={false}>{note}</Behind>);
+    await page.getByRole('button', { name: 'Note' }).click();
+    await page.getByRole('textbox').fill('My words');
+    await screen.rerender(<Behind value>{note}</Behind>);
+    await pictures(3);
+    expect(popups()).toEqual(['popover']);
+    await expect.element(page.getByRole('textbox')).toHaveValue('My words');
+  });
+
+  test('its entry leaves the history', async () => {
+    const screen = await render(withBack(false));
+    await page.getByRole('button', { name: 'Open' }).click();
+    await expect.poll(entry).toBe(true);
+    await screen.rerender(withBack(true));
+    await expect.poll(entry).toBe(false);
+    expect(popups()).toEqual([]);
+  });
+});
 
 test('a window that waits for its content stays open', async () => {
   let ready: (() => void) | undefined;

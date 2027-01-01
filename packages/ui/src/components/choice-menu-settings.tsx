@@ -3,6 +3,7 @@ import type { Off } from './closed-types.ts';
 import { tell, type Loose } from './choice-menu-values.tsx';
 import { given } from './given.ts';
 import { AlertIcon } from './icons.tsx';
+import { Explained } from './info-tip.tsx';
 import { Segmented } from './segmented.tsx';
 import { Switch } from './switch.tsx';
 
@@ -15,13 +16,15 @@ interface Several<Value extends string> {
     label: string;
     /** It shows only while the choice is chosen. */
     icon?: ReactNode;
-    /** The chosen words get the color of `attention`, for a choice that permits more. */
+    /** For a choice that permits more: an arrow key does not take it, and its chosen words get the color of `attention`. */
     tone?: 'attention' | undefined;
     disabled?: boolean | undefined;
   }[];
   value: Loose<Value> | undefined;
   /** Gets the value of the choice that the user took. */
   onValueChange: (value: Value) => void;
+  /** What the setting is for, in the tip of a small "i" after its name. */
+  info?: ReactNode;
   /** One line that says what the chosen one does, or why one of them is off. */
   note?: ReactNode;
   /** What a person must know before the choice. */
@@ -32,6 +35,8 @@ type OnOff = {
   label: string;
   /** Quiet words after the name. The reason of a setting that is off takes their place. */
   detail?: ReactNode;
+  /** What the setting is for, in the tip of a small "i" after its words. */
+  info?: ReactNode;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 } & Off;
@@ -70,9 +75,10 @@ export const ChoiceMenuSettings = memo(function ChoiceMenuSettings({
                 checked={setting.checked}
                 disabled={setting.disabled}
                 onCheckedChange={setting.onCheckedChange}
+                info={setting.info}
               >
-                <span className="nd-cm-label nd">{setting.label}</span>{' '}
-                {setting.disabled && setting.reason ? setting.reason : setting.detail}
+                <span className="nd-cm-label nd">{setting.label}</span>
+                {wordsOf(setting)}
               </Switch>
             ) : (
               <div className="nd-cm-line nd">
@@ -87,6 +93,12 @@ export const ChoiceMenuSettings = memo(function ChoiceMenuSettings({
   );
 });
 
+/** The space is for the line, and a mark after the name needs none. */
+function wordsOf({ disabled, reason, detail }: OnOff): ReactNode {
+  const words = disabled && reason ? reason : detail;
+  return given(words) ? <> {words}</> : null;
+}
+
 function Choice({
   id,
   wide,
@@ -94,24 +106,34 @@ function Choice({
   options,
   value,
   onValueChange,
+  info,
   note,
   warning,
 }: Several<never> & { id: string; wide: boolean }): ReactElement {
   return (
     <>
       <div className="nd-cm-line nd">
-        <span id={id} className="nd-cm-label nd">
-          {label}
-        </span>
+        {given(info) ? (
+          <span className="nd-cm-label nd">
+            <Explained id={id} info={info}>
+              {label}
+            </Explained>
+          </span>
+        ) : (
+          <span id={id} className="nd-cm-label nd">
+            {label}
+          </span>
+        )}
         <Segmented
           wide={wide}
           aria-labelledby={id}
           options={options.map(({ value: key, label: text, icon, tone, disabled = false }) => ({
             value: key,
             disabled,
+            tone,
             label:
-              key === value && (given(icon) || tone) ? (
-                <span className="nd-cm-word nd" data-tone={tone}>
+              key === value && given(icon) ? (
+                <span className="nd-cm-word nd">
                   {icon}
                   {text}
                 </span>

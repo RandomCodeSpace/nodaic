@@ -59,6 +59,11 @@ warning. The frame of the group goes 17 px over the edges, so that all names sta
 
 [Settings with a risk](../../../examples/setting/risk.tsx)
 
+## Explain the title
+
+With `info`, a small "i" stands after the title, and its tip has the sentences that explain it. `help` is always visible, so use
+it for a fact that changes, for example the time of the last copy. See [Info tip](../overlays/info-tip.md).
+
 ## Ask before a loss
 
 Set `question` when a person presses a button that they cannot take back. The question opens in the row. The safe button stands

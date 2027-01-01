@@ -1,21 +1,13 @@
 'use client';
 
-import {
-  cloneElement,
-  useContext,
-  useId,
-  useState,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
-import { useLayoutEffect } from './use-layout-effect.ts';
+import { cloneElement, useContext, useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Title } from './closed-types.ts';
 import { Control } from './control.tsx';
 import type { NativeProps } from './native-props.ts';
 import { TooltipTriggerContext } from './tooltip-context.ts';
-import { addTip, tipAttribute, type Opener } from './tooltip-control.ts';
+import { tipAttribute } from './tooltip-control.ts';
 import { DelayContext, Popup, type Side } from './tooltip-popup.tsx';
+import { useTip } from './use-tip.ts';
 import { withRef } from './with-ref.ts';
 
 export interface TooltipProviderProps {
@@ -63,22 +55,8 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
 ): ReactElement {
   const id = useId();
   const delay = useContext(DelayContext);
-  const [open, setOpen] = useState<{ element: Element; by: Opener } | null>(null);
   const off = disabled || text === undefined || text === null || text === '' || text === false;
-  // Before the first picture, so that the first press or hover counts
-  useLayoutEffect(() => {
-    if (off) return undefined;
-    const remove = addTip(id, {
-      delay,
-      press: openOnPress,
-      cut: onlyIfCut,
-      show: (element, by) => setOpen(element && { element, by }),
-    });
-    return () => {
-      remove();
-      setOpen(null);
-    };
-  }, [id, delay, openOnPress, onlyIfCut, off]);
+  const open = useTip(id, { delay, press: openOnPress, cut: onlyIfCut }, off);
   // A screen reader says the name already.
   const describes =
     open !== null && !onlyIfCut && !(typeof text === 'string' && text.trim() === nameOf(open.element));

@@ -132,6 +132,7 @@
 @import '../components/toast.css';
 @import '../components/toolbar.css';
 @import '../components/tooltip.css';
+@import '../components/info-tip.css';
 @import '../components/tour.css';
 @import '../components/tree.css';
 @import '../components/unsaved.css';

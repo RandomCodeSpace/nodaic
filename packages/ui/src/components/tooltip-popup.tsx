@@ -6,7 +6,8 @@ import { directionOf } from './direction.ts';
 import { oneOf } from './one-of.ts';
 import { moveTo, unmoved } from './place-beside.ts';
 import { usePortalContainer } from './theme.tsx';
-import type { Opener } from './tooltip-control.ts';
+import { closeTip, type Opener } from './tooltip-control.ts';
+import { useHidden } from './use-hidden.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
 /** The time before a tooltip opens. `TooltipProvider` sets it. */
@@ -24,19 +25,34 @@ interface PopupProps {
   text: ReactNode;
   control: Element;
   by: Opener;
+  /** It has sentences: the pointer can go to it, and its words can be selected. */
+  explains?: boolean;
 }
 
-export function Popup({ id, side, text, control, by }: PopupProps): ReactElement {
+export function Popup({ id, side, text, control, by, explains = false }: PopupProps): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   const container = usePortalContainer() ?? document.body;
+  useHidden(closeTip);
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return;
-    place(element, control, oneOf(side, ['top', 'bottom', 'left', 'right'], 'top'));
+    // The button of a row does not have the end of the row, and a tip over a switch there would be in the way.
+    const from = explains ? control : (control.closest('[data-nd-bounds]') ?? control);
+    place(element, from, oneOf(side, ['top', 'bottom', 'left', 'right'], 'top'));
   });
   return createPortal(
-    <div ref={box} className="nd-positioner nd-tooltip-place nd" dir={directionOf(control)} data-by={by}>
-      <div id={id} role="tooltip" className="nd-popup nd-tooltip nd">
+    <div
+      ref={box}
+      className="nd-positioner nd-tooltip-place nd"
+      dir={directionOf(control)}
+      data-by={by}
+      data-explains={explains ? '' : undefined}
+    >
+      <div
+        id={id}
+        role="tooltip"
+        className={explains ? 'nd-popup nd-tooltip nd-flow nd' : 'nd-popup nd-tooltip nd'}
+      >
         {text}
       </div>
     </div>,
@@ -45,9 +61,8 @@ export function Popup({ id, side, text, control, by }: PopupProps): ReactElement
 }
 
 /** Puts the box beside the control, on the other side if there is no room, and always in the window. */
-function place(box: HTMLElement, control: Element, side: Side): void {
-  // The button of a row does not have the end of the row, and a tip over a switch there would be in the way.
-  const from = (control.closest('[data-nd-bounds]') ?? control).getBoundingClientRect();
+function place(box: HTMLElement, beside: Element, side: Side): void {
+  const from = beside.getBoundingClientRect();
   const { x: zeroX, y: zeroY, width, height } = unmoved(box);
   const { clientWidth, clientHeight } = document.documentElement;
   const room = {

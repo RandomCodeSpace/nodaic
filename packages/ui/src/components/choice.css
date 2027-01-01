@@ -53,6 +53,27 @@
     padding-block-start: var(--nd-nudge);
   }
 
+  /* The name is the label there, and its area is the complete row. The mark is above this area. */
+  .nd-choice[data-info] {
+    position: relative;
+
+    & .nd-choice-name {
+      cursor: inherit;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+    }
+
+    & .nd-info,
+    & > :is(.nd-box, .nd-radio, .nd-switch) {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
   .nd-choice-help {
     display: block;
     margin-block-start: 0.125rem;

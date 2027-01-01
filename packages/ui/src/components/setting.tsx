@@ -16,6 +16,7 @@ import type { Checked, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { FieldContext, useFieldNames } from './field.tsx';
 import { given } from './given.ts';
+import { Explained, InfoAfter } from './info-tip.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { cancelOnEscape, KeepButton, QuestionText, type RowQuestion } from './question.tsx';
@@ -29,8 +30,10 @@ interface SettingBase<Heading extends ReactNode> extends Omit<
   /** The name of the setting, and of its control. */
   title: Title<Heading>;
   icon?: ReactElement | undefined;
-  /** What it does, in one line. */
+  /** What it does, or a fact that changes, in one line. */
   help?: ReactNode;
+  /** What the title means, in the tip of a small "i" after it. A screen reader says it with the control. */
+  info?: ReactNode;
   /** The complete rule. A press on "More" opens it below the help. */
   more?: ReactNode;
   /** What happened to the last change. `null` keeps the room for it, so that no answer moves another row. A reason has a line of its own, and in a narrow place each answer. */
@@ -105,6 +108,7 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
     title,
     icon,
     help,
+    info,
     more,
     answer,
     question,
@@ -131,12 +135,13 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
   const id = useId();
   const helpId = `${id}help`;
   const answerId = `${id}answer`;
+  const infoId = given(info) ? `${id}info` : '';
   // The reason must also be there for a person who comes back to the control later.
   const lasts = answer?.kind === 'refused' || answer?.kind === 'locked';
   const ends = answer && !question && !lasts;
   const { controlId, field } = useFieldNames(
     id,
-    [help ? helpId : '', lasts ? answerId : ''].filter(Boolean).join(' '),
+    [help ? helpId : '', lasts ? answerId : '', infoId].filter(Boolean).join(' '),
     false,
   );
   const latest = useRef(onCheckedChange);
@@ -145,10 +150,25 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
   });
   const change = useCallback((on: boolean): void => latest.current?.(on), []);
   const hasMore = given(more);
-  const name = (
-    <label ref={label} id={field.labelId} className="nd-setting-title nd" htmlFor={controlId || undefined}>
+  const text = (
+    <label
+      ref={label}
+      id={field.labelId}
+      className={infoId ? 'nd-part nd' : 'nd-setting-title nd'}
+      htmlFor={controlId || undefined}
+    >
       {title}
     </label>
+  );
+  const name = infoId ? (
+    <div className="nd-setting-title nd">
+      {text}
+      <InfoAfter nameId={field.labelId} textId={infoId}>
+        {info}
+      </InfoAfter>
+    </div>
+  ) : (
+    text
   );
   const reply =
     answer && !question ? (
@@ -239,6 +259,8 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
 export interface SettingGroupProps extends Omit<NativeProps<'div'>, 'title'> {
   title?: string | undefined;
   icon?: ReactElement | undefined;
+  /** What the title means, in the tip of a small "i" after it. */
+  info?: ReactNode;
   /** A quiet text after the title. */
   detail?: ReactNode;
   /** Things at the end of the title line, for example a button or a count. Without room there, they stand below the title. */
@@ -259,6 +281,7 @@ export const SettingGroup = withRef(function SettingGroup(
   {
     title,
     icon,
+    info,
     detail,
     aside,
     question,
@@ -274,11 +297,13 @@ export const SettingGroup = withRef(function SettingGroup(
   const Level = `h${oneOf(level, [2, 3, 4, 5, 6] as const, 2)}` as const;
   // A screen reader says nothing for a group without a name. A fieldset has a legend, which cannot stand in a line.
   const isNamed = Boolean(title || rest['aria-label'] || rest['aria-labelledby']);
+  const infoId = title && given(info) ? `${id}info` : undefined;
   const hasHead = Boolean(title) || given(detail) || given(aside) || Boolean(question);
   return (
     <div
       role={isNamed ? 'group' : undefined}
       aria-labelledby={title ? id : undefined}
+      aria-describedby={infoId}
       {...rest}
       ref={ref}
       className={cx('nd-settings', className)}
@@ -294,8 +319,18 @@ export const SettingGroup = withRef(function SettingGroup(
         >
           {icon}
           {title ? (
-            <Level id={id} className="nd-settings-title nd">
-              {title}
+            <Level
+              id={infoId ? undefined : id}
+              aria-labelledby={infoId ? id : undefined}
+              className="nd-settings-title nd"
+            >
+              {infoId ? (
+                <Explained id={id} textId={infoId} info={info}>
+                  {title}
+                </Explained>
+              ) : (
+                title
+              )}
             </Level>
           ) : null}
           <div className="nd-settings-detail nd">{detail}</div>

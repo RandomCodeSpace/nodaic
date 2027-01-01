@@ -7,6 +7,8 @@ import type { WorkWords } from './work-words.ts';
 
 /** The texts that the components have of their own. */
 export const english = {
+  /** Before the name of what a small "i" explains */
+  about: 'About',
   /** The zoom of 100 % */
   actualSize: 'Actual size',
   back: 'Back',
