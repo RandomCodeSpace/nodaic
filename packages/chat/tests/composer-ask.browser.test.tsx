@@ -721,6 +721,8 @@ describe('a sign that more of the question is below', () => {
   });
 });
 
+const middle = ({ top, height }: DOMRect): number => top + height / 2;
+
 test.each([
   [390, 'ltr'],
   [900, 'rtl'],
@@ -742,7 +744,6 @@ test.each([
   expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
   expect(now.bottom).toBeLessThanOrEqual(line.getBoundingClientRect().bottom);
   // The first line keeps its place, and the mark and the state stand at it. The time comes after the last word.
-  const middle = ({ top, height }: DOMRect): number => top + height / 2;
   const [first] = shown.getClientRects();
   for (const part of [
     first,
