@@ -607,6 +607,9 @@
       /* Without room, it loses its last letters and not its first ones. */
       justify-content: safe flex-end;
       max-inline-size: max-content;
+      overflow-y: visible;
+      /* The edge of a `Tag`. With more, letters without room would stand beside the row. */
+      overflow-clip-margin: 1px;
     }
   }
 
