@@ -53,8 +53,9 @@ export interface FieldProps<Label extends ReactNode = ReactNode> extends Omit<Na
   /** What is wrong and how to correct it. It also marks the control as not valid. */
   error?: ReactNode;
   /**
-   * The name beside the control, for a page with many values. It goes above the control when the place is narrow. A line of
-   * 24 px below the control is always free for `action`, `answer` and `error`, so nothing moves.
+   * The name beside the control, for a page with many values. It goes above the control when the place is narrow. With a `hint`
+   * or an `action`, a line of 24 px below the control is always free, so nothing moves. Without both, "Saved" stands below the
+   * name, and only an `error` or a refused answer makes the row higher.
    */
   row?: boolean;
   /** A small button below the control, for example `size="tiny"`. An `error` takes its place. */
@@ -108,13 +109,18 @@ export const Field = withRef(function Field<Label extends ReactNode>(
         {fault}
       </div>
     );
+  // Below a name without a hint is an empty place.
+  const isLow = row && !hint && !given(action) && !fault && !lasts;
+  const under = (
+    <div className="nd-field-under nd" data-low={isLow ? '' : undefined}>
+      {fault ?? action}
+      {answer ? <AnswerLine answer={answer} id={answerId} labelId={field.labelId} control={side} /> : null}
+    </div>
+  );
   const content = (
     <div ref={side} className="nd-field-side nd">
       {control}
-      <div className="nd-field-under nd">
-        {fault ?? action}
-        {answer ? <AnswerLine answer={answer} id={answerId} labelId={field.labelId} control={side} /> : null}
-      </div>
+      {isLow ? null : under}
     </div>
   );
   return (
@@ -125,6 +131,7 @@ export const Field = withRef(function Field<Label extends ReactNode>(
           {heading}
           {help}
           {content}
+          {isLow ? under : null}
         </div>
       ) : (
         <>

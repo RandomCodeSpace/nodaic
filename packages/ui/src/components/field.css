@@ -59,6 +59,16 @@
       grid-area: 1 / 2 / span 2;
     }
 
+    /* It takes no room: its words stand in the space that each row has below it. */
+    & > .nd-field-under[data-low] {
+      grid-area: 2 / 1;
+      margin-block: -0.25rem -1.5rem;
+
+      & > .nd-reply {
+        margin-inline-start: 0;
+      }
+    }
+
     @container nd-field (inline-size < 42rem) {
       grid-template-columns: 10.5rem minmax(0, 1fr);
       padding-block: 0.5rem;
@@ -74,8 +84,17 @@
         padding-block-start: var(--nd-nudge);
       }
 
-      & > .nd-field-side {
+      & > .nd-field-side,
+      & > .nd-field-under[data-low] {
         grid-area: auto;
+      }
+
+      & > .nd-field-under[data-low] {
+        margin-block: 0;
+
+        & > .nd-reply {
+          margin-inline-start: auto;
+        }
       }
     }
   }

@@ -574,7 +574,35 @@ test('only a group with a name is a group for a screen reader', async () => {
   await expectNoFaults();
 });
 
+function Names({ answer }: { answer: Answer | null }): ReactElement {
+  return (
+    <div ref={wide(760)}>
+      <Field row label="First name" answer={answer}>
+        <TextInput />
+      </Field>
+      <Field row label="Last name">
+        <TextInput />
+      </Field>
+    </div>
+  );
+}
+
 describe('Field in a row', () => {
+  test('without a hint, it has no empty line, and "Saved" stands below the name', async () => {
+    const screen = await render(<Names answer={null} />);
+    const before = heights('.nd-field');
+    expect(before).toEqual([52, 52]);
+    for (const answer of [{ kind: 'saving' } as const, saved]) {
+      await screen.rerender(<Names answer={answer} />);
+      expect(heights('.nd-field')).toEqual(before);
+      const [name, next] = all('.nd-field-label').map((one) => one.getBoundingClientRect());
+      const [words] = all('.nd-reply-text').map((one) => one.getBoundingClientRect());
+      expect(words?.left).toBeLessThan(name?.right ?? 0);
+      expect(words?.top).toBeGreaterThanOrEqual(name?.bottom ?? 0);
+      expect(words?.bottom).toBeLessThan(next?.top ?? 0);
+    }
+  });
+
   test.each([
     [760, 224],
     [600, 192],

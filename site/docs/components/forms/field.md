@@ -28,8 +28,9 @@ stand above it. The width of the place counts, and not the one of the window.
 
 [Values of a project](../../../examples/field/row.tsx)
 
-A line below the control is always free, so nothing moves. It shows the `error`, or a small button as the `action`, and at its end
-the `answer` to the last change. The answers are the same as those of a [Setting](setting.md#say-what-happened).
+With a `hint` or an `action`, a line below the control is always free, so nothing moves. It shows the `error`, or a small button
+as the `action`, and at its end the `answer` to the last change. Without both, "Saved" stands below the name, and only an `error`
+or a refused answer makes the row higher. The answers are the same as those of a [Setting](setting.md#say-what-happened).
 
 ## Label the control
 
