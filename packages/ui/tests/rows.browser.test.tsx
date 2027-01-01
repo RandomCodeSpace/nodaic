@@ -550,6 +550,59 @@ test('a pointer that goes past changes nothing in the page, and one that rests g
   await expect.poll(toolsIn).toBe('Row 5');
 });
 
+describe('the toolbar of a row that the pointer crosses', () => {
+  const step = 20;
+  /** Moves the pointer in a row, one step each 20 ms. True for each step after which the toolbar is there. */
+  async function cross(steps: number, down: number, side: number): Promise<boolean[]> {
+    const part = press('r3');
+    const seen: boolean[] = [];
+    for (let at = 0; at <= steps; at += 1) {
+      const place = {
+        bubbles: true,
+        pointerType: 'mouse',
+        clientX: 40 + at * side,
+        clientY: 200 + at * down,
+      };
+      part?.dispatchEvent(new PointerEvent(at === 0 ? 'pointerover' : 'pointermove', place));
+      await vi.advanceTimersByTimeAsync(step);
+      seen.push(toolsIn() === 'Row 3');
+    }
+    return seen;
+  }
+
+  beforeEach(async () => {
+    await render(
+      <Box>
+        <Rows
+          label="Threads"
+          rows={many(8)}
+          onOpen={() => undefined}
+          actions={() => [{ value: 'done', label: 'Done', icon: <PinIcon />, inRow: true }]}
+        />
+      </Box>,
+    );
+    await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    onTestFinished(() => void vi.useRealTimers());
+  });
+
+  test('does not come on the way down, and comes when the pointer stops', async () => {
+    expect(await cross(8, 6, 1)).not.toContain(true);
+    await vi.advanceTimersByTimeAsync(60);
+    expect(toolsIn()).toBe('Row 3');
+  });
+
+  test('comes on the way to the side, because the buttons are there', async () => {
+    expect((await cross(4, 1, 12)).at(-1)).toBe(true);
+  });
+
+  test('comes after 300 ms also if the pointer never stops', async () => {
+    const seen = await cross(20, 6, 0);
+    expect(seen.indexOf(true) * step).toBeGreaterThanOrEqual(240);
+    expect(seen.at(-1)).toBe(true);
+  });
+});
+
 test('letters go to the row that starts with them', async () => {
   const named = ['Ada', 'Bell', 'Boole', 'Curie', 'Bohr one'].map((title, at) => row(at, { title }));
   await render(

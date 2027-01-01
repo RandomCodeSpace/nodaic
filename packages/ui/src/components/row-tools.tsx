@@ -92,8 +92,15 @@ const row = (target: EventTarget | null): HTMLElement | null =>
 
 /** A list that scrolls below a pointer that rests brings no toolbar to each row on its way. */
 const still = 120;
-/** A pointer that only goes past changes nothing in the page. It gets the toolbar after this time in the same row. */
+/**
+ * A pointer that only goes past changes nothing in the page, also if it needs some time for a row. It gets the toolbar this time
+ * after its last move up or down. A move to the side goes to the buttons, so it does not count.
+ */
 const rests = 60;
+/** A pointer that moves up and down in one row, for example in a high message, gets it after this time. */
+const longest = 300;
+/** A hand is never completely still, in pixels. */
+const shake = 3;
 
 export function RowTools({
   list,
@@ -157,17 +164,32 @@ export function RowTools({
     /** The row that gets the toolbar soon. */
     let next: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const showNow = (used: HTMLElement | null): void => {
+    let came = 0;
+    let passed = 0;
+    let last = { x: 0, y: 0 };
+    const pass = ({ clientX: x, clientY: y }: PointerEvent): void => {
+      const [side, down] = [Math.abs(x - last.x), Math.abs(y - last.y)];
+      if (Math.max(side, down) <= shake) return;
+      if (down > side) passed = performance.now();
+      last = { x, y };
+    };
+    const stop = (): void => {
       clearTimeout(timer);
+      element.removeEventListener('pointermove', pass);
       next = null;
+    };
+    const showNow = (used: HTMLElement | null): void => {
+      stop();
       show(used);
     };
     const showNext = (): void => {
+      const left = Math.min(passed + rests, came + longest) - performance.now();
       // A toolbar that comes between the two halves of a press takes the press from the row.
-      if (next?.matches(':active')) timer = setTimeout(showNext, rests);
+      if (left > 1 || next?.matches(':active')) timer = setTimeout(showNext, left > 1 ? left : rests);
       else if (next?.isConnected && !holdsFocus()) showNow(next);
+      else stop();
     };
-    const showSoon = (used: HTMLElement | null): void => {
+    const showSoon = (used: HTMLElement | null, { clientX: x, clientY: y }: PointerEvent): void => {
       if (used && used === next) return;
       if (used === owner.current) {
         showNow(used);
@@ -175,7 +197,12 @@ export function RowTools({
       }
       showNow(null);
       next = used;
-      if (used) timer = setTimeout(showNext, rests);
+      if (!used) return;
+      came = performance.now();
+      passed = came;
+      last = { x, y };
+      element.addEventListener('pointermove', pass, { passive: true });
+      timer = setTimeout(showNext, rests);
     };
     /** The menu of its button is open. The focus is in the menu, and comes back to the button. */
     const hasMenu = (): boolean => place.querySelector('[aria-expanded="true"]') !== null;
@@ -189,7 +216,7 @@ export function RowTools({
         element.addEventListener('pointermove', over, { passive: true, once: true });
         return;
       }
-      showSoon(row(event.target));
+      showSoon(row(event.target), event);
     };
     const leave = (): void => {
       if (!holdsFocus()) showNow(null);
@@ -218,7 +245,7 @@ export function RowTools({
     element.addEventListener('focusout', blur);
     element.ownerDocument.addEventListener('scroll', scroll, { capture: true, passive: true });
     return () => {
-      clearTimeout(timer);
+      stop();
       element.removeEventListener('pointerover', over);
       element.removeEventListener('pointermove', over);
       element.removeEventListener('pointerleave', leave);
