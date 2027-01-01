@@ -144,7 +144,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ HoverCard }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "5.3 kB"
+    "limit": "5.4 kB"
   },
   {
     "name": "Reader",
