@@ -38,7 +38,7 @@ import { canLeaveOut, isOff } from './off.ts';
 import { oneOf } from './one-of.ts';
 import { PanelContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
-import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
+import { ResizeLine, type ResizeMode, type ResizeRange } from './resize-line.tsx';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useStoredSize } from './stored-size.ts';
 import { useEdge } from './use-edge.ts';
@@ -71,11 +71,25 @@ interface SidebarBase<Label extends string> {
   rail?: ReactNode;
   /** On a phone, the Back button of the browser closes the sidebar. `false` stops this. */
   closeOnBack?: boolean;
-  /** The first width in pixels, for a user who did not choose one yet. */
-  defaultSize?: number;
 }
 
+type SidebarSize =
+  | {
+      size?: never;
+      /** The first width in pixels, for a user who did not choose one yet. */
+      defaultSize?: number;
+      /** The user changed the width: at the end of a drag, and for each key. */
+      onSizeChange?: (size: number) => void;
+    }
+  | {
+      /** The width in pixels. Your application keeps it, for example to use it on a page without this sidebar too. */
+      size: number;
+      defaultSize?: never;
+      onSizeChange: (size: number) => void;
+    };
+
 export type WorkspaceSidebar<Label extends string = string> = SidebarBase<Label> &
+  SidebarSize &
   (
     | { open?: never; defaultOpen?: boolean; onOpenChange?: (open: boolean, change: WorkspaceChange) => void }
     | { open: boolean; defaultOpen?: never; onOpenChange: (open: boolean, change: WorkspaceChange) => void }
@@ -143,7 +157,7 @@ export interface WorkspaceProps<
   bottom?: WorkspaceBottom<BottomLabel>;
   /**
    * The browser keeps the sizes of the user below this name: `<storageKey>:sidebar`, `<storageKey>:panel` and
-   * `<storageKey>:bottom`, in pixels. Without it, they are gone with the page.
+   * `<storageKey>:bottom`, in pixels. Without it, they are gone with the page. A `size` of the sidebar takes the place of its one.
    */
   storageKey?: string;
   /** `line` moves only the line in a drag, and changes the size at the end. Use it for content that is slow to draw. */
@@ -155,6 +169,9 @@ type SidebarPlace = 'wide' | 'narrow' | 'over' | 'modal';
 type PanelPlace = 'beside' | 'sheet' | 'full';
 
 const places: readonly SidebarPlace[] = ['modal', 'over', 'narrow', 'wide'];
+
+/** The width of a sidebar if nobody chose one. The CSS has it too. */
+const normalSide = 320;
 
 /** From here on, the window has room for a sidebar and a panel beside the content. */
 const roomForAll = 1400;
@@ -344,10 +361,21 @@ export const Workspace = withRef(function Workspace<
   const taken = outer?.taken ?? 0;
   const key = (name: string, part: unknown): string | undefined =>
     storageKey && part ? `${storageKey}:${name}` : undefined;
-  const [sideSize, setSideSize] = useStoredSize(key('sidebar', sidebar), sidebar?.defaultSize);
+  const givenSize = sidebar?.size;
+  const [keptSize, setKeptSize] = useStoredSize(
+    key('sidebar', sidebar && givenSize === undefined),
+    sidebar?.defaultSize,
+  );
+  const sideSize = givenSize ?? keptSize;
   const [panelSize, setPanelSize] = useStoredSize(key('panel', panel), panel?.defaultSize);
   const [bottomSize, setBottomSize] = useStoredSize(key('bottom', bottom), bottom?.defaultSize);
   const showSide = useSize(side, sideSize, Boolean(sidebar));
+  const sizeSide = (size?: number): void => {
+    if (givenSize === undefined) setKeptSize(size);
+    // The application can refuse the new width, and then it draws nothing.
+    else showSide();
+    sidebar?.onSizeChange?.(size ?? normalSide);
+  };
   const showPanel = useSize(place, panelSize, Boolean(panel));
   const showBottom = useSize(below, bottomSize, Boolean(bottom));
   useLeastMain(main, Boolean(bottom) && bottom?.open !== false);
@@ -406,7 +434,7 @@ export const Workspace = withRef(function Workspace<
     () => {
       if (!sidebar || sideAt === 'modal') return taken;
       if (!sideOpen || sideAt === 'over') return taken + railWidth;
-      return taken + limit(240, Math.min(sideSize ?? 320, 560), innerWidth - taken - 480);
+      return taken + limit(240, Math.min(sideSize ?? normalSide, 560), innerWidth - taken - 480);
     },
     () => taken,
   );
@@ -628,17 +656,17 @@ export const Workspace = withRef(function Workspace<
                   {sidebar.more ? <ScrollMore text={sidebar.more} /> : null}
                 </div>
                 {sideOpen && !sideOver ? (
-                  <ResizeHandle
+                  <ResizeLine
                     label={sidebar.label}
                     controls={inner.id}
                     edge="end"
                     mode={mode}
-                    initial={{ size: 320, min: 240, max: 560 }}
+                    initial={{ size: normalSide, min: 240, max: 560 }}
                     read={() => range(bar.current, 'width', 240, Math.min(560, innerWidth - taken - 480))}
                     watch={() => [root.current, bar.current]}
                     show={showSide}
-                    commit={(size) => setSideSize(Math.round(size))}
-                    reset={() => setSideSize(undefined)}
+                    commit={(size) => sizeSide(Math.round(size))}
+                    reset={() => sizeSide()}
                   />
                 ) : null}
               </section>
@@ -665,7 +693,7 @@ export const Workspace = withRef(function Workspace<
                 aria-label={bottom.label}
                 hidden={bottom.open === false}
               >
-                <ResizeHandle
+                <ResizeLine
                   label={bottom.label}
                   controls={`${id}bottom`}
                   edge="top"
@@ -717,7 +745,7 @@ export const Workspace = withRef(function Workspace<
                 tabIndex={sheet ? undefined : -1}
               >
                 {open && !sheet && !expanded ? (
-                  <ResizeHandle
+                  <ResizeLine
                     label={panel.label}
                     controls={`${id}panel`}
                     edge="start"

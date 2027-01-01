@@ -106,6 +106,7 @@ export * from './components/reader.tsx';
 export * from './components/relative-time.tsx';
 export * from './components/row.tsx';
 export type { RowRename } from './components/row-input.tsx';
+export * from './components/resize-handle.tsx';
 export * from './components/row-ground.tsx';
 export type { ItemAction } from './components/row-tools.tsx';
 export * from './components/rows.tsx';

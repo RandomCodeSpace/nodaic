@@ -1111,6 +1111,26 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
   ],
   Group: [
     <ui.Group key="" title="Details" aside={<ui.Tag>New</ui.Tag>}>
+  ResizeHandle: [
+    <ui.ResizeHandle
+      key=""
+      label="Folders"
+      value={320}
+      onValueChange={nothing}
+      min={240}
+      max={560}
+      normal={320}
+    />,
+    (part) => (
+      <ui.Stack
+        ref={(node) => {
+          if (node) node.style.cssText = 'position: relative; width: 320px; max-width: 100%; height: 100px';
+        }}
+      >
+        {part}
+      </ui.Stack>
+    ),
+  ],
       Text
     </ui.Group>,
     (part) => part,

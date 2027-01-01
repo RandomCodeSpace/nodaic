@@ -12,7 +12,7 @@ import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import { ResizeHandle, type ResizeMode } from './resize-handle.tsx';
+import { ResizeLine, type ResizeMode } from './resize-line.tsx';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
@@ -141,7 +141,7 @@ export const Splitter = withRef(function Splitter<Label extends string>(
               {content}
             </section>
             {after ? (
-              <ResizeHandle
+              <ResizeLine
                 label={label}
                 controls={id}
                 edge={vertical ? 'bottom' : 'end'}

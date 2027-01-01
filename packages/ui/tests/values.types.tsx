@@ -597,6 +597,20 @@ export const together = [
   // @ts-expect-error -- the sidebar could not close
   <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', open: on }} />,
   <ui.Workspace
+  <ui.Workspace
+    key=""
+    sidebar={{ label: 'Folders', content: 'Inbox', size: 400, onSizeChange: (size: number) => size }}
+  />,
+  // @ts-expect-error -- the user could not change the width
+  <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', size: 400 }} />,
+  <ui.Workspace
+    key=""
+    // @ts-expect-error -- the application or the component has the width, not both
+    sidebar={{ label: 'Folders', content: 'Inbox', size: 400, defaultSize: 400, onSizeChange: run }}
+  />,
+  <ui.ResizeHandle key="" label="Folders" value={320} onValueChange={run} min={240} max={560} normal={320} />,
+  // @ts-expect-error -- Enter and a double press need a size
+  <ui.ResizeHandle key="" label="Folders" value={320} onValueChange={run} min={240} max={560} />,
     key=""
     // @ts-expect-error -- the application or the component has the state, not both
     sidebar={{ label: 'Folders', content: 'Inbox', open: on, defaultOpen: on, onOpenChange: run }}
@@ -954,6 +968,8 @@ export const accessible = [
   <ui.Table key="" caption="" rows={sizes} rowKey={(row) => row.value} columns={[]} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Tabs key="" label="" options={tabs} />,
+  <ui.ResizeHandle key="" label="" value={320} onValueChange={run} min={240} max={560} normal={320} />,
+  // @ts-expect-error -- an empty text is no name
   // @ts-expect-error -- an empty text is no name
   <ui.TimelineItem key="" title="" />,
   // @ts-expect-error -- an empty text is no name
