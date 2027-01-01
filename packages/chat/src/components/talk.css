@@ -497,6 +497,8 @@
     border-inline-end-width: calc(var(--nd-icon-line) * 1px);
     opacity: 0.6;
     rotate: -45deg;
+    /* A press on it is for what it belongs to. */
+    pointer-events: none;
   }
 
   .nd-talk-step[data-open]:is([dir='rtl'] *)::after,
@@ -967,6 +969,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
 
+    /* A time such as "0.4s" is too narrow for a finger. The words stay in their place: the area takes the space before them. */
+    @media (pointer: coarse) {
+      &:is(button) {
+        min-inline-size: 2.75rem;
+        margin-inline: -1rem -0.25rem;
+        padding-inline: 1rem 0.25rem;
+      }
+    }
+
     [data-state='running'] > & {
       display: flex;
       gap: 0.5rem;
@@ -1026,11 +1037,27 @@
       color: var(--nd-tone-text);
     }
 
+    /* 44 px, and 4 px that the area before it takes */
+    @media (pointer: coarse) {
+      &:is(button) {
+        min-inline-size: 3rem;
+      }
+    }
+
     @media (hover: hover) {
       &:is(button):hover {
         text-decoration: underline;
         text-underline-offset: 0.2em;
       }
+    }
+  }
+
+  /* After it comes the arrow, or words that take no press: the area goes over them, and nothing moves. */
+  .nd-talk-turn > .nd-talk-open[data-room],
+  .nd-talk-turn > .nd-talk-part[data-room] {
+    @media (pointer: coarse) {
+      margin-inline-end: -1.125rem;
+      padding-inline-end: 1.125rem;
     }
   }
 

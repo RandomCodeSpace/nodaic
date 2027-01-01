@@ -780,7 +780,13 @@ const Turn = memo(function Turn({
       {...(menu && { [toolsAttribute]: touch ? 'none' : '', ...(usable && menu.area(id)) })}
     >
       {folds ? (
-        <button type="button" className="nd-talk-open nd" aria-expanded={open} {...stop}>
+        <button
+          type="button"
+          className="nd-talk-open nd"
+          data-room={parts?.[0]?.opens ? undefined : ''}
+          aria-expanded={open}
+          {...stop}
+        >
           {line}
         </button>
       ) : (
@@ -793,7 +799,11 @@ const Turn = memo(function Turn({
             <Lines of={part} spaced />
           </>
         );
-        const own = { className: 'nd-talk-part nd', 'data-tone': part.tone };
+        const own = {
+          className: 'nd-talk-part nd',
+          'data-tone': part.tone,
+          'data-room': part.opens && folds && at === parts.length - 1 ? '' : undefined,
+        };
         return (
           <Fragment key={part.id}>
             {at === 0 && time && said !== '' ? null : ' '}
