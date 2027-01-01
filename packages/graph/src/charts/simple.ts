@@ -12,7 +12,7 @@ import {
   tooltipFor,
   zoomFor,
 } from './base.ts';
-import { colorAlone } from './colors.ts';
+import { colorsOf } from './colors.ts';
 import { numberOf, part, type Part } from './json.ts';
 import { partsIn, scaleFor } from './scale.ts';
 import { fold, fullName, lineHeightOf, namesIn, numbersFor, type Designed, type Setting } from './setting.ts';
@@ -30,12 +30,8 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
   const { categories, kind } = chart;
   const series = chart.series.slice(0, 4);
   const single = series.length === 1;
-  const colors = new Map(
-    series.map(({ name }, place) => [
-      name,
-      single ? colorAlone(name, theme) : (theme.series[place] ?? theme.accent),
-    ]),
-  );
+  const tints = colorsOf(series, theme);
+  const colors = new Map(series.map(({ name }, place) => [name, tints[place] ?? theme.accent]));
   const shown = series
     .map((one, place) => ({ ...one, place, data: drawable(one.values, categories.length) }))
     .filter(({ name }) => !hidden.has(name));

@@ -207,3 +207,27 @@ test.each(['paper', 'transit'])(
     }
   },
 );
+
+test('code of a text that has two lines has all corners and spaces on each line, as `Code`', async () => {
+  const words = 'terminal dumb · ASCII glyphs';
+  await page.viewport(190, 600);
+  await render(
+    <Prose>
+      <p>
+        <code>{words}</code>
+      </p>
+      <p>
+        <Code>{words}</Code>
+      </p>
+    </Prose>,
+  );
+  await document.fonts.ready;
+  const [own, part] = [...document.querySelectorAll('.nd-prose code')].map((code) => ({
+    breaks: getComputedStyle(code).getPropertyValue('box-decoration-break'),
+    old: getComputedStyle(code).getPropertyValue('-webkit-box-decoration-break'),
+    pieces: [...code.getClientRects()].map(({ width }) => Math.round(width)),
+  }));
+  expect(own?.pieces.length).toBeGreaterThan(1);
+  expect(own).toEqual(part);
+  expect([own?.breaks, own?.old]).toContain('clone');
+});

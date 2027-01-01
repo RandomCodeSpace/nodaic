@@ -14,8 +14,16 @@ export interface Tip {
   press: boolean;
   /** It opens only while the text of the control is cut. */
   cut: boolean;
+  /** Only this part of the control opens it for the pointer. It is asked one time each time the pointer comes to a control. */
+  part?: ((element: Element) => TipPart) | undefined;
   /** Shows the tooltip at this element, or closes it with null. */
   show: (element: Element | null, by: Opener) => void;
+}
+
+/** The two edges of a part of a control. */
+export interface TipPart {
+  left: number;
+  right: number;
 }
 
 /** The attribute of a control with a tooltip. Its value is the name of the entry. */
@@ -28,6 +36,8 @@ let listens = false;
 let open: { tip: Tip; element: Element; by: Opener } | null = null;
 let waiting: ReturnType<typeof setTimeout> | undefined;
 let over: Element | null = null;
+/** The control below the pointer, if only a part of it has a tooltip. */
+let divided: (TipPart & { control: Element }) | null = null;
 /** After a press, a control opens nothing until the pointer leaves it. */
 let pressed: Element | null = null;
 let closed = -Infinity;
@@ -53,6 +63,18 @@ function controlOf(target: EventTarget | null): Element | null {
 
 function tipOf(element: Element | null): Tip | undefined {
   return tips.get(element?.getAttribute(tipAttribute) ?? '');
+}
+
+/** The control of the tooltip at this place. */
+function controlAt({ target, clientX }: MouseEvent): Element | null {
+  const control = controlOf(target);
+  const part = tipOf(control)?.part;
+  if (!control || !part) {
+    divided = null;
+    return control;
+  }
+  if (divided?.control !== control) divided = { ...part(control), control };
+  return clientX >= divided.left && clientX <= divided.right ? control : null;
 }
 
 /** The parts of a control with a text that is cut. */
@@ -111,13 +133,14 @@ function onTip({ clientX, clientY }: MouseEvent): boolean {
   );
 }
 
-function enter(target: EventTarget | null): void {
+function enter(event: MouseEvent | null): void {
+  const target = event?.target;
   // The pointer can go to the tooltip, for example to select its text.
   if (target instanceof Element && target.closest('.nd-tooltip')) {
     clearTimeout(waiting);
     return;
   }
-  const control = controlOf(target);
+  const control = event && controlAt(event);
   if (control !== pressed) pressed = null;
   if (control === over) return;
   over = control;
@@ -134,6 +157,8 @@ function enter(target: EventTarget | null): void {
 function stop(event: MouseEvent): void {
   still = { x: event.clientX, y: event.clientY };
   over = null;
+  // The press can change the widths.
+  divided = null;
   close(true);
 }
 
@@ -149,7 +174,7 @@ function listen(): void {
       still = null;
       inside = onTip(event);
       if (inside) clearTimeout(waiting);
-      else enter(event.target);
+      else enter(event);
     }
   });
   onPage('pointermove', (event) => {
@@ -158,12 +183,16 @@ function listen(): void {
       inside = false;
       // As if the pointer left the control now
       over = open?.element ?? null;
-      enter(event.target);
+      enter(event);
     }
-    if (!still) return;
+    if (!still) {
+      // From one part of a control to the other, the browser tells nothing else.
+      if (divided && !inside) enter(event);
+      return;
+    }
     if (still.x === event.clientX && still.y === event.clientY) return;
     still = null;
-    enter(event.target);
+    enter(event);
   });
   onPage('pointerout', (event) => {
     if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);

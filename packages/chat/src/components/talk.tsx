@@ -60,7 +60,16 @@ import { isLong, startOf, turnSaid, type Voice } from './talk-said.ts';
 import { focusOn, focusPiece, useStops } from './talk-stops.ts';
 import { liveWords, wordsOf } from './talk-words.ts';
 import { guessLines, plainText } from './plain-text.tsx';
-import { around, newerKey, olderKey, planner, type Piece, type Plan } from './talk-plan.ts';
+import {
+  around,
+  isCard,
+  standsAlone,
+  newerKey,
+  olderKey,
+  planner,
+  type Piece,
+  type Plan,
+} from './talk-plan.ts';
 import type { TextFormat } from './text-format.ts';
 import { useMarks, type Found } from './use-talk-marks.ts';
 
@@ -163,6 +172,11 @@ export interface ConversationProps<Item extends Entry = Entry> {
    * the start of its answer. They show in a long conversation with room beside the text, and never on a phone.
    */
   rail?: boolean | ConversationRail | undefined;
+  /**
+   * A message of the person, or of a different sender, shows exactly so many lines until the reader opens it. Without it, only a
+   * very long one is cut. `open` of the `control` opens one, and a search opens the one with the place that it found.
+   */
+  messageLines?: number | undefined;
   /** Where the files of a message stand: before its words, or after them if the words say what the files are for. */
   filesAt?: 'start' | 'end' | undefined;
   /** What a screen reader hears without a press: each finished answer that comes while the person is there and each turn that fails, or only what has `alert`. */
@@ -173,7 +187,10 @@ export interface ConversationProps<Item extends Entry = Entry> {
   end?: ReactNode;
   /** What stands below the list, for example a `Composer`. */
   dock?: ReactNode;
-  /** A different view over the entries. The `dock` stays in use, and the list keeps its place. */
+  /**
+   * A different view over the entries, or "Loading" while the person waits for an entry that is not loaded yet. It does not scroll
+   * with the list. The `dock` stays in use, the list keeps its place, and `goTo` of the `control` works below it.
+   */
   over?: ReactNode;
   /** `full` uses the complete width of the place. Without it, the lines have the best length to read. */
   width?: 'full' | undefined;
@@ -245,12 +262,16 @@ interface Look {
   userFormat: TextFormat;
   full: boolean;
   touch: boolean;
+  messageLines: number | undefined;
 }
+
+/** A line of a message. The button for the other lines is as high. */
+const messageLine = 25;
 
 function guessOf<Item extends Entry>(
   piece: Piece<Item>,
   width: number,
-  { format, userFormat, full, touch }: Look,
+  { format, userFormat, full, touch, messageLines }: Look,
 ): number {
   const room = full ? width : Math.min(width, widest);
   if (piece.kind === 'block') return format.guess(piece.block, room);
@@ -261,12 +282,16 @@ function guessOf<Item extends Entry>(
   if (piece.kind === 'head') return 28;
   if (piece.kind === 'less') return 32;
   const entry: Entry = piece.entry;
-  if (entry.kind === 'user') {
-    let height = entry.files?.length ? 74 : 34;
-    const isCut = isLong(entry.text) && !(piece.kind === 'entry' && piece.open);
+  if (isCard(entry)) {
+    const isOpen = piece.kind === 'entry' && piece.open;
+    const isCut = isLong(entry.text) && !isOpen;
+    const most = messageLines === undefined || isOpen ? Infinity : messageLines * messageLine;
+    // A short message has one line more or less in its guess. With a cut, the height is known.
+    const beside = entry.files?.length ? 74 : messageLines === undefined ? 34 : 21;
+    let height = 0;
     for (const block of wordsOf(userFormat, isCut ? startOf(entry.text) : entry.text).cut.blocks)
       height += userFormat.guess(block, room * cardPart);
-    return height;
+    return beside + (height - 12 > most ? most + messageLine + 12 : height);
   }
   const line = width < 480 || touch ? 44 : piece.kind === 'entry' && piece.scaled ? 30 : 24;
   if (entry.kind === 'step') return line;
@@ -380,7 +405,7 @@ function drawPieces<Item extends Entry>(
     const alone =
       piece?.kind === 'side' ||
       piece?.kind === 'slot' ||
-      (piece?.kind === 'entry' && inMessage.length === 1 && isBetween(piece.entry));
+      (piece?.kind === 'entry' && inMessage.length === 1 && standsAlone(piece.entry));
     if (alone && only) all.push(<Fragment key={message}>{only}</Fragment>);
     else {
       // The toolbar of an answer stands in the line of its turn, and comes when the pointer is on the answer.
@@ -434,9 +459,6 @@ function endsTurn(
   return false;
 }
 
-const isBetween = (entry: Entry): boolean =>
-  entry.kind === 'user' || (entry.kind === 'line' && entry.border === true);
-
 /**
  * A conversation with an assistant or an agent. Give it the entries as data, also thousands of them. It draws only what is
  * near the view, follows the end until the reader goes up, and never moves what the reader looks at.
@@ -456,6 +478,7 @@ export function Conversation<Item extends Entry = Entry>({
   memory,
   place,
   rail = false,
+  messageLines,
   filesAt = 'start',
   says = 'answers',
   start,
@@ -546,7 +569,7 @@ export function Conversation<Item extends Entry = Entry>({
     items: planned.pieces,
     keyOf,
     guess: (piece, room) =>
-      guessOf(piece, room, { format, userFormat, full: width === 'full', touch: isTouch }),
+      guessOf(piece, room, { format, userFormat, full: width === 'full', touch: isTouch, messageLines }),
     follow: true,
     isOpenEnd: hasNewer,
     prints: true,
@@ -631,6 +654,7 @@ export function Conversation<Item extends Entry = Entry>({
   }, [lost, view]);
   useEffect(() => () => live.stop(), [live]);
 
+  const opener = useRef<(id: string, wish: boolean) => void>(undefined);
   const latest = useRef({ actions, onAction, planned });
   useLayoutEffect(() => {
     latest.current = { actions, onAction, planned };
@@ -691,6 +715,7 @@ export function Conversation<Item extends Entry = Entry>({
     pieces: planned.pieces,
     range,
     voice,
+    messageLines,
     loads: missing === 'loads',
     elementsOf,
     everything: () =>
@@ -832,6 +857,10 @@ export function Conversation<Item extends Entry = Entry>({
     else if (act === 'newer') newer?.onLoad('press');
   };
 
+  useLayoutEffect(() => {
+    opener.current = setOpenOf;
+  });
+  const [openFrom] = useState(() => (id: string, wish: boolean) => opener.current?.(id, wish));
   const [touch] = useState<Touch>(() => ({
     actionsOf: (entry) => latest.current.actions?.(entry) ?? [],
     onAction: (value, id, target) => {
@@ -905,6 +934,8 @@ export function Conversation<Item extends Entry = Entry>({
               hasActions: ({ id }) => actionsOf(id).length > 0,
               touch: actions && isTouch ? touch : undefined,
               filesAt,
+              messageLines,
+              onOpen: openFrom,
             },
             words,
           )}
@@ -918,7 +949,8 @@ export function Conversation<Item extends Entry = Entry>({
           size={(id) => (isLarge(planned.byId.get(id)) ? 'small' : 'tiny')}
           noteOf={(id) => {
             const entry: Entry | undefined = planned.byId.get(id);
-            return entry && 'time' in entry && entry.time !== undefined
+            // The time of an `incoming` message is in its text.
+            return entry && entry.kind !== 'incoming' && 'time' in entry && entry.time !== undefined
               ? { text: momentText(entry.time), title: fullMoment(entry.time) }
               : undefined;
           }}
@@ -997,7 +1029,8 @@ const lineWordsOf = (side: History | undefined): string | undefined =>
   side?.state === 'failed' ? side.error : side?.state === 'more' ? side.words : undefined;
 
 /** Beside a message and in the line of a turn, there is room for larger buttons. */
-const isLarge = (entry: Entry | undefined): boolean => entry?.kind === 'user' || entry?.kind === 'turn';
+const isLarge = (entry: Entry | undefined): boolean =>
+  entry !== undefined && (isCard(entry) || entry.kind === 'turn');
 
 /**
  * The answers that came complete after the last entry that was there, as a screen reader says them. An entry before that one is

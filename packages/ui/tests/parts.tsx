@@ -14,6 +14,16 @@ const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www
 
 /** One example of each component. The server test fails if a component is not in this list. */
 export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<Element>>>> = {
+  AnswerButtons: (
+    <ui.AnswerButtons
+      aria-label="Keep the old files?"
+      onAnswer={nothing}
+      options={[
+        { value: 'keep', label: 'Keep them', detail: 'They need 2 GB.', recommended: true },
+        { value: 'remove', label: 'Remove them', warning: 'For ever.', detail: 'Nobody can get them back.' },
+      ]}
+    />
+  ),
   Avatar: <ui.Avatar name="Ada Lovelace" />,
   AvatarGroup: (
     <ui.AvatarGroup label="Members" max={2}>
@@ -138,6 +148,19 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
           note: 'Uses only black ink.',
           warning: 'The ink is low.',
         },
+        {
+          label: 'Who takes the pages',
+          hideLabel: true,
+          showIcons: true,
+          info: 'The printer waits for your card.',
+          value: 'me',
+          onValueChange: nothing,
+          options: [
+            { value: 'me', label: 'Only me', icon: <ui.ShieldIcon />, iconTone: 'success' },
+            { value: 'all', label: 'Everybody', icon: <ui.AlertIcon />, iconTone: 'attention' },
+          ],
+        },
+        { label: 'Staple', beside: true, checked: false, onCheckedChange: nothing },
         { text: '2 jobs wait', actions: <ui.Link href="/jobs">Show</ui.Link> },
         { label: 'Two sides', detail: 'saves paper', checked: true, onCheckedChange: nothing },
       ]}
@@ -641,6 +664,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   RangeSlider: <ui.RangeSlider aria-label="Price" defaultValue={[20, 80]} showValue />,
+  Recommended: <ui.Recommended />,
   RelativeTime: <ui.RelativeTime date="2026-03-02T09:14:00Z" />,
   Rating: <ui.Rating aria-label="Quality" defaultValue={3} />,
   Reader: (
@@ -960,6 +984,21 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
             },
           ],
         },
+        {
+          id: 'group',
+          title: 'Release',
+          look: 'card',
+          folds: true,
+          icon: <ui.PinIcon />,
+          count: '1 works',
+          countTone: 'work',
+          action: (
+            <ui.IconButton size="small" label="Group Release">
+              <ui.MoreIcon />
+            </ui.IconButton>
+          ),
+          rows: [{ id: 'c', title: 'Build the packages', point: { tone: 'work', label: 'Works' }, end: '4' }],
+        },
       ]}
       cards
       current="a"
@@ -1071,6 +1110,26 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
       <p data-own-content>Text</p>
     </ui.PaneQuestion>,
     (part) => <ui.PaneFoot>{part}</ui.PaneFoot>,
+  ],
+  ResizeHandle: [
+    <ui.ResizeHandle
+      key=""
+      label="Folders"
+      value={320}
+      onValueChange={nothing}
+      min={240}
+      max={560}
+      normal={320}
+    />,
+    (part) => (
+      <ui.Stack
+        ref={(node) => {
+          if (node) node.style.cssText = 'position: relative; width: 320px; max-width: 100%; height: 100px';
+        }}
+      >
+        {part}
+      </ui.Stack>
+    ),
   ],
   RowPress: [
     <ui.RowPress key="" onClick={() => undefined}>

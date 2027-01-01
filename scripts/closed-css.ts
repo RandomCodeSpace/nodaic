@@ -10,7 +10,7 @@ import { addCorners } from './corners.ts';
  * the order in a row or a grid.
  */
 export const design =
-  /^(?:-webkit-|-moz-)?(?:color|color-scheme|background(?:-.+)?|border(?!-spacing).*|box-shadow|outline(?:-.+)?|font(?:-.+)?|line-height|letter-spacing|word-spacing|text-(?!align|overflow|wrap|size-adjust).+|fill(?:-.+)?|stroke(?:-(?!dashoffset).+)?|padding(?:-.+)?|appearance|accent-color|caret-color|list-style(?:-.+)?|backdrop-filter|cursor|user-select|box-sizing|overflow-wrap|corner-shape)$/;
+  /^(?:-webkit-|-moz-)?(?:color|color-scheme|background(?:-.+)?|border(?!-spacing).*|box-shadow|outline(?:-.+)?|font(?:-.+)?|line-height|letter-spacing|word-spacing|text-(?!align|overflow|wrap|size-adjust).+|fill(?:-.+)?|stroke(?:-(?!dashoffset).+)?|padding(?:-.+)?|appearance|accent-color|caret-color|list-style(?:-.+)?|backdrop-filter|cursor|user-select|box-sizing|box-decoration-break|overflow-wrap|corner-shape)$/;
 
 /** With `!important`, an earlier layer is stronger. `prose` is the closed part of `text`. */
 export const order = ['base', 'look', 'text', 'parts', 'prose', 'guard']

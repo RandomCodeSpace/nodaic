@@ -60,6 +60,7 @@ const frame = [
   'landmark-unique',
 ];
 const nested: Record<string, readonly string[]> = {
+  '/components/layout/resize-handle/': frame,
   '/components/layout/shell/': frame,
   '/components/layout/viewer-place/': frame,
   '/components/layout/workspace/': frame,

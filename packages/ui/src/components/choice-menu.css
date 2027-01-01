@@ -516,7 +516,29 @@
     border-block-start: 1px solid var(--nd-line-row);
   }
 
-  .nd-cm-setting > .nd-choice {
+  /* Two settings on one line. The second one goes below the first one if its words need the room. */
+  .nd-cm-pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+
+    /* As high as the choices beside it, so both have one middle */
+    & > .nd-cm-part > .nd-choice {
+      min-block-size: var(--nd-control);
+    }
+  }
+
+  .nd-cm-part {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+
+    /* The room that is left is before the last one. */
+    &:first-child {
+      flex-grow: 1000;
+    }
+  }
+
+  :is(.nd-cm-setting, .nd-cm-part) > .nd-choice {
     &:not([data-info]) .nd-cm-label {
       margin-inline-end: 0.25rem;
     }
@@ -537,6 +559,21 @@
     /* In a sheet, the choices have the complete width. */
     & > .nd-segmented[data-wide] {
       flex: 1 0 100%;
+    }
+
+    /* Nothing is before the choices, so the mark stands directly after them. */
+    &[data-alone] {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+
+      & > .nd-segmented[data-wide] {
+        flex: 1 1 auto;
+      }
+
+      & > .nd-info-after {
+        flex: none;
+        padding-block-start: var(--nd-nudge);
+      }
     }
 
     @media (pointer: coarse) {
@@ -561,8 +598,24 @@
     align-items: center;
     gap: 0.3125rem;
 
-    & > .nd-icon {
+    &[data-all] {
+      gap: 0.25rem;
+    }
+
+    & .nd-icon {
       font-size: 0.875rem;
+    }
+  }
+
+  /* The chosen one has a different ground, and its icon must be good to see there too. */
+  .nd-cm-icon {
+    display: grid;
+    flex: none;
+    inline-size: 0.875rem;
+    color: var(--nd-tone-text);
+
+    &[data-chosen] {
+      color: color-mix(in srgb, var(--nd-tone-text) var(--nd-thumb-tone), var(--nd-on-thumb));
     }
   }
 

@@ -29,6 +29,7 @@ import {
 } from '@nodaic/ui';
 import {
   Children,
+  useCallback,
   isValidElement,
   useEffect,
   useId,
@@ -325,7 +326,11 @@ export const Composer = withRef(function Composer(
   /** The person went to a different window, and comes back to the same field. */
   const away = useRef(false);
 
-  const guard = useAskGuard(ask?.id, ask?.draft === 'known', text);
+  const [foldedId, setFoldedId] = useState<string>();
+  const askId = ask?.folds && live ? ask.id : undefined;
+  const folded = askId !== undefined && foldedId === askId;
+  const fold = useCallback(() => setFoldedId(folded ? undefined : askId), [folded, askId]);
+  const guard = useAskGuard(ask?.id, ask?.draft === 'known', text, folded);
   const question = useSame(ask?.question);
   useSaidQuestion(ask, live, area);
   useSaidNote(ask, area);
@@ -342,7 +347,7 @@ export const Composer = withRef(function Composer(
   }, [stops, words.stopping]);
   const name = useMemo(() => [`${id}state`, `${id}text`] as const, [id]);
   const hidden = !hasField || ask?.field === false;
-  useLeftText(hidden, area);
+  useLeftText(hidden || folded, area);
   const tooLong = !hidden && maxLength !== undefined && text.length > maxLength;
   const written = !hasField || (!hidden && (text.trim() !== '' || Children.count(attachments) > 0));
   // A question waits for its answer, also while the work goes on.
@@ -554,6 +559,7 @@ export const Composer = withRef(function Composer(
       data-invalid={tooLong || undefined}
       data-ask={ask && (ask.wider ? 'wider' : '')}
       data-hide={hidden ? '' : undefined}
+      data-folded={folded ? '' : undefined}
       data-line={hasField || ask ? undefined : ''}
       data-rows={rowCounts.find((one) => one === rows)}
       data-raised={raised ? '' : undefined}
@@ -578,7 +584,10 @@ export const Composer = withRef(function Composer(
           name={name}
           area={area}
           onEnd={inline && !ask ? keepRoom : undefined}
-          whole={ask !== undefined && !given(question)}
+          // The question below shows a command completely, and a folded question takes as little room as possible.
+          whole={ask !== undefined && !folded && !(live.code && given(question))}
+          folded={folded}
+          onFold={askId === undefined ? undefined : fold}
         />
       ) : room === undefined ? null : (
         <LiveRest width={room} />

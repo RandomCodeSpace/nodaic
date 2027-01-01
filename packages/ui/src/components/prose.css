@@ -211,6 +211,9 @@
       padding: 0 0.3125em calc(0.25em - 2px);
       border-radius: var(--nd-radius-xs);
       background: var(--nd-fill);
+      /* On two lines, each piece has its own corners and spaces, as `Code` has them. */
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
 
       @media (forced-colors: active) {
         border-color: Canvas;

@@ -1,6 +1,7 @@
 export type { AnchorRect, PopupAnchor } from './components/anchor.ts';
 export * from './components/avatar.tsx';
 export type { Answer } from './components/answer.tsx';
+export * from './components/answer-buttons.tsx';
 export { useBackButton } from './components/back-button.ts';
 export * from './components/back-provider.tsx';
 export * from './components/banner.tsx';
@@ -103,7 +104,9 @@ export { Question, type QuestionProps, type RowQuestion } from './components/que
 export { RadioGroup, type ChoiceOption, type RadioGroupProps } from './components/radio-group.tsx';
 export * from './components/rating.tsx';
 export * from './components/reader.tsx';
+export * from './components/recommended.tsx';
 export * from './components/relative-time.tsx';
+export * from './components/resize-handle.tsx';
 export * from './components/row.tsx';
 export type { RowRename } from './components/row-input.tsx';
 export * from './components/row-ground.tsx';
@@ -114,6 +117,7 @@ export type { RowLeave } from './components/rows-left.tsx';
 export type {
   RowItem,
   RowLine,
+  RowPoint,
   RowSection,
   RowSign,
   RowState,
@@ -142,7 +146,7 @@ export * from './components/spinner.tsx';
 export * from './components/state-icon.tsx';
 export * from './components/splitter.tsx';
 export * from './components/stack.tsx';
-export * from './components/stat.tsx';
+export * from './components/stat-number.tsx';
 export * from './components/steps.tsx';
 export * from './components/stop-track.tsx';
 export * from './components/switch.tsx';

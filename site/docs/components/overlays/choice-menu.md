@@ -32,12 +32,20 @@ size when a person chooses a different option.
 
 `settings` stand below the two columns. There are three kinds:
 
-- `options` with a `value`: a few short choices. `note` is a line that says what the chosen one does. `warning` says what a
+- `options` with a `value`: a few short choices. An `icon` shows while its choice is chosen. `note` is a line that says what the chosen one does. `warning` says what a
   person must know before the choice. With `tone: 'attention'`, the chosen words have the color of attention.
 - `checked`: a switch. `detail` are quiet words after its name.
 - `text`: a fact, with links or buttons in `actions`.
 
 [Settings below the list](../../../examples/choice-menu/settings.tsx)
+
+With `beside`, a setting stands on the line of the setting before it while there is room. On a phone, it stands below it.
+
+If the choices say what they are for, set `hideLabel`. Then only a screen reader has the name, and the small "i" of `info` stands
+after the choices. With `showIcons`, each choice shows its icon, and `iconTone` gives the icon its color. An icon is 14 px wide:
+give an icon of a different library this size.
+
+[Two settings on one line](../../../examples/choice-menu/beside.tsx)
 
 ## Keep it outside of a field
 

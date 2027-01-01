@@ -7,6 +7,7 @@ import {
   ChartControls,
   chartTable,
   type ChartOption,
+  type ChartSeries,
   FreeChart,
   useChartView,
   type ChartFormat,
@@ -15,7 +16,7 @@ import { pointsOf } from '../src/charts/base.ts';
 import { isPlainName } from '../src/charts/json.ts';
 import { numbersFor } from '../src/charts/setting.ts';
 import { plain, seriesIn, template, visualIn } from '../src/charts/clean.ts';
-import { colorFor, hash, hex, onColor } from '../src/charts/colors.ts';
+import { colorFor, colorsOf, hash, hex, onColor } from '../src/charts/colors.ts';
 import { rgbOf } from '../src/color.ts';
 import { isHelper, readOption } from '../src/charts/read.ts';
 import { partsIn, scaleFor, scalesFor } from '../src/charts/scale.ts';
@@ -65,6 +66,8 @@ function themeOf(look: string, scheme: 'light' | 'dark'): Theme {
     ramp: [],
   };
 }
+
+const hueFrom = (value: string): number => hueInHsl([...(rgbOf(value) ?? [0, 0, 0]), 1]).hue;
 
 const solid = (value: string): Rgba => {
   const [red, green, blue] = rgbOf(value) ?? [0, 0, 0];
@@ -122,6 +125,29 @@ describe('the points of a line', () => {
 
 describe.each(looks)('the colors in %s %s', (look, scheme) => {
   const theme = themeOf(look, scheme);
+
+  test('a series with a tone has its color, and no other one looks like it', () => {
+    const values = [1];
+    const none = { name: 'Runs', values };
+    const failed = { name: 'Failed', values, tone: 'danger' } as const;
+    const passed = { name: 'Passed', values, tone: 'success' } as const;
+    const wrong: ChartSeries = JSON.parse('{"name":"a","values":[],"tone":"toString"}');
+    const list = readLook(look);
+    const data = Array.from({ length: 8 }, (_, at) =>
+      hex(rgb(color(list, `data-${String(at + 1)}`, scheme))),
+    );
+    const own = { ...theme, series: data };
+    const { danger, success } = theme.tones;
+    // A series without a tone keeps the color of its place.
+    expect(colorsOf([none, failed, none], own)).toEqual([data[0], danger, data[2]]);
+    expect(colorsOf([failed], own)).toEqual([danger]);
+    expect(colorsOf([none, none, wrong], own)).toEqual(data.slice(0, 3));
+    // The second color of the data is green, so it is not there beside a success.
+    const [first, second = '', third] = colorsOf([none, none, passed], own);
+    expect([first, third]).toEqual([data[0], success]);
+    expect(data.slice(3)).toContain(second);
+    expect(Math.abs(hueFrom(second) - hueFrom(success))).toBeGreaterThan(20);
+  });
 
   test.each([
     ['red', 'danger'],

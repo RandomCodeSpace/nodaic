@@ -112,3 +112,28 @@
     }
   }
 }
+
+/* A `ResizeHandle` lies over the edge of the part around it. */
+@layer nodaic.parts {
+  .nd-handle-at {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: auto -4px;
+    inline-size: 8px;
+
+    &[data-edge='start'] {
+      inset-inline: -4px auto;
+    }
+
+    &:is([data-edge='top'], [data-edge='bottom']) {
+      inset-block: auto -4px;
+      inset-inline: 0;
+      inline-size: auto;
+      block-size: 8px;
+    }
+
+    &[data-edge='top'] {
+      inset-block: -4px auto;
+    }
+  }
+}

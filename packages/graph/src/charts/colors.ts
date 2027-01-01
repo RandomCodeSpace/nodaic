@@ -1,7 +1,9 @@
 // Gives each color of a foreign option a color of the look. A color often has a meaning, for example red for a fault, so
 // its hue decides.
 import { grey, hueOf, linear, meanings, rgbOf, type Rgb } from '../color.ts';
+import type { Tone } from '@nodaic/ui';
 import type { Theme } from './theme.ts';
+import type { ChartSeries } from './types.ts';
 
 export const hex = (rgb: Rgb): string =>
   `#${rgb
@@ -53,6 +55,39 @@ export const colorAlone = (name: string, { series, accent }: Pick<Theme, 'series
   series[clear[hash(name) % clear.length] ?? 0] ?? accent;
 
 const apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180);
+
+/** The color of each series: of its tone, or of its place. If the one of its place looks like a tone, it gets the next free one. */
+export function colorsOf(series: readonly ChartSeries[], theme: Theme): string[] {
+  const own = series.map(({ tone }) => (tone === undefined ? undefined : toneIn(theme, tone)));
+  const used = own.flatMap((color) => hueIn(color) ?? []);
+  const isFree = (color: string): boolean => {
+    const hue = hueIn(color);
+    return hue === undefined || used.every((one) => apart(one, hue) >= likeness);
+  };
+  const places = theme.series.slice(0, series.length);
+  const others = theme.series.slice(series.length).filter(isFree);
+  return series.map(({ name }, at) => {
+    const tint = own[at];
+    if (tint !== undefined) return tint;
+    if (series.length === 1) return colorAlone(name, theme);
+    const color = places[at] ?? theme.accent;
+    return isFree(color) ? color : (others.shift() ?? color);
+  });
+}
+
+/** Two hues with fewer degrees between them look like one color in a thin line. */
+const likeness = 25;
+
+/** A wrong tone, for example from a server, has no color. */
+const toneIn = ({ tones }: Theme, tone: Tone): string | undefined =>
+  Object.hasOwn(tones, tone) ? tones[tone] : undefined;
+
+/** The hue, if it is not a grey. */
+function hueIn(color: string | undefined): number | undefined {
+  const rgb = color === undefined ? null : rgbOf(color);
+  const { hue, strength } = rgb ? hueOf(rgb) : { hue: 0, strength: 0 };
+  return strength < grey ? undefined : hue;
+}
 
 /** The color of the look for a foreign color. A hue without a meaning gets the nearest color of the data. The same color gives the same result, in each chart. */
 export function colorFor(foreign: string, theme: Theme): string {

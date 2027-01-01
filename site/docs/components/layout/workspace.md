@@ -117,6 +117,10 @@ change what is stored. The server writes the normal sizes. The sizes of the user
 `defaultSize` in `sidebar`, `panel` or `bottom` is the first size, for a user who did not choose one yet. Use it if your
 application already knows a size. After Enter or a double press on the line, the normal size stays.
 
+`size` and `onSizeChange` in `sidebar` give the width to your application. Then the browser stores nothing for the sidebar. Use
+it if a page without this sidebar needs the same width, and put a [Resize handle](resize-handle.md) there. `onSizeChange` alone
+only says the new width, and the browser still stores it.
+
 If the content is slow to draw, set `resize="line"`. Then a drag moves only the line, and the size changes at the end.
 
 ## Use a narrow window

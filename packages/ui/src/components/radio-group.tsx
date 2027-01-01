@@ -55,9 +55,11 @@ interface RadioGroupBase<Value extends string> extends Omit<ChoiceGroupBase<Valu
   variant?: 'plain' | 'rows';
   /**
    * Short options stand beside each other, in as many columns as there is room for. The longest `label` that is a text says how
-   * wide they are. An element does not count.
+   * wide they are. For elements, give `letters`.
    */
   columns?: boolean;
+  /** With `columns`: how many letters the longest label has. Give it if the labels are elements. */
+  letters?: number | undefined;
   /** The user pressed Enter, or pressed an option two times. */
   onConfirm?: (value: Value) => void;
 }
@@ -66,7 +68,7 @@ export type RadioGroupProps<Value extends string = string> = RadioGroupBase<Valu
 
 /** One choice from a few that are all visible, one below the other or in columns. */
 export const RadioGroup = withRef(function RadioGroup<Value extends string>(
-  { className, variant = 'plain', columns = false, onKeyDown, ...rest }: RadioGroupProps<Value>,
+  { className, variant = 'plain', columns = false, letters, onKeyDown, ...rest }: RadioGroupProps<Value>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
@@ -75,7 +77,7 @@ export const RadioGroup = withRef(function RadioGroup<Value extends string>(
       ref={ref}
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
-      data-columns={columns ? columnsOf(rest.options) : undefined}
+      data-columns={columns ? columnsOf(rest.options, letters) : undefined}
       data-help={columns && rest.options.some(({ help }) => help) ? '' : undefined}
       onKeyDown={(event) => {
         onKeyDown?.(event);

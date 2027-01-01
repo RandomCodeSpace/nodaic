@@ -1,0 +1,13 @@
+.show-more-place > * > * > * > p {
+  margin: 0;
+}
+
+.show-more-picture {
+  block-size: 300px;
+  background: silver;
+}
+
+.show-more-wide {
+  display: inline-block;
+  inline-size: calc(100% - 8px);
+}

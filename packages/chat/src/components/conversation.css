@@ -300,7 +300,6 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
-    /* The color of the page around it is a soft light, so no word touches the edge. */
     &::before {
       content: '';
       position: absolute;
@@ -310,9 +309,7 @@
       border: 1px solid transparent;
       border-radius: 99rem;
       background: var(--nd-float);
-      box-shadow:
-        var(--nd-edge-float),
-        0 0 0.75rem 0.5rem var(--nd-surface);
+      box-shadow: var(--nd-edge-float);
     }
 
     &:focus-visible {

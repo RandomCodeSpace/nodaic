@@ -124,6 +124,35 @@
     }
   }
 
+  /* A message of a different sender is quiet, and has not the color of the person. */
+  .nd-talk-user[data-from='other']:not([data-state='sending']) > .nd-talk-card {
+    --nd-fill: var(--nd-rail);
+    background: var(--nd-rail);
+  }
+
+  /* The words of a message with the sender, the time and the button that shows more: all have the size of the text. */
+  .nd-talk-text {
+    font-size: var(--nd-read-size);
+    line-height: var(--nd-read-line);
+
+    @media (pointer: coarse) {
+      font-size: var(--nd-read-size-touch);
+      line-height: var(--nd-read-line-touch);
+    }
+
+    /* Below some lines, the button for the rest that the page does not have would be a second one for the same wish. */
+    &[data-cut] ~ .nd-talk-fix {
+      display: none;
+    }
+  }
+
+  .nd-talk-came {
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   /* First the pictures, then the other files, and then the words. */
   .nd-talk-files,
   .nd-talk-group {

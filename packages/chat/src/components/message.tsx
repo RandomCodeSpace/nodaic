@@ -19,11 +19,15 @@ import type { NativeProps } from '@nodaic/ui';
 export type MessageState = 'sending' | 'waiting' | 'growing' | 'stopped' | 'failed';
 
 interface MessageBase extends NativeProps<'article'> {
-  /** Who wrote it. A message of the user is at the end of the line. */
-  from: 'user' | 'assistant' | 'system';
+  /**
+   * Who wrote it. A message of the user is at the end of the line. `other` is for one that comes in from somebody else, for example
+   * from a different agent: give the `author`. It stands at the end of the line too, in a quiet grey.
+   */
+  from: 'user' | 'assistant' | 'system' | 'other';
+  /** With `other`, it stands in the first line of the text, for example a `Link` with an icon. */
   author?: ReactNode;
   avatar?: ReactNode;
-  /** The time, as the application writes it, for example a `time` element. */
+  /** The time, as the application writes it, for example a `time` element. With `other`, it stands at the end of the text. */
   time?: ReactNode;
   /**
    * Leave it out for a complete message. `growing` is for a text that still arrives, and `sending` for a message of the
@@ -43,6 +47,8 @@ interface MessageBase extends NativeProps<'article'> {
   size?: 'medium' | 'large';
   /** Cuts a high message, and a button shows the rest. */
   cut?: boolean;
+  /** Shows exactly so many lines of the text, and a button shows the rest. It is in place of `cut`. */
+  lines?: number | undefined;
 }
 
 type Actions =
@@ -72,6 +78,7 @@ const fromWord = {
   user: 'userMessage',
   assistant: 'assistantMessage',
   system: 'systemMessage',
+  other: 'message',
 } as const satisfies Record<MessageProps['from'], string>;
 
 function sentence(...parts: (Element | null)[]): string {
@@ -101,6 +108,7 @@ export const Message = withRef(function Message(
     actionsPlace,
     size,
     cut = false,
+    lines,
     className,
     children,
     ...rest
@@ -128,8 +136,8 @@ export const Message = withRef(function Message(
     const fresh = was !== 'none' || chat.isNew(root.current);
     if (now === 'failed') {
       if (fresh) chat.announce(sentence(name.current, note.current));
-    } else if (from === 'user') {
-      // The user knows what the user wrote.
+    } else if (from === 'user' || from === 'other') {
+      // The user knows what the user wrote, and a message that comes in is complete.
     } else if (now === 'waiting' || now === 'growing') {
       if (fresh && was !== 'waiting' && was !== 'growing')
         chat.announce(sentence(name.current, note.current));
@@ -150,13 +158,43 @@ export const Message = withRef(function Message(
     <footer className={over ? 'nd-message-actions nd-late nd' : 'nd-message-actions nd'}>{actions}</footer>
   ) : null;
   // On a card of the user, the buttons are beside the card.
-  const own = from === 'user';
+  const other = from === 'other';
+  const own = from === 'user' || other;
   const beside = over && own && Boolean(children || attachments);
   const files = attachments ? (
     <div className="nd-message-files nd" data-words={own && children ? '' : undefined}>
       {attachments}
     </div>
   ) : null;
+  const text = other ? (
+    <>
+      {author ? (
+        <span ref={name} id={id} className="nd-sender nd">
+          {author}{' '}
+        </span>
+      ) : null}
+      {children}
+    </>
+  ) : (
+    children
+  );
+  const content =
+    lines !== undefined ? (
+      <ShowMore
+        lines={lines}
+        label={words.showMore}
+        lessLabel={words.showLess}
+        end={other && time ? <span className="nd-message-time nd">{time}</span> : undefined}
+      >
+        {text}
+      </ShowMore>
+    ) : cut ? (
+      <ShowMore label={words.showAll} lessLabel={words.showLess}>
+        <div className="nd-message-cut nd-flow nd">{text}</div>
+      </ShowMore>
+    ) : (
+      text
+    );
   return (
     <article
       {...rest}
@@ -165,7 +203,9 @@ export const Message = withRef(function Message(
       aria-label={author ? undefined : (rest['aria-label'] ?? words[fromWord[from]])}
       aria-busy={busy || undefined}
       className={cx('nd-message nd-chat', className)}
-      data-from={from}
+      // It has the form of a message of the user, with a different color.
+      data-from={other ? 'user' : from}
+      data-other={other ? '' : undefined}
       data-state={state}
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       data-avatar={avatar ? true : undefined}
@@ -173,7 +213,7 @@ export const Message = withRef(function Message(
       data-only-card={beside && !avatar && !author && !time && !state ? '' : undefined}
     >
       {avatar ? <div className="nd-message-avatar nd">{avatar}</div> : null}
-      {author || time ? (
+      {(author || time) && !other ? (
         <header className="nd-message-head nd">
           {author ? (
             <span ref={name} id={id} className="nd-message-author nd">
@@ -187,13 +227,8 @@ export const Message = withRef(function Message(
       {children || (own && files) ? (
         <div ref={body} className="nd-message-body nd-flow nd">
           {own ? files : null}
-          {cut ? (
-            <ShowMore label={words.showAll} lessLabel={words.showLess}>
-              <div className="nd-message-cut nd-flow nd">{children}</div>
-            </ShowMore>
-          ) : (
-            children
-          )}
+          {content}
+          {other && time && lines === undefined ? <span className="nd-message-time nd"> {time}</span> : null}
           {beside ? buttons : null}
         </div>
       ) : null}

@@ -152,7 +152,7 @@ describe('a history in pages', () => {
     await rest();
     expect(onLoad).toHaveBeenCalledTimes(1);
     await turnWheel(-100);
-    expect(onLoad).toHaveBeenCalledTimes(2);
+    await expect.poll(() => onLoad.mock.calls.length).toBe(2);
   });
 
   test.each(['the button', 'the End key'])(
@@ -235,7 +235,8 @@ describe('a history in pages', () => {
     expect(onAtEndChange).toHaveBeenLastCalledWith(false);
     await expect.element(latest()).toBeVisible();
     await turnWheel(50);
-    expect(onLoad).toHaveBeenCalledTimes(1);
+    // Firefox says it a moment after the wheel.
+    await expect.poll(() => onLoad.mock.calls.length).toBe(1);
     const top = topOf('u19');
     await screen.rerender(talk(40, true));
     await rest();

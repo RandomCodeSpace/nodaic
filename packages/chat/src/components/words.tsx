@@ -35,6 +35,8 @@ export const chatEnglish = {
   last7Days: 'Last 7 days',
   loading: 'Loading',
   message: 'Message',
+  /** The name of a message that neither the person nor the assistant wrote. */
+  messageFrom: (sender: string): string => `Message from ${sender}`,
   messageActions: 'Message actions',
   messageFailed: 'This message failed.',
   moreTools: 'More tools',
@@ -56,6 +58,8 @@ export const chatEnglish = {
   sending: 'Not sent yet',
   showAll: 'Show all',
   showLess: 'Show less',
+  /** Shows the rest of a message that is cut after some lines. */
+  showMore: 'Show more',
   source: (number: number): string => `Source ${String(number)}`,
   sources: 'Sources',
   steps: 'Steps',

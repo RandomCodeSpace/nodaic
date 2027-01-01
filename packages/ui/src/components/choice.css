@@ -217,6 +217,14 @@
       }
 
       /* `columnsOf` knows the letters of the longest one. */
+      &[data-columns='13'] {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+      }
+
+      &[data-columns='15'] {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+      }
+
       &[data-columns='wide'] {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
       }

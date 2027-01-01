@@ -16,7 +16,7 @@ application, set `value` and `onValueChange`.
 
 With `raised`, the composer has a larger shadow, because it lies over the page.
 
-While a person writes, the composer has a thin ring in the main color with a soft light around it. The strong line of the
+While a person writes, the composer has a thin ring in the main color. The strong line of the
 focus shows only if a key brought the focus here, for example Tab. Nothing changes its size.
 
 [A field over the page](../../examples/composer/raised.tsx)
@@ -166,7 +166,13 @@ empty text.
 
 [A password](../../examples/composer/form.tsx)
 
-If `live` says the complete question, set `question` to `null`. The text of `live` then breaks into lines, and nothing of it is cut.
+While a question waits, the text of `live` is never cut: a short one stays in one line with the other parts, and a long one goes
+on in more lines over the full width. A text with `code` stays in one line, because `question` shows the complete command. If `live`
+says the complete question, set `question` to `null`.
+
+With `folds`, a press on `live` folds the question, for example to read the conversation above it. Only this line stays, and a second
+press shows the question again, with all that the person chose and wrote. A new question is always open. After the question
+opens, its answers take no press for half a second, so a double click on the line answers nothing. The press then opens no `detail`.
 
 After the answer, remove `ask`, or give the next question.
 

@@ -89,6 +89,18 @@ export const names = [
   <ui.RadioGroup key="" options={sizes} defaultValue="s" />,
   // @ts-expect-error -- no option has this value
   <ui.RadioGroup key="" options={sizes} defaultValue="m" />,
+  <ui.RadioGroup key="" options={[{ value: 's', label: <b>S</b> }]} defaultValue="s" columns letters={24} />,
+  <ui.AnswerButtons
+    key=""
+    aria-label="Size?"
+    options={sizes}
+    onAnswer={(size: 's' | 'l') => size}
+    busy="s"
+  />,
+  // @ts-expect-error -- no option has this value
+  <ui.AnswerButtons key="" aria-label="Size?" options={sizes} onAnswer={run} busy="m" />,
+  // @ts-expect-error -- the group needs the question as its name
+  <ui.AnswerButtons key="" options={sizes} onAnswer={run} />,
   <ui.Segmented key="" options={sizes} defaultValue="s" />,
   // @ts-expect-error -- no option has this value
   <ui.Segmented key="" options={sizes} defaultValue="m" />,
@@ -188,6 +200,10 @@ export const controlled = [
   <ui.Popover key="" open trigger={button} title="Filter" />,
   // @ts-expect-error -- nobody could open it
   <ui.Disclosure key="" open={on} summary="More" />,
+  // @ts-expect-error -- it could not close
+  <ui.ShowMore key="" label="Show more" lines={2} open={on} />,
+  // @ts-expect-error -- a number of lines is its height
+  <ui.ShowMore key="" label="Show more" lines={2} height={200} />,
   <ui.Dialog key="" trigger={button} title="Rename" />,
   <ui.Dialog key="" open={on} onOpenChange={run} title="Rename" />,
   <ui.Dialog key="" defaultOpen title="Welcome" />,
@@ -585,6 +601,20 @@ export const together = [
     sidebar={{ label: 'Folders', content: 'Inbox', defaultSize: 400, closeOnBack: false }}
     bottom={{ label: 'Output', content: 'Lines', defaultSize: 200 }}
   />,
+  <ui.Workspace
+    key=""
+    sidebar={{ label: 'Folders', content: 'Inbox', size: 400, onSizeChange: (size: number) => size }}
+  />,
+  // @ts-expect-error -- the user could not change the width
+  <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', size: 400 }} />,
+  <ui.Workspace
+    key=""
+    // @ts-expect-error -- the application or the component has the width, not both
+    sidebar={{ label: 'Folders', content: 'Inbox', size: 400, defaultSize: 400, onSizeChange: run }}
+  />,
+  <ui.ResizeHandle key="" label="Folders" value={320} onValueChange={run} min={240} max={560} normal={320} />,
+  // @ts-expect-error -- Enter and a double press need a size
+  <ui.ResizeHandle key="" label="Folders" value={320} onValueChange={run} min={240} max={560} />,
   // @ts-expect-error -- a size is a number of pixels
   <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', defaultSize: '25rem' }} />,
   <ui.RailButton key="" size="large" label="Harbor" tone="neutral">
@@ -942,6 +972,8 @@ export const accessible = [
   // @ts-expect-error -- an empty text is no name
   <ui.Splitter key="" panes={[{ label: '', content: 'A' }]} />,
   // @ts-expect-error -- an empty text is no name
+  <ui.ResizeHandle key="" label="" value={320} onValueChange={run} min={240} max={560} normal={320} />,
+  // @ts-expect-error -- an empty text is no name
   <ui.Workspace key="" sidebar={{ label: '', content: 'Inbox' }} />,
   <ui.Workspace
     key=""
@@ -1082,7 +1114,15 @@ export const accessible = [
         options: [{ value: 'a', label: 'All' }],
         note: 'All',
       },
-      { label: 'Two sides', checked: on, onCheckedChange: run },
+      {
+        label: 'Who',
+        hideLabel: true,
+        showIcons: true,
+        value: 'a',
+        onValueChange: run,
+        options: [{ value: 'a', label: 'All', icon: button, iconTone: 'attention' }],
+      },
+      { label: 'Two sides', beside: true, checked: on, onCheckedChange: run },
       { text: '2 jobs wait', actions: button },
     ]}
   />,
@@ -1907,6 +1947,24 @@ export const wideRows = [
   <ui.Rows key="" label="Threads" rows={[]} wide={320} buttonsOf={() => [{ value: 'a' }]} />,
   // @ts-expect-error -- the buttons stand beside the rows only with `wide`
   <ui.Rows key="" label="Threads" rows={[]} buttonsOf={() => 'Allowed once'} />,
+];
+
+export const cardSections: readonly ui.RowSection[] = [
+  {
+    id: 'a',
+    title: 'A',
+    look: 'card',
+    count: '1 works',
+    countTone: 'work',
+    action: <ui.Button>Edit</ui.Button>,
+    rows: [{ id: 'b', title: 'B', point: { tone: 'neutral', label: 'Done' } }],
+  },
+  // @ts-expect-error -- the count says only that something waits or works
+  { id: 'c', title: 'C', rows: [], count: '1', countTone: 'danger' },
+  // @ts-expect-error -- a color alone says nothing
+  { id: 'd', title: 'D', rows: [{ id: 'e', title: 'E', point: { tone: 'work' } }] },
+  // @ts-expect-error -- it is not one of the looks
+  { id: 'f', title: 'F', rows: [], look: 'group' },
 ];
 
 const counts = [{ value: 'a', label: 'running', count: 1 }] as const;

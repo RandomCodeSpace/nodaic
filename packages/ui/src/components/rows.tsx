@@ -60,9 +60,9 @@ import { useWideWidth, WideSlot, WideWords, type RowButtons } from './rows-wide.
 import { safeHref } from './safe-href.ts';
 import { sameValue } from './same-value.ts';
 import { useMenu, type MenuLink } from './shared-menu.tsx';
-import { holdRows, watchUse } from './steady-order.ts';
+import { holdSections, watchUse } from './steady-order.ts';
 import { Tile } from './tile.tsx';
-import { cutParts, tipAttribute } from './tooltip-control.ts';
+import { cutParts, tipAttribute, type TipPart } from './tooltip-control.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useNearView } from './use-near-view.ts';
@@ -227,20 +227,33 @@ const opensInPlace = ({ rows, href }: RowItem): boolean => rows === undefined &&
 /** What nobody measured yet: the content of an open row. */
 const usualContent = 160;
 
-/** The heights of the CSS, in pixels for a letter of 16. A row below the head of a card is a `child`. */
-function heightOf(piece: RowPiece, finger: boolean, opened: ReadonlySet<string>, child = false): number {
+/**
+ * The heights of the CSS, in pixels for a letter of 16. A row below the head of a card is a `child`, and one in a section with
+ * the look of a card is a `member`.
+ */
+function heightOf(
+  piece: RowPiece,
+  finger: boolean,
+  opened: ReadonlySet<string>,
+  as?: 'child' | 'member',
+): number {
+  const child = as === 'child';
+  if (piece.kind === 'head' && as === 'member') return finger ? 44 : 42;
   if (piece.kind === 'head') return (finger && piece.section.folds ? 44 : 28) + (piece.tight ? 0 : 8);
   if (piece.kind === 'row') {
-    const own = hasLines(piece.row) && !child ? 52 : 32;
+    const own = hasLines(piece.row) && !child ? 52 : as === 'member' ? 36 : 32;
     const content = opened.has(piece.key) ? usualContent : 0;
     // A row in a card has the line above it too.
     return content + (finger ? Math.max(own, child ? 45 : 44) : own);
   }
   const isCard = piece.kind === 'card';
+  const isGroup = piece.kind === 'group';
   const inside = piece.pieces.reduce(
-    (sum, one, at) => sum + heightOf(one, finger, opened, isCard && at > 0),
+    (sum, one, at) =>
+      sum + heightOf(one, finger, opened, isGroup ? 'member' : isCard && at > 0 ? 'child' : undefined),
     0,
   );
+  if (isGroup) return inside + 8;
   return inside + (isCard ? (piece.tight ? 8 : 14) : 18);
 }
 
@@ -331,15 +344,15 @@ export const Rows = withRef(function Rows<Label extends string>(
 
   // While a person uses the list, the rows that they know keep their order.
   const [inUse, setInUse] = useState(false);
+  const [lefts, setLefts] = useState(noneLeft);
   const given = sections ?? rows;
   const [kept, setKept] = useState(() => ({ given, inUse, sections: sectionsOf(sections, rows) }));
   let known = kept.sections;
   if (kept.given !== given || kept.inUse !== inUse) {
     const next = sectionsOf(sections, rows);
-    known = keepSections(kept.sections, inUse ? holdSections(kept.sections, next) : next);
+    known = keepSections(kept.sections, inUse ? holdSections(kept.sections, next, lefts) : next);
     setKept({ given, inUse, sections: known });
   }
-  const [lefts, setLefts] = useState(noneLeft);
   const gone = goneRows.use(Boolean(control));
   const list = useMemo(() => gone?.withLeft(known, lefts) ?? known, [gone, known, lefts]);
   const { pieces, stops } = useMemo(() => planner(list, folds, cards), [planner, list, folds, cards]);
@@ -665,7 +678,8 @@ export const Rows = withRef(function Rows<Label extends string>(
         onKeyDown={keyDown}
         onFocus={({ target }) => {
           if (!(target instanceof HTMLElement && isOwn(target))) return;
-          const key = target.dataset['act'] === 'button' ? rowOf(target) : target.dataset['key'];
+          const key =
+            target.dataset['act'] === 'button' ? rowOf(target) : (headOf(target) ?? target.dataset['key']);
           if (key !== undefined) setFocused(key);
         }}
       >
@@ -678,6 +692,8 @@ export const Rows = withRef(function Rows<Label extends string>(
         // A wide row has no place beside it.
         side={isWide ? 'bottom' : 'right'}
         anchorOf={isWide ? titleOf : undefined}
+        // The facts are about the row in the list. Without them, the tooltip also shows the wide words that are cut.
+        partOf={isWide && tipOf ? listPartOf : undefined}
         textOf={cutText}
         factsOf={tipOf && ((row) => tipOf(row.getAttribute('data-key') ?? ''))}
       />
@@ -700,6 +716,13 @@ const noFolds: RowFolds = new Set();
 const noneLeft: readonly Left[] = [];
 
 const titleOf = (row: Element): Element | null => row.querySelector('.nd-items-name');
+/** The press of a wide row has its second part as a padding. The place of the time and the arrow is in the first one. */
+const listPartOf = (row: Element): TipPart => {
+  const { left, right } = row.getBoundingClientRect();
+  const { direction, paddingInlineEnd } = getComputedStyle(row);
+  const beside = Math.max(Number.parseFloat(paddingInlineEnd) - 10, 0);
+  return direction === 'rtl' ? { left: left + beside, right } : { left, right: right - beside };
+};
 const cutText = (row: Element): string =>
   cutParts(row)
     .map(({ textContent }) => textContent)
@@ -709,16 +732,6 @@ const sectionsOf = (
   sections: readonly RowSection[] | undefined,
   rows: readonly RowItem[] | undefined,
 ): readonly RowSection[] => sections ?? [{ id: '', title: '', rows: rows ?? [] }];
-
-/** The rows that are there already keep their order. */
-function holdSections(last: readonly RowSection[], next: readonly RowSection[]): readonly RowSection[] {
-  const old = new Map(last.map((section) => [section.id, section.rows]));
-  return next.map((section) => {
-    const before = old.get(section.id);
-    const rows = before ? holdRows(before, section.rows) : section.rows;
-    return rows === section.rows ? section : { ...section, rows };
-  });
-}
 
 /** The old object for each row and section with the same content. A change in one row draws only this row. */
 function keepSections(last: readonly RowSection[], next: readonly RowSection[]): readonly RowSection[] {
@@ -758,6 +771,15 @@ const keepList = <Item,>(last: readonly Item[], next: readonly Item[]): readonly
 
 const canFold = (stop: RowStop | undefined): boolean => stop?.kind === 'head' && stop.section.folds === true;
 
+/** The title that has the button of the application with this element in it. */
+const headOf = (element: Element): string | undefined =>
+  element.closest('.nd-items-action')?.parentElement?.querySelector<HTMLElement>(':scope > [data-key]')
+    ?.dataset['key'];
+
+/** The button of a title belongs to the stop of the list. A title that does not fold is no stop, so there its rows are. */
+const isNear = ({ folds, rows }: RowSection, key: string, stop: string | undefined): boolean =>
+  folds ? key === stop : rows.length === 0 || (stop !== undefined && hasRow(rows, stop));
+
 /** A row gets only what is for it, so a different current row draws two rows. */
 function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, inCard = false): ReactElement {
   if (piece.kind === 'head')
@@ -768,6 +790,7 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
         open={piece.open}
         tight={piece.tight}
         stop={piece.key === now.stop}
+        reach={piece.section.action !== undefined && isNear(piece.section, piece.key, now.stop)}
       />
     );
   if (piece.kind !== 'row') return <Ground key={piece.key} piece={piece} now={now} rowsIn={rowsIn} />;
@@ -830,26 +853,55 @@ function Ground({
 }
 
 const Head = memo(function Head({
-  section: { id, title, icon, count, folds },
+  section: { id, title, icon, count, countTone, folds, look, action },
   open,
   tight,
   stop,
+  reach,
 }: {
   section: RowSection;
   open: boolean;
   tight: boolean;
   stop: boolean;
+  /** The Tab key goes to the button of the application. */
+  reach: boolean;
 }): ReactElement {
-  const content = (
-    <>
-      {folds ? open ? <ChevronDownIcon /> : <ChevronRightIcon /> : null}
-      {icon}
-      {title}
-      {count === undefined ? null : <span className="nd-items-count nd">{count}</span>}
-    </>
-  );
+  const fold = folds ? open ? <ChevronDownIcon /> : <ChevronRightIcon /> : null;
+  const end =
+    count === undefined ? null : (
+      <span className="nd-items-count nd" data-tone={countTone && oneOf(countTone, countTones, 'work')}>
+        {count}
+      </span>
+    );
+  const content =
+    look === 'card' ? (
+      <>
+        {fold || icon ? (
+          <span className="nd-items-sign nd" data-both={fold && icon ? '' : undefined}>
+            {icon ? <span className="nd-items-icon nd">{icon}</span> : null}
+            {fold ? <span className="nd-items-arrow nd">{fold}</span> : null}
+          </span>
+        ) : null}
+        <span className="nd-items-label nd" dir="auto">
+          {title}
+        </span>{' '}
+        {end}
+      </>
+    ) : (
+      <>
+        {fold}
+        {icon}
+        {title}
+        {end}
+      </>
+    );
   return (
-    <li className="nd-items-head nd" data-tight={tight ? '' : undefined}>
+    <li
+      className="nd-items-head nd"
+      data-tight={tight ? '' : undefined}
+      data-action={action ? '' : undefined}
+      data-card={look === 'card' ? (folds ? 'folds' : '') : undefined}
+    >
       {folds ? (
         <button
           type="button"
@@ -864,9 +916,35 @@ const Head = memo(function Head({
       ) : (
         <span className="nd-items-title nd">{content}</span>
       )}
+      {action ? <HeadAction reach={reach}>{action}</HeadAction> : null}
     </li>
   );
 });
+
+const countTones = ['attention', 'work'] as const;
+
+/** The button of the application in a title. The list is one stop of the Tab key, so the button is one only with its title. */
+function HeadAction({ reach, children }: { reach: boolean; children: ReactElement }): ReactElement {
+  const box = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return undefined;
+    const write = (): void => {
+      for (const control of element.querySelectorAll<HTMLElement>('button, a[href], [tabindex]'))
+        control.tabIndex = reach ? 0 : -1;
+    };
+    write();
+    // The application can draw a different button there by itself, for example when the code of its menu is here.
+    const changes = new MutationObserver(write);
+    changes.observe(element, { childList: true, subtree: true });
+    return () => changes.disconnect();
+  }, [reach]);
+  return (
+    <span ref={box} className="nd-items-action nd">
+      {children}
+    </span>
+  );
+}
 
 const Row = memo(function Row({
   row,
@@ -899,7 +977,10 @@ const Row = memo(function Row({
   buttons: RowButtons;
 }): ReactElement {
   const words = useWords();
-  const { id, title, tile, detail, state, end, since, signs, meter, strong, href } = row;
+  const { id, title, point, detail, state, end, since, signs, meter, strong, href } = row;
+  const tile = point ? undefined : row.tile;
+  const mark = point ?? tile;
+  const markName = mark?.label === '' ? undefined : mark?.label;
   // A row with rows below it opens and closes these.
   const hasCard = opens === 'card' && opensInPlace(row);
   const acts = opens === 'open' || href !== undefined;
@@ -907,6 +988,14 @@ const Row = memo(function Row({
   // The spaces are for a screen reader. Without them, it reads two parts as one word.
   const content = (
     <>
+      {point ? (
+        <span
+          className="nd-items-point nd"
+          aria-hidden
+          data-tone={oneOf(point.tone, pointTones, 'neutral')}
+          {...(markName && { [tipAttribute]: signTip, 'data-name': markName })}
+        />
+      ) : null}
       {tile && !isChild ? (
         <Tile
           src={tile.src}
@@ -914,7 +1003,7 @@ const Row = memo(function Row({
           icon={tile.icon}
           text={tile.text}
           className="nd-items-tile nd"
-          {...(tile.label ? { [tipAttribute]: signTip, 'data-name': tile.label } : undefined)}
+          {...(markName && { [tipAttribute]: signTip, 'data-name': markName })}
         />
       ) : null}
       {rename ? (
@@ -924,14 +1013,14 @@ const Row = memo(function Row({
           {title}
         </span>
       )}{' '}
-      {state ? <State state={state} of={tile?.label} /> : null}
+      {state ? <State state={state} of={markName} /> : null}
       {detail === undefined || state ? null : (
         <span className="nd-items-detail nd" dir="auto">
           {detail}
         </span>
       )}{' '}
       {/* The name of the state says it too. */}
-      {tile?.label && !state ? <span className="nd-hidden nd">{tile.label}</span> : null}{' '}
+      {markName && !state ? <span className="nd-hidden nd">{markName}</span> : null}{' '}
       {meter || signs?.length ? (
         <Last meter={meter} signs={signs} tip={signTip} boxed={wide && !hasButtons} />
       ) : null}{' '}
@@ -945,6 +1034,7 @@ const Row = memo(function Row({
     className: 'nd-items-press nd',
     'data-lines': hasLines(row) && !isChild ? 2 : undefined,
     'data-tile': tile && !isChild ? '' : undefined,
+    'data-point': point && '',
     'data-tone': state && oneOf(state.tone, stateTones, 'work'),
   };
   const own = {
@@ -966,7 +1056,7 @@ const Row = memo(function Row({
       data-folds={foldsAt}
       data-open={open ? '' : undefined}
       data-current={current && ''}
-      data-opened={contentOf && (tile && !isChild ? 'tile' : '')}
+      data-opened={contentOf && (point ? 'point' : tile && !isChild ? 'tile' : '')}
       data-wide={
         wide
           ? hasButtons
@@ -1028,6 +1118,7 @@ const Row = memo(function Row({
 }, sameValue);
 
 const stateTones = ['work', 'attention', 'danger', 'success'] as const;
+const pointTones = [...stateTones, 'neutral'] as const;
 
 /** As `dir="auto"` does it: the first letter with a direction decides. */
 const wayOf = (text: string): 'ltr' | 'rtl' =>
@@ -1041,7 +1132,8 @@ function State({
   state: RowState;
   of: string | undefined;
 }): ReactElement {
-  const all = [label, text === label ? undefined : text, more, of].filter((part) => part !== undefined);
+  // The point can say the same as the state.
+  const all = [...new Set([label, text, more, of])].filter((part) => part !== undefined);
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the point and the words are one sign
     <span className="nd-items-state nd" dir={wayOf(text)} role="img" aria-label={all.join(', ')}>

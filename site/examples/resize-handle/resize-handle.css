@@ -1,0 +1,9 @@
+.example-list {
+  position: relative;
+  min-block-size: 10rem;
+  padding: 1rem;
+}
+
+.example-list-page {
+  block-size: 20rem;
+}

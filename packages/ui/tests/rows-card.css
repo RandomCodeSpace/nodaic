@@ -1,0 +1,13 @@
+.rows-card {
+  block-size: 600px;
+  inline-size: 320px;
+  background: var(--nd-surface);
+}
+
+.rows-card[data-form='wide'] {
+  inline-size: 1300px;
+}
+
+.rows-card[data-form='phone'] {
+  inline-size: 390px;
+}

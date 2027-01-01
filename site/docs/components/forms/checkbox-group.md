@@ -18,7 +18,8 @@ The values have the order of the options, and not the order of the presses.
 [Systems and chips](../../../examples/checkbox-group/columns.tsx)
 
 With `columns`, short options stand beside each other in cells of 168 px or more, and wider ones if a name has 20
-letters or more. Only a `label` that is a text counts, and not an element. The arrow keys then go through them in both
+letters or more. If a `label` is an element, say with `letters` how many
+letters the longest one has. The arrow keys then go through them in both
 directions, and around at the ends. Space changes the one with the focus, and Tab also goes to each one.
 
 ## Properties

@@ -59,6 +59,9 @@ in a low chart, with the step that leaves the least empty space.
   always has its point.
 - `bar` draws the first series as bars and the others as lines.
 
+A series gets a color of the data by its place, and this color has no meaning. If a series has one, say it with `tone`, for
+example `{ name: 'Failed', values, tone: 'danger' }`. Then no other series gets a color that looks like it.
+
 A press on a category calls `onSelectedChange` with its place. Your application keeps the place in `selected`, and the
 chart marks it. The arrow keys do the same, and a screen reader says the numbers of each category.
 

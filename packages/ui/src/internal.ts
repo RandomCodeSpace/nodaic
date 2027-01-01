@@ -19,6 +19,7 @@ export { ownKeys, useBack, usePopup } from './components/popup.ts';
 export { keepSame, sameValue } from './components/same-value.ts';
 export { safeHref } from './components/safe-href.ts';
 export { focusCameByKey, watchInput } from './components/last-input.ts';
+export { isBelowLines } from './components/line-cut.ts';
 export { late } from './components/late.ts';
 export { lessMotion } from './components/less-motion.ts';
 export { exact, followsAfter, goesUp, near, riseFrom, toGo, type Rise } from './components/follow-end.ts';

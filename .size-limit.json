@@ -9,7 +9,7 @@
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "ignore": ["*.woff2"],
-    "limit": "53 kB"
+    "limit": "53.9 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -186,7 +186,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "205 kB"
+    "limit": "206.1 kB"
   },
   {
     "name": "The rows that left a list, which load later",
@@ -205,14 +205,14 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "19 kB"
+    "limit": "19.2 kB"
   },
   {
     "name": "Chat: Message",
     "path": "packages/chat/dist/index.js",
     "import": "{ Message }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "3.1 kB"
+    "limit": "3.2 kB"
   },
   {
     "name": "Chat: Conversation",
@@ -233,7 +233,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "8.3 kB"
+    "limit": "8.5 kB"
   },
   {
     "name": "Chat: Suggestions",
@@ -294,7 +294,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "32.9 kB"
+    "limit": "33.1 kB"
   },
   {
     "name": "Styles of the data table",
@@ -442,13 +442,13 @@
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
-    "limit": "31.8 kB"
+    "limit": "31.9 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",
     "path": "packages/graph/tests/first-line-chart.js",
     "ignore": ["react", "react-dom", "@nodaic/ui", "./free.js", "echarts/lib/*"],
-    "limit": "173.4 kB"
+    "limit": "173.7 kB"
   },
   {
     "name": "Charts, the code of all kinds together. A page loads only its own kinds.",

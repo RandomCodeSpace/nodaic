@@ -34,6 +34,13 @@ export interface RowTile {
   label?: string | undefined;
 }
 
+/** A small point in the color of its tone, for rows that need no `tile`. */
+export interface RowPoint {
+  tone: RowState['tone'] | 'neutral';
+  /** What the point says, for example "Works". It is in a tooltip, and a screen reader says it. */
+  label: string;
+}
+
 /** Some words of a line that are not quiet. */
 export interface RowWords {
   text: string;
@@ -62,6 +69,8 @@ export interface RowItem {
   title: string;
   /** At the start. */
   tile?: RowTile | undefined;
+  /** At the start, in place of the `tile`. The `state` of this row then has no point of its own. */
+  point?: RowPoint | undefined;
   /** Quiet words in the second line, for example the name of the project. A `state` takes their place. */
   detail?: string | undefined;
   state?: RowState | undefined;
@@ -94,12 +103,22 @@ export interface RowSection {
   icon?: ReactElement | undefined;
   /** At the end of the title. */
   count?: string | undefined;
+  /** The color of the `count`, if it says that rows wait for the person or work now. Its words must say it too. */
+  countTone?: 'attention' | 'work' | undefined;
+  /**
+   * Your own button at the end of the title, for example a `Menu` with "⋯". A press on it does not close the section. With the
+   * keyboard, Tab goes from the title to it. It needs a name of its own.
+   */
+  action?: ReactElement | undefined;
   /** The person can close it. */
   folds?: boolean | undefined;
   /** Is it open before the person said something else? Without a value, it is. */
   open?: boolean | undefined;
-  /** `tray`: the rows lie on a quiet ground, for example the ones that the person pinned. */
-  look?: 'tray' | undefined;
+  /**
+   * `tray`: the rows lie on a quiet ground, for example the ones that the person pinned. `card`: one card for a thing with a
+   * name, for example a group, with a line between its rows. A row without a second line is then 36 px high.
+   */
+  look?: 'tray' | 'card' | undefined;
 }
 
 /** A title or a row in the page. */
@@ -111,7 +130,8 @@ export type RowStop =
 /** Rows on a ground of their own. They are one piece, so that the ground has one drawing. */
 export interface RowGround {
   key: string;
-  kind: 'card' | 'tray';
+  /** `card` is a row with the rows below it, and `group` is a section with the look of a card. */
+  kind: 'card' | 'tray' | 'group';
   pieces: readonly RowPiece[];
   /** What is before it leaves the space for both. It is the same for a title. */
   tight: boolean;
@@ -128,6 +148,8 @@ export interface RowPlan {
   /** All titles and rows in their order, with the piece that they are in. */
   stops: readonly { stop: RowStop; piece: string }[];
 }
+
+const grounds: Partial<Record<string, RowGround['kind']>> = { tray: 'tray', card: 'group' };
 
 /** The key of the title of a section. A row can have the same id. */
 export const headKey = (id: string): string => ` ${id}`;
@@ -166,14 +188,14 @@ export function rowPlanner(): (sections: readonly RowSection[], folds: RowFolds,
       const above = to.at(-1)?.kind;
       to.push(keep({ key, kind, pieces: own, tight: above === 'card' }));
     };
-    const addRows = (to: RowPiece[], rows: readonly RowItem[], level: number): void => {
+    const addRows = (to: RowPiece[], rows: readonly RowItem[], level: number, makesCards: boolean): void => {
       for (const row of rows) {
         const open = row.rows ? folds.has(row.id) !== (row.open ?? cards) : undefined;
         const fill = (own: RowPiece[]): void => {
           addStop(own, { key: row.id, kind: 'row', row, level, open });
-          if (open && row.rows) addRows(own, row.rows, level + 1);
+          if (open && row.rows) addRows(own, row.rows, level + 1, makesCards);
         };
-        if (cards && level === 0 && row.rows) addGround(to, `${row.id} card`, 'card', fill);
+        if (makesCards && level === 0 && row.rows) addGround(to, `${row.id} card`, 'card', fill);
         else fill(to);
       }
     };
@@ -186,10 +208,12 @@ export function rowPlanner(): (sections: readonly RowSection[], folds: RowFolds,
           const above = own.at(-1)?.kind;
           addStop(own, { key, kind: 'head', section, open, tight: above === undefined || above === 'tray' });
         }
-        if (open) addRows(own, section.rows, 0);
+        // A card has no card in it: there, rows below a row are a tree.
+        if (open) addRows(own, section.rows, 0, cards && section.look !== 'card');
       };
-      if (section.look !== 'tray') fill(pieces);
-      else if (section.rows.length > 0) addGround(pieces, `${key} tray`, 'tray', fill);
+      const kind = section.look && grounds[section.look];
+      if (!kind) fill(pieces);
+      else if (section.rows.length > 0) addGround(pieces, `${key} ${kind}`, kind, fill);
     }
     last = now;
     return { pieces, stops };

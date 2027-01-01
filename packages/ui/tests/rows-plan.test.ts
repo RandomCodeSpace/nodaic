@@ -8,7 +8,7 @@ import {
   type RowSection,
 } from '../src/components/rows-plan.ts';
 import { isBack, LeftRow, placeOf, withLeft, type Left } from '../src/components/rows-gone.ts';
-import { holdOrder, holdRows } from '../src/components/steady-order.ts';
+import { holdOrder, holdRows, holdSections } from '../src/components/steady-order.ts';
 
 const row = (id: string, rows?: RowItem[]): RowItem => ({ id, title: id, rows });
 const nothing: ReadonlySet<string> = new Set();
@@ -50,6 +50,12 @@ describe('the plan of a list', () => {
       ['d', 'd card'],
       ['e', 'e'],
     ]);
+  });
+
+  test('a section can be one card, and rows below a row are a tree in it', () => {
+    const group: RowSection = { id: 'g', title: 'G', look: 'card', rows: [row('a', [row('b')]), row('c')] };
+    const { pieces } = rowPlanner()([group, { ...group, id: 'empty', rows: [] }], nothing, true);
+    expect(names(pieces)).toEqual([['group', false, ' g', 'a', 'b', 'c']]);
   });
 
   test('without cards, rows below a row are closed at first', () => {
@@ -112,6 +118,68 @@ const tree = (sections: readonly RowSection[]): unknown[] => {
     rows.map(({ id, rows: below }) => (below ? [id, ...read(below)] : id));
   return sections.map((section) => [section.id, ...read(section.rows)]);
 };
+
+/** `Name: a b` has a title, `[Name]: a b` is a card, `{Name}: a b` a tray, and `name = a b` has no title. */
+const listOf = (text: string): RowSection[] =>
+  text.split(' | ').map((part) => {
+    const [name = '', rest = ''] = part.split(/(?::| =) ?/);
+    const id = name.replaceAll(/[[\]{}]/g, '');
+    const section: RowSection = {
+      id,
+      title: part.includes(' =') ? '' : id,
+      rows: rest
+        .split(' ')
+        .filter(Boolean)
+        .map((one) => row(one)),
+    };
+    if (name.startsWith('[')) section.look = 'card';
+    if (name.startsWith('{')) section.look = 'tray';
+    return section;
+  });
+/** What stands below each other. The id of a section without a title is not on the screen. */
+const onScreen = (sections: readonly RowSection[]): string =>
+  sections
+    .map(({ title, rows }) => [...(title ? [`${title}:`] : []), ...rows.map(({ id }) => id)].join(' '))
+    .join(' | ');
+
+describe('the order over all sections while a person uses the list', () => {
+  test.for([
+    ['a section moves', 'A: a | B: b | C: c', 'C: c | A: a | B: b', 'A: a | B: b | C: c'],
+    ['a new section, and one that is gone', 'A: a | B: b', 'N: n | B: b', 'N: n | B: b'],
+    ['a row goes to another section', 'W: a b | D: c', 'W: b | D: a c', 'W: a b | D: c'],
+    ['the last row of a section goes', 'W: a | D: c', 'D: a c', 'W: a | D: c'],
+    ['a new row at the top of a section', 'W: a b | D: c', 'D: x c a | W: y b', 'W: y a b | D: x c'],
+    ['a card goes up between rows', 't = a b | [G]: g | tc = c', '[G]: g | t = a b c', 'a b | G: g | c'],
+    ['a row goes up over a card', 't = a | [G]: g | tb = b', 't = b a | [G]: g', 'a | G: g | b'],
+    ['rows and cards turn', 't = a | [G]: g h | tb = b', 't = b | [G]: h g | ta = a', 'a | G: g h | b'],
+    ['a new row between', 't = a | [G]: g | tb = b', 't = n b a | [G]: g', 'n a | G: g | b'],
+    // A card and a tray are places that a person gives, so these rows go there at once.
+    ['a row joins a card', 't = a b | [G]: g', 't = b | [G]: g a', 'b | G: g a'],
+    ['a row leaves a card', 't = a | [G]: g h', 't = h a | [G]: g', 'h a | G: g'],
+    ['a row changes its card', '[F]: f x | [G]: g', '[F]: f | [G]: x g', 'F: f | G: x g'],
+    ['a row comes into a tray', '{P}: p | A: a b', '{P}: b p | A: a', 'P: b p | A: a'],
+    [
+      'the title of the rows stays above them',
+      'T: a | [G]: g | tb = b',
+      '[G]: g | T: a b',
+      'T: a | G: g | b',
+    ],
+  ] as const)('%s', ([, held, now, wanted]) => {
+    expect(onScreen(holdSections(listOf(held), listOf(now), []))).toBe(wanted);
+  });
+
+  test('each section has an id of its own, and the next list finds the same places', () => {
+    const held = holdSections(listOf('t = a | [G]: g | tb = b'), listOf('t = b a | [G]: g'), []);
+    const own = held.map(({ id }) => id);
+    expect(new Set(own).size).toBe(own.length);
+    expect(onScreen(holdSections(held, listOf('[G]: g | t = b a'), []))).toBe('a | G: g | b');
+  });
+
+  test('a row that an action took away goes to its new place at once', () => {
+    const [held, now] = [listOf('W: a b | D: c'), listOf('W: b | D: a c')];
+    expect(onScreen(holdSections(held, now, [{ id: 'a' }]))).toBe('W: b | D: a c');
+  });
+});
 
 describe('a row that left the list', () => {
   const how = { text: 'Settled', onUndo: (): void => undefined };
