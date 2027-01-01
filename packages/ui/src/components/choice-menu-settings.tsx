@@ -112,7 +112,7 @@ function Choice({
 }: Several<never> & { id: string; wide: boolean }): ReactElement {
   return (
     <>
-      <div className="nd-cm-line nd">
+      <div className="nd-cm-line nd" data-info={given(info) ? '' : undefined}>
         {given(info) ? (
           <span className="nd-cm-label nd">
             <Explained id={id} info={info}>

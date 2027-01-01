@@ -19,6 +19,7 @@ import { FieldContext } from './field-context.ts';
 import { ChoiceMenuSettings, type ChoiceMenuSetting } from './choice-menu-settings.tsx';
 import {
   ChoiceMenuSide,
+  hasMarks,
   reasonLines,
   standsAbove,
   tell,
@@ -462,13 +463,15 @@ function showRow(popup: HTMLElement, at: number): void {
 function roomFor(
   groups: OpenedProps['groups'],
   values: OpenedProps['values'],
-): Record<'rows' | 'heads' | 'values' | 'sets' | 'above' | 'reasons', number> {
+): Record<'rows' | 'heads' | 'marks' | 'values' | 'sets' | 'above' | 'high' | 'reasons', number> {
   const room = {
     rows: groups.reduce((sum, { options }) => sum + options.length, 0),
     heads: groups.filter(({ label }) => given(label)).length,
+    marks: groups.filter(({ label, info }) => given(label) && given(info)).length,
     values: 0,
     sets: 0,
     above: 0,
+    high: 0,
     reasons: 0,
   };
   for (const { value } of values ? groups.flatMap(({ options }) => options) : []) {
@@ -477,6 +480,7 @@ function roomFor(
     if (lines.length + sets.length > room.values + room.sets)
       Object.assign(room, { values: lines.length, sets: sets.length });
     if (standsAbove(sets)) room.above = Math.max(room.above, sets.length);
+    if (standsAbove(sets) && hasMarks(sets)) room.high = Math.max(room.high, sets.length);
     room.reasons = Math.max(
       room.reasons,
       lines.reduce((sum, line) => sum + reasonLines(line), 0),

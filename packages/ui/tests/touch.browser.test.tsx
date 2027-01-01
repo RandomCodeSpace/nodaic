@@ -6,6 +6,7 @@ import {
   Banner,
   Button,
   Checkbox,
+  ChoiceMenu,
   CommandPalette,
   CodeFiles,
   CopyIcon,
@@ -28,6 +29,7 @@ import {
   Stack,
   Switch,
   TextInput,
+  type ChoiceMenuValues,
 } from '../src/index.ts';
 import { drawn, finger, small } from './finger.ts';
 import { inside, parts } from './parts.tsx';
@@ -232,6 +234,50 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
     // A button in a line of a change or of a file is as high as the line. A higher one would lie on the next line.
     expect(small('.nd-listing-side, .nd-listing-count')).toEqual([]);
   });
+
+  const explains = 'The office has it from nine to five.';
+  const valueOf = (label: string, words: readonly string[]): ChoiceMenuValues => ({
+    label,
+    info: explains,
+    options: words.map((word) => ({ value: word, label: word })),
+    value: words[0],
+    onValueChange: () => undefined,
+  });
+  test.each([320, 390, 430, 900])(
+    'a choice menu with explained names has areas of 44 px at %i px',
+    async (width) => {
+      await page.viewport(width, 800);
+      for (const words of [
+        ['Standard', 'High', 'Max'],
+        ['On', 'Off'],
+      ]) {
+        const screen = await render(
+          <ChoiceMenu
+            label="Printer"
+            searchLabel="Search printers"
+            trigger={<Button>Office</Button>}
+            defaultOpen
+            defaultValue="a"
+            groups={['First floor', 'Second floor'].map((label, at) => ({
+              label,
+              info: explains,
+              options: ['a', 'b'].map((value) => ({ value: at === 0 ? value : `${value}2`, label: value })),
+            }))}
+            values={() => [valueOf('Effort', words), valueOf('Paper', ['A4', 'A3'])]}
+            settings={[
+              valueOf('Rights', words),
+              { label: 'Two sides', info: explains, checked: false, onCheckedChange: () => undefined },
+              valueOf('Ink', ['Black', 'All']),
+            ]}
+          />,
+        );
+        await drawn(4);
+        expect(small(), words.join(' ')).toEqual([]);
+        await screen.unmount();
+      }
+      await page.viewport(390, 800);
+    },
+  );
 
   test('the first line of a command stands beside the middle of its button', async () => {
     await render(

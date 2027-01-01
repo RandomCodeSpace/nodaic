@@ -56,6 +56,8 @@ export function standsAbove(sets: readonly ChoiceMenuValues[]): boolean {
   });
 }
 
+export const hasMarks = (sets: readonly ChoiceMenuValues[]): boolean => sets.some(({ info }) => given(info));
+
 interface ValuesProps {
   id: string;
   /** The chosen option of the list. */
@@ -75,7 +77,7 @@ export function ChoiceMenuSide({ id, option, sets }: ValuesProps): ReactElement 
         const stop = chosen < 0 ? options.findIndex((one) => !one.disabled) : chosen;
         return (
           <div key={label} className="nd-cm-set nd">
-            <div className="nd-cm-title nd">
+            <div className="nd-cm-title nd" data-info={given(info) ? '' : undefined}>
               <span id={titleId} className="nd-cm-label nd">
                 {label}
               </span>
@@ -141,7 +143,8 @@ export function ChoiceMenuCells({ id, sets, option }: ValuesProps): ReactElement
   return (
     <div
       className="nd-cm-cells nd"
-      data-form={standsAbove(sets) ? 'above' : sets.some(({ info }) => given(info)) ? 'info' : undefined}
+      data-above={standsAbove(sets) ? '' : undefined}
+      data-info={hasMarks(sets) ? '' : undefined}
     >
       {sets.map(({ label, info, options, value, onValueChange }, set) => {
         const titleId = `${id}set${String(set)}`;

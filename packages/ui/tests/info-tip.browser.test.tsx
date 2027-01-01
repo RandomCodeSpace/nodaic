@@ -511,6 +511,29 @@ describe('in a choice menu', () => {
       }
   });
 
+  test.each([390, 900])(
+    'a press in the line of a switch changes it, but not one on the mark, at %i px',
+    async (width) => {
+      await page.viewport(width, 800);
+      await render(<Printer />);
+      const control = page.getByRole('switch', { name: 'Two sides' });
+      await expect.element(control).toBeVisible();
+      const row = boxOf(control.element().closest('.nd-choice'));
+      const [own, end] = [boxOf(mark('Two sides').element()), boxOf(control.element())];
+      let on = false;
+      for (const x of [row.left + 4, own.right + 8, (own.right + end.left) / 2, end.left - 4, end.left + 10])
+        for (const y of [row.top + 2, row.bottom - 2]) {
+          await userEvent.click(document.elementFromPoint(x, y) ?? document.body, { force: true });
+          on = !on;
+          await expect
+            .element(control, { message: `${String(x)} ${String(y)}` })
+            .toHaveProperty('checked', on);
+        }
+      await mark('Two sides').click();
+      await expect.element(control).toHaveProperty('checked', on);
+    },
+  );
+
   test('has the marks in the sheet of a phone too', async () => {
     await page.viewport(390, 800);
     await render(<Printer />);

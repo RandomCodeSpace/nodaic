@@ -129,7 +129,12 @@ export function ChoiceMenuList({
               aria-describedby={infoId}
               className="nd-part nd"
             >
-              <div id={infoId ? undefined : titleId} role="presentation" className="nd-cm-group nd">
+              <div
+                id={infoId ? undefined : titleId}
+                role="presentation"
+                className="nd-cm-group nd"
+                data-info={infoId === undefined ? undefined : ''}
+              >
                 <span id={infoId ? titleId : undefined} className="nd-cm-group-name nd">
                   {title}
                 </span>
