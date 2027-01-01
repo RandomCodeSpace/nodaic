@@ -36,6 +36,7 @@ import {
   Translation,
   type ComboboxOption,
 } from '../src/index.ts';
+import { onlyOwnPointer } from './own-pointer.ts';
 import { because, expectNoFaults, setLook } from './setup.ts';
 
 const branches: readonly ComboboxOption[] = [
@@ -563,19 +564,6 @@ const two = (props: { openOnPress?: boolean } = {}): ReactElement => (
     </div>
   </TooltipProvider>
 );
-function block(event: Event): void {
-  if (event.isTrusted) event.stopImmediatePropagation();
-}
-
-/** Keeps the real pointer away. It lies where a different test left it, and the page moves below it. */
-function onlyOwnPointer(): void {
-  const types = ['pointerover', 'pointermove', 'pointerout'];
-  for (const type of types) window.addEventListener(type, block, true);
-  onTestFinished(() => {
-    for (const type of types) window.removeEventListener(type, block, true);
-  });
-}
-
 /** A move as the pointer of a mouse makes it. */
 const point = (target: Element, type: string, x: number, y: number): boolean =>
   target.dispatchEvent(
@@ -940,7 +928,7 @@ describe('Toast', () => {
     await expect.element(page.getByText('Short')).not.toBeInTheDocument();
     for (const title of ['One', 'Two', 'Three', 'Four']) toast({ title, timeout: 0 });
     await expect.element(page.getByText('Four')).toBeVisible();
-    await expect.element(page.getByText('One')).not.toBeVisible();
+    await expect.element(page.getByText('One')).not.toBeInTheDocument();
     const buttons = [...document.querySelectorAll<HTMLElement>('.nd-toast button[aria-label="Close"]')];
     for (const close of buttons.slice(0, 3)) close.click();
     await expect.element(page.getByText('One')).toBeVisible();

@@ -32,6 +32,12 @@
       outline-offset: 2px;
     }
 
+    /* Its large view loads. */
+    &[aria-busy] {
+      position: relative;
+      cursor: progress;
+    }
+
     /* Without colors of its own, a picture needs an edge. At all other times, it starts at the edge of the text. */
     @media (forced-colors: active) {
       border: 1px solid CanvasText;
@@ -43,11 +49,48 @@
       /* The ground of a picture that is not there yet. On the box, it would be a thin line around the picture. */
       background: var(--nd-picture-ground, var(--nd-fill));
       block-size: auto;
-      max-block-size: 30rem;
       object-fit: contain;
     }
 
-    /* The application does not know the size. The box has a fixed form, also when the picture comes. */
+    /* An icon or a badge stays in its line, as a word does. */
+    &[data-form='line'] {
+      display: inline-block;
+      --nd-picture-ground: transparent;
+      min-inline-size: 0;
+      min-block-size: 0;
+      border-radius: 0;
+      vertical-align: middle;
+      overflow: visible;
+
+      /* The box draws nothing, so it has a form only for its focus. */
+      & > img,
+      &:focus-visible {
+        border-radius: var(--nd-radius-xs);
+      }
+
+      /* As a link: alone, it has the area for a finger, and beside others it is a word. The lines stay where they are. */
+      @media (pointer: coarse) {
+        &:only-child {
+          position: relative;
+
+          &::after {
+            content: '';
+            position: absolute;
+            inset: min(0px, (100% - 2.75rem) / 2);
+          }
+        }
+      }
+    }
+
+    /* A very high picture would be a strip. Its start shows with its real width, and the large view has all of it. */
+    &[data-form='start'] > img {
+      max-block-size: 30rem;
+      object-fit: cover;
+      object-position: top;
+      mask-image: linear-gradient(#000 calc(100% - 3rem), transparent);
+    }
+
+    /* Nobody knows the size yet. The place has a fixed form until the picture is there. */
     &:not([data-sized], [data-failed]) {
       inline-size: min(100%, 26rem);
       aspect-ratio: 16 / 10;
@@ -69,6 +112,19 @@
       border: 1px dashed var(--nd-line-strong);
       background: var(--nd-fill);
     }
+  }
+
+  /* The point has a ground of its own, because a picture can have each color. */
+  .nd-prose-image-wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin: auto;
+    border-radius: 50%;
+    background: var(--nd-raised);
   }
 
   /* A thumbnail of a strip. All of them have the same height, so they stand in one line. */
@@ -120,13 +176,7 @@
     min-block-size: 2.75rem;
     block-size: fit-content;
     background: var(--nd-fill);
-
-    & > img {
-      flex: 0 1 auto;
-      min-inline-size: 0;
-      max-block-size: none;
-      background: none;
-    }
+    --nd-picture-ground: transparent;
 
     /* Nobody knows the size before the picture is there. Then the place gets the form of the picture. */
     &:not([data-sized]) {
@@ -136,8 +186,8 @@
     }
 
     /* A person can also read dark letters on a transparent ground in the dark. */
-    &[data-there] > img {
-      background: var(--nd-picture-clear);
+    &[data-there] {
+      --nd-picture-ground: var(--nd-picture-clear);
     }
 
     &[data-failed] {

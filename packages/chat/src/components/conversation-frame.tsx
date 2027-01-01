@@ -1,7 +1,15 @@
 'use client';
 
-import { cx, focusCameByKey, useEdge, useLayoutEffect, watchInput, useScrollMark } from '@nodaic/ui/internal';
-import type { NativeProps } from '@nodaic/ui';
+import {
+  giveBarWidth,
+  cx,
+  focusCameByKey,
+  useEdge,
+  useLayoutEffect,
+  watchInput,
+  useScrollMark,
+} from '@nodaic/ui/internal';
+import { ArrowDownIcon, type NativeProps } from '@nodaic/ui';
 import {
   useEffect,
   useMemo,
@@ -19,7 +27,6 @@ import {
   type RailValue,
 } from './conversation-context.ts';
 import { Over } from './conversation-over.tsx';
-import { ArrowDownIcon } from './icons.tsx';
 import { showTurnTools } from './turn-tools.ts';
 import { useChatWords } from './words.tsx';
 
@@ -114,13 +121,8 @@ export function ConversationFrame({
     return view.current && list.current ? showTurnTools(view.current, list.current) : undefined;
   }, [view, list]);
 
-  useLayoutEffect(() => {
-    const { current } = view;
-    // Both sides have the room of the scroll bar. It is 0 where the bar lies over the content. A later change would move the
-    // text of the reader, so this is the only look.
-    const bar = current ? current.offsetWidth - current.clientWidth : 0;
-    if (bar > 0) current?.parentElement?.style.setProperty('--nd-own-bar', `${String(bar)}px`);
-  }, [view]);
+  // Both sides have the room of the scroll bar. A later change would move the text of the reader, so this is the only look.
+  useLayoutEffect(() => giveBarWidth(view.current), [view]);
 
   const news = useRef(hasNews);
   useEffect(() => {
@@ -163,7 +165,7 @@ export function ConversationFrame({
   const docked = isThere(dock);
   const bottom = useRef<HTMLDivElement>(null);
   const last = useRef<HTMLDivElement>(null);
-  useEdge(bottom, { side: 'bottom', mark: last, on: docked });
+  useEdge(bottom, { side: 'bottom', mark: last, around: view, on: docked });
 
   return (
     <div

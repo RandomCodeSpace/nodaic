@@ -121,12 +121,15 @@ test.each(['paper', 'transit'].flatMap((look) => ['light', 'dark'].map((scheme) 
     );
     const [quiet] = colorsOf('#dim');
     expect(colorsOf('#links :is(.nd-file-link-quiet, .nd-file-link-folder)')).toEqual(new Set([quiet]));
-    const names = colorsOf('#links :is(.nd-file-link-name, .nd-file-link-lines, svg), #links .nd-file-link');
+    const names = colorsOf(
+      '#links :is(.nd-file-link-name, .nd-file-link-lines, .nd-icon), #links .nd-file-link',
+    );
     expect(names.size).toBe(1);
     expect(names).not.toContain(quiet);
     // Without a link, the complete name has the color of the text.
     expect(
-      colorsOf('#names, #names :is(.nd-file-link-quiet, .nd-file-link-folder, .nd-file-link-name, svg)').size,
+      colorsOf('#names, #names :is(.nd-file-link-quiet, .nd-file-link-folder, .nd-file-link-name, .nd-icon)')
+        .size,
     ).toBe(1);
   },
 );
@@ -195,7 +198,7 @@ test.each(['paper', 'transit'])(
         const middle = box.top + box.height / 2 - ground.top - ground.height / 2;
         // The points of a file that opens stand in the middle of the small letters.
         expect(Math.abs(middle), mark.closest('[data-testid=lines] > *')?.className).toBeLessThanOrEqual(
-          mark.matches('svg') ? 0.75 : 2,
+          mark.matches('svg, .nd-icon') ? 0.75 : 2,
         );
         expect(box.top).toBeGreaterThanOrEqual(ground.top);
         expect(box.bottom).toBeLessThanOrEqual(ground.bottom);

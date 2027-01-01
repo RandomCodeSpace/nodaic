@@ -147,7 +147,7 @@ func (o *outliner) node(n *html.Node, depth int) {
 				summary = c
 				o.add(depth+1, "title")
 				// The name is in a span, after the icon.
-				if last := c.LastChild; last != nil && last.Data == "span" && len(inside(c, "svg")) > 0 {
+				if last := c.LastChild; last != nil && last.Data == "span" && value(c.FirstChild, "data-icon") != "" {
 					c = last
 				}
 				o.children(c, depth+2)

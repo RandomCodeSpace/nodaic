@@ -1,0 +1,199 @@
+@layer nodaic.parts {
+  .nd-tasks {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    color: var(--nd-text);
+    font-size: var(--nd-text-m);
+    line-height: 1.25rem;
+    list-style: none;
+
+    /* In a column, its cards stand below the ones of `Rows`. */
+    .nd-pane-body > & {
+      flex: none;
+      margin: 0.375rem 0.5rem 0.5rem;
+    }
+  }
+
+  /* The mark, the title, and what is at the end. The detail is below the title. */
+  .nd-task {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    align-items: start;
+    box-sizing: border-box;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0.375rem 0;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+
+    &:is(button) {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+        align-content: center;
+      }
+    }
+
+    /* With a press on each task, a ground shows the row. All rows have the same space for it. */
+    .nd-tasks[data-opens] & {
+      padding-inline: 0.375rem;
+    }
+
+    &[data-state='running'] {
+      color: var(--nd-ink);
+      font-weight: var(--nd-weight-strong);
+    }
+
+    &:is([data-state='done'], [data-state='waiting']) {
+      color: var(--nd-dim);
+    }
+
+    @media (hover: hover) {
+      &:is(button):hover {
+        color: var(--nd-ink);
+      }
+
+      .nd-tasks[data-opens] &:is(button):hover {
+        background: var(--nd-fill);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -1px;
+    }
+  }
+
+  /* The task and its content are one light card. The ground reaches as far as the one of a press. */
+  .nd-task-card {
+    --nd-open-start: 2.375rem;
+    --nd-surface: var(--nd-raised);
+    margin-block: 0.25rem 0.375rem;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-surface);
+    box-shadow: var(--nd-edge-raised);
+
+    @media (forced-colors: active) {
+      outline: 1px solid CanvasText;
+    }
+
+    & > .nd-task {
+      color: var(--nd-ink);
+      font-weight: var(--nd-weight-strong);
+    }
+  }
+
+  .nd-task-check {
+    margin-block-start: 0.125rem;
+    justify-self: center;
+    color: var(--nd-success-point);
+
+    &[data-state='failed'] {
+      color: var(--nd-danger-point);
+    }
+  }
+
+  .nd-task-mark {
+    justify-self: center;
+    box-sizing: border-box;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    margin-block-start: 0.25rem;
+    border: 0.125rem solid var(--nd-line-strong);
+    border-radius: 50%;
+
+    &[data-state='running'] {
+      border-color: var(--nd-work-point);
+      background: var(--nd-work-point);
+    }
+
+    &[data-state='waiting'] {
+      background: linear-gradient(
+        45deg,
+        transparent calc(50% - 1px),
+        var(--nd-line-strong) 0 calc(50% + 1px),
+        transparent 0
+      );
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+      forced-color-adjust: none;
+
+      &[data-state='running'] {
+        border-color: Highlight;
+        background: Highlight;
+      }
+    }
+  }
+
+  .nd-task-title {
+    grid-column: 2;
+    align-self: baseline;
+    padding-block-start: var(--nd-nudge);
+  }
+
+  .nd-task-end,
+  .nd-task-detail {
+    color: var(--nd-dim);
+    font-weight: var(--nd-weight);
+  }
+
+  .nd-task-end {
+    align-self: baseline;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nd-task-detail {
+    grid-column: 2 / -1;
+    font-size: var(--nd-text-s);
+    line-height: 1.125rem;
+  }
+
+  .nd-task-fold {
+    display: flex;
+    gap: 0.25rem;
+    align-items: center;
+
+    & > .nd-icon {
+      color: var(--nd-off);
+      font-size: 0.875rem;
+    }
+  }
+
+  [dir='rtl'] .nd-task[aria-expanded='false'] .nd-icon:not(.nd-task-check) {
+    scale: -1 1;
+  }
+
+  .nd-task-more {
+    min-block-size: 2rem;
+    padding: 0;
+    padding-inline-start: 2rem;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: var(--nd-link);
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -1px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
+}

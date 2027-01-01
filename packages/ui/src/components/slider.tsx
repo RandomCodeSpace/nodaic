@@ -9,9 +9,11 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { onPage } from './page-events.ts';
+import { isRtl } from './direction.ts';
 import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { clamp, toStep } from './step.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormValue } from './use-form-value.ts';
@@ -187,7 +189,7 @@ export const RangeSlider = withRef(function RangeSlider(
     const line = event.currentTarget.firstElementChild?.getBoundingClientRect();
     if (!line?.width) return min;
     const left = clamp((event.clientX - line.left) / line.width, 0, 1);
-    const part = getComputedStyle(event.currentTarget).direction === 'rtl' ? 1 - left : left;
+    const part = isRtl(event.currentTarget) ? 1 - left : left;
     return toStep(min + part * (max - min), min, max, step);
   };
   const press = (event: PointerEvent<HTMLElement>): void => {
@@ -274,11 +276,13 @@ export const RangeSlider = withRef(function RangeSlider(
 /** React has no event for the end of a change. Its `onChange` is the `input` event of the browser. */
 function useCommit(target: RefObject<HTMLElement | null>, commit: () => void): void {
   useEffect(() => {
-    const element = target.current;
-    element?.addEventListener('change', commit);
-    return () => {
-      element?.removeEventListener('change', commit);
-    };
+    return onPage(
+      'change',
+      (event) => {
+        if (event.target instanceof Node && target.current?.contains(event.target)) commit();
+      },
+      'end',
+    );
   });
 }
 

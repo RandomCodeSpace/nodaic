@@ -110,6 +110,10 @@
     block-size: 0.875rem;
   }
 
+  .nd-button.nd-rail-button[data-picture] > .nd-icon {
+    font-size: 1.5rem;
+  }
+
   .nd-rail-button[data-picture] > img,
   .nd-button.nd-rail-button[data-picture] > svg {
     inline-size: 1.5rem;
@@ -126,7 +130,7 @@
     font-size: var(--nd-text-brand);
     font-weight: var(--nd-weight-title);
 
-    & > span {
+    & > span:not(.nd-icon) {
       padding-block-start: var(--nd-nudge);
     }
   }

@@ -4,13 +4,21 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
 
-    &:not([data-size='large']) {
+    &:not([data-size='large'], [data-size='pane']) {
       gap: 0.125rem;
       padding-inline: 0.625rem;
 
       & .nd-rail-title {
         padding-inline: 0;
       }
+    }
+
+    &[data-size='pane'] {
+      gap: 0.5rem;
+      padding: 0 1.125rem 0.75rem;
+      border-block-start: 1px solid var(--nd-line-row);
+      /* It is as wide as the page around it. */
+      container: nd-group / inline-size;
     }
 
     & p {
@@ -35,13 +43,74 @@
     }
   }
 
+  /* The words at the end get a second line before the title does. A button there keeps its width, so a detail does it then. */
+  .nd-group[data-size='pane'] > .nd-group-head {
+    min-block-size: 2.75rem;
+    margin-block-end: -0.5rem;
+
+    &:only-child {
+      margin-block-end: -0.75rem;
+    }
+
+    & > .nd-group-name {
+      --nd-name-gap: 0.625rem;
+      flex: 1 1 auto;
+
+      & > .nd-group-detail {
+        white-space: normal;
+      }
+    }
+
+    & > .nd-group-aside {
+      flex: 0 9999 auto;
+      gap: 0.5rem;
+      max-inline-size: none;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-s);
+      font-variant-numeric: tabular-nums;
+      line-height: var(--nd-text-s-line);
+      /* It gives way down to its longest word, and then the name does. */
+      overflow-wrap: break-word;
+      text-align: end;
+    }
+
+    /* Large letters on a phone: what is at the end stands below the name. */
+    @container nd-group (inline-size < 15rem) {
+      flex-wrap: wrap;
+      row-gap: 0.25rem;
+      padding-block: 0.625rem;
+
+      & > .nd-group-name {
+        flex-basis: 100%;
+        flex-wrap: wrap;
+      }
+
+      & > .nd-group-aside {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        text-align: start;
+      }
+    }
+  }
+
   .nd-group-name {
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 0.4375rem;
+    row-gap: 0.4375rem;
+    column-gap: var(--nd-name-gap, 0.4375rem);
     min-inline-size: 0;
     min-block-size: 1.5rem;
+
+    & > .nd-info {
+      inset-block-start: 0;
+      margin-inline-start: calc(-1 * var(--nd-name-gap, 0.4375rem));
+
+      /* In the rail, a control can stand 2 px below the title. */
+      &::after {
+        inset-block: -1rem -0.25rem;
+      }
+    }
 
     /* Also an icon of a different library, which has a size of its own */
     & > svg {
@@ -49,6 +118,18 @@
       inline-size: 1rem;
       block-size: 1rem;
     }
+  }
+
+  /* The title of a part of a `PanePage` */
+  .nd-group-part {
+    flex: none;
+    max-inline-size: 100%;
+    margin: 0;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-m);
+    font-weight: var(--nd-weight-strong);
+    line-height: var(--nd-text-m-line);
+    overflow-wrap: anywhere;
   }
 
   .nd-group-detail {
@@ -59,6 +140,7 @@
     font-size: var(--nd-text-s);
     font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
+    unicode-bidi: plaintext;
     white-space: nowrap;
   }
 

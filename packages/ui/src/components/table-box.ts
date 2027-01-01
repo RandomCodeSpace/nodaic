@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { onOwn } from './page-events.ts';
 import { markMore } from './scroll-row.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
@@ -135,14 +136,12 @@ export function useTableBox(table: RefObject<HTMLTableElement | null>, onChange?
     });
     shared.observe(box);
     shared.observe(element);
-    box.addEventListener('scroll', scroll, { passive: true });
-    box.addEventListener('blur', leave);
+    const ends = [onOwn(box, 'scroll', scroll), onOwn(box, 'blur', leave)];
     return () => {
       boxes.delete(box);
       shared.unobserve(box);
       shared.unobserve(element);
-      box.removeEventListener('scroll', scroll);
-      box.removeEventListener('blur', leave);
+      for (const end of ends) end();
     };
   }, [table]);
 }

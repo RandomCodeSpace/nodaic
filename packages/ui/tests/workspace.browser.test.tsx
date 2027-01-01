@@ -2,11 +2,12 @@ import { Profiler, StrictMode, useRef, useState, type ReactElement, type ReactNo
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { page, server, userEvent } from 'vitest/browser';
+import { page, server, userEvent, type Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   BackProvider,
   Button,
+  Card,
   Menu,
   MenuItem,
   RailButton,
@@ -169,6 +170,18 @@ function prevent(event: Event): void {
   event.preventDefault();
 }
 
+/** Its panel is open from the start, so no button opened it. */
+function Open(): ReactElement {
+  const [open, setOpen] = useState(true);
+  return (
+    <Workspace
+      panel={{ id: 'p', label: 'Details', open, onOpenChange: setOpen, content: <Button>File</Button> }}
+    >
+      <Workspace>Text</Workspace>
+    </Workspace>
+  );
+}
+
 describe('the sizes', () => {
   test('are the normal ones, and stay inside the limits', async () => {
     await page.viewport(1600, 800);
@@ -187,8 +200,9 @@ describe('the sizes', () => {
     expect(side.getAttribute('aria-valuemin')).toBe('240');
     expect(side.getAttribute('aria-valuemax')).toBe('560');
     await page.viewport(1300, 800);
-    expect(width(screen, 'panel')).toBe(Math.round(980 * 0.52));
-    await expect.element(line).toHaveAttribute('aria-valuemax', '600');
+    // The sidebar is its rail now.
+    await expect.poll(() => width(screen, 'panel')).toBe(Math.round((1300 - 48) * 0.52));
+    await expect.element(line).toHaveAttribute('aria-valuemax', '872');
   });
 
   test.each(['ltr', 'rtl'])('the arrow keys move the line where the eye sees it: %s', async (dir) => {
@@ -306,7 +320,7 @@ describe('the sizes', () => {
     expect(width(screen, 'panel')).toBe(900);
     expect(width(screen, 'side')).toBe(500);
     await page.viewport(1300, 800);
-    expect(width(screen, 'panel')).toBe(420);
+    await expect.poll(() => width(screen, 'panel')).toBe(872);
     // A key that can change nothing also stores nothing.
     handle(screen).focus();
     await userEvent.keyboard('{ArrowLeft}{End}');
@@ -314,7 +328,8 @@ describe('the sizes', () => {
     await page.viewport(1000, 800);
     await page.viewport(1800, 800);
     await expect.poll(() => width(screen, 'panel')).toBe(900);
-    expect(width(screen, 'side')).toBe(500);
+    // The sidebar was a rail, and comes back with the next picture.
+    await expect.poll(() => width(screen, 'side')).toBe(500);
   });
 
   test('follow a change in a different tab, and work without a storage', async () => {
@@ -531,6 +546,33 @@ describe('no picture has a wrong size', () => {
   });
 });
 
+test('the content is the lightest pane, and a card in it has a line around it', async () => {
+  await render(
+    <App first="mail">
+      <Card>A card</Card>
+    </App>,
+  );
+  const styles = [
+    '.nd-workspace-sidebar',
+    '.nd-workspace-panel',
+    '.nd-workspace-main',
+    '.nd-workspace-main .nd-card',
+  ];
+  const [list, column, main, card] = styles.map((part) => {
+    const element = document.querySelector(part);
+    if (!element) throw new Error(`No ${part}`);
+    return getComputedStyle(element);
+  });
+  expect([list, column, main, card].map((style) => style?.backgroundColor)).toEqual([
+    'rgb(234, 231, 224)',
+    'rgb(234, 231, 224)',
+    'rgb(252, 251, 248)',
+    'rgb(255, 255, 255)',
+  ]);
+  expect(card?.boxShadow).toMatch(/0px 0px 0px 1px$/);
+  await expectNoFaults();
+});
+
 test('the server writes the normal sizes, and the page then has the size of the user', async () => {
   await page.viewport(1600, 800);
   localStorage.setItem('app:panel', '500');
@@ -555,6 +597,37 @@ test('the server writes the normal sizes, and the page then has the size of the 
   expect(container.querySelector('aside')).toBe(element);
   expect(fault).not.toHaveBeenCalled();
 });
+
+/** The words of both parts take no focus, and the button in the panel goes away with its press. */
+function Words({ onChange }: { onChange: (open: boolean) => void }): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  return (
+    <Workspace
+      panel={{
+        id: 'p',
+        label: 'Changes',
+        open,
+        onOpenChange: (next) => {
+          onChange(next);
+          setOpen(next);
+        },
+        content: (
+          <>
+            <p>Words of the panel</p>
+            {done ? null : <Button onClick={() => setDone(true)}>Done</Button>}
+          </>
+        ),
+      }}
+    >
+      <Button onClick={() => setOpen(true)}>Show</Button>
+      <p>Words of the content</p>
+    </Workspace>
+  );
+}
+const loseFocus = (): void => {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+};
 
 describe('the panel', () => {
   test('is a part of the page beside the content, and has no focus of its own', async () => {
@@ -581,6 +654,17 @@ describe('the panel', () => {
     await screen.getByRole('button', { name: 'Remove the link' }).click();
     await userEvent.keyboard('{Escape}');
     await expect.element(screen.getByRole('button', { name: 'Chat' })).toHaveFocus();
+  });
+
+  test('gives the focus to the content if nobody opened it', async () => {
+    await page.viewport(1600, 800);
+    const screen = await render(<Open />);
+    await still();
+    const file = screen.getByRole('button', { name: 'File' }).element();
+    if (file instanceof HTMLElement) file.focus();
+    await userEvent.keyboard('{Escape}');
+    await still();
+    await expect.element(screen.getByRole('main')).toHaveFocus();
   });
 
   test('gives the focus to the button of a menu that opened it', async () => {
@@ -630,63 +714,112 @@ describe('the panel', () => {
     expect(change).toHaveBeenCalledExactlyOnceWith('panel', false, { reason: 'escape' });
   });
 
-  test('closes with Escape if the focus is nowhere', async () => {
+  test('Escape in a field with a text does not close it', async () => {
     await page.viewport(1600, 800);
     const change = vi.fn();
-    await render(<App first="mail" onChange={change} />);
+    const content = (
+      <>
+        <textarea aria-label="Message" />
+        <input type="checkbox" aria-label="Seen" />
+      </>
+    );
+    await render(
+      <Workspace panel={{ id: 'p', label: 'Changes', open: true, onOpenChange: change, content }}>
+        Text
+      </Workspace>,
+    );
     await still();
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    const field = page.getByRole('textbox', { name: 'Message' });
+    await field.fill('Use the token');
     await userEvent.keyboard('{Escape}');
-    expect(change).toHaveBeenCalledExactlyOnceWith('panel', false, { reason: 'escape' });
+    expect(change).not.toHaveBeenCalled();
+    await expect.element(field).toHaveValue('Use the token');
+    await field.fill('');
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledExactlyOnceWith(false, { reason: 'escape' });
+    const box = page.getByRole('checkbox', { name: 'Seen' }).element();
+    if (box instanceof HTMLElement) box.focus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledTimes(2);
   });
 
-  test('slides only if it opens or closes, and says when it is gone', async () => {
+  test('Escape with the focus nowhere closes the panel beside the content only after a press in the panel', async () => {
+    await page.viewport(1600, 800);
+    const change = vi.fn();
+    await render(<Words onChange={change} />);
+    const show = page.getByRole('button', { name: 'Show' });
+    await show.click();
+    // Nobody was in it.
+    await userEvent.keyboard('{Escape}');
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).not.toHaveBeenCalled();
+    await page.getByText('Words of the panel').click();
+    await page.getByText('Words of the content').click();
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).not.toHaveBeenCalled();
+    await page.getByText('Words of the panel').click();
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledExactlyOnceWith(false);
+    // It opens again, and nobody was in it.
+    await show.click();
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledOnce();
+    // The control with the focus goes away.
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect.element(page.getByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
+  test('Escape with the focus nowhere closes a panel above the content', async () => {
+    await page.viewport(1000, 800);
+    const change = vi.fn();
+    await render(<Words onChange={change} />);
+    await page.getByRole('button', { name: 'Show' }).click();
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  test('Escape closes it while WebKit still keeps the focus on a control in it that was just hidden', async () => {
+    await page.viewport(1600, 800);
+    const change = vi.fn();
+    await render(<Words onChange={change} />);
+    await page.getByRole('button', { name: 'Show' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    const gone = document.createElement('button');
+    const active = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(gone);
+    await userEvent.keyboard('{Escape}');
+    active.mockRestore();
+    expect(change).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  test('opens and closes at once, and says when it is gone', async () => {
     await page.viewport(1600, 800);
     const closed = vi.fn();
     const move = vi.spyOn(Element.prototype, 'animate');
     const screen = await render(<App onClosed={closed} />);
-    expect(move).not.toHaveBeenCalled();
     await screen.getByRole('button', { name: 'Mail' }).click();
-    expect(move).toHaveBeenCalledTimes(1);
-    expect(move.mock.calls[0]?.[1]).toMatchObject({ duration: 160 });
-    await still();
     await screen.getByRole('button', { name: 'Chat' }).click();
-    expect(move).toHaveBeenCalledTimes(1);
+    expect(panel(screen).checkVisibility()).toBe(true);
     const place = panel(screen).parentElement;
+    expect(closed).not.toHaveBeenCalled();
     await screen.getByRole('button', { name: 'Close' }).click();
     // The content has its room at once, and nothing in the panel can be used.
-    expect(move).toHaveBeenCalledTimes(2);
-    expect(move.mock.calls[1]?.[1]).toMatchObject({ duration: 120 });
     expect(place?.inert).toBe(true);
     expect(width(screen, 'column')).toBe(1280);
-    await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
-    await expect.poll(() => panel(screen).checkVisibility()).toBe(false);
-    // Opened again in the middle of the movement, it does not close.
+    expect(panel(screen).checkVisibility()).toBe(false);
+    expect(closed).toHaveBeenCalledOnce();
     await screen.getByRole('button', { name: 'Mail' }).click();
     expect(place?.inert).toBe(false);
-    await screen.getByRole('button', { name: 'Close' }).click();
-    screen
-      .getByRole('button', { name: 'Mail' })
-      .element()
-      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await still();
-    expect(closed.mock.calls.length).toBeLessThanOrEqual(2);
     expect(panel(screen).checkVisibility()).toBe(true);
-  });
-
-  test('does not slide if the user wants less movement', async () => {
-    await page.viewport(1600, 800);
-    const normal = window.matchMedia.bind(window);
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      normal(query.includes('reduced-motion') ? 'all' : query),
-    );
-    const move = vi.spyOn(Element.prototype, 'animate');
-    const closed = vi.fn();
-    const screen = await render(<App first="mail" onClosed={closed} />);
-    await screen.getByRole('button', { name: 'Close' }).click();
-    await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
+    expect(closed).toHaveBeenCalledOnce();
     expect(move).not.toHaveBeenCalled();
-    expect(panel(screen).checkVisibility()).toBe(false);
   });
 
   test('each panel keeps its place of reading, also if its content comes later', async () => {
@@ -718,11 +851,11 @@ describe('the panel', () => {
     expect(width(screen, 'panel')).toBe(1280);
     expect(width(screen, 'column')).toBe(before);
     expect(main.scrollTop).toBe(300);
-    expect(main.closest('[inert]')).not.toBeNull();
+    expect(main.closest('[inert], [data-nd-behind]')).not.toBeNull();
     expect(screen.container.querySelectorAll('.nd-workspace-panel > .nd-handle')).toHaveLength(0);
     await screen.getByRole('button', { name: 'Expand' }).click();
     expect(width(screen, 'column')).toBe(before);
-    expect(main.closest('[inert]')).toBeNull();
+    expect(main.closest('[inert], [data-nd-behind]')).toBeNull();
   });
 
   test('can be the content of a tab', async () => {
@@ -768,7 +901,7 @@ describe('a narrow window', () => {
     expect(width(screen, 'panel')).toBe(expected);
     await expectNoFaults();
     // The rest of the page is out of reach.
-    expect(screen.container.querySelector('main')?.closest('[inert]')).not.toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).not.toBeNull();
     for (let press = 0; press < 12; press++) {
       await userEvent.keyboard('{Tab}');
       const { activeElement: active } = document;
@@ -778,7 +911,7 @@ describe('a narrow window', () => {
     await userEvent.keyboard('{Escape}');
     expect(change).toHaveBeenCalledExactlyOnceWith('panel', false, { reason: 'escape' });
     await expect.element(screen.getByRole('button', { name: 'Mail' })).toHaveFocus();
-    expect(screen.container.querySelector('main')?.closest('[inert]')).toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).toBeNull();
   });
 
   test('a press outside closes the window', async () => {
@@ -806,7 +939,7 @@ describe('a narrow window', () => {
     node.scrollTop = 400;
     await page.viewport(1500, 800);
     await expect.element(screen.getByRole('complementary', { name: 'Details' })).toBeVisible();
-    expect(screen.container.querySelector('main')?.closest('[inert]')).toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).toBeNull();
     await page.viewport(1100, 800);
     await expect.element(screen.getByRole('dialog', { name: 'Details' })).toBeVisible();
     expect(body('mail')).toBe(node);
@@ -818,6 +951,8 @@ describe('a narrow window', () => {
     localStorage.setItem('app:sidebar', '560');
     await page.viewport(1300, 800);
     const screen = await render(<App first="mail" storageKey="app" />);
+    await expect.element(screen.getByRole('complementary', { name: 'Details' })).toBeVisible();
+    await screen.getByRole('button', { name: 'Open navigation' }).click();
     await expect.element(screen.getByRole('dialog', { name: 'Details' })).toBeVisible();
     await page.viewport(1330, 800);
     await expect.element(screen.getByRole('complementary', { name: 'Details' })).toBeVisible();
@@ -855,6 +990,28 @@ describe('a narrow window', () => {
   });
 });
 
+const inList = (): Locator => page.getByRole('button', { name: 'Inbox' });
+const openPanel = async (): Promise<void> => page.getByRole('button', { name: 'Mail', exact: true }).click();
+function List(): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <Workspace
+      sidebar={{
+        label: 'Folders',
+        rail: <RailButton />,
+        content: (
+          <button type="button" onClick={() => setOpen(true)}>
+            Inbox
+          </button>
+        ),
+      }}
+      panel={{ id: 'a', label: 'Details', open, onOpenChange: setOpen, content: 'Text' }}
+    >
+      Text
+    </Workspace>
+  );
+}
+
 describe('the sidebar', () => {
   test('closes to a rail at once, and is out of reach', async () => {
     await page.viewport(1600, 800);
@@ -865,16 +1022,26 @@ describe('the sidebar', () => {
     expect(width(screen, 'side')).toBe(48);
     expect(width(screen, 'area')).toBe(1552);
     const sidebar = screen.container.querySelector<HTMLElement>('.nd-workspace-sidebar');
-    expect(sidebar?.inert).toBe(true);
+    // Its content is out of use without `inert` and `visibility`, because both give each element in it its styles again.
+    const inside = sidebar?.querySelector('button');
+    expect(inside?.checkVisibility({ visibilityProperty: true })).toBe(false);
+    expect(inside && getComputedStyle(inside).visibility).toBe('visible');
+    expect(sidebar?.inert).toBe(false);
+    expect(sidebar?.contains(document.elementFromPoint(24, 400))).toBe(false);
+    expect(screen.getByRole('region', { name: 'Folders' }).query()).toBeNull();
     expect(sidebar?.getBoundingClientRect().width).toBe(320);
     expect(change).toHaveBeenCalledExactlyOnceWith('sidebar', false, { reason: 'press' });
     const show = screen.getByRole('button', { name: 'Open navigation' });
     await expect.element(show).toHaveFocus();
-    await expect.poll(() => sidebar && getComputedStyle(sidebar).visibility).toBe('hidden');
+    await userEvent.tab();
+    expect(sidebar?.contains(document.activeElement)).toBe(false);
+    await userEvent.tab({ shift: true });
+    await expect.element(show).toHaveFocus();
     await expectNoFaults();
     await userEvent.keyboard('{Enter}');
     await expect.element(screen.getByRole('button', { name: 'Close navigation' })).toHaveFocus();
-    expect(sidebar?.inert).toBe(false);
+    expect(inside?.checkVisibility({ visibilityProperty: true })).toBe(true);
+    await expect.element(screen.getByRole('region', { name: 'Folders' })).toBeInTheDocument();
   });
 
   test('starts closed below 960 px, and a wide window opens it again', async () => {
@@ -890,6 +1057,76 @@ describe('the sidebar', () => {
     await page.viewport(1200, 800);
     await expect.poll(() => width(screen, 'side')).toBe(320);
     expect(change).toHaveBeenCalledExactlyOnceWith('sidebar', true, { reason: 'window' });
+  });
+
+  describe('beside a panel in a window of 1280 px', () => {
+    test('becomes its rail, and comes back when the panel closes', async () => {
+      await page.viewport(1280, 700);
+      const change = vi.fn();
+      const screen = await render(<App onChange={change} />);
+      expect(width(screen, 'side')).toBe(320);
+      await openPanel();
+      expect(width(screen, 'side')).toBe(48);
+      expect(width(screen, 'place')).toBeGreaterThan(600);
+      expect(change).toHaveBeenLastCalledWith('sidebar', false, { reason: 'window' });
+      await userEvent.keyboard('{Escape}');
+      panel(screen).querySelector<HTMLElement>('button')?.focus();
+      await userEvent.keyboard('{Escape}');
+      await expect.poll(() => width(screen, 'side')).toBe(320);
+      expect(change).toHaveBeenLastCalledWith('sidebar', true, { reason: 'window' });
+      await expect.element(screen.getByRole('button', { name: 'Mail', exact: true })).toHaveFocus();
+    });
+
+    test('the choice of the user counts: open beside the panel, and closed after it', async () => {
+      await page.viewport(1280, 700);
+      const screen = await render(<App sideOpen={false} />);
+      await openPanel();
+      await screen.getByRole('button', { name: 'Open navigation' }).click();
+      expect(width(screen, 'side')).toBe(320);
+      await expect.element(inList()).toBeVisible();
+      panel(screen).focus();
+      await userEvent.keyboard('{Escape}');
+      expect(width(screen, 'side')).toBe(320);
+      await openPanel();
+      expect(width(screen, 'side')).toBe(48);
+      await screen.getByRole('button', { name: 'Open navigation' }).click();
+      await screen.getByRole('button', { name: 'Close navigation' }).click();
+      panel(screen).focus();
+      await userEvent.keyboard('{Escape}');
+      await still();
+      expect(width(screen, 'side')).toBe(48);
+    });
+
+    test('gives the focus back to the row that opened the panel', async () => {
+      await page.viewport(1280, 700);
+      const screen = await render(<List />);
+      await inList().click();
+      expect(width(screen, 'side')).toBe(48);
+      expect(document.activeElement).not.toBe(document.body);
+      await screen.getByRole('button', { name: 'Close', exact: true }).click();
+      expect(width(screen, 'side')).toBe(320);
+      await expect.element(inList()).toHaveFocus();
+    });
+
+    test('stays open from 1400 px on, and without a rail', async () => {
+      await page.viewport(1400, 700);
+      const screen = await render(<App />);
+      await openPanel();
+      expect(width(screen, 'side')).toBe(320);
+      await page.viewport(1300, 700);
+      await expect.poll(() => width(screen, 'side')).toBe(48);
+      await page.viewport(1400, 700);
+      await expect.poll(() => width(screen, 'side')).toBe(320);
+      await screen.unmount();
+      await page.viewport(1280, 700);
+      const other = await render(
+        <Workspace
+          sidebar={{ label: 'Folders', content: 'Text' }}
+          panel={{ id: 'a', label: 'Details', open: true, onOpenChange: () => undefined, content: 'Text' }}
+        />,
+      );
+      expect(width(other, 'side')).toBe(320);
+    });
   });
 
   test('a sidebar that the user closed stays closed', async () => {
@@ -912,7 +1149,7 @@ describe('the sidebar', () => {
     expect(width(screen, 'side')).toBe(48);
     // It takes no room from the content, so it has its complete width.
     expect(width(screen, 'sidebar')).toBe(320);
-    expect(screen.container.querySelector('main')?.closest('[inert]')).toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).toBeNull();
     await still();
     await userEvent.keyboard('{Escape}');
     expect(change).toHaveBeenLastCalledWith('sidebar', false, { reason: 'escape' });
@@ -936,13 +1173,13 @@ describe('the sidebar', () => {
     await expect.element(drawer).toHaveFocus();
     await still();
     expect(width(screen, 'sidebar')).toBe(expected);
-    expect(screen.container.querySelector('main')?.closest('[inert]')).not.toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).not.toBeNull();
     // Nothing is new in it.
     expect(screen.container.querySelector('.nd-workspace-sidebar button:nth-of-type(2)')).toBe(inbox);
     await expectNoFaults();
     await userEvent.keyboard('{Escape}');
     await expect.element(screen.getByRole('button', { name: 'Show folders' })).toHaveFocus();
-    expect(screen.container.querySelector('main')?.closest('[inert]')).toBeNull();
+    expect(screen.container.querySelector('main')?.closest('[inert], [data-nd-behind]')).toBeNull();
   });
 
   test('without a rail, it closes completely and a button in the content opens it', async () => {
@@ -1061,3 +1298,39 @@ test('with a BackProvider, Back closes the menu in a sheet first, and then the s
   history.back();
   await expect.element(page.getByRole('dialog', { name: 'Details' })).not.toBeInTheDocument();
 });
+
+// WHY: with it, a letter in a field or a word of an answer costs the layout of one pane, and not of the page. Chromium does
+// this only for a box that is no child of a flex or a grid box.
+test('each pane is a layout root', async () => {
+  await page.viewport(1600, 800);
+  const { container } = await render(<App first="mail" bottom={{ label: 'Output', content: 'Lines' }} />);
+  const panes = [...container.querySelectorAll('.nd-workspace-main, .nd-workspace-scroll')];
+  expect(panes).toHaveLength(4);
+  for (const pane of panes) {
+    const { contain, position } = getComputedStyle(pane);
+    expect([contain, position]).toEqual(['strict', 'absolute']);
+    expect(getComputedStyle(pane.parentElement ?? pane).display).toBe('block');
+    const { width: across, height } = pane.getBoundingClientRect();
+    expect(Math.min(across, height)).toBeGreaterThan(100);
+  }
+});
+
+test.each([false, true])(
+  'starts with one picture, with an open panel beside the content: %s',
+  async (open) => {
+    await page.viewport(1600, 800);
+    const commits: string[] = [];
+    await render(
+      <Profiler id="start" onRender={(_, phase) => commits.push(phase)}>
+        <Workspace
+          sidebar={{ label: 'Folders', content: 'Inbox' }}
+          panel={{ id: 'log', label: 'Details', open, onOpenChange: () => undefined, content: 'Words' }}
+        >
+          Text
+        </Workspace>
+      </Profiler>,
+    );
+    await still();
+    expect(commits).toEqual(['mount']);
+  },
+);

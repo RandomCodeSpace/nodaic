@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
+import { onPage } from '@nodaic/ui/internal';
 import { isIsoDate, today, type IsoDate } from './iso.ts';
 
 function never(): () => void {
@@ -30,18 +31,14 @@ export function useValue<Value>(
 /** Runs when the form around the element goes back to its first values. */
 export function useFormReset(element: RefObject<HTMLInputElement | null>, reset: () => void): void {
   useEffect(() => {
-    // The form of a field with `form` can come and go, so ask for it at each reset.
-    const root = element.current?.ownerDocument;
     // The browser changes the fields only after the event, and only if nothing cancels it.
     const later = (event: Event): void => {
+      // The form of a field with `form` can come and go, so ask for it at each reset.
       if (event.target !== element.current?.form) return;
       setTimeout(() => {
         if (!event.defaultPrevented) reset();
       });
     };
-    root?.addEventListener('reset', later, true);
-    return () => {
-      root?.removeEventListener('reset', later, true);
-    };
+    return onPage('reset', later);
   });
 }

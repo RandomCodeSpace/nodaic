@@ -59,6 +59,59 @@ test('a long line breaks only at a space, also inside of the tokens of one word'
   }
 });
 
+/** The place of the first letter of each line on the screen, without the line numbers. */
+function startsOnScreen(): { left: number; top: number }[] {
+  const walker = document.createTreeWalker(box(), NodeFilter.SHOW_TEXT);
+  const starts = new Map<number, { left: number; top: number }>();
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement?.closest('.nd-line-number')) continue;
+    for (let at = 0; at < (node.textContent ?? '').length; at += 1) {
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      const { top, left, width } = range.getBoundingClientRect();
+      const first = starts.get(Math.round(top));
+      if (width > 0 && range.toString().trim() && (!first || left < first.left))
+        starts.set(Math.round(top), { left: Math.round(left), top });
+    }
+  }
+  return [...starts.values()];
+}
+
+test.each(['panel', 'quiet'] as const)(
+  'with line numbers, a line that wraps goes on below its code: %s',
+  async (variant) => {
+    const line = 'git commit -m "keep the room for the copy button"';
+    for (const lines of [3, 100]) {
+      const screen = await render(
+        <Room width={260}>
+          <CodeBlock wrap lineNumbers variant={variant} code={Array(lines).fill(line).join('\n')} />
+        </Room>,
+      );
+      const starts = startsOnScreen();
+      expect(starts.length).toBeGreaterThan(lines);
+      expect(new Set(starts.map(({ left }) => left)).size).toBe(1);
+      expect(box().scrollWidth).toBeLessThanOrEqual(box().clientWidth);
+      await screen.unmount();
+    }
+  },
+);
+
+test.each(['panel', 'quiet'] as const)(
+  'the button covers no letters of the second line: %s',
+  async (variant) => {
+    await render(
+      <Room width={420}>
+        <CodeBlock wrap variant={variant} code={'one two three four '.repeat(12)} />
+      </Room>,
+    );
+    const button = document.querySelector('.nd-code-corner')?.getBoundingClientRect();
+    const [, second] = startsOnScreen();
+    // Above the letters, a line has a free space of more than 3 px.
+    expect((button?.bottom ?? 100) - (second?.top ?? 0)).toBeLessThan(2);
+  },
+);
+
 test('a word that is longer than the block scrolls', async () => {
   await render(
     <Room width={200}>
@@ -96,13 +149,13 @@ test('the copy button shows at the pointer or the focus, and copies a different 
     </>,
   );
   await page.getByText('Text', { exact: true }).hover();
-  const corner = document.querySelector('.nd-code-corner');
-  if (!corner) throw new Error('No button');
+  const icon = document.querySelector('.nd-code-corner .nd-icon');
+  if (!icon) throw new Error('No button');
   expect(document.querySelector('.nd-code-head')).toBeNull();
   // A test on a touch screen always shows it.
-  if (matchMedia('(hover: hover)').matches) expect(getComputedStyle(corner).opacity).toBe('0');
+  if (matchMedia('(hover: hover)').matches) expect(getComputedStyle(icon).visibility).toBe('hidden');
   await userEvent.tab();
-  expect(getComputedStyle(corner).opacity).toBe('1');
+  expect(getComputedStyle(icon).visibility).toBe('visible');
   await userEvent.keyboard('{Enter}');
   expect(write).toHaveBeenCalledWith('pnpm check');
   await expect.element(page.getByRole('status')).toHaveTextContent('Copied');
@@ -129,6 +182,29 @@ test('a long text is few elements, and new lines change only the last part', asy
   // 1 line more, so no line was lost between two parts.
   expect(box().scrollHeight - height).toBeCloseTo(height / 451, -1);
 });
+
+test.each([false, true])(
+  'a long text has all its line breaks, also an empty line at the end of a part (wrap %s)',
+  async (wrap) => {
+    // Lines 100 and 101 are at the two sides of the first break, and line 200 is the last one of its part.
+    const lines = Array.from({ length: 250 }, (_, at) =>
+      [99, 199, 200].includes(at) ? '' : `line ${String(at + 1)}`,
+    );
+    const screen = await render(<CodeBlock code={lines.map(() => 'word').join('\n')} wrap={wrap} />);
+    const height = (): number => box().querySelector('code')?.getBoundingClientRect().height ?? 0;
+    const full = height();
+    await screen.rerender(<CodeBlock code={lines.join('\n')} wrap={wrap} />);
+    expect(box().textContent).toBe(lines.join('\n'));
+    expect(height()).toBeCloseTo(full, 0);
+    // What a person copies with a selection
+    const range = document.createRange();
+    range.selectNodeContents(box());
+    const selection = getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    expect(selection?.toString().trimEnd()).toBe(lines.join('\n'));
+  },
+);
 
 test('a kind has a color, and a line of tokens keeps its elements', async () => {
   const first: CodeToken[] = [
@@ -319,3 +395,33 @@ test('the code has the name of the title, of the label, or "Code"', async () => 
   await screen.rerender(<CodeBlock code="ls" title="Command" />);
   await expect.element(screen.getByRole('group', { name: 'Command' })).toBeVisible();
 });
+
+test.each(['ltr', 'rtl'])(
+  'lines that wrap give the button room only in the first line, in a page %s',
+  async (dir) => {
+    const part = (code: string): ReactElement => (
+      <div dir={dir}>
+        <Room width={296}>
+          <CodeBlock code={code} wrap="anywhere" />
+        </Room>
+      </div>
+    );
+    const { container, rerender } = await render(part('a '.repeat(120)));
+    const corner = container.querySelector('.nd-code-corner')?.getBoundingClientRect() ?? new DOMRect();
+    const linesNow = (): DOMRect[] => {
+      const range = document.createRange();
+      range.selectNodeContents(container.querySelector('.nd-code-part') ?? document.body);
+      return [...range.getClientRects()].filter(({ width }) => width > 20);
+    };
+    const lines = linesNow();
+    expect(lines.length).toBeGreaterThan(3);
+    expect(lines[0]?.right).toBeLessThanOrEqual(corner.left);
+    expect(lines[1]?.right).toBeGreaterThan(corner.left + 8);
+    expect(lines[1]?.top).toBeGreaterThanOrEqual(corner.bottom - 3);
+    // Firefox starts a word that is longer than a line below the button.
+    await rerender(part('abcdefgh'.repeat(30)));
+    const long = linesNow();
+    expect(long.length).toBeGreaterThan(3);
+    expect(long.filter(({ right, top }) => right > corner.left && top < corner.bottom - 3)).toEqual([]);
+  },
+);

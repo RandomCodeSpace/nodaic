@@ -7,7 +7,8 @@ order: 404
 [Three commands](../../../examples/shell-block/basic.tsx)
 
 Use it for a run of commands that belong together. For one command without an output, or for lines of code, use a
-[Code block](code-block.md).
+[Code block](code-block.md). For a panel where a person works with commands, or for an output of thousands of lines, use a
+[Command log](command-log.md).
 
 Give the commands in `entries`, each with its `command` and its `output`. A command has no `$`: the block draws it, and a
 person who copies the text does not get it. Long lines break, so nothing scrolls to the side.
@@ -20,7 +21,8 @@ each one on its own line.
 ## Follow a run
 
 Set `running` while the last command runs. Moving points stand in the place of its `$`, so nothing moves when it ends. Give
-the output again while it grows: only its last part draws again.
+the output again while it grows: only its last part draws again. The codes of a terminal, for example for colors, do not show. The
+block follows the cursor only in the present line, as the [Command log](command-log.md) does.
 
 [An output that grows](../../../examples/shell-block/live.tsx)
 

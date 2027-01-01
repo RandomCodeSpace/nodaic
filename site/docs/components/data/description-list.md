@@ -20,6 +20,13 @@ Set `orientation="vertical"` for long values.
 
 [Two facts](../../../examples/description-list/compact.tsx)
 
+## Put the values at the end
+
+`orientation="between"` puts each value at the end of a row of 24 px, for example for numbers in a column. `detail` is a quiet word before the
+value, in all orientations. If a [meter](meters.md) shows the values too, start the `label` with a `MeterColor`.
+
+[The time of a run](../../../examples/description-list/between.tsx)
+
 ## Show a component as a value
 
 [Values with a tag and a link](../../../examples/description-list/rich.tsx)

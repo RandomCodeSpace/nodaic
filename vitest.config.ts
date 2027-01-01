@@ -1,5 +1,6 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { budgetCommands } from './bench/budget-file.ts';
 import { closed } from './scripts/closed-css.ts';
 
 // `REACT=18 pnpm test` runs the same tests with React 18.
@@ -47,6 +48,7 @@ export default defineConfig({
             enabled: true,
             headless: true,
             screenshotFailures: false,
+            commands: budgetCommands,
             // Pictures for the eye have two pixels for each one of the page.
             provider: playwright({
               // Playwright hides all scroll bars. A person has them.

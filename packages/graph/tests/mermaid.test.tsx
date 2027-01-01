@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { MermaidPicture } from '../src/mermaid/index.ts';
 import { svgToReact } from '../src/mermaid/svg.tsx';
 import { samples } from './mermaid-samples.ts';
+import { timeOf } from '../../ui/tests/time.ts';
 
 const html = (text: string): string => renderToStaticMarkup(<MermaidPicture text={text} />);
 const drawn = (text: string): string => html(text).split('<figcaption')[0] ?? '';
@@ -108,9 +109,10 @@ describe('a text from a person that wants to do harm', () => {
 
   test('a very large diagram stops with an error', () => {
     const large = `sequenceDiagram\n${' A->>B: hello\n'.repeat(200_000)}`;
-    const start = performance.now();
-    expect(() => html(large)).toThrow();
-    expect(performance.now() - start).toBeLessThan(2000);
+    const time = timeOf(() => {
+      expect(() => html(large)).toThrow();
+    });
+    expect(time).toBeLessThan(2000);
   });
 });
 

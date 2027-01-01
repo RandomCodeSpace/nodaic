@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { transform } from 'lightningcss';
 import { parseSync } from 'oxc-parser';
 import { parse } from 'postcss';
+import parser, { type Node } from 'postcss-selector-parser';
 import { describe, expect, test } from 'vitest';
 import { compileCss } from '../../../scripts/build-css.ts';
 import { keyCss, keyless, weights } from '../../../scripts/keyed-css.ts';
@@ -64,6 +65,36 @@ test('each selector keeps its key in the build of an application', () => {
   expect([...found].filter((selector) => !isBar(selector)).toSorted()).toEqual(
     Object.keys(exceptions).toSorted(),
   );
+});
+
+/** The element with this attribute has others in it that the selector asks for. */
+function isAround(node: Pick<Node, 'parent'>): boolean {
+  const { parent } = node;
+  if (!parent) return false;
+  const next = parent.nodes.slice(parent.nodes.findIndex((each) => each === node) + 1);
+  return next.some((each) => each.type === 'combinator' && !/[+~]/.test(each.value)) || isAround(parent);
+}
+
+test('a class that changes gives nothing in its element new styles', () => {
+  // Chromium does that for all elements in it, on the complete page, if a selector has `[class]` on a parent.
+  const found = new Set<string>();
+  for (const css of Object.values(complete))
+    parse(css).walkRules((rule) => {
+      if (!rule.selector.includes('[class')) return;
+      parser((root) => {
+        for (const selector of root.nodes)
+          selector.walkAttributes((node) => {
+            if (node.attribute !== 'class' || !isAround(node)) return;
+            let last = '';
+            selector.walkTags((tag) => {
+              last = tag.value;
+            });
+            found.add(last);
+          });
+      }).processSync(rule.selector);
+    });
+  // The `code` in a `pre` of a text: only these elements get new styles.
+  expect([...found].toSorted()).toEqual(['code', 'kbd', 'samp']);
 });
 
 test.each([...Object.entries(complete), ...files, ...chatFiles])(
@@ -201,54 +232,24 @@ describe('the files for each component', () => {
     expect(tableInPage.exec(page)?.[0]).toBe(familyTable());
   });
 
-  test('each endless mark stops in an inert part, and moves in steps if the application wants it', () => {
-    // A skeleton can be large, and a remote screen would send all of it again and again. So it stays still.
-    const still = new Set(['nd-wait']);
+  // Without a graphics card, a change that moves for 120 ms costs seven pictures, and one endless mark costs 60 each second.
+  // Only the `Spinner` moves, and a timer moves it. A soft edge follows the scroll, and what comes late is a switch.
+  test('nothing moves by itself', () => {
     const faults: string[] = [];
-    for (const file of globSync('{ui,chat,table,dates,graph}/src/**/*.css', { cwd: packages })) {
-      const text = readFileSync(join(packages, file), 'utf8');
-      const steps = /\[data-nd-motion='steps'\][^}]*steps\(/.test(text);
-      for (const [, name = '', rest = ''] of text.matchAll(
-        /animation: (nd-[\w-]+)([^;]*\binfinite\b[^;]*);/g,
-      )) {
-        if (!rest.endsWith('var(--nd-marks, running)')) faults.push(`${file}: ${name} does not stop`);
-        if (!steps && !still.has(name)) faults.push(`${file}: ${name} has no steps`);
-      }
+    for (const file of globSync('{ui,chat,table,dates,graph,docs}/src/**/*.css', { cwd: packages })) {
+      const root = parse(readFileSync(join(packages, file), 'utf8'));
+      root.walkDecls(/^(?:transition|animation)(?!-(?:timeline|range)$)/, ({ prop, value }) => {
+        const each = value.replaceAll(/\([^()]*\)/g, '').split(',');
+        const still = each.every((one) =>
+          /^\s*(?:none|nd-fade-\w+ 1ms linear both|nd-[\w-]+ 0s 300ms both)\s*$/.test(one),
+        );
+        if (prop !== 'animation' || !still) faults.push(`${file}: ${prop}: ${value}`);
+      });
+      root.walkAtRules('media', ({ params }) => {
+        if (params.includes('reduced-motion')) faults.push(`${file}: ${params}`);
+      });
     }
     expect(faults).toEqual([]);
-  });
-
-  test('with "none", each endless mark stands still, and "full" is stronger than the system', () => {
-    const [marks, still] = [new Set<string>(), new Set<string>()];
-    for (const css of files.values())
-      parse(css).walkDecls('animation', ({ value, parent }) => {
-        if (parent?.type !== 'rule' || !('selector' in parent)) return;
-        const { selector } = parent as { selector: string };
-        const key = selector.replaceAll(/\[data-nd-motion=(?:"?|'?)none(?:"?|'?)\] ?/g, '');
-        if (key !== selector && !value.includes('infinite')) still.add(key);
-        else if (value.includes('infinite') && !selector.includes('data-nd-motion')) marks.add(selector);
-      });
-    expect(marks.size).toBeGreaterThan(5);
-    expect([...marks].filter((mark) => !still.has(mark))).toEqual([]);
-    for (const css of files.values())
-      parse(css).walkAtRules('media', (media) => {
-        if (/reduced-motion: ?reduce/.test(media.params) && media.parent?.type === 'atrule')
-          media.walkRules((rule) => {
-            if (rule.selector !== ':root') expect(rule.selector).toContain('full');
-          });
-      });
-  });
-
-  test('a rule for less movement ends with a class, so a change of the attribute is cheap', () => {
-    const wrong: string[] = [];
-    for (const css of files.values())
-      parse(css).walkRules(/data-nd-motion/, ({ selectors }) => {
-        for (const selector of selectors) {
-          const last = selector.split(/[\s>+~]+(?![^()[\]]*[)\]])/).at(-1) ?? '';
-          if (!/^(?:[a-z]*\.nd-|\[data-nd-motion)/.test(last)) wrong.push(selector);
-        }
-      });
-    expect(wrong).toEqual([]);
   });
 
   test('the base has no rule for the page', () => {
@@ -276,6 +277,8 @@ const namesIn = (pattern: string): Set<string> =>
 const changed = [
   // The colors on a surface of a different color
   'ink text dim link focus neutral-text fill fill-press surface edge-line',
+  // The grounds in a pane of a workspace, for all that is in it
+  'canvas code edge-raised raised',
   // A chosen, a filled or a faulty control
   'control-line field-fill on-check on-pressed pressed switch-off switch-on switch-thumb',
   // A chart of Mermaid has its own sizes.

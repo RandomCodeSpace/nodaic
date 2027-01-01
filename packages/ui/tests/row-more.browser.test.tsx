@@ -4,7 +4,6 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { CloseIcon, Dot, Progress, Row, RowList, type RowProps } from '../src/index.ts';
 import { finger, small } from './finger.ts';
-import { movement } from './popups.tsx';
 import { crossed, crossedAreas, kinds as all, Rows, seen, type Kind } from './row-kinds.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -59,12 +58,10 @@ const buttons = (): DOMRect[] =>
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(600, 500);
   await userEvent.hover(document.documentElement, { position: { x: 590, y: 490 } });
 });
 afterEach(() => {
-  movement('');
   document.documentElement.removeAttribute('dir');
 });
 
@@ -80,8 +77,8 @@ describe('a row with `more` and actions, with a mouse', () => {
     expect(crossed(rest)).toEqual([]);
     await userEvent.hover(row(), { position: { x: 60, y: 8 } });
     await expect
-      .poll(() => getComputedStyle(row().querySelector('.nd-row-actions') ?? row()).opacity)
-      .toBe('1');
+      .poll(() => getComputedStyle(row().querySelector('.nd-row-actions .nd-icon') ?? row()).visibility)
+      .toBe('visible');
     const after = seen(row());
     expect(crossed(after)).toEqual([]);
     for (const { name, box } of after) {

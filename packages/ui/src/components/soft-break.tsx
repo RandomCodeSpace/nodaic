@@ -6,5 +6,8 @@ import type { ReactElement } from 'react';
  * have nothing of it.
  */
 export function SoftBreak(): ReactElement {
-  return <span className="nd-break nd" />;
+  return softBreak();
 }
+
+/** The same without a component, for a part that a function can draw without React. */
+export const softBreak = (): ReactElement => <span className="nd-break nd" />;

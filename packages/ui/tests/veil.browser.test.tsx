@@ -1,9 +1,9 @@
 import { useState, type ReactElement } from 'react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, TextInput, Veil } from '../src/index.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const part = (): HTMLElement => {
@@ -52,10 +52,8 @@ const markBox = (): DOMRect =>
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(600, 500);
 });
-afterEach(() => movement(''));
 
 test('the content stays and nobody can use it, and the mark comes late without a jump', async () => {
   const screen = await render(<List loading={false} />);

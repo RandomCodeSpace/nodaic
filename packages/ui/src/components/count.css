@@ -42,7 +42,7 @@
   }
 
   /* An icon must stay clear, so the mark covers only its corner. */
-  svg + .nd-count-place {
+  :where(.nd-icon, svg) + .nd-count-place {
     inset-block-start: -0.625rem;
 
     &::before {

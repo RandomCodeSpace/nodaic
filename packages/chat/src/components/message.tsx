@@ -1,7 +1,7 @@
 'use client';
 
 import { cx, useJoinedRef, withRef } from '@nodaic/ui/internal';
-import { Button, ShowMore } from '@nodaic/ui';
+import { Button, ShowMore, Spinner } from '@nodaic/ui';
 import {
   useContext,
   useEffect,
@@ -204,13 +204,16 @@ export const Message = withRef(function Message(
         </span>
       ) : state ? (
         <div className="nd-message-state nd" data-tone={state === 'failed' ? 'danger' : undefined}>
-          <span
-            className="nd-chat-path nd"
-            aria-hidden="true"
-            data-moving={busy || undefined}
-            data-tone={state === 'failed' ? 'danger' : undefined}
-          />
-          {/* The moving stop shows that the text grows. The words are for a screen reader. */}
+          {busy ? (
+            <Spinner />
+          ) : (
+            <span
+              className="nd-chat-path nd"
+              aria-hidden="true"
+              data-tone={state === 'failed' ? 'danger' : undefined}
+            />
+          )}
+          {/* The spinner shows that the text grows. The words are for a screen reader. */}
           <span
             ref={note}
             className={state === 'growing' && !stateLabel ? 'nd-hidden nd' : 'nd-message-note nd'}

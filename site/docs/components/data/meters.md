@@ -17,8 +17,7 @@ For one value, use a [Meter](../feedback/progress.md).
 | What was added and removed | `DiffMeter` |
 
 The height of a meter is fixed. The width of `GroupMeter`, `ShareMeter` and `ForecastMeter` comes from the place
-around it. `SegmentMeter` and `DiffMeter` are small and go in a line of text. When a value changes, the parts move to
-their new places. They do not move for a user who asks for less movement.
+around it. `SegmentMeter` and `DiffMeter` are small and go in a line of text.
 
 ## Name it, or say that it is decoration
 
@@ -32,10 +31,16 @@ Color alone does not show a state to all users. Write the numbers beside the met
 ## Show the state of each item
 
 Give `states` in their fixed order, and the state of each item in `items`. A state with a `tone` has its color. A state
-without one has the data color of its place in the list.
+without one has the data color of its place in the list. `free` is for a state in which nothing happened yet: it has the light
+color of an empty bar.
 
-`SegmentMeter` shows one segment for each item, in the order of the items. With more than 12 items, it shows one
-segment for each state.
+`SegmentMeter` shows one small part for each item, in the order of the items. With `sorted`, the parts are in the order of the
+states, so it says how far a list of steps is. It is at most 102 px wide, and 54 px with `size="s"`, for a row of a list. If
+the items have no room there, each state is one part.
+
+[How far three tasks are](../../../examples/meters/how-far.tsx)
+
+It is one drawing with one path for each state, so 24 items cost the same as 4.
 
 ## Show a group
 
@@ -51,9 +56,19 @@ Each part of `ShareMeter` is as wide as its share of the sum. The parts have the
 [Space on a disk](../../../examples/meters/shares.tsx)
 
 Give a part a `tone` if it says something, for example if the disk is full. `free` is for the part that nobody uses. `limit`
-draws a mark, and `limitText` is the word below it. `MeterKey` has the words for the colors.
+draws a mark, and `limitText` is the word below it. With `limitTone`, the mark has a color, for example `attention` if something
+happens there. `MeterKey` has the words for the colors.
+
+With `tone`, the first part is the darkest one. If a different part is the most important one, give each part its own `shade`, from
+1 (the strongest) to 5: five shades are easy to tell apart, and also far from the part that is `free`. `MeterKey` takes the same
+parts, and `MeterColor` takes a `shade` for a word in your own list.
+
+[The parts of a memory, from light to dark](../../../examples/meters/shades.tsx)
 
 [A disk with a limit](../../../examples/meters/disk.tsx)
+
+In a cell of a [Table](table.md#compare-with-a-meter), set `whole`: then the bar is as long as its part of this amount. It is 10 px high,
+and its length is exact, also if it is very short. It can have only one part.
 
 ## Show a budget
 
@@ -66,13 +81,13 @@ the words for the three marks, in the same colors.
 ## Show a change
 
 `DiffMeter` shows added in green and removed in red. A part that is not zero is at least 3 px wide. For the numbers
-beside it, use a [DiffCount](diff.md#show-only-the-numbers).
+beside it, use a [DiffCount](code-files.md#show-only-the-numbers).
 
 [Changed files](../../../examples/meters/diff.tsx)
 
 ## Properties
 
-The meters also accept the attributes of a `span`.
+The meters also accept the attributes of a `span`, and `SegmentMeter` those of an `svg`.
 
 [SegmentMeterProps](../../../../packages/ui/src/components/meters.tsx#SegmentMeterProps)
 
@@ -81,6 +96,8 @@ The meters also accept the attributes of a `span`.
 [MeterState](../../../../packages/ui/src/components/meters.tsx#MeterState)
 
 [ShareMeterProps](../../../../packages/ui/src/components/meters.tsx#ShareMeterProps)
+
+[MeterColorProps](../../../../packages/ui/src/components/meters.tsx#MeterColorProps)
 
 [SharePart](../../../../packages/ui/src/components/meters.tsx#SharePart)
 

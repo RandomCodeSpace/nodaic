@@ -2,7 +2,7 @@ import '../src/looks/paper-fonts.css';
 import '../src/looks/transit-fonts.css';
 import './rooms.css';
 import { useRef, useState, type ReactElement } from 'react';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -39,6 +39,7 @@ import {
   Prose,
   RadioGroup,
   Row,
+  Rows,
   RowList,
   ScrollArea,
   Select,
@@ -56,7 +57,6 @@ import {
   Text,
   TextArea,
   TextInput,
-  Theme,
   Tile,
   Tooltip,
   TooltipProvider,
@@ -64,7 +64,7 @@ import {
   flash,
   usePanelStand,
 } from '../src/index.ts';
-import { expectNoFaults, setLook } from './setup.ts';
+import { expectNoFaults, setLook, expectNoFaultsInAnyLook } from './setup.ts';
 
 describe('a second line of a choice', () => {
   test.each([
@@ -838,6 +838,8 @@ test('an item of a menu can be a link, and its icon has the size of our icons', 
       </MenuItem>
     </Menu>,
   );
+  // The code of an open menu comes after the page.
+  await expect.element(page.getByRole('menuitem', { name: /^Save/ })).toBeVisible();
   const item = page.getByRole('menuitem', { name: /^Save/ }).element();
   expect([item.tagName, item.getAttribute('href'), item.getAttribute('rel')]).toEqual([
     'A',
@@ -962,6 +964,53 @@ test('an icon in a link stays in its line if the page makes each drawing a block
   reset.remove();
 });
 
+const colorOf = (name: string): string => {
+  const found = [...document.querySelectorAll('.nd-link, .nd-button')].find(
+    (one) => one.textContent === name,
+  );
+  if (!found) throw new Error(`No ${name}`);
+  return getComputedStyle(found).color;
+};
+
+test.each(['paper', 'transit'])(
+  'a quiet link has the color of a quiet button with the same tone: %s',
+  async (look) => {
+    // The mouse can still be where a different test left it, and a link below it has its hover color.
+    document.documentElement.style.pointerEvents = 'none';
+    onTestFinished(() => {
+      document.documentElement.style.pointerEvents = '';
+      setLook('paper', 'light');
+    });
+    const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
+    await render(
+      <Stack>
+        {tones.map((tone) => (
+          <p key={tone}>
+            <Link quiet tone={tone} href="#log">
+              {`${tone} link`}
+            </Link>
+            <Link quiet tone={tone} onClick={() => undefined}>
+              {`${tone} press`}
+            </Link>
+            <Button variant="quiet" tone={tone}>
+              {`${tone} button`}
+            </Button>
+          </p>
+        ))}
+      </Stack>,
+    );
+    for (const scheme of ['light', 'dark']) {
+      setLook(look, scheme);
+      for (const tone of tones) {
+        await expect.poll(() => colorOf(`${tone} link`), { message: tone }).toBe(colorOf(`${tone} button`));
+        expect(colorOf(`${tone} press`), tone).toBe(colorOf(`${tone} button`));
+      }
+      expect(new Set(tones.map((tone) => colorOf(`${tone} link`))).size).toBe(tones.length);
+      await expectNoFaults();
+    }
+  },
+);
+
 test('a complete card presses the link in its title, and a button in it works alone', async () => {
   const [open, remove] = [vi.fn<() => void>(), vi.fn<() => void>()];
   await render(
@@ -1024,7 +1073,7 @@ test('a scroll area without a surface has a soft edge at the side with more', as
 
 const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
 
-test('flash stays for a moment without movement, and a second call starts the time again', async () => {
+test('flash stays for a moment, and a second call starts the time again', async () => {
   document.documentElement.dataset['ndMotion'] = 'none';
   await render(<Button>Here</Button>);
   const button = document.querySelector('button');
@@ -1036,7 +1085,7 @@ test('flash stays for a moment without movement, and a second call starts the ti
   await wait(900);
   flash(button);
   await wait(900);
-  expect(button.dataset['ndFlash']).toBe('still');
+  expect(button.dataset['ndFlash']).toBe('');
   await expect.poll(() => button.dataset['ndFlash'], { timeout: 2000 }).toBeUndefined();
   delete document.documentElement.dataset['ndMotion'];
 });
@@ -1091,22 +1140,39 @@ test.each([
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('a skeleton fills its place, and a busy dot moves only if the user permits it', async () => {
-  const screen = await render(
+const placeOf = (selector: string): number[] => {
+  const box = document.querySelector(selector)?.getBoundingClientRect();
+  return [box?.left ?? -1, box?.top ?? -1, box?.width ?? -1];
+};
+
+test('the rows of a list come at the place of their skeleton', async () => {
+  const screen = await render(<Skeleton size="row" tile lines={3} />);
+  const [tile, line, row] = [
+    placeOf('.nd-skeleton-line'),
+    placeOf('.nd-skeleton-line:nth-child(2)'),
+    placeOf('.nd-skeleton-row'),
+  ];
+  const height = document.querySelector('.nd-skeleton')?.getBoundingClientRect().height;
+  const rows = ['a', 'b', 'c'].map((id) => ({
+    id,
+    title: 'Row',
+    detail: 'Words',
+    tile: { text: 'R', series: 1 } as const,
+  }));
+  await screen.rerender(<Rows label="Threads" fits rows={rows} />);
+  expect(placeOf('.nd-items-tile')).toEqual(tile);
+  expect(placeOf('.nd-items-row')).toEqual(row);
+  expect(placeOf('.nd-items-name')[0]).toBe(line[0]);
+  expect(document.querySelector('.nd-items')?.getBoundingClientRect().height).toBe(height);
+});
+
+test('a skeleton fills its place', async () => {
+  await render(
     <div ref={(element) => element?.style.setProperty('height', '200px')}>
       <Skeleton size="block" />
     </div>,
   );
   expect(document.querySelector('.nd-skeleton-line')?.getBoundingClientRect().height).toBe(200);
-  await screen.rerender(<Dot busy label="Works" />);
-  const dot = document.querySelector('.nd-dot');
-  expect(dot?.getAnimations()).toHaveLength(1);
-  await screen.rerender(
-    <Theme look="paper" motion="less">
-      <Dot busy label="Works" />
-    </Theme>,
-  );
-  expect(document.querySelector('.nd-dot')?.getAnimations()).toHaveLength(0);
 });
 
 const invitations = (chosen: boolean): ReactElement => (
@@ -1186,4 +1252,40 @@ test.each(
   }
   const corners = grounds.map((part) => getComputedStyle(part).borderTopLeftRadius);
   expect(new Set(corners).size).toBe(1);
+});
+
+test('a line can have a tone, and its text at the start', async () => {
+  const { container } = await render(
+    <>
+      <Separator>or</Separator>
+      <Separator tone="danger" align="start">
+        This part goes away
+      </Separator>
+    </>,
+  );
+  const [plain, danger] = [...container.querySelectorAll('.nd-separator')].map((line) => ({
+    before: Number.parseFloat(getComputedStyle(line, '::before').inlineSize),
+    color: getComputedStyle(line).color,
+  }));
+  expect(danger?.before).toBe(24);
+  expect(plain?.before).toBeGreaterThan(100);
+  expect(danger?.color).not.toBe(plain?.color);
+  await expectNoFaultsInAnyLook();
+});
+
+test('a compact list has rows of 28 px, and with `tight` of 24 px, or of 28 px with their line', async () => {
+  for (const [compact, lines, height] of [
+    [true, false, 28],
+    ['tight', false, 24],
+    ['tight', true, 28],
+  ] as const) {
+    const screen = await render(
+      <List compact={compact} lines={lines}>
+        <ListItem title="claim.go" />
+        <ListItem title="queue.go" />
+      </List>,
+    );
+    expect(screen.container.querySelector('.nd-list-item + *')?.getBoundingClientRect().height).toBe(height);
+    await screen.unmount();
+  }
 });

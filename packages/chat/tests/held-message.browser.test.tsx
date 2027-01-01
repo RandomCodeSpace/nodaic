@@ -3,7 +3,6 @@ import type { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { movement } from '../../ui/tests/popups.tsx';
 import { Composer, Conversation, Message, MessageActions } from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -269,8 +268,6 @@ test.each([
   async (look, scheme) => {
     setLook(look, scheme);
     // The ground of a pressed button fades out, and WebKit gives the color of the middle of it.
-    movement('0s');
-    onTestFinished(() => movement(''));
     await render(
       <Message
         id="held"

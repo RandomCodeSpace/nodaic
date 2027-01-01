@@ -19,7 +19,7 @@ import {
   useBackButton,
   type OpenDetails,
 } from '../src/index.ts';
-import { gone, movement, names, open, parts, popup, settle, trigger, wait } from './popups.tsx';
+import { gone, names, open, parts, popup, settle, trigger, wait } from './popups.tsx';
 import './rooms.css';
 
 const nothing = (): void => undefined;
@@ -37,12 +37,10 @@ const start = location.href;
 
 beforeEach(async () => {
   await page.viewport(1000, 700);
-  movement('0s');
   // The page of the test, and the state of a router in it.
   history.pushState({ router: 1 }, '');
 });
 afterEach(async () => {
-  movement('');
   await wait(100);
   expect(depth()).toBe(0);
   expect(location.href).toBe(start);
@@ -375,7 +373,7 @@ describe('Back', () => {
   });
 
   test('a page of the application gets its entry also after a move that the browser refused', async () => {
-    const refuse = vi.spyOn(history, 'back').mockImplementation(nothing);
+    const refuse = vi.spyOn(history, 'go').mockImplementation(nothing);
     const screen = await render(<Page />);
     try {
       await screen.getByRole('button', { name: 'Sound' }).click();
@@ -530,15 +528,9 @@ describe('data-nd-popup', () => {
     expect(shown()).toEqual([]);
     await open(name);
     expect(shown()).toEqual([kind]);
-    // The attribute goes away when the closing starts, and not at its end. On a slow computer, a key needs half a second.
-    movement('5000ms');
     await userEvent.keyboard('{Escape}');
-    await wait(100);
-    // These have a movement at the end.
-    if (/^(?:Popover|Dialog|Drawer|ConfirmDialog)$/.test(name)) expect(popup(name)).not.toBeNull();
-    expect(shown()).toEqual([]);
-    for (const animation of document.getAnimations()) animation.finish();
     await gone(name);
+    expect(shown()).toEqual([]);
   });
 
   test('a reader and a search have it, and a tooltip does not', async () => {

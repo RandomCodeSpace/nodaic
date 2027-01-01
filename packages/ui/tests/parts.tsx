@@ -74,6 +74,75 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
     />
   ),
+  ChoiceButton: (
+    <ui.ChoiceButton
+      icon={<ui.FileIcon />}
+      marks={[
+        { shape: 'shield', tone: 'success', icon: <ui.CheckIcon />, label: 'Checked' },
+        { shape: 'circle', tone: 'attention', icon: '!', label: 'Low ink' },
+      ]}
+      detail="A4"
+    >
+      Office printer
+    </ui.ChoiceButton>
+  ),
+  ChoiceMenu: (
+    <ui.ChoiceMenu
+      defaultOpen
+      label="Printer"
+      searchLabel="Search printers"
+      trigger={<ui.Button>Office printer</ui.Button>}
+      defaultValue="office"
+      groups={[
+        {
+          label: 'Second floor',
+          hint: 'pages a minute',
+          options: [
+            {
+              value: 'office',
+              label: 'Office printer',
+              icon: <ui.FileIcon />,
+              mark: <ui.StarIcon />,
+              hint: 30,
+            },
+            { value: 'photo', label: 'Photo printer', note: 'It needs photo paper.' },
+            { value: 'old', label: 'Old printer', disabled: true, reason: 'No paper' },
+          ],
+        },
+      ]}
+      values={(printer) =>
+        printer === 'office'
+          ? [
+              {
+                label: 'Paper',
+                value: 'a4',
+                onValueChange: nothing,
+                options: [
+                  { value: 'a4', label: 'A4', hint: 'Default' },
+                  { value: 'a3', label: 'A3', disabled: true, reason: 'Not in the tray' },
+                ],
+              },
+            ]
+          : []
+      }
+      foot="2 hidden printers"
+      settings={[
+        {
+          label: 'Color',
+          value: 'black',
+          onValueChange: nothing,
+          options: [
+            { value: 'black', label: 'Black' },
+            { value: 'full', label: 'Full color', icon: <ui.AlertIcon />, tone: 'attention' },
+          ],
+          note: 'Uses only black ink.',
+          warning: 'The ink is low.',
+        },
+        { text: '2 jobs wait', actions: <ui.Link href="/jobs">Show</ui.Link> },
+        { label: 'Two sides', detail: 'saves paper', checked: true, onCheckedChange: nothing },
+      ]}
+    />
+  ),
   ChoiceCards: (
     <ui.ChoiceCards
       multiple
@@ -101,22 +170,56 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Code: <ui.Code>pnpm build</ui.Code>,
-  CodeView: (
-    <ui.CodeView
-      label="src/session.ts"
-      code={'const minutes = 45;\nstart(minutes);\nend();\n'}
-      added={[1]}
-      removed={[[3, 3]]}
-      gone={[
-        { before: 2, lines: ['wait(minutes);'] },
-        { before: 4, lines: ['a', 'b'] },
+  CodeFiles: (
+    <ui.CodeFiles
+      label="Changes"
+      files={[
+        {
+          path: 'src/session.ts',
+          oldPath: 'src/store.ts',
+          status: 'renamed',
+          hunks: [
+            {
+              oldStart: 12,
+              newStart: 12,
+              title: 'function create()',
+              lines: [
+                { kind: 'context', text: 'const session = {' },
+                { kind: 'removed', text: '  minutes: 30,' },
+                { kind: 'added', text: '  minutes: 45,' },
+                { kind: 'context', text: '};' },
+                { kind: 'no-newline' },
+              ],
+            },
+          ],
+        },
+        {
+          path: 'src/start.ts',
+          code: 'const minutes = 45;\nstart(minutes);\nend();\n',
+          addedLines: [1],
+          removedLines: [[3, 3]],
+          gone: [
+            { before: 2, lines: ['wait(minutes);'] },
+            { before: 4, lines: ['a', 'b'] },
+          ],
+        },
+        { path: 'src/large.ts', state: 'large' },
       ]}
-      html={(line) => (line === 1 ? '<span class="hljs-keyword">const</span> minutes = 45;' : undefined)}
-      line={2}
-      selected={[1, 2]}
-      onSelectedChange={() => undefined}
-      marks={[{ line: 2, from: 0, to: 5 }]}
-      currentMark={0}
+      aside={() => <ui.Button size="small">Open</ui.Button>}
+      onNeedLines={() => undefined}
+      onMoreLines={() => undefined}
+      hunkActions={() => [
+        { label: 'Copy', icon: <ui.CopyIcon />, onClick: () => undefined },
+        {
+          label: 'Revert',
+          icon: <ui.ArrowLeftIcon />,
+          onClick: () => undefined,
+          offReason: 'A different part is being reverted',
+        },
+      ]}
+      onLinesPress={() => undefined}
+      places={[{ id: 'a', path: 'src/session.ts', side: 'new', line: 13 }]}
+      renderPlace={() => 'Is this long enough?'}
     />
   ),
   CodeBlock: (
@@ -135,6 +238,23 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       entries={[{ command: 'pnpm install', output: 'Done in 4.1s' }, { command: 'pnpm build --mode "a"' }]}
     />
   ),
+  CommandLog: (
+    <ui.CommandLog
+      label="The terminal"
+      entries={[
+        { id: 'a', command: 'pnpm build', output: 'built 214 pages\n', result: '1.9 s' },
+        {
+          id: 'b',
+          command: 'pnpm check --all',
+          output: ['3 pages', '1 fault'],
+          state: 'failed',
+          result: 'exit 1',
+        },
+      ]}
+      actions={<ui.Button size="small">Send</ui.Button>}
+    />
+  ),
+  CommandPrompt: <ui.CommandPrompt label="Command" value="" onValueChange={nothing} onRun={nothing} />,
   ColorChoice: (
     <ui.ColorChoice
       label="Color of the label"
@@ -185,11 +305,27 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.MenuItem>Copy</ui.MenuItem>
     </ui.ContextMenu>
   ),
+  Covered: (
+    <ui.Covered value={false}>
+      <ui.Button>Save</ui.Button>
+    </ui.Covered>
+  ),
+  CutText: <ui.CutText>feature/keep-the-order-of-a-queue</ui.CutText>,
   CopyButton: <ui.CopyButton text="abc" />,
   CornerNotice: (
     <ui.CornerNotice title="Allow messages?" actions={<ui.Button>Allow</ui.Button>}>
       You get one when a run ends.
     </ui.CornerNotice>
+  ),
+  CountFilter: (
+    <ui.CountFilter
+      label="Show only"
+      defaultValue="work"
+      options={[
+        { value: 'work', label: 'running', count: 4, tone: 'work' },
+        { value: 'ended', label: 'ended', count: 34 },
+      ]}
+    />
   ),
   Count: (
     <ui.Count count={120} label="120 new messages">
@@ -208,49 +344,6 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.Dialog defaultOpen trigger={<ui.Button>Rename</ui.Button>} title="Rename">
       Text
     </ui.Dialog>
-  ),
-  Diff: (
-    <ui.Diff
-      path="src/session.ts"
-      oldPath="src/store.ts"
-      status="renamed"
-      hunks={[
-        {
-          oldStart: 12,
-          newStart: 12,
-          title: 'function create()',
-          lines: [
-            { kind: 'context', text: 'const session = {' },
-            { kind: 'removed', text: '  minutes: 30,' },
-            { kind: 'added', text: '  minutes: 45,' },
-            { kind: 'context', text: '};' },
-            { kind: 'no-newline' },
-          ],
-        },
-      ]}
-      aside={<ui.Button size="small">Open</ui.Button>}
-      hunkActions={() => [
-        { label: 'Copy', icon: <ui.CopyIcon />, onClick: () => undefined },
-        {
-          label: 'Revert',
-          icon: <ui.ArrowLeftIcon />,
-          onClick: () => undefined,
-          offReason: 'A different part is being reverted',
-        },
-      ]}
-      comments={[
-        { id: 'a', side: 'new', line: 13, text: 'Is this safe?' },
-        { id: 'b', side: 'old', line: 80, text: 'Use the clock.', lostReason: 'The line went away.' },
-      ]}
-      drafts={[
-        { id: 'c', side: 'old', line: 13, text: 'Why?' },
-        { id: 'd', side: 'new', line: 90, text: 'Explain it.', lostReason: 'The line went away.' },
-      ]}
-      commentPlaceholder="Your comment"
-      onDraftsChange={() => undefined}
-      onCommentAdd={() => undefined}
-      onCommentRemove={() => undefined}
-    />
   ),
   Disclosure: (
     <ui.Disclosure summary="More" name="faq" defaultOpen>
@@ -276,6 +369,30 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Dot: <ui.Dot tone="danger" label="Failed" />,
+  TaskList: (
+    <ui.TaskList
+      label="Tasks"
+      defaultOpen
+      tasks={[
+        { id: 'a', title: 'Read the page', state: 'done', end: '14:02' },
+        { id: 'b', title: 'Check the colors', state: 'running' },
+        { id: 'c', title: 'Run the tests', state: 'waiting', detail: 'Waits for: Check the colors' },
+        { id: 'd', title: 'Write the answer', state: 'open' },
+      ]}
+    />
+  ),
+  ChangedFiles: (
+    <ui.ChangedFiles
+      label="Changes"
+      current="src/theme.css"
+      onOpen={() => undefined}
+      files={[
+        { path: 'src/page.html', added: 12, removed: 3 },
+        { path: 'src/theme.css', added: 1, removed: 0 },
+      ]}
+    />
+  ),
+  StateIcon: <ui.StateIcon icon={<ui.SparkIcon />} tone="work" label="Works" />,
   Drawer: (
     <ui.Drawer defaultOpen trigger={<ui.Button>Details</ui.Button>} title="Details">
       Text
@@ -303,7 +420,12 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.Field>
   ),
   Fieldset: (
-    <ui.Fieldset legend="Address" hint="Where we send it" error="Write a street or a box">
+    <ui.Fieldset
+      legend="Address"
+
+      hint="Where we send it"
+      error="Write a street or a box"
+    >
       <ui.TextInput aria-label="Street" />
     </ui.Fieldset>
   ),
@@ -355,7 +477,6 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.IconChoice
       label="Icon of the list"
       defaultValue="file"
-      series={3}
       options={[
         { value: '', label: 'No icon' },
         { value: 'file', label: 'File', icon: <ui.FileIcon /> },
@@ -379,6 +500,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   Kbd: <ui.Kbd>Esc</ui.Kbd>,
   Lightbox: <ui.Lightbox label="View image" images={[{ src: '/photo.jpg', alt: 'Bridge' }]} />,
+  LineRemark: (
+    <ui.LineRemark text="Is this long enough?" reason="Line 12 went away" onRemove={() => undefined} />
+  ),
+  LineRemarkField: (
+    <ui.LineRemarkField
+      label="Remark on line 12"
+      value="A text"
+      onValueChange={() => undefined}
+      onAdd={() => undefined}
+      onCancel={() => undefined}
+    />
+  ),
   Link: (
     <ui.Link href="https://example.com" external>
       Example
@@ -441,6 +574,26 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.Note>
   ),
   NumberInput: <ui.NumberInput aria-label="Runners" defaultValue={4} min={1} max={4} name="runners" />,
+  Pane: <ui.Pane label="Facts">Three files</ui.Pane>,
+  PaneFoot: (
+    <ui.PaneFoot start={<ui.Button>Send</ui.Button>} note="3 files not saved">
+      <ui.Button variant="primary">Publish…</ui.Button>
+    </ui.PaneFoot>
+  ),
+  PanePage: (
+    <ui.PanePage
+      title="Agents"
+      above="Write the notes"
+      onBack={nothing}
+      tools={
+        <ui.IconButton size="small" label="Search">
+          <ui.SearchIcon />
+        </ui.IconButton>
+      }
+    >
+      Three agents
+    </ui.PanePage>
+  ),
   Pagination: <ui.Pagination label="Pages" count={12} defaultValue={3} />,
   PasswordInput: <ui.PasswordInput aria-label="Password" />,
   PinInput: <ui.PinInput aria-label="Code" defaultValue="123" />,
@@ -591,6 +744,55 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.ShowMore>
   ),
   SkipLink: <ui.SkipLink href="#content" />,
+  InlineForm: (
+    <ui.InlineForm actions={<ui.Button type="submit">Add</ui.Button>} note="The name is necessary.">
+      <ui.TextInput aria-label="Name" />
+    </ui.InlineForm>
+  ),
+  ListCell: (
+    <ui.ListCell tone="warning" numeric detail="of 9 GB" share={0.4}>
+      4 GB
+    </ui.ListCell>
+  ),
+  MeterColor: <ui.MeterColor part={2} tone="neutral" />,
+  ViewerPlace: (
+    <ui.ViewerPlace foot="Message">
+      <ui.Stack padding="s">
+        <ui.Lightbox label="Pictures" images={[{ src: '/a.png', alt: 'A chart' }]} />
+      </ui.Stack>
+    </ui.ViewerPlace>
+  ),
+  PathField: (
+    <ui.PathField label="Folder" value="/home/ada" placeholder="Name or path" onValueChange={nothing} />
+  ),
+  Question: (
+    <ui.Question open title="Remove the list?" actions={<ui.Button>Remove</ui.Button>} onCancel={nothing}>
+      <ui.Button>Remove the list…</ui.Button>
+    </ui.Question>
+  ),
+  InfoTip: <ui.InfoTip label="the log">A log that is older is deleted each night.</ui.InfoTip>,
+  Setting: (
+    <ui.Setting
+      icon={<ui.ArchiveIcon />}
+      title="Backups"
+      help="Copies your files each night."
+      more="It keeps the last 7 copies."
+      answer={{ kind: 'saved', onUndo: nothing }}
+      risk
+      defaultChecked
+    />
+  ),
+  SettingGroup: (
+    <ui.SettingGroup
+      title="Files"
+
+      detail="Two rules"
+      aside={<ui.Button size="small">Check</ui.Button>}
+      risk
+    >
+      <ui.Setting title="Backups" />
+    </ui.SettingGroup>
+  ),
   Skeleton: <ui.Skeleton lines={3} />,
   Slider: (
     <ui.Slider
@@ -719,6 +921,52 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.List>
     </ui.RowLinks>
   ),
+  RowsBand: (
+    <ui.RowsBand
+      label="Next"
+      wide={320}
+      rows={[
+        { id: 'check', title: 'Check of the parts', detail: 'gateway', beside: 'Thu 01:42', end: 'in 15 h' },
+      ]}
+      onOpen={nothing}
+      onOpenAll={nothing}
+    />
+  ),
+  Rows: (
+    <ui.Rows
+      label="Threads"
+      sections={[
+        {
+          id: 'wait',
+          title: 'Waiting',
+          rows: [
+            {
+              id: 'a',
+              title: 'Move the queue',
+              tile: { text: 'G', series: 2, label: 'gateway' },
+              state: { tone: 'attention', label: 'Question', text: 'Which queue may stop?', more: 'staging' },
+              since: '2026-03-02T09:14:00Z',
+              signs: [
+                { icon: <ui.EditIcon />, label: 'Draft' },
+                { text: '+2', label: 'Two more' },
+              ],
+              strong: true,
+              meter: {
+                states: [{ value: 'done', label: 'done', tone: 'success' }],
+                items: ['done'],
+                text: '1 of 1',
+              },
+              rows: [{ id: 'b', title: 'Write the test', detail: 'worker', end: '3' }],
+            },
+          ],
+        },
+      ]}
+      cards
+      current="a"
+      onOpen={() => undefined}
+      actions={() => [{ value: 'pin', label: 'Pin', icon: <ui.PinIcon />, inRow: true }]}
+    />
+  ),
   RowList: (
     <ui.RowList label="Files">
       <ui.RowGroup title="Today" end="2">
@@ -811,6 +1059,19 @@ export const beside: Partial<Record<string, ReactElement>> = {
 
 /** Components that need another one around them. The second function gives this one. */
 export const inside: Record<string, readonly [ReactElement, (part: ReactElement) => ReactElement]> = {
+  PaneQuestion: [
+    <ui.PaneQuestion
+      key=""
+      defaultOpen
+      trigger={<ui.Button>Publish…</ui.Button>}
+      title="Publish this version?"
+      confirmLabel="Publish"
+      onConfirm={nothing}
+    >
+      <p data-own-content>Text</p>
+    </ui.PaneQuestion>,
+    (part) => <ui.PaneFoot>{part}</ui.PaneFoot>,
+  ],
   RowPress: [
     <ui.RowPress key="" onClick={() => undefined}>
       Run 1482

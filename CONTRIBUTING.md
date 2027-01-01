@@ -8,6 +8,7 @@ pnpm dev        # the example application, with fast reload
 pnpm check      # format, lint, types and the tests without a browser
 pnpm test:browser   # the components in Chromium, Firefox and WebKit
 pnpm test:e2e   # the built pages, with the strict content policy and axe
+pnpm budgets    # writes what each component costs now, see bench/README.md
 ```
 
 ## Folders
@@ -22,6 +23,7 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 | `packages/chat` | Components for a conversation with an assistant |
 | `packages/table` | A table for many rows: sort, filters, selection, pages and export |
 | `packages/dates` | A calendar, and fields for a date, a range of dates and a time |
+| `bench` | What each component costs: the budgets, and the measures of time. See [its page](bench/README.md) |
 | `examples/pipeline` | An application that uses all of it. The browser tests run on it |
 
 ## Only the layout is open
@@ -62,7 +64,9 @@ imports in the sources (`packages/ui/scripts/css-parts.ts`). The order of these 
    entries, from right to left, and with CSS that attacks it. Mark an element that the application gives with
    `data-own-content`.
 3. Add a correct use and a wrong use of each new rule to `packages/ui/tests/values.types.tsx`.
-4. Write its page, see [Pages](#pages).
+4. Run `pnpm budgets`: it writes the budget of the component. If a list uses it, or if it is closed at first, give it a
+   usual form in `bench/forms.tsx`.
+5. Write its page, see [Pages](#pages).
 
 ## Rules for a component
 
@@ -78,10 +82,15 @@ works. Do not use `:dir()`, because build tools replace it with languages. Use l
 it uses.
 
 **Use the element of the browser if it does the full job.** A checkbox, a radio button, a switch, a
-select, a progress bar, a disclosure and the navigation drawer of `Shell` are native elements here. For
-dialogs, drawers, popovers, tabs and comboboxes, use [Base UI](https://base-ui.com). A menu and a tooltip are code of
-Nodaic, because a long list can have one in each row: `menu-control.ts` and `tooltip-control.ts` listen one time for
-the complete page.
+select, a progress bar, a disclosure and the navigation drawer of `Shell` are native elements here. A combobox, a toast
+and a toolbar use [Base UI](https://base-ui.com). A menu and a tooltip are code of Nodaic, because a long list can have
+one in each row: `menu-control.ts` and `tooltip-control.ts` listen one time for the complete page.
+
+**Windows and popovers.** Use `Window` for a window above the page, and `Floating` for a panel beside something. Both
+use one engine, `layers.ts`: it knows the newest part, and gives it `Escape`, a press outside and Back. The rest of the page
+gets `aria-hidden` while a window is open, and `behind.ts` keeps the focus and the presses away from it. Do not use `inert` for
+much content: the browser gives each element in it a new style. A script asks `isOff()` if a part is out of use. A closed part has no element and no listener. An element of the browser
+(`<dialog>` or `popover`) is above all other parts, so a list or a message could not stand above it.
 
 **Popups.** A popup goes into the container from `usePortalContainer()`, so that it keeps the look of the
 `Theme` around it. It has the class `nd-popup`, and a row in a list has the class `nd-option`.

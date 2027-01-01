@@ -1,6 +1,6 @@
 'use client';
 
-import { toneOrNone, useScrollMark } from '@nodaic/ui/internal';
+import { followKeyboard, toneOrNone, useScrollMark } from '@nodaic/ui/internal';
 import { ArrowRightIcon, IconButton, type NativeProps, type Tone } from '@nodaic/ui';
 import {
   memo,
@@ -191,20 +191,15 @@ const Line = memo(
 
 /** The keyboard of a phone makes only the visual part of the window smaller, and CSS does not know it. */
 function useVisibleHeight(box: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
-    const view = window.visualViewport;
-    if (!view) return undefined;
-    const update = (): void => {
-      // With two fingers, the user also makes this part smaller. That is no keyboard.
-      const height = Math.round(view.height * view.scale);
-      const full = document.documentElement.clientHeight;
-      // The part above the text has a largest height too.
-      const composer = box.current?.parentElement;
-      if (height < full - 1) composer?.style.setProperty('--nd-composer-view', `${String(height)}px`);
-      else composer?.style.removeProperty('--nd-composer-view');
-    };
-    update();
-    view.addEventListener('resize', update);
-    return () => view.removeEventListener('resize', update);
-  }, [box]);
+  useEffect(
+    () =>
+      followKeyboard((keyboard) => {
+        // The part above the text has a largest height too.
+        const composer = box.current?.parentElement;
+        if (keyboard)
+          composer?.style.setProperty('--nd-composer-view', `${String(Math.round(keyboard.height))}px`);
+        else composer?.style.removeProperty('--nd-composer-view');
+      }),
+    [box],
+  );
 }

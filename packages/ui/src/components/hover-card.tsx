@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { onPageAll } from './page-events.ts';
+import { directionOf, isRtl } from './direction.ts';
 import type { OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { hoverAttribute, useHover } from './hover-control.ts';
@@ -17,6 +19,7 @@ import type { NativeProps } from './native-props.ts';
 import { moveBeside, popupTarget, roomBeside } from './place-beside.ts';
 import { usePopup, type Closing } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
+import { useHidden } from './use-hidden.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { withRef } from './with-ref.ts';
@@ -93,7 +96,7 @@ export const HoverCard = withRef(function HoverCard(
 interface CardProps {
   link: { current: HTMLElement | null };
   card: { current: HTMLDivElement | null };
-  close: (reason: 'escape' | 'outside') => boolean;
+  close: (reason: 'escape' | 'outside' | 'hidden') => boolean;
   children: ReactNode;
 }
 
@@ -105,6 +108,7 @@ function Card({ link, card, close, children }: CardProps): ReactElement | null {
   const [control, setControl] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setControl(link.current), [link]);
 
+  useHidden(() => close('hidden'));
   const latest = useRef(close);
   useEffect(() => {
     latest.current = close;
@@ -132,32 +136,24 @@ function Card({ link, card, close, children }: CardProps): ReactElement | null {
   useLayoutEffect(() => {
     if (!control || !box.current) return undefined;
     const place = box.current;
-    const { direction } = getComputedStyle(control);
+    const align = isRtl(control) ? 'right' : 'left';
     const update = (): void => {
       const from = control.getBoundingClientRect();
-      moveBeside(
-        place,
-        from,
-        roomBeside(from, 'bottom', place.offsetHeight).side,
-        direction === 'rtl' ? 'right' : 'left',
-      );
+      moveBeside(place, from, roomBeside(from, 'bottom', place.offsetHeight).side, align);
     };
     update();
-    place.dir = direction;
     const size = new ResizeObserver(update);
     size.observe(place);
-    window.addEventListener('scroll', update, { capture: true, passive: true });
-    window.addEventListener('resize', update);
+    const end = onPageAll(['scroll', 'resize'], update);
     return () => {
       size.disconnect();
-      window.removeEventListener('scroll', update, { capture: true });
-      window.removeEventListener('resize', update);
+      end();
     };
   }, [control]);
 
   if (!control) return null;
   return createPortal(
-    <div ref={box} className="nd-hover-position nd">
+    <div ref={box} className="nd-hover-position nd" dir={directionOf(control)}>
       <div ref={card} className="nd-hover-card nd" data-nd-popup="hover-card">
         {children}
       </div>

@@ -8,7 +8,7 @@ order: 901
 
 Put each `Message` in one `Conversation`. The list stays at the end while a text grows. If the user scrolls
 up, also by some pixels, the text stays there, and the list follows again only when the user is at the end. A button goes to
-the newest message. For events that are not a conversation, use a
+the newest message. While a person selects text, the list waits, and it goes to its end when the selection is gone. For events that are not a conversation, use a
 [Timeline](../components/data/timeline.md).
 
 ## Load older messages and keep the field in view

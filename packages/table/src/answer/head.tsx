@@ -1,10 +1,13 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, type MenuButton } from '@nodaic/ui';
-import { icon } from '@nodaic/ui/internal';
+import {
+  FilterIcon,
+  GroupIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronDownIcon,
+  type MenuButton,
+} from '@nodaic/ui';
 import type { ReactElement } from 'react';
 import { headButton, moveInHeads } from '../head-keys.ts';
-
-export const FilterIcon = icon('FilterIcon', 'M2.5 4h11M4.5 8h7M6.5 12h3');
-export const GroupIcon = icon('GroupIcon', 'M2.5 3.5h11M5.5 8h8M5.5 12.5h8');
 
 /** What is active in a column. The icon of its head shows the first one. */
 export interface Active {

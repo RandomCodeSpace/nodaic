@@ -1,0 +1,15 @@
+/* An application can put a part of its page above the shade of a window. */
+.test-high {
+  position: fixed;
+  inset: 4px 4px auto auto;
+  z-index: 9999;
+}
+
+.test-long {
+  min-block-size: 2000px;
+}
+
+.test-scrolls {
+  block-size: 300px;
+  overflow: auto;
+}

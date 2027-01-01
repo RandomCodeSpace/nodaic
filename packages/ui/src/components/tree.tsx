@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useMemo, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import { isRtl } from './direction.ts';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
@@ -244,7 +245,7 @@ export const Tree = withRef(function Tree<Value extends string, Label extends st
         onKeyDown?.(event);
         const row = rows[current];
         if (event.defaultPrevented || !row || event.altKey) return;
-        const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+        const rtl = isRtl(event.currentTarget);
         let next = current;
         switch (event.key) {
           case 'ArrowDown':

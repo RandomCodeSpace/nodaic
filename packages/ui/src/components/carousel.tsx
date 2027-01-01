@@ -9,6 +9,7 @@ import {
   type ForwardedRef,
   type ReactElement,
 } from 'react';
+import { isRtl } from './direction.ts';
 import { Button } from './button.tsx';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -46,12 +47,11 @@ export const Carousel = withRef(function Carousel<Label extends string>(
   const timer = useRef<number | undefined>(undefined);
   const align = useCallback(() => {
     const node = track.current;
-    if (node)
-      node.scrollLeft = (getComputedStyle(node).direction === 'rtl' ? -1 : 1) * current * node.clientWidth;
+    if (node) node.scrollLeft = (isRtl(node) ? -1 : 1) * current * node.clientWidth;
   }, [current]);
   useEffect(() => {
-    align();
     const node = track.current;
+    // Its first message comes at once, after the layout for the picture.
     const observer = new ResizeObserver(align);
     if (node) observer.observe(node);
     return () => {
@@ -83,12 +83,7 @@ export const Carousel = withRef(function Carousel<Label extends string>(
         )
           return;
         event.preventDefault();
-        change(
-          current +
-            ((event.key === 'ArrowRight') === (getComputedStyle(event.currentTarget).direction === 'ltr')
-              ? 1
-              : -1),
-        );
+        change(current + ((event.key === 'ArrowRight') !== isRtl(event.currentTarget) ? 1 : -1));
       }}
     >
       <div

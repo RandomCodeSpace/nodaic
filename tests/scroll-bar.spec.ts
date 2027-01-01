@@ -33,6 +33,8 @@ test('a pointer takes the bar and pulls the content', async ({ page, browserName
   const bar = await open(page);
   await bar.view.evaluate((view) => view.scrollTo(0, view.scrollHeight));
   await expect.poll(() => place(bar.view)).toBeGreaterThan(0.99);
+  // The bar is away while the content moves.
+  await expect(page.locator('[data-nd-scrolls="now"]')).toHaveCount(0);
   await page.mouse.move(bar.x, bar.y + bar.height - 14);
   await page.mouse.down();
   await page.mouse.move(bar.x - 80, bar.y + bar.height / 2, { steps: 6 });
@@ -56,6 +58,11 @@ test('the bar of the page has the mark too', async ({ page, browserName }) => {
   expect((await page.screenshot({ clip })).equals(quiet)).toBe(false);
   await expect(page.locator('[data-nd-scrolls]')).toHaveCount(0);
   await expect.poll(async () => (await page.screenshot({ clip })).equals(quiet)).toBe(true);
+  // A press on its bar moves it too.
+  await page.mouse.move(696, 580);
+  await page.mouse.down();
+  await expect(page.locator('body')).toHaveAttribute('data-nd-scrolls', '');
+  await page.mouse.up();
 });
 
 const size = (page: Page): Promise<string> =>
@@ -82,7 +89,11 @@ test('a phone and a person who wants more contrast keep the bar of the browser',
     const { view } = await open(page);
     all.push(await size(page));
     await expect(page.locator('[data-nd-scrolls]')).toHaveCount(0);
-    await view.evaluate((each) => each.scrollBy(0, -60));
+    // The mark is only for a person.
+    await view.evaluate((each) => {
+      each.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+      each.scrollBy(0, -60);
+    });
     await page.waitForTimeout(100);
     // There is no work for a bar that Nodaic does not draw.
     await expect(page.locator('[data-nd-scrolls]')).toHaveCount(all.length === 1 ? 1 : 0);

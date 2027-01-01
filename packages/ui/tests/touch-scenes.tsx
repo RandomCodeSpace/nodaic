@@ -145,6 +145,31 @@ export const scenes: Record<string, ReactElement> = {
       </ui.MenuSubmenu>
     </ui.Menu>
   ),
+  'a choice with values': (
+    <ui.ChoiceMenu
+      label="Model"
+      searchLabel="Search models"
+      trigger={<ui.Button>Model</ui.Button>}
+      defaultValue="v1"
+      groups={[{ label: 'Large', options: manyWith(20, 'Model', () => ({ hint: 'For long work' })) }]}
+      values={() => [
+        { label: 'Time', options: many(5, 'Step'), value: 'v1', onValueChange: nothing },
+        { label: 'Size', options: many(2, 'Size'), value: 'v1', onValueChange: nothing },
+      ]}
+      settings={[
+        {
+          label: 'Reads',
+          options: many(2, 'Folder'),
+          value: 'v1',
+          onValueChange: nothing,
+          note: long('Text'),
+        },
+        { label: 'Quick', detail: long('Text', 4), checked: true, onCheckedChange: nothing },
+        { text: 'Three may read', actions: <ui.Button variant="link">Change</ui.Button> },
+      ]}
+      foot={<ui.Button variant="link">Add a model</ui.Button>}
+    />
+  ),
   'a menu with a submenu': (
     <ui.Menu trigger={<ui.Button>Actions</ui.Button>}>
       <ui.MenuGroup label="File">{items(2)}</ui.MenuGroup>

@@ -6,13 +6,15 @@ import { render } from 'vitest-browser-react';
 import {
   Button,
   ChoiceList,
+  Menu,
+  MenuItem,
   Popover,
   SearchInput,
   TextInput,
   type OpenDetails,
   type PopupAnchor,
 } from '../src/index.ts';
-import { corner, gone, movement, popup, settle, wait } from './popups.tsx';
+import { corner, gone, popup, settle, wait } from './popups.tsx';
 import './rooms.css';
 
 const box = (): DOMRect => {
@@ -24,10 +26,8 @@ const many = Array.from({ length: 60 }, (_, line) => <p key={line}>Line {line} o
 
 beforeEach(async () => {
   await page.viewport(1000, 700);
-  movement('0s');
 });
 afterEach(() => {
-  movement('');
   document.getSelection()?.removeAllRanges();
 });
 
@@ -293,6 +293,35 @@ describe('the anchor', () => {
     await screen.unmount();
   });
 
+  test('covers an anchor that is as large as the window', async () => {
+    await render(<At anchor={{ x: 0, y: 0, width: 1000, height: 700 }} />);
+    await settle('Popover');
+    expect(box().top).toBeGreaterThanOrEqual(8);
+    expect(box().bottom).toBeLessThanOrEqual(692);
+    // It goes away with an anchor that nobody sees.
+    await render(<At anchor={{ x: 0, y: 900, width: 100, height: 20 }} />);
+    await expect
+      .poll(() => [...document.querySelectorAll('.nd-popover')].at(-1)?.getBoundingClientRect().top)
+      .toBeGreaterThan(690);
+  });
+
+  test('goes with an element that something else in the page moves', async () => {
+    const list = document.body.appendChild(document.createElement('div'));
+    const [above, element] = [document.createElement('div'), document.createElement('div')];
+    element.style.cssText = 'width: 50px; height: 20px';
+    list.append(above, element);
+    const screen = await render(<At anchor={element} />);
+    await settle('Popover');
+    const { top } = box();
+    above.style.height = '120px';
+    await expect.poll(() => box().top).toBe(top + 120);
+    // Also the next time
+    above.style.height = '40px';
+    await expect.poll(() => box().top).toBe(top + 40);
+    await screen.unmount();
+    list.remove();
+  });
+
   test('a value that is no place does not break the page', async () => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an application in JavaScript can give this
     for (const wrong of ['x', 3, {}, { x: Number.NaN, y: 2 }] as unknown as PopupAnchor[]) {
@@ -301,5 +330,76 @@ describe('the anchor', () => {
       expect(box().left).toBeGreaterThanOrEqual(0);
       await screen.unmount();
     }
+  });
+});
+
+const fieldBox = (): DOMRect => {
+  const element = document.querySelector('[data-testid=field]');
+  if (!element) throw new Error('no field');
+  return element.getBoundingClientRect();
+};
+
+function InField({ kind, count = 3 }: { kind: 'menu' | 'popover'; count?: number }): ReactElement {
+  const anchor = useRef<HTMLDivElement>(null);
+  const lines = Array.from({ length: count }, (_, line) => line);
+  return (
+    <div className="low" ref={anchor} data-testid="field">
+      <TextInput aria-label="Note" />
+      {kind === 'menu' ? (
+        <Menu anchor={anchor} align="end" trigger={<Button>Add</Button>}>
+          {lines.map((line) => (
+            <MenuItem key={line}>Line {line}</MenuItem>
+          ))}
+        </Menu>
+      ) : (
+        <Popover anchor={anchor} align="end" title="Add" trigger={<Button>Add</Button>}>
+          {lines.map((line) => (
+            <p key={line}>Line {line}</p>
+          ))}
+        </Popover>
+      )}
+    </div>
+  );
+}
+
+const panelBox = (): DOMRect => {
+  const element = document.querySelector('.nd-menu, .nd-popover');
+  if (!element) throw new Error('no panel');
+  return element.getBoundingClientRect();
+};
+const placeAt = (margin: string): void => {
+  document.querySelector('.low')?.setAttribute('style', `margin:${margin};width:500px;padding:20px`);
+};
+
+describe('a button with a different anchor', () => {
+  test.each(['menu', 'popover'] as const)('a %s stands 6 px outside of it, at its edge', async (kind) => {
+    await render(<InField kind={kind} />);
+    placeAt('100px 0 0 200px');
+    await userEvent.click(page.getByRole('button', { name: 'Add' }));
+    await expect.poll(() => Math.round(panelBox().top - fieldBox().bottom)).toBe(6);
+    expect(panelBox().right).toBeCloseTo(fieldBox().right, 0);
+    // The button closes it, and not the anchor.
+    await userEvent.click(page.getByRole('button', { name: 'Add' }));
+    await expect.poll(() => document.querySelector('.nd-menu, .nd-popover')).toBeNull();
+    await expect.element(page.getByRole('button', { name: 'Add' })).toHaveFocus();
+  });
+
+  test.each(['menu', 'popover'] as const)('a long %s scrolls, and never covers it', async (kind) => {
+    await render(<InField kind={kind} count={80} />);
+    placeAt('400px 0 0 200px');
+    await userEvent.click(page.getByRole('button', { name: 'Add' }));
+    // A popover can also stand at the side, if there is room only there.
+    const gap = (): number => {
+      const [field, panel] = [fieldBox(), panelBox()];
+      return Math.round(
+        Math.max(field.top - panel.bottom, panel.top - field.bottom, panel.left - field.right),
+      );
+    };
+    await expect.poll(gap).toBe(6);
+    expect(panelBox().top).toBeGreaterThanOrEqual(8);
+    expect(panelBox().bottom).toBeLessThanOrEqual(innerHeight - 8);
+    // The field grows with its words.
+    document.querySelector<HTMLElement>('.low')?.style.setProperty('padding', '40px');
+    await expect.poll(gap).toBe(6);
   });
 });

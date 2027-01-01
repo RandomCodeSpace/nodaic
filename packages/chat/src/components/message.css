@@ -71,15 +71,9 @@
         z-index: -1;
         border-radius: inherit;
         background: var(--nd-light);
-        opacity: 0;
+        opacity: 0.5;
         pointer-events: none;
-        animation: nd-flash 1400ms var(--nd-ease);
       }
-    }
-
-    &[data-nd-flash='still'] > .nd-message-body::after {
-      opacity: 0.5;
-      animation: none;
     }
   }
 
@@ -466,6 +460,7 @@
       text-align: start;
       white-space: normal;
 
+      & > .nd-icon,
       & > svg {
         grid-area: 1 / 1;
         inline-size: 1rem;
@@ -506,7 +501,7 @@
         justify-content: flex-start;
         gap: 0.5625rem;
 
-        &:not(:has(> svg)) {
+        &:not(:has(> svg, > .nd-icon)) {
           padding-inline-start: 2.125rem;
         }
       }
@@ -518,6 +513,7 @@
         &:is(:not([data-tone]), [data-tone='neutral']):not([data-variant='danger']) {
           color: var(--nd-text);
 
+          & > .nd-icon,
           & > svg {
             color: var(--nd-dim);
           }
@@ -530,6 +526,7 @@
         &[data-disabled]:not([aria-busy]) {
           color: var(--nd-off);
 
+          & > .nd-icon,
           & > svg {
             color: inherit;
           }
@@ -544,6 +541,7 @@
         &:not([data-disabled]):not([data-variant='primary']) {
           color: inherit;
 
+          & > .nd-icon,
           & > svg {
             color: inherit;
           }

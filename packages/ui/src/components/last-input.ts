@@ -1,5 +1,7 @@
 // The last thing that the person did in the page. One set of listeners for all parts that ask for it.
 
+import { onPage, onPageAll } from './page-events.ts';
+
 interface LastInput {
   /** The time of the last press, key or turn of the wheel. */
   time: number;
@@ -12,7 +14,7 @@ interface LastInput {
 export const lastInput: Readonly<LastInput> = { time: -Infinity, moving: false, byKey: false };
 const state: LastInput = lastInput;
 
-const pages = new WeakSet<Document>();
+let watched = false;
 const alone = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
 
 function isText(target: EventTarget | null): boolean {
@@ -29,26 +31,19 @@ function press(): void {
 }
 
 /** Starts to look at the page. It does nothing if a different part did it already. */
-export function watchInput(page: Document = document): void {
-  if (pages.has(page)) return;
-  pages.add(page);
-  const options = { capture: true, passive: true };
-  page.addEventListener('pointerdown', press, options);
-  page.addEventListener('wheel', press, options);
-  page.addEventListener(
-    'keydown',
-    ({ key, target, ctrlKey, metaKey }) => {
-      state.time = performance.now();
-      // These keys move the focus. A different one can close or hide a part that gives the focus back.
-      state.moving = !ctrlKey && !metaKey && /^(?:Tab|Arrow.+|Home|End|Page.+|F6)$/.test(key);
-      setTimeout(() => {
-        state.moving = false;
-      });
-      if (!alone.has(key))
-        state.byKey = key === 'Tab' || key === 'F6' || ctrlKey || metaKey || !isText(target);
-    },
-    options,
-  );
+export function watchInput(): void {
+  if (watched) return;
+  watched = true;
+  onPageAll(['pointerdown', 'wheel'], press);
+  onPage('keydown', ({ key, target, ctrlKey, metaKey }) => {
+    state.time = performance.now();
+    // These keys move the focus. A different one can close or hide a part that gives the focus back.
+    state.moving = !ctrlKey && !metaKey && /^(?:Tab|Arrow.+|Home|End|Page.+|F6)$/.test(key);
+    setTimeout(() => {
+      state.moving = false;
+    });
+    if (!alone.has(key)) state.byKey = key === 'Tab' || key === 'F6' || ctrlKey || metaKey || !isText(target);
+  });
 }
 
 /**

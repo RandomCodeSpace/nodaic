@@ -10,7 +10,8 @@ nodaicStyles() satisfies Plugin;
 const { transform, generateBundle } = nodaicStyles();
 const folder = '/app/node_modules/@nodaic';
 
-test('the list of the style files is the one of the sources', () => {
+// It reads all sources, and a computer with other work needs more than the usual time.
+test('the list of the style files is the one of the sources', { timeout: 30_000 }, () => {
   // `pnpm --dir packages/ui css-table` writes it.
   expect(readFileSync(join(import.meta.dirname, '../src/style-files.ts'), 'utf8')).toBe(styleFilesModule());
 });
@@ -21,6 +22,11 @@ test('the server for the development gets the packages in the old form ready', (
   expect(exclude).toEqual(['@nodaic/ui', '@nodaic/chat']);
   expect(include).toContain('react');
   expect(include).toContain('@nodaic/ui > @base-ui/react > use-sync-external-store/shim');
+  // The libraries of `@nodaic/chat/markdown`, for an application that has the package
+  const site = join(import.meta.dirname, '../../../site');
+  expect(nodaicStyles().config({ root: site }).optimizeDeps.include).toContain(
+    '@nodaic/chat > highlight.js/lib/common',
+  );
 });
 
 test('a component brings its styles, and the ones that they need', () => {
@@ -38,7 +44,7 @@ test('a component brings its styles, and the ones that they need', () => {
 test('a part of the chat brings the styles of both packages', () => {
   const { code = '' } = transform('', `${folder}/chat/dist/components/step.js?v=1`) ?? {};
   expect(code).toContain("import '../css/step.css';");
-  expect(code).toContain("import '@nodaic/ui/css/spinner.css';");
+  expect(code).toContain("import '@nodaic/ui/css/dot.css';");
 });
 
 test('a style file does not bring the others again', () => {

@@ -1,12 +1,15 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { ExternalIcon } from './icons.tsx';
+import { toneOrNone, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
 interface LinkBase extends Omit<NativeProps<'a'>, 'href' | 'onClick'> {
   /** For a name in a list: the color of the text, with a line only at the pointer and the focus. Not for a sentence. */
   quiet?: boolean;
+  /** The meaning, as for a `Button`. The text takes its color, and with `neutral` it is grey until the pointer or the focus is on it. */
+  tone?: Tone | undefined;
 }
 
 type External =
@@ -32,7 +35,17 @@ type Goal =
 export type LinkProps = LinkBase & Goal;
 
 export const Link = withRef(function Link(
-  { external = false, externalLabel, href, onClick, quiet = false, className, children, ...rest }: LinkProps,
+  {
+    external = false,
+    externalLabel,
+    href,
+    onClick,
+    quiet = false,
+    tone,
+    className,
+    children,
+    ...rest
+  }: LinkProps,
   ref: ForwardedRef<HTMLAnchorElement>,
 ): ReactElement {
   if (href === undefined)
@@ -46,6 +59,7 @@ export const Link = withRef(function Link(
         ref={ref}
         className={cx('nd-link', className)}
         data-quiet={quiet ? '' : undefined}
+        data-tone={toneOrNone(tone)}
         onClick={onClick}
         onKeyDown={(event) => {
           rest.onKeyDown?.(event);
@@ -66,6 +80,7 @@ export const Link = withRef(function Link(
       ref={ref}
       className={cx('nd-link', className)}
       data-quiet={quiet ? '' : undefined}
+      data-tone={toneOrNone(tone)}
     >
       {children}
       {external ? (

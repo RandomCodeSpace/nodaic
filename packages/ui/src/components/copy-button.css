@@ -13,4 +13,36 @@
       visibility: visible;
     }
   }
+
+  /* On the strong ground of a primary button, it keeps the color of the words. */
+  .nd-button:not([data-variant='primary'], [data-variant='danger']) > .nd-copy-done {
+    color: var(--nd-success);
+  }
+
+  /* The word beside the icon stands over what is there, so nothing moves. */
+  .nd-copy-said {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 100%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    padding-block-start: var(--nd-nudge);
+    padding-inline: 0.25rem 0.5rem;
+    border-radius: var(--nd-radius-s);
+    background: var(--nd-surface);
+    color: var(--nd-ink);
+    font-size: var(--nd-text-s);
+    white-space: nowrap;
+    pointer-events: none;
+
+    &::before {
+      content: attr(data-said);
+    }
+
+    &[data-side='start'] {
+      inset-inline: auto 100%;
+      padding-inline: 0.5rem 0.25rem;
+    }
+  }
 }

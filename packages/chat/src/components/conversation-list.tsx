@@ -1,7 +1,7 @@
 'use client';
 
-import { cx, ownKeys, safeHref, useBack, withRef } from '@nodaic/ui/internal';
-import { Dot, type Tone } from '@nodaic/ui';
+import { cx, ownKeys, safeHref, useBack, useHidden, withRef } from '@nodaic/ui/internal';
+import { MoreIcon, Dot, type Tone } from '@nodaic/ui';
 import {
   useEffect,
   useId,
@@ -13,7 +13,6 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { MoreIcon } from './icons.tsx';
 import { useChatWords, chatEnglish, type ChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
 
@@ -206,6 +205,8 @@ function RowMenu<Action extends string>({ label, actions, onAction }: RowMenuPro
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+
+  useHidden(() => setOpen(false));
 
   // A press at a different place closes the menu.
   useEffect(() => {

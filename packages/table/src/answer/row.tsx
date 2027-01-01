@@ -1,7 +1,7 @@
 import { memo, type ReactElement, type ReactNode } from 'react';
-import { Bar, CurrentButton, isBlank, PathCell, StateCell } from '../cell-parts.tsx';
+import { CurrentButton, isBlank, PathCell, stateLooks } from '../cell-parts.tsx';
 import type { CellValue } from '../types.ts';
-import { stateOf, type Extent, type RowState, type SortValue } from '../values.ts';
+import { levelOf, stateOf, type Extent, type RowState, type SortValue } from '../values.ts';
 import { sameRow } from './columns.ts';
 import { textOf } from './core.ts';
 import type { Column } from './types.ts';
@@ -33,24 +33,44 @@ interface RowProps {
   onCurrent: ((id: string | number) => void) | undefined;
 }
 
-function contentOf(column: Column, { row, bars, text }: RowProps, value: CellValue): ReactNode {
+function contentOf(
+  column: Column,
+  { row, text }: RowProps,
+  value: CellValue,
+  state: RowState | undefined,
+  isLevel: boolean,
+): ReactNode {
   const plain = textOf(value);
   if (column.show === 'path' && plain !== '') return <PathCell path={plain} />;
-  const state = column.show === 'state' ? stateOf(plain) : undefined;
-  if (state) {
-    // The icon replaces a sign in the text.
-    const word = column.named ? '' : plain.replace(/^[^\p{L}]+/u, '');
-    return <StateCell state={state}>{word || text[words[state]]}</StateCell>;
-  }
-  const bar = bars.get(column.key);
-  const share = bar?.read(value);
-  if (!bar || typeof share !== 'number') return column.cell(row);
+  // The word says a level, and the color only helps.
+  if (!state || isLevel) return column.cell(row);
+  // The icon replaces a sign in the text.
+  const word = column.named ? '' : plain.replace(/^[^\p{L}]+/u, '');
+  const [, Icon] = stateLooks[state];
   return (
     <>
-      {column.cell(row)}
-      <Bar value={share} extent={bar.extent} />
+      <Icon />
+      {word || text[words[state]]}
     </>
   );
+}
+
+/**
+ * The bar of a cell is a background, so it needs no element. The content policy blocks a style in the HTML of a server, so a
+ * script sets its place.
+ */
+function drawBar(cell: HTMLElement | null, bar: BarScale | undefined, value: CellValue): void {
+  if (!cell || !bar) return;
+  const share = bar.read(value);
+  const { from, to } = bar.extent;
+  const size = to - from;
+  const isBar = typeof share === 'number' && Number.isFinite(share) && size > 0;
+  cell.toggleAttribute('data-nd-share', isBar);
+  if (!isBar) return;
+  const part = (one: number): string => `${String(Math.round(((one - from) / size) * 1000) / 10)}%`;
+  cell.toggleAttribute('data-nd-below', share < 0);
+  cell.style.setProperty('--nd-share-from', part(Math.min(0, share)));
+  cell.style.setProperty('--nd-share-to', part(Math.max(0, share)));
 }
 
 /** The name of a row whose first cell is empty: its next text, or its place. */
@@ -65,7 +85,10 @@ function RowView(props: RowProps): ReactElement {
     <tr data-row="" aria-rowindex={place} aria-current={current || undefined}>
       {columns.map((column, index) => {
         const value = column.value(row);
-        const content = contentOf(column, props, value);
+        const own = column.show === 'state' ? stateOf(textOf(value)) : undefined;
+        const state = own ?? (column.show === 'state' ? levelOf(textOf(value)) : undefined);
+        const content = contentOf(column, props, value, state, own === undefined);
+        const bar = props.bars.get(column.key);
         // An empty cell cannot name its row.
         const names = index === 0 && textOf(value) !== '';
         const Cell = names ? 'th' : 'td';
@@ -75,7 +98,9 @@ function RowView(props: RowProps): ReactElement {
             key={column.key}
             scope={names ? 'row' : undefined}
             data-align={column.align}
-            data-bar={column.show === 'bar' ? '' : undefined}
+            data-nd-state={state ? '' : undefined}
+            data-tone={state && stateLooks[state][0]}
+            {...(bar && { ref: (cell: HTMLElement | null) => drawBar(cell, bar, value) })}
             data-nd-press={button && isBlank(content) ? '' : undefined}
           >
             {button ? (

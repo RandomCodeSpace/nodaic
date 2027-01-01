@@ -11,7 +11,7 @@ export default function Copy(): ReactElement {
   return (
     <Stack direction="row" gap="s">
       <Button onClick={press}>{start === null ? 'Start the copy' : 'Stop the copy'}</Button>
-      {start === null ? null : <Spinner kind="dots" />}
+      {start === null ? null : <Spinner />}
       <Text>{start === null ? <Duration value={time} /> : <Duration since={start} />}</Text>
     </Stack>
   );

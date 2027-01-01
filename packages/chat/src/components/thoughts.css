@@ -52,10 +52,11 @@
     border-radius: 50%;
     background: var(--nd-canvas);
 
+    /* The spinner has the place of the stop, and the path does not go through it. */
     [data-state='running'] > & {
-      border-color: var(--nd-stop-current);
-      background: var(--nd-stop-fill);
-      animation: nd-thought-beat 1.6s var(--nd-ease) infinite alternate var(--nd-marks, running);
+      display: grid;
+      place-items: center;
+      border-color: var(--nd-canvas);
     }
 
     [data-state='failed'] > & {
@@ -64,7 +65,6 @@
     }
 
     @media (forced-colors: active) {
-      [data-state='running'] > &,
       [data-state='failed'] > & {
         border-color: Highlight;
         background: Highlight;
@@ -93,7 +93,6 @@
     & > .nd-icon {
       margin-block-start: calc(var(--nd-nudge) * -1);
       color: var(--nd-dim);
-      transition: rotate var(--nd-fast) var(--nd-ease);
     }
   }
 
@@ -148,23 +147,5 @@
     color: var(--nd-dim);
     line-height: 1.25rem;
     overflow-wrap: anywhere;
-  }
-
-  @keyframes nd-thought-beat {
-    to {
-      scale: 1.25;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    [data-state] > .nd-thought-stop {
-      animation: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    [data-nd-motion='steps'] [data-state='running'] > .nd-thought-stop {
-      animation: nd-thought-beat 1.6s steps(13) infinite alternate var(--nd-marks, running);
-    }
   }
 }

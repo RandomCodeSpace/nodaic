@@ -41,6 +41,9 @@ selected text. Nothing opens this popover but your code, so `open` and `onOpenCh
 
 [A popover at a selected text](../../../examples/popover/selection.tsx)
 
+With a `trigger` too, the button opens the popover, and the popover stands 6 px outside of the anchor. Use it for a button in
+a field, so that the popover does not cover the words of the user.
+
 The text stays selected while the popover is open. If the anchor goes away, or if you set it to `null`, the popover keeps
 its last place until it is closed.
 
@@ -48,6 +51,8 @@ its last place until it is closed.
 
 `Escape`, the button and a press outside close it. A press on the anchor also closes it, and your code does not get this
 press. So the `onClick` of the anchor can always open the popover. To refuse the closing, to wait for its end, or to move the focus, see [Open and close](open-and-close.md).
+
+A press outside never closes it while it has text that is not saved, see [Keep the text of the user](open-and-close.md#keep-the-text-of-the-user).
 
 ## Properties
 

@@ -1,14 +1,12 @@
 'use client';
 
-import { IconButton, MinusIcon, PlusIcon, RangeSlider, type NativeProps } from '@nodaic/ui';
-import { cx, icon, withRef } from '@nodaic/ui/internal';
+import { MaximizeIcon, IconButton, MinusIcon, PlusIcon, RangeSlider, type NativeProps } from '@nodaic/ui';
+import { cx, withRef } from '@nodaic/ui/internal';
 import { useMemo, useSyncExternalStore, type ForwardedRef, type ReactElement } from 'react';
 import { full, type Range, type ZoomAxis } from './read.ts';
 import { useChartWords } from './translation.tsx';
 import { storeOf, type ChartView, type ViewStore } from './view.ts';
 import type { ChartWords } from './words.ts';
-
-const AllIcon = icon('AllIcon', 'M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5');
 
 export interface ChartControlsProps extends Omit<NativeProps<'div'>, 'children' | 'role'> {
   /** The view of the chart, from `useChartView`. */
@@ -45,7 +43,7 @@ export const ChartControls = withRef(function ChartControls(
           <PlusIcon />
         </IconButton>
         <IconButton size="small" label={words.reset} disabled={!can || all} onClick={view.reset}>
-          <AllIcon />
+          <MaximizeIcon />
         </IconButton>
       </div>
       {axes.map((axis) => (

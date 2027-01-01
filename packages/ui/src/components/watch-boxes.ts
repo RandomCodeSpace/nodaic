@@ -1,6 +1,7 @@
 // A head or a foot stands beside a box that scrolls. The browser tells one time when content comes behind it, so a scroll
 // runs no script.
 
+import { onOwn } from './page-events.ts';
 import type { EdgeSide } from './use-edge.ts';
 
 function scrolls(box: Element): boolean {
@@ -78,8 +79,7 @@ function watch(side: EdgeSide, box: Element, tell: () => void): Watch {
       const { scrollTop: before, scrollHeight, clientHeight } = box;
       set((side === 'top' ? before : scrollHeight - clientHeight - before) >= 2);
     };
-    box.addEventListener('scroll', own.look, { passive: true });
-    own.stop = () => box.removeEventListener('scroll', own.look);
+    own.stop = onOwn(box, 'scroll', own.look);
     own.look();
   }
   return own;
@@ -170,7 +170,10 @@ export function watchBoxes(
     // Nothing here measures, because a page can change very often.
     if (changed() || changes.some(({ target }) => target instanceof Element && path.has(target))) plan();
   });
-  look();
+  // Its first message is the first look, after the layout that the browser does for its picture.
+  given = boxes();
+  path = new Set(given);
+  for (const box of given) sizes.observe(box);
   return {
     check: () => {
       if (changed()) look();

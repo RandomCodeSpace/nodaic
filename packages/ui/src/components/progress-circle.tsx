@@ -1,6 +1,7 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { Spinner, type SpinnerSize } from './spinner.tsx';
 import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -8,7 +9,7 @@ import type { NativeProps } from './native-props.ts';
 export interface ProgressCircleProps<Label extends string = string> extends Omit<NativeProps<'div'>, 'role'> {
   /** What makes progress, for a screen reader. */
   label: Name<Label>;
-  /** Leave it out while the end is not known. */
+  /** Leave it out while the end is not known. Then it is a `Spinner` in the same place, without a text. */
   value?: number;
   max?: number;
   tone?: Tone;
@@ -20,6 +21,8 @@ export interface ProgressCircleProps<Label extends string = string> extends Omit
 
 /** The longest part of a ring that is not complete. The gap is then two pixels wide or more. */
 const mostOf: Partial<Record<string, number>> = { xs: 95, s: 96, m: 98, l: 98.8 };
+
+const spinnerOf: Partial<Record<string, SpinnerSize>> = { xs: 'small', s: 'medium' };
 
 /** How much of a task is done, as a ring. Its children are a short text in the middle. */
 export const ProgressCircle = withRef(function ProgressCircle<Label extends string>(
@@ -37,7 +40,7 @@ export const ProgressCircle = withRef(function ProgressCircle<Label extends stri
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const now = value === undefined ? undefined : Math.min(max, Math.max(0, value));
-  const share = now === undefined ? 25 : max > 0 ? (now / max) * 100 : 0;
+  const share = now !== undefined && max > 0 ? (now / max) * 100 : 0;
   // Round ends are longer than their part, so a ring that is nearly complete has straight ones and an open gap.
   const near = share > 90 && share < 100;
   // At 16 px, the first percent is half a pixel. It must look different from nothing.
@@ -59,22 +62,33 @@ export const ProgressCircle = withRef(function ProgressCircle<Label extends stri
       data-size={size}
       data-endless={now === undefined || undefined}
     >
-      {/* This radius gives a circle of 100 units, so the part is also the length of the line. */}
-      <svg className="nd-progress-circle-ring nd" aria-hidden="true" focusable="false" viewBox="0 0 38 38">
-        <circle cx="19" cy="19" r="15.9155" />
-        {part > 0 ? (
-          <circle
-            className="nd-progress-circle-value nd"
-            data-near={near ? '' : undefined}
-            cx="19"
-            cy="19"
-            r="15.9155"
-            strokeDasharray={`${String(part)} 100`}
-            transform="rotate(-90 19 19)"
-          />
-        ) : null}
-      </svg>
-      {children === undefined ? null : <span className="nd-progress-circle-text nd">{children}</span>}
+      {now === undefined ? (
+        <Spinner size={spinnerOf[size] ?? 'large'} />
+      ) : (
+        <>
+          {/* This radius gives a circle of 100 units, so the part is also the length of the line. */}
+          <svg
+            className="nd-progress-circle-ring nd"
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 38 38"
+          >
+            <circle cx="19" cy="19" r="15.9155" />
+            {part > 0 ? (
+              <circle
+                className="nd-progress-circle-value nd"
+                data-near={near ? '' : undefined}
+                cx="19"
+                cy="19"
+                r="15.9155"
+                strokeDasharray={`${String(part)} 100`}
+                transform="rotate(-90 19 19)"
+              />
+            ) : null}
+          </svg>
+          {children === undefined ? null : <span className="nd-progress-circle-text nd">{children}</span>}
+        </>
+      )}
     </div>
   );
 });

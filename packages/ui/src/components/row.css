@@ -93,9 +93,30 @@
       --nd-row-tool: 2.75rem;
     }
 
+    /* One row that needs a look, for example because it failed. Its words must say it too. */
+    &[data-wash] {
+      --nd-row-wash: var(--nd-danger-wash);
+      --nd-over: var(--nd-row-wash);
+      --nd-row-hover: color-mix(in srgb, var(--nd-row-wash) 94%, var(--nd-ink));
+      background: var(--nd-over);
+      box-shadow: inset 0 0 0 var(--nd-note-line) var(--nd-danger);
+
+      /* Here, no ground shows. */
+      @media (forced-colors: active) {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+      }
+    }
+
+    &[data-wash='attention'] {
+      --nd-row-wash: var(--nd-attention-wash);
+      box-shadow: inset 0 0 0 var(--nd-note-line) var(--nd-attention);
+    }
+
     /* A line at the start and a surface: it must be clear without a color, and on a dim screen. */
     &[data-chosen] {
-      background: var(--nd-row-selected);
+      --nd-over: var(--nd-row-selected);
+      background: var(--nd-over);
 
       &::before {
         content: '';
@@ -108,14 +129,15 @@
         pointer-events: none;
       }
 
-      & .nd-row-title {
+      & > :where(.nd-row-main) .nd-row-title {
         font-weight: var(--nd-row-chosen);
       }
     }
 
     /* In a second list on the page. One strong choice is enough. */
     &[data-chosen='quiet'] {
-      background: var(--nd-fill-hover);
+      --nd-over: var(--nd-fill-hover);
+      background: var(--nd-over);
 
       &::before {
         display: none;
@@ -197,20 +219,25 @@
   }
 
   @media (hover: hover) {
-    .nd-row:not([data-chosen]):has(
+    .nd-row:not([data-chosen], [data-opened]):has(
         > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true'])
       ):hover {
-      background: var(--nd-fill);
+      --nd-over: var(--nd-row-hover, var(--nd-fill));
+      background: var(--nd-over);
     }
   }
 
   /* The row of an open context menu */
   .nd-row[data-nd-area-open] {
-    background: var(--nd-highlight);
+    --nd-over: var(--nd-highlight);
+    background: var(--nd-over);
   }
 
-  .nd-row:not([data-chosen]):has(> .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']):active) {
-    background: var(--nd-fill-hover);
+  .nd-row:not([data-chosen], [data-opened]):has(
+      > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']):active
+    ) {
+    --nd-over: var(--nd-row-hover, var(--nd-fill-hover));
+    background: var(--nd-over);
   }
 
   .nd-row-fold {
@@ -269,8 +296,7 @@
     color: var(--nd-faint);
 
     & > .nd-icon {
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
+      font-size: 0.875rem;
     }
   }
 
@@ -396,7 +422,7 @@
     line-height: var(--nd-row-text);
 
     /* The parts are in the order of a screen reader. The end of the first line stands between them. */
-    .nd-row[data-two] & {
+    .nd-row[data-two] > :where(.nd-row-main) & {
       flex-wrap: wrap;
 
       &::after {
@@ -412,11 +438,11 @@
     }
   }
 
-  .nd-row[data-look='strong'] .nd-row-title {
+  .nd-row[data-look='strong'] > :where(.nd-row-main) .nd-row-title {
     font-weight: var(--nd-weight-strong);
   }
 
-  .nd-row[data-look='quiet'] .nd-row-title {
+  .nd-row[data-look='quiet'] > :where(.nd-row-main) .nd-row-title {
     color: var(--nd-dim);
   }
 
@@ -428,7 +454,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 
-    .nd-row[data-wrap] & {
+    .nd-row[data-wrap] > :where(.nd-row-main) & {
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
@@ -436,7 +462,7 @@
       white-space: normal;
     }
 
-    .nd-row[data-wrap='all'] & {
+    .nd-row[data-wrap='all'] > :where(.nd-row-main) & {
       display: block;
     }
   }
@@ -444,6 +470,15 @@
   .nd-row-detail {
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
+
+    /* The reason */
+    .nd-row[data-wash] > :where(.nd-row-main) & {
+      color: var(--nd-danger-text);
+    }
+
+    .nd-row[data-wash='attention'] > :where(.nd-row-main) & {
+      color: var(--nd-attention-text);
+    }
   }
 
   .nd-row[data-wrap] > .nd-row-main {
@@ -544,14 +579,38 @@
     align-items: center;
     justify-content: flex-end;
     gap: 0.375rem;
+    min-inline-size: 0;
     max-inline-size: 50%;
     margin-block: -0.25rem;
-    overflow: clip;
-    overflow-clip-margin: 0.5rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+
+    /* A clip is work for each row in each picture. Not more than 12 letters, for example a time, always have room. */
+    &:not([data-short]) {
+      overflow: clip;
+      overflow-clip-margin: 0.5rem;
+    }
+  }
+
+  /* A title and a long end share the line in halves, and what one of them does not need, the other one gets. */
+  .nd-row-line[data-long] {
+    justify-content: space-between;
+
+    & > .nd-row-title {
+      max-inline-size: max-content;
+    }
+
+    & > .nd-row-title ~ .nd-row-end:not(.nd-row-last) {
+      flex: 1 1 0;
+      /* Without room, it loses its last letters and not its first ones. */
+      justify-content: safe flex-end;
+      max-inline-size: max-content;
+      overflow-y: visible;
+      /* The edge of a `Tag`. With more, letters without room would stand beside the row. */
+      overflow-clip-margin: 1px;
+    }
   }
 
   .nd-row-end > svg {
@@ -565,16 +624,18 @@
    * this place.
    */
   @media (hover: hover) {
-    .nd-row[data-actions] .nd-row-end:not(.nd-row-last) {
+    .nd-row[data-actions] > :where(.nd-row-main) .nd-row-end:not(.nd-row-last) {
       min-inline-size: calc(var(--nd-row-tool) * var(--nd-row-tools) - 0.125rem);
     }
 
-    .nd-row[data-two='text'][data-actions][data-fold='end']:not([data-center]) .nd-row-detail {
+    .nd-row[data-two='text'][data-actions][data-fold='end']:not([data-center])
+      > :where(.nd-row-main)
+      .nd-row-detail {
       margin-inline-end: calc(var(--nd-row-tool) * var(--nd-row-tools) + 0.375rem);
     }
 
-    .nd-row[data-actions]:hover .nd-row-end:not(.nd-row-last),
-    .nd-row[data-actions]:has(:focus-visible) .nd-row-end:not(.nd-row-last),
+    .nd-row[data-actions]:hover > :where(.nd-row-main) .nd-row-end:not(.nd-row-last),
+    .nd-row[data-actions]:has(:focus-visible) > :where(.nd-row-main) .nd-row-end:not(.nd-row-last),
     .nd-row[data-actions]:has(> .nd-row-actions > [aria-expanded='true']) .nd-row-end:not(.nd-row-last) {
       opacity: 0;
     }
@@ -615,8 +676,17 @@
       inset-inline-end: calc(
         var(--nd-row-side) - 0.25rem + var(--nd-row-tail, 0rem) + var(--nd-row-toggle, 0rem)
       );
-      opacity: 0;
+      /*
+       * While they wait, they draw nothing: `opacity: 0` is a group for each row in each picture. The buttons stay there for the
+       * keyboard and for a screen reader, and only their icons are hidden.
+       */
+      --nd-row-icons: hidden;
       pointer-events: none;
+
+      /* The system gives each button a border. */
+      @media (forced-colors: active) {
+        opacity: 0;
+      }
 
       /* The icon ends where the text of the row and its dot end, and not the button around it. */
       .nd-row:not([data-tail], [data-fold='end'], [data-both], [data-show='always']) > & {
@@ -639,11 +709,13 @@
       .nd-row:hover > &,
       .nd-row:has(:focus-visible) > &,
       .nd-row:has(> .nd-row-actions > [aria-expanded='true']) > & {
+        --nd-row-icons: visible;
         opacity: 1;
         pointer-events: auto;
       }
 
       .nd-row[data-show='always'] > & {
+        --nd-row-icons: visible;
         position: static;
         padding-block-end: 0;
         opacity: 1;
@@ -656,6 +728,10 @@
         display: none;
       }
     }
+  }
+
+  .nd-row-actions > .nd-button > :where(.nd-icon, .nd-spinner, .nd-count, svg, img, span:not(.nd-hidden)) {
+    visibility: var(--nd-row-icons, inherit);
   }
 
   /* The button lies over its copy in the second line. */
@@ -817,35 +893,38 @@
     }
   }
 
-  .nd-row-rename {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 0.25rem;
-    min-inline-size: 0;
-    margin-block: -0.25rem;
-  }
+  /* The row and its content are one light card. What stands over the row stays at its first line. */
+  .nd-row[data-opened] {
+    --nd-over: transparent;
+    --nd-surface: var(--nd-raised);
+    /* The content stands in the column of the text. */
+    --nd-open-start: var(--nd-row-side);
+    flex-wrap: wrap;
+    margin-block: 0.25rem 0.375rem;
+    background: var(--nd-surface);
+    box-shadow: var(--nd-edge-raised);
 
-  /* The field has the place and the letters of the title. */
-  .nd-row-input {
-    box-sizing: border-box;
-    flex: 1;
-    min-inline-size: 0;
-    block-size: 1.375rem;
-    margin-inline-start: -0.25rem;
-    padding: 0 0.25rem;
-    border: 0;
-    border-radius: var(--nd-radius-xs);
-    background: var(--nd-well-focus);
-    color: var(--nd-ink);
-    font: inherit;
-    line-height: var(--nd-row-text);
-    outline: 2px solid var(--nd-focus);
-    outline-offset: 0;
+    &[data-opened='1'] {
+      --nd-open-start: calc(var(--nd-row-side) + 1.5rem);
+    }
 
-    /* Safari makes the page larger for a smaller letter. */
-    @media (pointer: coarse) {
-      font-size: max(1rem, var(--nd-text-m));
+    &[data-opened='2'] {
+      --nd-open-start: calc(var(--nd-row-side) + 3rem);
+    }
+
+    & > .nd-open-card {
+      flex: 0 0 100%;
+    }
+
+    & > :where(.nd-row-main) .nd-row-title {
+      font-weight: var(--nd-weight-strong);
+    }
+
+    & > .nd-row-actions,
+    & > .nd-row-more,
+    & > .nd-row-main:is(button, a)::before,
+    & > .nd-row-main:is(button, a)::after {
+      inset-block-end: calc(100% - max(var(--nd-row-size), var(--nd-row-least, 0rem)));
     }
   }
 

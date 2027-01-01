@@ -67,9 +67,16 @@
 
   /* `:where` keeps these rules weak, so a component in the text keeps its own style. */
   :where(.nd-prose) {
+    /*
+     * The words of each part have their own direction (`plaintext`). The part stays on the side of the page, and of its mark or
+     * its icon (`match-parent`).
+     */
     & :is(p, ul, ol, dl, blockquote, pre, table, figure, hr):--text {
       margin-block: var(--nd-prose-space);
       margin-inline: 0;
+      text-align: -webkit-match-parent;
+      text-align: match-parent;
+      unicode-bidi: plaintext;
     }
 
     & :is(h1, h2, h3, h4, h5, h6):--text {
@@ -78,7 +85,10 @@
       font-size: 1em;
       font-weight: var(--nd-weight-title);
       line-height: 1.25;
+      text-align: -webkit-match-parent;
+      text-align: match-parent;
       text-wrap: balance;
+      unicode-bidi: plaintext;
     }
 
     & h1:--text {
@@ -104,11 +114,12 @@
 
     & li:--text {
       margin-block: var(--nd-prose-item);
+      unicode-bidi: plaintext;
     }
 
     /* The mark is quieter than its text. */
     & li:--text::marker {
-      color: var(--nd-dim);
+      color: var(--nd-prose-mark, var(--nd-dim));
       font-variant-numeric: tabular-nums;
     }
 
@@ -128,10 +139,12 @@
     & dt:--text {
       color: var(--nd-prose-ink);
       font-weight: var(--nd-weight-strong);
+      unicode-bidi: plaintext;
     }
 
     & dd:--text {
       margin-inline-start: 1.5em;
+      unicode-bidi: plaintext;
     }
 
     /* A strong word in it has its color. */
@@ -185,13 +198,14 @@
       border-block-start: var(--nd-rule) solid var(--nd-line);
     }
 
-    & :is(code, kbd, samp):--text {
+    & :is(code, kbd, samp):--text,
+    & pre:--text :is(code, kbd, samp) {
       font-family: var(--nd-font-mono);
       font-size: var(--nd-code-size);
     }
 
     /* In a block, the code has no surface of its own. */
-    & code:--text:not(pre *) {
+    & code:--text {
       /* As in `code.css`: complete pixels above the letters */
       border-block-start: 2px solid transparent;
       padding: 0 0.3125em calc(0.25em - 2px);
@@ -211,6 +225,8 @@
       border-radius: var(--nd-radius-l);
       background: var(--nd-code);
       box-shadow: var(--nd-edge-code);
+      text-align: left;
+      unicode-bidi: normal;
       white-space: pre-wrap;
     }
 
@@ -250,7 +266,9 @@
       border-block-end: 1px solid var(--nd-line-row);
       line-height: 1.25rem;
       overflow-wrap: normal;
-      text-align: start;
+      text-align: -webkit-match-parent;
+      text-align: match-parent;
+      unicode-bidi: plaintext;
       vertical-align: top;
     }
 
@@ -258,6 +276,8 @@
     & thead th:--text {
       --nd-cell-end: 0.875rem;
       border-block-end: var(--nd-rule) solid var(--nd-line-head);
+      /* The words are at the side of their button. */
+      unicode-bidi: normal;
       color: var(--nd-dim);
       font-size: var(--nd-column-size);
       font-weight: var(--nd-column-weight);
@@ -284,7 +304,12 @@
 
     /* Numbers stand at the end, and the place of the button is before the words. */
     & :is(th, td):--text:is([data-nd-number]:not([data-align]), [data-align='end'], [style*='right']) {
-      text-align: end;
+      /* The words of a cell can go in a different direction than its table. */
+      text-align: right;
+
+      &:is([dir='rtl'] *) {
+        text-align: left;
+      }
     }
 
     /* 6 px, and the button: the space of the column before it is on the other side. */
@@ -316,21 +341,27 @@
     & .katex-display,
     & .katex-display > .katex,
     & mjx-container[display='true'],
-    & math[display='block'] {
+    & math[display='block']:--text {
       text-align: start !important;
     }
 
     & .katex-display,
     & mjx-container[display='true'],
-    & math[display='block'] {
+    & math[display='block']:--text {
       max-inline-size: 100%;
       margin-inline: 0 !important;
       overflow: auto hidden !important;
       scrollbar-width: thin;
     }
 
-    & math[display='block'] {
+    /*
+     * TRAP: in Chromium, the box of a letter has complete pixels, and the letter can be higher. A box that scrolls cuts there,
+     * so it has room above and below, which moves no text.
+     */
+    & math[display='block']:--text {
       inline-size: fit-content;
+      margin-block: -0.5em !important;
+      padding-block: 0.5em !important;
     }
   }
 
@@ -493,18 +524,18 @@
     --nd-table-head: color-mix(in srgb, var(--nd-dim) 11%, var(--nd-raised));
     --nd-head-pad: var(--nd-table-pad);
     position: relative;
+    /* Without it, the edge is above all of the page, and then Chromium keeps a picture of its own for it. */
+    isolation: isolate;
     margin-block: var(--nd-prose-space, 0.875em);
     border-radius: var(--nd-radius-table);
     background: var(--nd-raised);
-    box-shadow: var(--nd-edge-table);
-    overflow: clip;
 
     /* The button of a column in an `AnswerTable` has 44 px for a finger. Both tables have the same head. */
     @media (pointer: coarse) {
       --nd-head-pad: 0.8125rem;
     }
 
-    /* The line of a look at the inner edge must be above the head. */
+    /* The edge. The line of a look at its inner side must be above the head. */
     &::after {
       content: '';
       position: absolute;
@@ -515,10 +546,13 @@
       pointer-events: none;
     }
 
+    /* TRAP: with `overflow: clip` on the card, Chromium draws each table in a picture of its own, in each step of a scroll. */
     & > .nd-prose-table {
       max-inline-size: none;
       margin: 0;
       padding: 0;
+      border-radius: inherit;
+      corner-shape: var(--nd-corner);
 
       /* The line of the focus follows the card, and no soft edge fades it. */
       &:focus-visible {
@@ -709,7 +743,8 @@
       del,
       s
     ):--text:not([class]),
-  .nd-prose :is(table, thead, tbody, tr, th, td, figure, figcaption, img, hr):--text:not([class]) {
+  .nd-prose :is(table, thead, tbody, tr, th, td, figure, figcaption, img, hr):--text:not([class]),
+  .nd-prose pre:--text :is(code, kbd, samp):not([class]) {
     all: revert;
   }
 }

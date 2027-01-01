@@ -27,7 +27,7 @@ export const ScrollArea = withRef(function ScrollArea<Label extends string>(
       aria-label={label}
       {...rest}
       ref={ref}
-      className={cx('nd-scroll-area', className)}
+      className={cx(fade ? 'nd-scroll-area nd-scroll-fade' : 'nd-scroll-area', className)}
       data-fade={fade ? '' : undefined}
     >
       {children}

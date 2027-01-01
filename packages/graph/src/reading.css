@@ -28,7 +28,6 @@
       box-shadow: var(--nd-edge-raised);
       opacity: 0;
       pointer-events: none;
-      transition: opacity var(--nd-fast) var(--nd-ease);
     }
 
     /*
@@ -132,8 +131,8 @@
     inline-size: 100%;
     block-size: 100%;
     border-radius: var(--nd-radius-l);
-    background: var(--nd-graph-card);
-    box-shadow: var(--nd-graph-card-edge);
+    background: var(--nd-graph-card, var(--nd-raised));
+    box-shadow: var(--nd-graph-card-edge, var(--nd-edge-raised));
 
     &[data-round] {
       border-radius: 999px;

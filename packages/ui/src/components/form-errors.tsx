@@ -40,8 +40,11 @@ export const FormErrors = withRef(function FormErrors(
   const box = useRef<HTMLDivElement>(null);
   const shown = errors.length > 0;
   const joinedRef = useJoinedRef(box, ref);
+  const wasShown = useRef(false);
   useEffect(() => {
-    if (shown) box.current?.focus();
+    // It runs again when a page that was hidden shows again, and these are the same faults.
+    if (shown && !wasShown.current) box.current?.focus();
+    wasShown.current = shown;
   }, [shown]);
   if (!shown) return null;
   return (

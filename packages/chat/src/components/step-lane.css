@@ -1,0 +1,163 @@
+/* The time of a list of steps: a lane with one bar in each row, and a head: `step-lane.tsx`. */
+@layer nodaic.parts {
+  /*
+   * The lane works in each row that is a flex box, in a container of the kind `inline-size`. It needs these variables:
+   * - `--nd-lane-length`, on the list: the length of the scale. A new length changes only this one.
+   * - `--nd-lane-at` and `--nd-lane-took`, on the lane: the start and the time of the step, in the same unit. `StepLane` sets
+   *   them. Without `took`, the bar goes to the end of the scale. Without `at`, the lane is empty.
+   * - `--nd-lane-row`, on the row: its height.
+   * - `--nd-lane-end`, on the list, if the column of the time is not 2.75rem wide.
+   */
+  .nd-lane {
+    --nd-lane-edge: 0%;
+    position: relative;
+    order: 3;
+    flex: none;
+    align-self: flex-start;
+    box-sizing: content-box;
+    /* In a narrow list, it only keeps the place of a time that is not there. */
+    inline-size: 0;
+    block-size: calc(var(--nd-lane-row) - 0.5rem);
+    margin-block-start: 0.25rem;
+    margin-inline-start: auto;
+
+    &:is([dir='rtl'] *) {
+      --nd-lane-edge: 100%;
+    }
+
+    /* A row without a time keeps the place of it. */
+    &[data-alone] {
+      margin-inline-end: var(--nd-lane-end, 2.75rem);
+    }
+
+    @container (inline-size >= 44rem) {
+      inline-size: 11rem;
+      /* A distance that stays when the auto margin has no room. The bar and the lines start after it. */
+      border-inline-start: 0.625rem solid transparent;
+      /* A line at the start of each third */
+      background:
+        var(--nd-line-image) var(--nd-lane-edge) 0 / 1px 100% no-repeat,
+        var(--nd-line-image) calc(100% / 3) 0 / 1px 100% no-repeat,
+        var(--nd-line-image) calc(200% / 3) 0 / 1px 100% no-repeat;
+    }
+
+    /* Without a number, no value here is valid, and the bar has no width. */
+    &::before {
+      --nd-lane-start: clamp(0%, var(--nd-lane-at, none) / var(--nd-lane-length, none) * 100%, 100% - 3px);
+
+      @container (inline-size >= 44rem) {
+        content: '';
+      }
+
+      position: absolute;
+      inset-block-start: calc(50% - 0.25rem);
+      inset-inline-start: var(--nd-lane-start);
+      block-size: 0.5rem;
+      inline-size: clamp(
+        3px,
+        var(--nd-lane-took, calc(var(--nd-lane-length, none) - var(--nd-lane-at, none))) /
+          var(--nd-lane-length, none) * 100%,
+        100% - var(--nd-lane-start)
+      );
+      border-radius: 3px;
+      background: var(--nd-tone-point, var(--nd-meter-neutral));
+    }
+
+    &[data-tone='neutral']::before {
+      background: var(--nd-meter-neutral);
+    }
+
+    @media (forced-colors: active) {
+      border-color: Canvas;
+
+      &::before,
+      &[data-tone='neutral']::before {
+        forced-color-adjust: none;
+        background: CanvasText;
+      }
+
+      /* All bars have one color there, so the form says it: empty for what goes on, and with a line around it for a failure. */
+      &[data-form='running']::before {
+        background: Canvas;
+        box-shadow: inset 0 0 0 1px CanvasText;
+      }
+
+      &[data-form='failed']::before {
+        outline: 1px solid CanvasText;
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .nd-lane-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    min-inline-size: 0;
+    padding-block: 0.125rem 0.375rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25rem;
+    white-space: nowrap;
+
+    /* It says what the bars and the times mean, so it stays while the list above the message field scrolls. */
+    .nd-live-detail & {
+      position: sticky;
+      inset-block-start: 0;
+      /* Above a control in a step */
+      z-index: 2;
+      background: var(--nd-surface);
+      /* To the edges of the sheet, so that no line of a focus shows beside it */
+      margin-inline: calc(0px - var(--nd-conversation-inset, 0.9375rem));
+      padding-inline: var(--nd-conversation-inset, 0.9375rem);
+    }
+
+    @container (inline-size >= 44rem) {
+      grid-template-columns: minmax(0, 1fr) 5.5rem 5.5rem var(--nd-lane-end, 2.75rem);
+    }
+  }
+
+  .nd-lane-text {
+    grid-column: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--nd-ink);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-strong);
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+    justify-self: start;
+    max-inline-size: 100%;
+  }
+
+  .nd-lane-failed {
+    color: var(--nd-danger-text);
+    font-weight: 400;
+  }
+
+  .nd-lane-from,
+  .nd-lane-to {
+    display: none;
+    grid-row: 1;
+
+    @container (inline-size >= 44rem) {
+      display: block;
+    }
+  }
+
+  .nd-lane-from {
+    grid-column: 2;
+  }
+
+  .nd-lane-to {
+    grid-column: 3;
+    text-align: end;
+  }
+
+  .nd-lane-total {
+    grid-column: -2;
+    grid-row: 1;
+    text-align: end;
+  }
+}

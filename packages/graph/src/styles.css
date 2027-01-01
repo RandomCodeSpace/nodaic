@@ -418,8 +418,8 @@
     inline-size: 100%;
     block-size: 100%;
     border-radius: var(--nd-radius-l);
-    background: var(--nd-graph-card);
-    box-shadow: var(--nd-graph-card-edge);
+    background: var(--nd-graph-card, var(--nd-raised));
+    box-shadow: var(--nd-graph-card-edge, var(--nd-edge-raised));
     color: var(--nd-ink);
     font-family: var(--nd-font);
     font-size: 13px;
@@ -457,7 +457,7 @@
     }
 
     &[data-selected] {
-      box-shadow: var(--nd-graph-card-edge), var(--nd-graph-card-selected);
+      box-shadow: var(--nd-graph-card-edge, var(--nd-edge-raised)), var(--nd-graph-card-selected);
     }
 
     &:any-link {
@@ -614,7 +614,13 @@
       --nd-graph-now: var(--nd-graph-done);
     }
 
-    &:is([data-tone='info'], [data-tone='warning'], [data-tone='attention'], [data-tone='danger']) {
+    &:is(
+      [data-tone='info'],
+      [data-tone='work'],
+      [data-tone='warning'],
+      [data-tone='attention'],
+      [data-tone='danger']
+    ) {
       --nd-graph-now: var(--nd-tone);
       --nd-graph-now-width: var(--nd-graph-width-active);
     }
@@ -829,7 +835,13 @@
       color: var(--nd-graph-done);
     }
 
-    &:is([data-tone='info'], [data-tone='warning'], [data-tone='attention'], [data-tone='danger']) {
+    &:is(
+      [data-tone='info'],
+      [data-tone='work'],
+      [data-tone='warning'],
+      [data-tone='attention'],
+      [data-tone='danger']
+    ) {
       color: var(--nd-tone);
     }
 
@@ -941,7 +953,6 @@
     font-size: var(--nd-text-s);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--nd-fast) var(--nd-ease);
 
     &[data-visible] {
       opacity: 1;

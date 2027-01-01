@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -12,19 +12,7 @@ import {
   TextInput,
   type OpenReason,
 } from '../src/index.ts';
-import {
-  corner,
-  gone,
-  mount,
-  movement,
-  names,
-  open,
-  popup,
-  press,
-  trigger,
-  wait,
-  type Change,
-} from './popups.tsx';
+import { corner, gone, mount, names, open, popup, press, trigger, wait, type Change } from './popups.tsx';
 import { because } from './setup.ts';
 
 /** How to close each part, and the reason that the application gets. */
@@ -58,9 +46,7 @@ const ends: readonly (readonly [string, OpenReason, () => Promise<unknown>])[] =
 beforeEach(async () => {
   await page.viewport(1000, 700);
   // A refused closing would show at once.
-  movement('0s');
 });
-afterEach(() => movement(''));
 
 /**
  * When a different test page starts, Firefox can say that the mouse left this page and came back. Only a `HoverCard`

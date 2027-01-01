@@ -187,7 +187,7 @@
 
   /* What runs now. The time and the other facts stay quiet. */
   .nd-turn-live {
-    color: var(--nd-live);
+    color: var(--nd-work-text);
   }
 
   /* Only for a screen reader. It has no size, so nobody sees it. With a line height, it would move the words up. */

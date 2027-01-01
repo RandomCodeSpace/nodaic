@@ -10,15 +10,23 @@ const dist = join(root, 'dist');
 const require = createRequire(import.meta.url);
 
 await buildCss(root, [
-  ['src/styles/index.css', 'styles.css'],
   ['src/looks/paper.css', 'paper.css'],
   ['src/looks/transit.css', 'transit.css'],
 ]);
 
+// The complete sheet is one folder above the sheet for icons.
+const icons = /\.\.\/styles\/(?=icons[\w-]*\.woff2)/g;
+await writeFile(
+  join(dist, 'styles.css'),
+  compileCss(join(root, 'src/styles/index.css')).replace(icons, './fonts/'),
+);
 await mkdir(join(dist, 'css'), { recursive: true });
-for (const [name, css] of cssFiles(compileCss)) await writeFile(join(dist, 'css', name), css);
+for (const [name, css] of cssFiles(compileCss))
+  await writeFile(join(dist, 'css', name), css.replace(icons, '../fonts/'));
 
 await mkdir(join(dist, 'fonts'), { recursive: true });
+for (const file of ['icons.woff2', 'icons-thin.woff2'])
+  await cp(join(root, 'src/styles', file), join(dist, 'fonts', file));
 
 // The fonts of each look. The code font has no italic.
 for (const [look, fonts] of [

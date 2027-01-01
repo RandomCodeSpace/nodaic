@@ -1,6 +1,7 @@
-// The lines of a diff, cut into slices. Only data: nothing here knows the page.
+// The lines of a change or of a complete file, and what changed in a line. Only data: nothing here knows the page.
 
 import type { DiffHunk } from './diff-parse.ts';
+import { textOf } from './code-lines.ts';
 
 export type DiffSide = 'old' | 'new';
 
@@ -10,150 +11,131 @@ export interface DiffPlace {
   line: number;
 }
 
-/** A line, or the bar of a hunk. */
-export interface Item {
-  kind: 'bar' | 'context' | 'added' | 'removed' | 'no-newline';
-  text: string;
-  /** Its number in the old file, or 0. */
-  old: number;
-  /** Its number in the new file, or 0. */
-  new: number;
+export type LineKind = 'context' | 'added' | 'removed' | 'no-newline';
+
+/** Some lines that belong together: a hunk, or a complete file. Nothing is copied, because a page can have 30,000 lines. */
+export interface Source {
+  count: number;
+  kind: (at: number) => LineKind;
+  text: (at: number) => string;
   /** The text of the line that it is compared with. */
-  other: string | undefined;
-  /** For a bar: the index of its hunk, its last lines, and the unchanged lines before it. */
-  hunk: number;
-  oldEnd: number;
-  newEnd: number;
-  before: number;
+  other: (at: number) => string | undefined;
+  /** A complete file has one number for each line, also for a removed one. */
+  isCode: boolean;
+  /** Where a line stands if the old and the new lines are side by side. */
+  half?: (at: number) => Half;
 }
 
-export type Slice = readonly Item[];
+/** `pair`: the new line of a row whose old line comes directly before it. All others start a row. */
+export type Half = 'both' | 'old' | 'new' | 'pair';
 
-export interface Lines {
-  slices: readonly Slice[];
-  /** The number of lines in all hunks, also of those that are cut. */
-  total: number;
-  /** False if some lines are cut. */
-  complete: boolean;
-  /** The digits of the largest number. */
-  digits: number;
-  /** The slice of a line and its place there. */
-  find: (place: DiffPlace) => readonly [slice: number, item: number] | undefined;
+/** A row of two sides starts here, so the lines can be cut before it. With one column, each line is a row. */
+export const startsRow = (source: Source, at: number): boolean =>
+  at >= source.count || source.half?.(at) !== 'pair';
+
+/** If the line counts in the old file and in the new one: 1 or 0. */
+export function countsOf(source: Source, at: number): readonly [old: number, fresh: number] {
+  if (source.isCode) return [1, 1];
+  const kind = source.kind(at);
+  return [kind === 'context' || kind === 'removed' ? 1 : 0, kind === 'context' || kind === 'added' ? 1 : 0];
 }
 
-export const sliceSize = 50;
 const longLine = 400;
 const longRun = 40;
 const longHunk = 2000;
 
-/** Cuts the hunks into slices, with `limit` lines at most. A slice that is equal to the one from before is the same object. */
-export function cutLines(
-  hunks: readonly DiffHunk[],
-  limit: number,
-  last: Lines | undefined,
-  /** Without it, the first hunk has a bar only if there is something to say. */
-  allBars = true,
-): Lines {
-  const items: Item[] = [];
-  let total = 0;
-  let largest = 1;
-  let oldEnd = 0;
-  for (const [index, hunk] of hunks.entries()) {
-    const room = limit - total;
-    total += hunk.lines.length;
-    if (room <= 0) continue;
-    let old = hunk.oldStart;
-    let fresh = hunk.newStart;
-    const bar = make('bar', hunk.title ?? '', old, fresh);
-    bar.hunk = index;
-    bar.before = Math.max(0, old - oldEnd - 1);
-    if (allBars || index > 0 || bar.before > 0 || bar.text) items.push(bar);
-    const first = items.length;
-    for (const line of hunk.lines) {
-      if (line.kind === 'added') items.push(make('added', line.text, 0, fresh++));
-      else if (line.kind === 'removed') items.push(make('removed', line.text, old++, 0));
-      else if (line.kind === 'no-newline') items.push(make('no-newline', '', 0, 0));
-      else items.push(make('context', line.text, old++, fresh++));
-    }
-    bar.oldEnd = old - 1;
-    bar.newEnd = fresh - 1;
-    oldEnd = old - 1;
-    largest = Math.max(largest, bar.oldEnd, bar.newEnd);
-    if (hunk.lines.length <= longHunk) compare(items, first);
-    if (hunk.lines.length > room) items.length = first + room;
-  }
+const hunkSources = new WeakMap<DiffHunk, Source>();
 
-  const slices: Slice[] = [];
-  for (let at = 0; at < items.length; at += sliceSize) {
-    const slice = items.slice(at, at + sliceSize);
-    const before = last?.slices[slices.length];
-    slices.push(before && same(before, slice) ? before : slice);
-  }
-
-  let places: Map<string, readonly [number, number]> | undefined;
-  return {
-    slices,
-    total,
-    complete: total <= limit,
-    digits: String(largest).length,
-    find: (place) => {
-      // Most diffs have no comment, so nobody asks.
-      places ??= new Map(
-        slices.flatMap((slice, index) =>
-          slice.flatMap((item, at) =>
-            item.kind === 'bar'
-              ? []
-              : (['old', 'new'] as const).flatMap((side) =>
-                  item[side] ? [[keyOf({ side, line: item[side] }), [index, at]] as const] : [],
-                ),
-          ),
-        ),
-      );
-      return places.get(keyOf(place));
-    },
+export function hunkSource(hunk: DiffHunk): Source {
+  const known = hunkSources.get(hunk);
+  if (known) return known;
+  const { lines } = hunk;
+  let others: ReadonlyMap<number, string> | undefined;
+  const own: Source = {
+    count: lines.length,
+    kind: (at) => lines[at]?.kind ?? 'context',
+    text: (at) => lines[at]?.text ?? '',
+    // Only for the lines that a person sees.
+    other: (at) => (others ??= compare(lines)).get(at),
+    isCode: false,
   };
+  hunkSources.set(hunk, own);
+  return own;
 }
 
-function make(kind: Item['kind'], text: string, old: number, fresh: number): Item {
-  return { kind, text, old, new: fresh, other: undefined, hunk: 0, oldEnd: 0, newEnd: 0, before: 0 };
+const pairedSources = new WeakMap<DiffHunk, Source>();
+
+/**
+ * The same lines in the order of the rows of two sides: a removed line, then the added one that took its place. So all that
+ * knows the place of a line works in both forms.
+ */
+export function pairedSource(hunk: DiffHunk): Source {
+  const known = pairedSources.get(hunk);
+  if (known) return known;
+  const source = hunkSource(hunk);
+  const { lines } = hunk;
+  const order: number[] = [];
+  const halves: Half[] = [];
+  const add = (at: number, half: Half): void => {
+    order.push(at);
+    halves.push(half);
+  };
+  let at = 0;
+  /** The lines of one kind, each one with the note that it has no line end. */
+  const run = (kind: LineKind): number[] => {
+    const found: number[] = [];
+    if (lines[at]?.kind !== kind) return found;
+    for (; lines[at]?.kind === kind || lines[at]?.kind === 'no-newline'; at += 1) found.push(at);
+    return found;
+  };
+  while (at < lines.length) {
+    const [removed, added] = [run('removed'), run('added')];
+    for (let row = 0; row < Math.max(removed.length, added.length); row += 1) {
+      const [old, fresh] = [removed[row], added[row]];
+      if (old !== undefined) add(old, 'old');
+      if (fresh !== undefined) add(fresh, old === undefined ? 'new' : 'pair');
+    }
+    if (removed.length + added.length > 0) continue;
+    add(at, 'both');
+    at += 1;
+  }
+  const lineAt = (place: number): number => order[place] ?? place;
+  const own: Source = {
+    count: lines.length,
+    kind: (place) => source.kind(lineAt(place)),
+    text: (place) => source.text(lineAt(place)),
+    other: (place) => source.other(lineAt(place)),
+    isCode: false,
+    half: (place) => halves[place] ?? 'both',
+  };
+  pairedSources.set(hunk, own);
+  return own;
 }
 
-export function keyOf({ side, line }: DiffPlace): string {
-  return `${side} ${String(line)}`;
-}
-
-/** Where a comment on this item belongs. */
-export function placeOf(item: Item | undefined): DiffPlace | undefined {
-  if (!item || item.kind === 'bar') return undefined;
-  if (item.new) return { side: 'new', line: item.new };
-  return item.old ? { side: 'old', line: item.old } : undefined;
-}
-
-const fields = ['kind', 'text', 'old', 'new', 'other', 'hunk', 'oldEnd', 'newEnd', 'before'] as const;
-
-function same(a: Slice, b: Slice): boolean {
-  return (
-    a.length === b.length &&
-    a.every((item, at) => {
-      const other = b[at];
-      return other !== undefined && fields.every((name) => item[name] === other[name]);
-    })
-  );
+/** `kinds`: 1 for an added line and 2 for a removed one, by the number of the line. */
+export function codeSource(lines: readonly string[], kinds: Uint8Array | undefined): Source {
+  return {
+    count: lines.length,
+    kind: (at) => (kinds?.[at + 1] === 1 ? 'added' : kinds?.[at + 1] === 2 ? 'removed' : 'context'),
+    text: (at) => textOf(lines, at + 1),
+    other: () => undefined,
+    isCode: true,
+  };
 }
 
 /** Connects each removed line with the added line that took its place. */
-function compare(items: Item[], first: number): void {
-  let at = first;
-  const run = (kind: Item['kind']): Item[] => {
-    const found: Item[] = [];
-    for (; items[at]?.kind === kind || items[at]?.kind === 'no-newline'; at++) {
-      const item = items[at];
-      if (item?.kind === kind) found.push(item);
-    }
+function compare(lines: DiffHunk['lines']): ReadonlyMap<number, string> {
+  const others = new Map<number, string>();
+  if (lines.length > longHunk) return others;
+  let at = 0;
+  const run = (kind: LineKind): number[] => {
+    const found: number[] = [];
+    for (; lines[at]?.kind === kind || lines[at]?.kind === 'no-newline'; at++)
+      if (lines[at]?.kind === kind) found.push(at);
     return found;
   };
-  while (at < items.length) {
-    if (items[at]?.kind !== 'removed') {
+  while (at < lines.length) {
+    if (lines[at]?.kind !== 'removed') {
       at++;
       continue;
     }
@@ -162,11 +144,14 @@ function compare(items: Item[], first: number): void {
     if (removed.length > longRun || added.length > longRun) continue;
     for (const [index, before] of removed.entries()) {
       const after = added[index];
-      if (!after || before.text.length > longLine || after.text.length > longLine) continue;
-      before.other = after.text;
-      after.other = before.text;
+      if (after === undefined) continue;
+      const [old, fresh] = [lines[before]?.text ?? '', lines[after]?.text ?? ''];
+      if (old.length > longLine || fresh.length > longLine) continue;
+      others.set(before, fresh);
+      others.set(after, old);
     }
   }
+  return others;
 }
 
 const words = /[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu;

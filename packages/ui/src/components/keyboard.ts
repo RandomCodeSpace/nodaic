@@ -16,6 +16,9 @@ type Follow = (keyboard: Keyboard | null) => void;
 
 const followers = new Set<Follow>();
 let now: Keyboard | null = null;
+/** From the first follower on, the page always knows if a keyboard is open. */
+let heard = false;
+const fields = 'textarea, input, [contenteditable]';
 
 function look(): void {
   const view = window.visualViewport;
@@ -24,7 +27,7 @@ function look(): void {
   // With two fingers, the user makes the page larger. That also shows only a part of it, but the product stays the same.
   const open = clientHeight - view.height * view.scale > 60;
   if (open ? view.scale >= 1.05 : !now) return;
-  if (open !== Boolean(now)) listenToScroll(open);
+  if (open !== Boolean(now)) listenToScroll(open && followers.size > 0);
   const { height, offsetTop: top, pageTop: page } = view;
   now = open ? { height, top, page, below: Math.max(0, clientHeight - top - height) } : null;
   for (const follow of followers) follow(now);
@@ -39,18 +42,23 @@ function listenToScroll(on: boolean): void {
 
 /** Runs `follow` now if a keyboard is open, after each change, and with `null` after the end. */
 export function followKeyboard(follow: Follow): () => void {
-  const view = window.visualViewport;
-  if (followers.size === 0) view?.addEventListener('resize', look);
+  const isFirst = followers.size === 0;
   followers.add(follow);
-  if (now) follow(now);
-  // Without a focus, no keyboard is open. A look while the application starts would do the layout of the page one time more.
-  else if (document.activeElement && document.activeElement !== document.body) look();
+  if (now) {
+    // The page could scroll while nobody followed.
+    if (isFirst) {
+      listenToScroll(true);
+      look();
+    } else follow(now);
+  } else if (!heard) {
+    heard = true;
+    window.visualViewport?.addEventListener('resize', look);
+    // Later, the event says each change. Only a field opens a keyboard, so a look at the sizes is rare.
+    if (document.activeElement?.matches(fields)) look();
+  }
   return () => {
     followers.delete(follow);
-    if (followers.size > 0) return;
-    view?.removeEventListener('resize', look);
-    listenToScroll(false);
-    now = null;
+    if (followers.size === 0) listenToScroll(false);
   };
 }
 

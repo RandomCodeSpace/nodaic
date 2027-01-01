@@ -58,8 +58,6 @@
 
   /* The group is quiet as one picture, so lines that share a lane do not become stronger. */
   .nd-row-links-layer {
-    transition: opacity var(--nd-fast) var(--nd-ease);
-
     [data-quiet] > &:not([data-strong]) {
       opacity: 0.3;
     }

@@ -1,5 +1,5 @@
 import { useRef, type RefObject } from 'react';
-import { nothingHasFocus, tabStops } from './tab-stops.ts';
+import { isMark, nothingHasFocus, tabStops } from './tab-stops.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
 /**
@@ -9,7 +9,7 @@ import { useLayoutEffect } from './use-layout-effect.ts';
 function neighbor(part: HTMLElement): HTMLElement | undefined {
   const root = part.parentElement?.closest<HTMLElement>('dialog, [role=dialog], main') ?? document.body;
   for (let around = part.parentElement; around; around = around.parentElement) {
-    const stops = tabStops(around, (element) => !part.contains(element));
+    const stops = tabStops(around, (element) => !part.contains(element) && !isMark(element));
     const behind = stops.find(
       (stop) => (part.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
     );

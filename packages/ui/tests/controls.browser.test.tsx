@@ -1,6 +1,6 @@
 import { decodeQR } from 'qr/decode.js';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, onTestFinished, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as ui from '../src/index.ts';
@@ -35,6 +35,12 @@ const wide = (width: number) => (element: HTMLElement | null) => {
   if (element) element.style.width = `${String(width)}px`;
 };
 
+const bar = (value?: number): ReactElement => (
+  <>
+    <ui.Progress label="Copy" {...(value === undefined ? {} : { value })} />
+    <p id="after">Text</p>
+  </>
+);
 const inGrid = (part: ReactElement): ReactElement => (
   <div ref={(element) => element?.style.setProperty('display', 'grid')}>{part}</div>
 );
@@ -340,32 +346,13 @@ describe('a mark on a bar', () => {
     expect(box('.nd-meter-part').width).toBeGreaterThanOrEqual(2);
   });
 
-  test.each(['ltr', 'rtl'])('a bar without an end moves from its start to its end: %s', async (direction) => {
-    document.documentElement.dir = direction;
-    document.documentElement.dataset['ndMotion'] = 'full';
-    onTestFinished(() => {
-      delete document.documentElement.dataset['ndMotion'];
-    });
-    await render(
-      <div ref={wide(300)}>
-        <ui.Progress label="Copy" />
-      </div>,
-    );
-    const [run] = find('.nd-progress-bar').getAnimations();
-    if (!run) throw new Error('Nothing moves');
-    run.pause();
-    const at = (time: number): number[] => {
-      run.currentTime = time;
-      const [frame, bar] = [box('.nd-progress'), box('.nd-progress-bar')];
-      return direction === 'ltr'
-        ? [bar.left - frame.left, frame.right - bar.right]
-        : [frame.right - bar.right, bar.left - frame.left];
-    };
-    // Outside before the start, in the middle, and outside behind the end
-    expect(at(0)[0]).toBeCloseTo(-90, 0);
-    expect(at(700)[0]).toBeGreaterThan(30);
-    expect(at(700)[1]).toBeGreaterThan(30);
-    expect(at(1399)[1]).toBeLessThan(-85);
+  test('a bar without an end is a spinner, and takes the same room as a bar', async () => {
+    const screen = await render(bar(20));
+    const { top } = box('#after');
+    await screen.rerender(bar());
+    expect(box('[role="progressbar"] > .nd-spinner').width).toBe(12);
+    expect(box('#after').top).toBe(top);
+    expect(find('[role="progressbar"]').hasAttribute('aria-valuenow')).toBe(false);
   });
 });
 
@@ -403,6 +390,42 @@ test('some codes stand on one ground with one empty space, and each is readable'
   await screen.rerender(view(170));
   await expect.poll(() => box('.nd-qr-code').height / box('.nd-qr-code').width).toBeGreaterThan(3);
 });
+
+test.runIf(chromium)(
+  'with the colors of the system, a field with a fault has an edge of its own',
+  async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    onTestFinished(async () => {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    });
+    const fields: Record<string, ReactElement> = {
+      '.nd-input': <ui.TextInput />,
+      textarea: <ui.TextArea />,
+      '.nd-search > input': <ui.SearchInput label="Search" />,
+      '.nd-frame input': (
+        <ui.InputGroup end="EUR">
+          <ui.TextInput />
+        </ui.InputGroup>
+      ),
+      select: <ui.Select options={days} />,
+      '.nd-path-input': <ui.PathField label="Path" value="/home" onValueChange={() => undefined} />,
+      '.nd-pin-box': <ui.PinInput />,
+      '[role=radiogroup]': <ui.RadioGroup options={days} />,
+    };
+    const screen = await render(<></>);
+    for (const [selector, field] of Object.entries(fields))
+      for (const error of [undefined, 'Not correct']) {
+        await screen.rerender(
+          <ui.Field label="Name" error={error}>
+            {field}
+          </ui.Field>,
+        );
+        expect(style(selector).outlineStyle, selector).toBe(error ? 'dashed' : 'none');
+      }
+  },
+);
 
 test.runIf(chromium)(
   'with the colors of the system, a control that is on has the color of a choice',
@@ -540,5 +563,76 @@ describe.each([
       </>,
     );
     await expectNoFaults();
+  });
+});
+
+const radio = (name: string) => page.getByRole('radio', { name });
+
+describe('a choice that permits more', () => {
+  const rights = [
+    { value: 'ask', label: 'Ask' },
+    { value: 'off', label: 'Off', disabled: true },
+    { value: 'safe', label: 'Safe' },
+    { value: 'all', label: 'Allow all', tone: 'attention' as const },
+  ];
+
+  test('is not taken by an arrow key: Enter or Space takes it', async () => {
+    const change = vi.fn<(value: string) => void>();
+    const send = vi.fn<(event: { preventDefault: () => void }) => void>((event) => event.preventDefault());
+    await render(
+      <form onSubmit={send}>
+        <Segmented aria-label="Rights" options={rights} defaultValue="safe" onValueChange={change} />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await userEvent.tab();
+    await expect.element(radio('Safe')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    // A screen reader says the state of the radio button with the focus.
+    await expect.element(radio('Allow all')).toHaveFocus();
+    await expect.element(radio('Allow all')).not.toBeChecked();
+    await expect.element(radio('Safe')).toBeChecked();
+    expect(change).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(radio('Allow all')).toBeChecked();
+    expect(change.mock.calls).toEqual([['all']]);
+    expect(send).not.toHaveBeenCalled();
+    // The others are as in the browser: the key takes them, without the one that is off.
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(radio('Safe')).toBeChecked();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.element(radio('Ask')).toBeChecked();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(radio('Allow all')).toHaveFocus();
+    await expect.element(radio('Ask')).toBeChecked();
+    await userEvent.keyboard(' ');
+    await expect.element(radio('Allow all')).toBeChecked();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.element(radio('Ask')).toBeChecked();
+    await radio('Allow all').click({ force: true });
+    await expect.element(radio('Allow all')).toBeChecked();
+  });
+
+  test('goes the other way from right to left', async () => {
+    await render(
+      <div dir="rtl">
+        <Segmented aria-label="Rights" options={rights} defaultValue="safe" />
+      </div>,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.element(radio('Allow all')).toHaveFocus();
+    await expect.element(radio('Safe')).toBeChecked();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    await expect.element(radio('Ask')).toBeChecked();
+  });
+
+  test.each(['paper', 'transit'])('has words that a person can read in %s', async (look) => {
+    for (const scheme of ['light', 'dark']) {
+      setLook(look, scheme);
+      const screen = await render(<Segmented aria-label="Rights" options={rights} defaultValue="all" />);
+      await expectNoFaults();
+      await screen.unmount();
+    }
   });
 });

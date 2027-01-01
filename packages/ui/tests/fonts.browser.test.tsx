@@ -15,9 +15,17 @@ test('each visible sign of our fonts has a width', () => {
   if (!context) throw new Error('The browser has no canvas.');
   const faces = [...document.fonts];
   expect(new Set(faces.map((face) => face.family.replaceAll(/["']/g, '')))).toEqual(
-    new Set(['Figtree Variable', 'JetBrains Mono Variable', 'Overpass Variable', 'Overpass Mono Variable']),
+    new Set([
+      'Figtree Variable',
+      'JetBrains Mono Variable',
+      'Overpass Variable',
+      'Overpass Mono Variable',
+      'Nodaic Icons',
+    ]),
   );
   const flat = faces.flatMap((face) => {
+    // The private characters have their own test in icons.browser.test.tsx.
+    if (face.family.includes('Nodaic Icons')) return [];
     context.font = `${face.style} 100px ${face.family}`;
     return face.unicodeRange
       .split(',')

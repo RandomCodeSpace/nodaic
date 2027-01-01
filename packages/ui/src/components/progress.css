@@ -21,16 +21,16 @@
     & > .nd-progress-bar {
       display: block;
       background: var(--nd-tone);
-      transition: width 240ms var(--nd-ease);
     }
 
-    &[data-endless] > .nd-progress-bar {
-      animation: nd-pass 1.4s ease-in-out infinite var(--nd-marks, running);
-    }
-
-    /* It starts at the right there, and goes to the left. */
-    [dir='rtl'] & {
-      --nd-way: -1;
+    /* The spinner takes the room of the bar, so nothing moves when the amount is known. */
+    &[data-endless] {
+      display: flex;
+      block-size: 0.75rem;
+      margin-block: calc((var(--nd-bar-size) - 0.75rem) / 2);
+      border-radius: 0;
+      background: none;
+      color: var(--nd-tone);
     }
 
     /* The mark and its word go over the edge, so the bar has its own round ends. */
@@ -45,41 +45,13 @@
     }
 
     @media (forced-colors: active) {
-      border: 1px solid CanvasText;
+      &:not([data-endless]) {
+        border: 1px solid CanvasText;
+      }
 
       & > .nd-progress-bar {
         background: Highlight;
       }
-    }
-  }
-
-  @keyframes nd-pass {
-    from {
-      transform: translateX(calc(-100% * var(--nd-way, 1)));
-    }
-
-    to {
-      transform: translateX(calc(335% * var(--nd-way, 1)));
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .nd-progress > .nd-progress-bar {
-      transition: none;
-    }
-
-    .nd-progress[data-endless] > .nd-progress-bar {
-      width: 100%;
-      animation: none;
-      opacity: 0.5;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    [data-nd-motion='steps'] .nd-progress[data-endless] > .nd-progress-bar {
-      width: 30%;
-      opacity: 1;
-      animation: nd-pass 1.4s steps(11) infinite var(--nd-marks, running);
     }
   }
 }

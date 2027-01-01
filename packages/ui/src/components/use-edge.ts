@@ -30,6 +30,8 @@ interface Edge {
   of?: EdgeBoxes | undefined;
   /** In place of `of`: the first or the last pixel of the content, if a component draws it in the box itself. */
   mark?: Box | undefined;
+  /** The box that has the `mark`. Without it, the browser calculates the styles of the elements around the mark. */
+  around?: Box | undefined;
   on?: boolean;
   /** The browser scrolls a control with the focus beside the bar, and not behind it. Only for a bar in its box. */
   room?: boolean;
@@ -43,7 +45,7 @@ interface Edge {
  */
 export function useEdge(
   bar: RefObject<HTMLElement | null>,
-  { side, of, mark, on = true, room = false }: Edge,
+  { side, of, mark, around: known, on = true, room = false }: Edge,
 ): void {
   const beside = of !== undefined;
   const latest = useRef(of);
@@ -66,7 +68,7 @@ export function useEdge(
     const element = bar.current;
     const seen = (mark ?? bar).current;
     if (!on || beside || !element || !seen) return undefined;
-    const around = boxAround(seen);
+    const around = known?.current ?? boxAround(seen);
     const scroller = around instanceof HTMLElement ? around : document.documentElement;
     const padding = side === 'top' ? 'scroll-padding-block-start' : 'scroll-padding-block-end';
     const makesRoom = room && !scroller.style.getPropertyValue(padding);
@@ -89,5 +91,5 @@ export function useEdge(
       element.removeAttribute('data-edge');
       if (makesRoom) scroller.style.removeProperty(padding);
     };
-  }, [bar, mark, side, on, room, beside]);
+  }, [bar, mark, known, side, on, room, beside]);
 }

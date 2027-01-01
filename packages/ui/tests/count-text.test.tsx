@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { countText } from '../src/components/count-text.ts';
-import { Diff, DiffCount, DiffMeter, GroupMeter, Translation } from '../src/index.ts';
+import { CodeFiles, DiffCount, DiffMeter, GroupMeter, Translation } from '../src/index.ts';
 
 test('a count has the sign for thousands of its language', () => {
   expect(countText(999)).toBe('999');
@@ -23,7 +23,12 @@ test('the server writes the counts in the language of the translation', () => {
 
 test('the head of a diff counts its width with the same text', () => {
   const lines = Array.from({ length: 1200 }, (_, at) => ({ kind: 'added' as const, text: String(at) }));
-  const html = renderToString(<Diff path="src/a.ts" hunks={[{ oldStart: 0, newStart: 1, lines }]} />);
+  const html = renderToString(
+    <CodeFiles
+      label="Changes"
+      files={[{ path: 'src/a.ts', hunks: [{ oldStart: 0, newStart: 1, lines }] }]}
+    />,
+  );
   expect(html).toContain('data-nd-name="a.ts +1,200"');
 });
 

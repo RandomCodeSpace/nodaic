@@ -95,10 +95,17 @@ Without `page.css`, the components are light until you set `data-nd-scheme` on t
 
 ## Scroll bars
 
-At rest, a scroll bar of Nodaic shows nothing. While the content moves, a small mark shows the place. It always has the
-same size. The pointer can take the bar as any other. `page.css` gives the same bar to the page and to each box of your
-application that scrolls.
+At rest, a scroll bar of Nodaic shows nothing. While a person moves the content, a small mark shows the place. It always
+has the same size. It does not show when a script moves the content, for example at a new line of an answer. The pointer
+can take the bar as any other. `page.css` gives the same bar to the page and to each box of your application that
+scrolls.
 
+While a person moves the content of a box, its bar goes away for a moment, because Chromium draws the complete box again in each
+step if the bar has a design. A clear border of 8 px keeps its room, so no text moves. The box has `data-nd-scrolls="now"` in this
+time, and your styles can ignore it. The bar comes back 0.2 seconds after the last step, and at once when the pointer goes to its
+place.
+
+- A box with a border of its own, and one that a wider border would change, keeps its bar.
 - A phone keeps the bar of its system. If a person wants more contrast, the browser shows its own bar.
 - Firefox has no such mark. It shows a thin, quiet bar.
 - `scrollbar-color` on your page switches this bar off, also in the components. The browser then uses your color.
@@ -113,19 +120,23 @@ file of the family. All icons are in `icons.css`.
 | --- | --- |
 | `avatar.css` | `Avatar`, `AvatarGroup` |
 | `button.css` | `Button`, `IconButton`, `ButtonLink`, `IconLink` |
+| `command-log.css` | `CommandLog`, `CommandPrompt` |
 | `dialog.css` | `Dialog`, `DialogClose` |
 | `document-tabs.css` | `DocumentTabs`, `DocumentTabPanel` |
 | `group.css` | `Group`, `Actions` |
 | `icons.css` | All icons |
 | `input.css` | `TextInput`, `TextArea`, `SearchInput` |
-| `list.css` | `List`, `ListItem` |
+| `line-remark.css` | `LineRemark`, `LineRemarkField` |
+| `list.css` | `List`, `ListCell`, `ListItem` |
 | `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuContent`, `MenuFoot`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
-| `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterKey`, `ForecastKey` |
+| `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterColor`, `MeterKey`, `ForecastKey` |
 | `nav.css` | `NavTabs`, `NavList`, `NavItem` |
+| `pane-foot.css` | `PaneFoot`, `PaneQuestion` |
 | `progress.css` | `Progress`, `Meter` |
 | `prose.css` | `Prose`, `ProseTable` |
 | `row.css` | `Row`, `RowList`, `RowArea`, `RowGroup` |
 | `row-ground.css` | `RowGround`, `RowPress` |
+| `setting.css` | `Setting`, `SettingGroup` |
 | `shell.css` | `Shell`, `RailButton`, `Bar`, `Spacer` |
 | `slider.css` | `Slider`, `RangeSlider` |
 | `timeline.css` | `Timeline`, `TimelineItem` |

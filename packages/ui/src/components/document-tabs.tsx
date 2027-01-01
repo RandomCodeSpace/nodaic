@@ -9,7 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { lessMotion } from './less-motion.ts';
+import { isRtl } from './direction.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -151,7 +151,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
     const at = indexOf(event.currentTarget, event.target);
     if (at === -1) return;
     const { length } = options;
-    const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const forward = isRtl(event.currentTarget) ? 'ArrowLeft' : 'ArrowRight';
     let next: number;
     switch (event.key) {
       case 'Delete':
@@ -240,10 +240,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             const row = list.current;
-            row?.scrollBy({
-              left: row.clientWidth * (side === 'left' ? -0.8 : 0.8),
-              behavior: lessMotion() ? 'instant' : 'smooth',
-            });
+            row?.scrollBy({ left: row.clientWidth * (side === 'left' ? -0.8 : 0.8), behavior: 'instant' });
           }}
         >
           <ChevronRightIcon />

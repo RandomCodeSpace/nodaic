@@ -1,10 +1,18 @@
 'use client';
 
-import { CopyButton, IconButton, Segmented, type NativeProps } from '@nodaic/ui';
-import { cx, icon, useJoinedRef, withRef } from '@nodaic/ui/internal';
+import { ExpandIcon, CopyButton, IconButton, say, Segmented, type NativeProps } from '@nodaic/ui';
 import {
-  lazy,
-  Suspense,
+  cx,
+  late,
+  onSomethingElse,
+  useHidden,
+  useJoinedRef,
+  useWords,
+  WaitMark,
+  withRef,
+} from '@nodaic/ui/internal';
+import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -21,10 +29,8 @@ import { Picture } from './shown.tsx';
 import { Place, Source } from './source.tsx';
 import { useDrawing, useFlow, useRoom, useReserved, useWidth } from './use-drawing.ts';
 
-const LiveFlow = lazy(async () => ({ default: (await import('./live-flow.tsx')).LiveFlow }));
-const LargeView = lazy(async () => ({ default: (await import('./large-view.tsx')).LargeView }));
-
-const LargeIcon = icon('LargeIcon', 'M9.5 2H14v4.5M6.5 14H2V9.5M14 2L9.3 6.7M2 14l4.7-4.7');
+const liveFlow = late(() => import('./live-flow.tsx'));
+const largeView = late(() => import('./large-view.tsx'));
 
 /**
  * `live`: a flowchart that the user can move and zoom. `picture`: a drawing. `source`: the text. Only a flowchart with 60
@@ -83,6 +89,25 @@ function useTap() {
   return tap;
 }
 
+/** Runs `lose` if a part waits for its code and the code does not load. */
+function useLoss(isWaiting: boolean, code: { load: () => Promise<unknown> }, lose: () => void): void {
+  const latest = useRef(lose);
+  useEffect(() => {
+    latest.current = lose;
+  });
+  useEffect(() => {
+    if (!isWaiting) return undefined;
+    let waits = true;
+    const wait = async (): Promise<void> => {
+      if (!(await code.load()) && waits) latest.current();
+    };
+    void wait();
+    return () => {
+      waits = false;
+    };
+  }, [isWaiting, code]);
+}
+
 export const MermaidBlock = withRef(function MermaidBlock(
   {
     text,
@@ -122,6 +147,9 @@ export const MermaidBlock = withRef(function MermaidBlock(
   } = useDrawing(body, { text, where, growing, limits, words, bare: true, onFault });
 
   const wanted = view ?? chosen;
+  /** The code of the live view did not load. Only a new choice tries it again, so the view does not change by itself. */
+  const [isLiveLost, setLiveLost] = useState(false);
+  if (isLiveLost && wanted !== 'live') setLiveLost(false);
   const flow = loaded && 'chart' in loaded ? loaded : undefined;
   /** Until the text is read, only its kind says if it can be live. */
   const viewsFor = (nodes = flow?.chart.nodes.length): MermaidView[] => {
@@ -130,11 +158,26 @@ export const MermaidBlock = withRef(function MermaidBlock(
   };
   const viewFor = (nodes?: number): MermaidView => {
     const possible = viewsFor(nodes);
-    return possible.includes(wanted) ? wanted : (possible.find((one) => one !== 'live') ?? 'picture');
+    return possible.includes(wanted) && !(wanted === 'live' && isLiveLost)
+      ? wanted
+      : (possible.find((one) => one !== 'live') ?? 'picture');
   };
   const canDraw = !growing && !fault;
   // A press that waits for a drawing ends with a mistake. The view must not open later by itself.
   if (large && fault) setLarge(false);
+  const largeCode = largeView.use(large);
+  const opener = useRef<HTMLButtonElement>(null);
+  const { loadingFailed } = useWords();
+  const isWaiting = large && !(largeCode && loaded && !growing);
+  // The window takes the focus. A person who does something else now must not lose the next keys to it.
+  useEffect(() => (isWaiting ? onSomethingElse(() => setLarge(false)) : undefined), [isWaiting]);
+  useLoss(isWaiting, largeView, () => {
+    setLarge(false);
+    say(opener.current, loadingFailed);
+  });
+  useHidden(() => {
+    if (isWaiting) setLarge(false);
+  });
 
   const measured = useWidth(body, where);
   const { width } = measured;
@@ -163,6 +206,16 @@ export const MermaidBlock = withRef(function MermaidBlock(
         : heightOf(guessSize(text), stepped(room)),
   });
 
+  const wantsLive = canDraw && now === 'live' && shown !== undefined;
+  const liveCode = liveFlow.use(wantsLive);
+  const viewSwitch = useRef<HTMLDivElement>(null);
+  const didChoose = useRef(false);
+  useLoss(wantsLive && !liveCode, liveFlow, () => {
+    setLiveLost(true);
+    // Without a choice of the person, for example in a page that starts, the picture is enough.
+    if (didChoose.current) say(viewSwitch.current, loadingFailed);
+  });
+
   const possible = viewsFor(found?.nodes);
   const isText = !canDraw || now === 'source';
   const name = spokenName(text, loaded, label, words);
@@ -183,10 +236,13 @@ export const MermaidBlock = withRef(function MermaidBlock(
         {aside}
         {possible.length > 1 && !growing && !fault ? (
           <Segmented
+            ref={viewSwitch}
             aria-label={words.viewsOf}
             options={possible.map((value) => ({ value, label: words.views[value] }))}
             value={now}
             onValueChange={(next) => {
+              didChoose.current = true;
+              setLiveLost(false);
               setChosen(next);
               onViewChange?.(next);
             }}
@@ -194,6 +250,7 @@ export const MermaidBlock = withRef(function MermaidBlock(
         ) : null}
         <span className="nd-diagram-buttons nd">
           <IconButton
+            ref={opener}
             size="small"
             label={words.largeView}
             // While the drawing is not there, a press waits for it. A button that changes after each drawing costs time while a
@@ -203,7 +260,7 @@ export const MermaidBlock = withRef(function MermaidBlock(
               setLarge(true);
             }}
           >
-            <LargeIcon />
+            <ExpandIcon />
           </IconButton>
           <CopyButton size="small" text={text} label={words.copySource} />
         </span>
@@ -218,19 +275,18 @@ export const MermaidBlock = withRef(function MermaidBlock(
           <Source text={text} fault={fault} words={words} />
         ) : !loaded || (flow && !shown) ? (
           place
-        ) : now === 'live' && shown ? (
-          <Suspense fallback={place}>
-            <LiveFlow {...shown} label={name} words={words} width={width} onHold={setHeld} />
-          </Suspense>
+        ) : liveCode && shown ? (
+          <liveCode.LiveFlow {...shown} label={name} words={words} width={width} onHold={setHeld} />
         ) : (
-          // A press on the picture is only a short way. The button in the head does the same, also from the keyboard.
+          // A press on the picture is only a short way. The button in the head does the same, also from the keyboard. The picture
+          // also stands here until the code of the live view comes, with the same height, and then a press does nothing.
           <div
             className="nd-diagram-press nd-graph-picture nd"
             role="presentation"
             onPointerDown={isTap.start}
             onClick={(event) => {
               if (event.target instanceof Element && event.target.closest('a')) return;
-              if (isTap.end(event)) setLarge(true);
+              if (isTap.end(event) && now === 'picture') setLarge(true);
             }}
           >
             <Picture
@@ -245,19 +301,19 @@ export const MermaidBlock = withRef(function MermaidBlock(
           </div>
         )}
       </div>
-      {large && loaded && !growing ? (
-        <Suspense>
-          <LargeView
-            loaded={loaded}
-            text={text}
-            title={typeof heading === 'string' && heading !== '' ? heading : name}
-            label={name}
-            words={words}
-            onClose={() => {
-              setLarge(false);
-            }}
-          />
-        </Suspense>
+      {isWaiting ? <WaitMark of={() => opener.current} /> : null}
+      {largeCode && loaded && !growing ? (
+        <largeCode.LargeView
+          loaded={loaded}
+          text={text}
+          title={typeof heading === 'string' && heading !== '' ? heading : name}
+          label={name}
+          words={words}
+          opener={opener}
+          onClose={() => {
+            setLarge(false);
+          }}
+        />
       ) : null}
     </figure>
   );

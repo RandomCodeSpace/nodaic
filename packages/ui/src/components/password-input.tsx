@@ -2,7 +2,7 @@
 
 import { useState, type ForwardedRef, type ReactElement } from 'react';
 import type { Typed } from './closed-types.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { EyeIcon, EyeOffIcon } from './icons.tsx';
 import { Frame, FrameButton } from './input-group.tsx';
 import { withRef } from './with-ref.ts';

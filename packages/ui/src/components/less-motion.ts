@@ -1,12 +1,9 @@
 /**
- * True if the person or the application wants less movement: `data-nd-motion` with `less`, `steps` or `none` on the element or
- * around it, or the setting of the system without `full`. A script that moves something must ask this. The CSS of the
- * components does it alone.
+ * True if nothing must move by itself: the setting of the system, or `data-nd-motion="none"` on the element or around it.
+ * `data-nd-motion="full"` moves the spinner also if the system wants less. Only the spinner moves in Nodaic.
  */
 export function lessMotion(element: Element | null = document.documentElement): boolean {
-  if (element?.closest('[data-nd-motion="less"], [data-nd-motion="steps"], [data-nd-motion="none"]'))
-    return true;
-  return (
-    matchMedia('(prefers-reduced-motion: reduce)').matches && !element?.closest('[data-nd-motion="full"]')
-  );
+  const own = element?.closest('[data-nd-motion]')?.getAttribute('data-nd-motion');
+  if (own === 'none') return true;
+  return own !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

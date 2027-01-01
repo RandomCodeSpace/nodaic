@@ -38,10 +38,10 @@ const find = (selector: string): HTMLElement => {
 };
 const boxes = (selector: string): DOMRect[] =>
   [...document.querySelectorAll(selector)].map((element) => element.getBoundingClientRect());
-/** The marks with a strong ring around them. */
+/** The marks with a line around them. */
 const ringed = (): (string | null | undefined)[] =>
   [...document.querySelectorAll('.nd-mark')]
-    .filter((mark) => getComputedStyle(mark).outlineColor === getComputedStyle(document.body).color)
+    .filter((mark) => getComputedStyle(mark).outlineColor !== 'rgba(0, 0, 0, 0)')
     .map((mark) => mark.querySelector('.nd-hidden')?.textContent);
 /** How many marks each line has. */
 const lines = (): number[] => {
@@ -59,7 +59,7 @@ const family = (part: string): unknown[] => {
   return [outlineWidth, outlineOffset, outlineColor, space, Math.round(first?.left ?? -1)];
 };
 const grounds = (): string[] =>
-  [...document.querySelectorAll('.nd-icon-mark')].map((mark) => getComputedStyle(mark).backgroundColor);
+  [...document.querySelectorAll('.nd-mark')].map((mark) => getComputedStyle(mark).backgroundColor);
 
 beforeEach(async () => {
   setLook('paper', 'light');
@@ -94,9 +94,9 @@ test('from right to left, the first icon is at the right, and the keys follow', 
   await render(<Few />);
   const [first, second] = boxes('.nd-mark');
   expect(first?.left).toBeGreaterThan(second?.left ?? Infinity);
-  expect(first?.right).toBeCloseTo(find('.nd-icon-choice').getBoundingClientRect().right, 0);
+  expect((first?.right ?? 0) - 6).toBeCloseTo(find('.nd-icon-choice').getBoundingClientRect().right, 0);
   radio('File').element().focus();
-  await userEvent.keyboard('{ArrowDown}');
+  await userEvent.keyboard('{ArrowLeft}');
   await expect.element(radio('Party')).toBeChecked();
 });
 
@@ -104,11 +104,11 @@ describe('the grid', () => {
   test.each([
     [700, [10, 10]],
     [440, [10, 10]],
-    [392, [10, 10]],
-    [391, [5, 5, 5, 5]],
-    [208, [5, 5, 5, 5]],
-    [207, [4, 4, 4, 4, 4]],
-    [130, [3, 3, 3, 3, 3, 3, 2]],
+    [306, [10, 10]],
+    [305, [5, 5, 5, 5]],
+    [146, [5, 5, 5, 5]],
+    [145, [4, 4, 4, 4, 4]],
+    [100, [3, 3, 3, 3, 3, 3, 2]],
   ])('in %s px', async (width, wanted) => {
     await render(
       <div ref={wide(width)}>
@@ -116,13 +116,28 @@ describe('the grid', () => {
       </div>,
     );
     expect(lines()).toEqual(wanted);
-    // No mark goes out of the place, and nothing scrolls to the side.
+    // No icon goes out of the place, and nothing scrolls to the side.
     const place = find('.nd-icon-choice').getBoundingClientRect();
-    const marks = boxes('.nd-mark');
+    const marks = boxes('.nd-icon-mark > .nd-icon');
     expect(Math.min(...marks.map(({ left }) => left))).toBeCloseTo(place.left, 0);
     expect(Math.max(...marks.map(({ right }) => right))).toBeLessThanOrEqual(place.right + 0.5);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(700);
   });
+});
+
+test('the arrow keys go in two directions', async () => {
+  await render(<IconChoice label="Icon" options={icons} defaultValue="i3" />);
+  radio('Icon 3').element().focus();
+  const press = async (key: string, wanted: string): Promise<void> => {
+    await userEvent.keyboard(`{${key}}`);
+    await expect.element(radio(wanted)).toBeChecked();
+    await expect.element(radio(wanted)).toHaveFocus();
+  };
+  await press('ArrowDown', 'Icon 13');
+  await press('ArrowDown', 'Icon 13');
+  await press('ArrowRight', 'Icon 14');
+  await press('ArrowUp', 'Icon 4');
+  await press('ArrowLeft', 'Icon 3');
 });
 
 test('is one family with ColorChoice: the ring, the space between two marks and the start', async () => {
@@ -142,7 +157,7 @@ test('is one family with ColorChoice: the ring, the space between two marks and 
   expect(family('.nd-icon-choice')).toEqual(family('.nd-color-choice'));
 });
 
-test('an icon of any library has 20 px, and an option 40 px', async () => {
+test('an icon of any library has 18 px, and an option 30 px', async () => {
   const drawing = <svg viewBox="0 0 512 512" width="300" height="300" />;
   await render(
     <IconChoice
@@ -153,13 +168,13 @@ test('an icon of any library has 20 px, and an option 40 px', async () => {
       ]}
     />,
   );
-  expect(boxes('.nd-icon-mark > svg').map(({ width, height }) => [width, height])).toEqual([
-    [20, 20],
-    [20, 20],
+  expect(boxes('.nd-icon-mark > :is(svg, .nd-icon)').map(({ width, height }) => [width, height])).toEqual([
+    [18, 18],
+    [18, 18],
   ]);
   expect(boxes('.nd-mark-option').map(({ width, height }) => [width, height])).toEqual([
-    [40, 40],
-    [40, 40],
+    [30, 30],
+    [30, 30],
   ]);
   await expectNoFaults();
 });
@@ -167,18 +182,14 @@ test('an icon of any library has 20 px, and an option 40 px', async () => {
 test('only the chosen icon and the one below the pointer have a ground', async () => {
   const none = 'rgba(0, 0, 0, 0)';
   const withGround = (): number[] => grounds().flatMap((ground, at) => (ground === none ? [] : [at]));
-  const screen = await render(<IconChoice label="Icon" options={few} defaultValue="file" series={3} />);
-  await expect.poll(() => grounds()[1]).toBe('rgb(21, 126, 95)');
+  await render(<IconChoice label="Icon" options={few} defaultValue="file" />);
   expect(withGround()).toEqual([1]);
   await userEvent.hover(page.getByTitle('Party'));
   await expect.poll(withGround).toEqual([1, 2]);
-  // The ground is enough. A ring is for the chosen one.
+  // The ground is enough. A line is for the chosen one.
   expect(getComputedStyle(find('[title="Party"]')).outlineColor).toBe(none);
   await userEvent.hover(page.getByTitle('The letters AB'), { force: true });
   await expect.poll(withGround).toEqual([1]);
-  await screen.rerender(<IconChoice label="Icon" options={few} defaultValue="file" />);
-  await expect.poll(() => grounds()[1]).not.toBe('rgb(21, 126, 95)');
-  expect(withGround()).toEqual([1]);
 });
 
 test('a Field gives it a hint and an error', async () => {
@@ -200,7 +211,7 @@ test.each([
   ['transit', 'dark'],
 ])('has no fault: %s %s', async (look, scheme) => {
   setLook(look, scheme);
-  await render(<IconChoice label="Icon" options={few} defaultValue="w" series={5} />);
+  await render(<IconChoice label="Icon" options={few} defaultValue="w" />);
   await expectNoFaults();
 });
 

@@ -40,8 +40,16 @@ test('no part has a bar of its own', () => {
   expect(own).toEqual([]);
 });
 
-/** Parts that are always in a different part, or have one in them that does it */
-const inside = new Set(['message.tsx', 'menu-sheet.tsx', 'table.tsx']);
+/** Parts that are always in a different part, have one in them that does it, or have a bar only for its room */
+const inside = new Set([
+  'choice-menu-list.tsx',
+  'choice-menu-values.tsx',
+  'composer-live.tsx',
+  'message.tsx',
+  'menu-sheet.tsx',
+  'rows-band.tsx',
+  'table.tsx',
+]);
 
 test('each part that scrolls down starts the script for the mark', () => {
   const names = new Set<string>();

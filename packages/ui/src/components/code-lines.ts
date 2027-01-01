@@ -32,24 +32,6 @@ export function textParts(text: string): string | readonly string[] {
   return text.length > 5000 ? (text.match(/[^]{1,2000}/gu) ?? []) : text;
 }
 
-/** The lines in one group. The CSS has the height of a group. */
-export const groupSize = 50;
-
-/*
- * Up to here, all lines are in the page, so the find function of the browser sees them. Measured in Chromium: 5,000 lines
- * need 130 to 180 ms for the first display, and 17 MB. 10,000 lines need 280 ms and 32 MB, and with `wrap` 480 ms. With only the
- * lines near the screen, it is always about 60 ms.
- */
-const wholeLines = 5000;
-const wholeLetters = 400_000;
-
-export function isWhole(lines: readonly string[]): boolean {
-  if (lines.length > wholeLines) return false;
-  let letters = 0;
-  for (const line of lines) letters += line.length;
-  return letters <= wholeLetters;
-}
-
 /** The range in the order of the lines, inside the file. Without a line of the file in it, it is nothing. */
 export function rangeOf(range: CodeRange | null | undefined, count: number): [number, number] | undefined {
   if (range === null || range === undefined) return undefined;
@@ -121,67 +103,7 @@ export function goneOf(
   return places;
 }
 
-// --- Heights ---
-
-export interface Heights {
-  total: () => number;
-  /** Where a line starts. The line after the last one starts at the end. */
-  top: (line: number) => number;
-  /** The line at a height. */
-  at: (top: number) => number;
-  /** The measured height of a line. True if it was different. */
-  set: (line: number, height: number) => boolean;
-}
-
-export function evenHeights(count: number, height: number): Heights {
-  return {
-    total: () => count * height,
-    top: (line) => (line - 1) * height,
-    at: (top) => Math.max(1, Math.min(count, Math.floor(top / height) + 1)),
-    set: () => false,
-  };
-}
-
-/** Each line has its own height. A change and a question need only some steps, also with very many lines. */
-export function ownHeights(count: number, estimate: (line: number) => number): Heights {
-  // A Fenwick tree: each place has the sum of a part whose size is a power of two.
-  const values = new Float64Array(count + 1);
-  const sums = new Float64Array(count + 1);
-  for (let line = 1; line <= count; line++) {
-    const value = estimate(line);
-    values[line] = value;
-    sums[line] = (sums[line] ?? 0) + value;
-    const next = line + (line & -line);
-    if (next <= count) sums[next] = (sums[next] ?? 0) + (sums[line] ?? 0);
-  }
-  const top = (line: number): number => {
-    let sum = 0;
-    for (let at = Math.min(line - 1, count); at > 0; at -= at & -at) sum += sums[at] ?? 0;
-    return sum;
-  };
-  return {
-    total: () => top(count + 1),
-    top,
-    at: (height) => {
-      let [line, rest] = [0, height];
-      for (let step = 2 ** Math.floor(Math.log2(Math.max(1, count))); step >= 1; step /= 2) {
-        const sum = sums[line + step];
-        if (sum === undefined || sum > rest) continue;
-        line += step;
-        rest -= sum;
-      }
-      return Math.max(1, Math.min(count, line + 1));
-    },
-    set: (line, height) => {
-      const more = height - (values[line] ?? 0);
-      // Less than a pixel of the screen is only a rounding.
-      if (Math.abs(more) < 0.1) return false;
-      values[line] = height;
-      for (let at = line; at <= count; at += at & -at) sums[at] = (sums[at] ?? 0) + more;
-      return true;
-    },
-  };
-}
+// --- Rows on the screen ---
 
 /** The number of rows of a line that wraps. The next rows start `indent` letters farther in. */
 export function rowsOf(cells: number, columns: number, indent: number): number {
@@ -284,38 +206,42 @@ function kindOf(names: string): CodeKind | undefined {
   return undefined;
 }
 
-// --- Marks ---
+// --- One line in pieces ---
 
-/** A place in a line that a search found. */
-export interface CodeMark {
-  /** The number of the line, from one. */
-  line: number;
-  /** The first letter, from zero, as in `text.slice(from, to)`. */
-  from: number;
-  /** The letter after the last one. */
-  to: number;
+/** A part of a line, from its first letter to the one after the last. */
+export type Part = readonly [from: number, to: number];
+
+export interface Piece {
+  token: CodeToken;
+  /** The word is not in the line that it is compared with. */
+  changed: boolean;
+  mark: 'found' | 'current' | undefined;
 }
 
-export type Piece = CodeToken & { mark?: 'found' | 'current' };
-
-/** Cuts the tokens at the marks, for a browser without the CSS Custom Highlight. */
-export function cutMarks(
+/** Cuts the tokens where a changed word or a found text starts and ends. */
+export function cutPieces(
   tokens: readonly CodeToken[],
-  marks: readonly CodeMark[],
-  current: CodeMark | undefined,
+  changed: readonly Part[],
+  found: readonly Part[],
+  current: Part | undefined,
 ): Piece[] {
   const pieces: Piece[] = [];
+  const has = (list: readonly Part[], from: number, to: number): boolean =>
+    list.some(([first, last]) => first <= from && last >= to);
   let start = 0;
   for (const token of tokens) {
     const end = start + token.text.length;
     const cuts = new Set([start, end]);
-    for (const { from, to } of marks) for (const at of [from, to]) if (at > start && at < end) cuts.add(at);
+    for (const at of [...changed, ...found].flat()) if (at > start && at < end) cuts.add(at);
     const places = [...cuts].toSorted((a, b) => a - b);
     for (const [index, from] of places.slice(0, -1).entries()) {
       const to = places[index + 1] ?? end;
-      const mark = marks.findLast((each) => each.from <= from && each.to >= to);
-      const text = token.text.slice(from - start, to - start);
-      pieces.push({ ...token, text, ...(mark && { mark: mark === current ? 'current' : 'found' }) });
+      const isCurrent = current !== undefined && current[0] <= from && current[1] >= to;
+      pieces.push({
+        token: { ...token, text: token.text.slice(from - start, to - start) },
+        changed: has(changed, from, to),
+        mark: isCurrent ? 'current' : has(found, from, to) ? 'found' : undefined,
+      });
     }
     start = end;
   }

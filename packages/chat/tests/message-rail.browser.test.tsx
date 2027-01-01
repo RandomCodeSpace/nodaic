@@ -148,6 +148,30 @@ test('the keys choose a message, Enter goes to it, and Escape goes back', async 
   expect(value()).toBe(`29 of 30: ${textOf(28)}`);
 });
 
+test('a mouse that rests on the marks does not take the choice of a key', async () => {
+  await page.viewport(1000, 600);
+  await render(<List />);
+  await expect.poll(isShown).toBe(true);
+  const { left, top, width, height } = slider().getBoundingClientRect();
+  const move = (index: number): void => {
+    const place = { clientX: left + width / 2, clientY: top + ((index + 0.5) * height) / 30 };
+    slider().dispatchEvent(
+      new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', ...place }),
+    );
+  };
+  move(4);
+  await expect.poll(card).toBe(`5 of 30${textOf(4)}`);
+  slider().focus();
+  await userEvent.keyboard('{Home}{ArrowDown}');
+  await expect.poll(card).toBe(`2 of 30${textOf(1)}`);
+  // The browser sends this one when the page changes below the mouse.
+  move(4);
+  await frames();
+  expect(card()).toBe(`2 of 30${textOf(1)}`);
+  move(8);
+  await expect.poll(card).toBe(`9 of 30${textOf(8)}`);
+});
+
 test('older and new messages keep the mark correct', async () => {
   await page.viewport(1000, 600);
   const screen = await render(<List />);

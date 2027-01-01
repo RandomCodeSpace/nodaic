@@ -39,8 +39,10 @@ To change the distance to the edge, give a `className` with a `margin-block`. Th
 
 ## Offer one action
 
-Set `action` for one button, for example "Undo". Offer the same action in the page too. `F6` moves the
-focus to the messages.
+Set `action` for one button, for example "Undo". Offer the same action in the page too.
+
+`F6` moves the focus to the messages and back, also from an open window. Escape closes the message that has the focus, and the next one gets it. A finger
+moves a message out of the page, to the nearest edge.
 
 ## Properties
 

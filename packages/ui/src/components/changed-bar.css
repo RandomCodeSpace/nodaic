@@ -1,0 +1,24 @@
+@layer nodaic.parts {
+  .nd-changed-bar {
+    grid-column: 5;
+    margin-inline-start: 0.375rem;
+    border-radius: 0.125rem;
+    shape-rendering: crispEdges;
+
+    &:is([dir='rtl'] *) {
+      scale: -1 1;
+    }
+  }
+
+  .nd-changed-part {
+    forced-color-adjust: none;
+
+    &[data-side='added'] {
+      fill: var(--nd-success-point);
+    }
+
+    &[data-side='removed'] {
+      fill: var(--nd-danger-point);
+    }
+  }
+}

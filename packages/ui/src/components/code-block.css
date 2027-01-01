@@ -53,6 +53,22 @@
       overflow-wrap: anywhere;
     }
 
+    &[data-digits] {
+      --nd-digits: 2ch;
+    }
+
+    &[data-digits='3'] {
+      --nd-digits: 3ch;
+    }
+
+    &[data-digits='4'] {
+      --nd-digits: 4ch;
+    }
+
+    &[data-digits='5'] {
+      --nd-digits: 5ch;
+    }
+
     &[data-fit] {
       inline-size: fit-content;
       max-inline-size: 100%;
@@ -152,18 +168,27 @@
   /* The button is over the code, so it has the solid surface of the block. */
   .nd-code-corner {
     position: absolute;
-    inset-block-start: 0.3125rem;
-    inset-inline-end: 0.3125rem;
+    /* Code goes from left to right in each page. */
+    inset: 0.3125rem 0.3125rem auto auto;
     border-radius: var(--nd-radius-m);
     background: var(--nd-code);
 
     @media (pointer: coarse) {
-      inset-block-start: 0.5rem;
-      inset-inline-end: 0.5rem;
+      inset: 0.5rem 0.5rem auto auto;
     }
 
     .nd-code-block[data-variant='quiet'] > & {
       background: linear-gradient(var(--nd-fill), var(--nd-fill)), var(--nd-raised);
+
+      /* The first line stands higher here, and the button stays in the middle of it, above the letters of the second one. */
+      @media (pointer: fine) {
+        inset-block-start: 0.1875rem;
+
+        /* The block would cut the top of the ring. */
+        & > .nd-button:focus-visible {
+          outline-offset: 1px;
+        }
+      }
     }
 
     /* The last letters of a long line come out below it. */
@@ -173,14 +198,24 @@
 
     @media (hover: hover) {
       .nd-code-block[data-copy='hover']:not(:hover, :focus-within) > & {
-        opacity: 0;
+        background: none;
       }
     }
   }
 
+  /* While it waits, it draws nothing. The button stays there for the keyboard. */
   @media (hover: hover) {
-    .nd-code-block[data-copy='hover']:not(:hover, :focus-within) > .nd-code-head > .nd-icon-button {
-      opacity: 0;
+    .nd-code-block[data-copy='hover']:not(:hover, :focus-within)
+      > :is(.nd-code-corner, .nd-code-head)
+      > .nd-icon-button {
+      & > .nd-icon {
+        visibility: hidden;
+      }
+
+      /* The system gives it a border. */
+      @media (forced-colors: active) {
+        opacity: 0;
+      }
     }
   }
 
@@ -189,6 +224,24 @@
     display: block;
     min-block-size: 1.65em;
     padding-inline: 0.75rem;
+  }
+
+  /* Lines that wrap give the button its room only in the first line. A block that scrolls has the button above each line. */
+  .nd-code-block[data-wrap]:not([data-cut]) {
+    & > pre:first-child:not(:last-child)::before {
+      content: '';
+      float: right;
+      inline-size: 2.75rem;
+      block-size: 1.25rem;
+
+      @media (pointer: coarse) {
+        block-size: 1.5rem;
+      }
+    }
+
+    & :is(.nd-code-part, .nd-code-line) {
+      padding-inline-end: 0.75rem;
+    }
   }
 
   .nd-code-line {
@@ -201,13 +254,26 @@
     }
   }
 
+  /* The next lines of a line that wraps start below its code. The number stands before them. */
+  .nd-code-block[data-wrap][data-digits] .nd-code-line {
+    padding-inline-start: calc(0.5625rem + var(--nd-digits) + 1rem);
+
+    .nd-code-block[data-variant='quiet'] & {
+      padding-inline-start: calc(0.75rem + var(--nd-digits) + 1rem);
+    }
+
+    & > .nd-line-number {
+      margin-inline-start: calc(-1rem - var(--nd-digits));
+    }
+  }
+
   .nd-code-word {
     white-space: pre;
   }
 
   .nd-line-number {
     display: inline-block;
-    min-inline-size: 2ch;
+    min-inline-size: var(--nd-digits);
     margin-inline-end: 1rem;
     color: var(--nd-dim);
     text-align: end;

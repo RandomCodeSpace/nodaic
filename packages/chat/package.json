@@ -18,6 +18,8 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./next": "./src/next.ts",
+    "./markdown": "./src/markdown.ts",
     "./styles.css": "./src/styles.css",
     "./css/*.css": "./dist/css/*.css"
   },
@@ -27,6 +29,14 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
+      "./next": {
+        "types": "./dist/next.d.ts",
+        "default": "./dist/next.js"
+      },
+      "./markdown": {
+        "types": "./dist/markdown.d.ts",
+        "default": "./dist/markdown.js"
+      },
       "./styles.css": "./dist/styles.css",
       "./css/*.css": "./dist/css/*.css"
     }
@@ -34,12 +44,24 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/optional-types.ts && node scripts/build-css.ts"
   },
+  "dependencies": {
+    "@nodaic/table": "workspace:*",
+    "highlight.js": "^11.13.0",
+    "katex": "^0.19.5",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "micromark-extension-gfm": "^3.0.0"
+  },
   "devDependencies": {
     "@nodaic/ui": "workspace:*",
+    "@types/mdast": "4.0.4",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "micromark-util-types": "2.0.3",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
     "vitest-browser-react": "2.3.0"
   },
   "peerDependencies": {

@@ -227,6 +227,15 @@ test('the result is after the title, and below it on a phone', async () => {
   expect(place('result').left).toBe(place('title').left);
 });
 
+test('in a page of the other direction, a long title loses its end', async () => {
+  document.documentElement.dir = 'rtl';
+  await page.viewport(390, 700);
+  await render(<Step title={'A long title '.repeat(12)} />);
+  const title = document.querySelector('.nd-work-title');
+  expect(title && getComputedStyle(title).direction).toBe('ltr');
+  expect(title?.scrollWidth).toBeGreaterThan(title?.clientWidth ?? 0);
+});
+
 test('a long name of a file keeps its ending', async () => {
   await page.viewport(390, 700);
   await render(<Step title="Read" file={`src/components/${'long'.repeat(20)}-table.test.tsx`} />);
@@ -623,7 +632,7 @@ test.runIf(server.browser === 'chromium')(
     try {
       const actions = (
         <IconButton label="Copy">
-          <FileIcon name="a.ts" />
+          <FileIcon />
         </IconButton>
       );
       await render(
@@ -670,4 +679,253 @@ test('a strong result is the answer to its title, so the title is cut first', as
   expect(strong.result).toBeGreaterThan(200);
   expect(strong.result).toBeLessThanOrEqual(strong.line * 0.6 + 1);
   expect(strong.title).toBeLessThan(normal.title);
+});
+
+const box = (element: Element | null | undefined): DOMRect => {
+  if (!element) throw new Error('No element');
+  return element.getBoundingClientRect();
+};
+
+const lanes = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.nd-lane')];
+
+const near = (one: [number, number], two: [number, number]): void => {
+  expect(one[0]).toBeCloseTo(two[0], 0);
+  expect(one[1]).toBeCloseTo(two[1], 0);
+};
+
+/** The start and the width of a bar in pixels, from the start of its lane. */
+const bar = (at: number): [number, number] => {
+  const { insetInlineStart, inlineSize } = getComputedStyle(lanes()[at] ?? document.body, '::before');
+  return [parseFloat(insetInlineStart), parseFloat(inlineSize)];
+};
+
+describe('a list with a scale', () => {
+  const head = { text: '6 steps', failed: '1 failed', from: '14:01', to: 'now', total: '10s' };
+  const steps = [
+    <Step key="a" title="Read" at={0} took={2500} time="2s" result="41 hits" />,
+    <Step key="b" title="Edited" at={5000} took={1} barTone="success" result="A result of some words" />,
+    <Step key="c" title="Ran" at={5000} took={5000} state="failed" time="5s" detail="The output" />,
+    <Step key="d" title="Runs" at={7500} state="running" time="2s" />,
+    <Step key="e" title="Asks" at={10_000} state="waiting" time="0s" />,
+    <Step key="f" title="Not started" />,
+  ];
+  const list = (
+    <StepList scale={{ length: 10_000 }} head={head}>
+      {steps}
+    </StepList>
+  );
+
+  test.each(['ltr', 'rtl'])('puts each bar at its time, %s', async (dir) => {
+    document.documentElement.dir = dir;
+    await render(<Room width={720}>{list}</Room>);
+    expect(lanes()).toHaveLength(6);
+    near(bar(0), [0, 44]);
+    near(bar(1), [88, 3]);
+    near(bar(2), [88, 88]);
+    // Without a time, a step that runs goes to the end.
+    near(bar(3), [132, 44]);
+    // A bar at the end stays in the lane.
+    near(bar(4), [173, 3]);
+    expect(bar(5)[1] || 0).toBe(0);
+    // All lanes have one place, also in a row without a time or a result, and the head stands above them.
+    const start = dir === 'rtl' ? 'right' : 'left';
+    const end = dir === 'rtl' ? 'left' : 'right';
+    for (const side of ['left', 'right'] as const)
+      expect(new Set(lanes().map((lane) => Math.round(box(lane)[side]))).size).toBe(1);
+    const gap = dir === 'rtl' ? -10 : 10;
+    expect(box(document.querySelector('.nd-lane-from'))[start]).toBeCloseTo(box(lanes()[0])[start] + gap, 0);
+    expect(box(document.querySelector('.nd-lane-to'))[end]).toBeCloseTo(box(lanes()[0])[end], 0);
+    // The results end at one place too.
+    const ends = [...document.querySelectorAll('.nd-work-result')].map((part) => Math.round(box(part)[end]));
+    expect(new Set(ends).size).toBe(1);
+    await expectNoFaults();
+  });
+
+  test('has the color of the state, or of the application', async () => {
+    await render(<Room width={720}>{list}</Room>);
+    expect(lanes().map((lane) => lane.dataset['tone'])).toEqual([
+      undefined,
+      'success',
+      'danger',
+      'work',
+      'attention',
+      undefined,
+    ]);
+    setLook('transit', 'dark');
+    await expectNoFaults();
+  });
+
+  test('a new length moves the bars and draws no row again', async () => {
+    const drawn = vi.fn<() => void>();
+    const Counted = ({ at }: { at: number }): ReactElement => {
+      drawn();
+      return <Step title="Run" at={at} took={1000} />;
+    };
+    const rows = [0, 1000, 2000].map((at) => <Counted key={at} at={at} />);
+    const growing = (length: number): ReactElement => (
+      <Room width={720}>
+        <StepList scale={{ length }}>{rows}</StepList>
+      </Room>
+    );
+    const screen = await render(growing(4000));
+    near(bar(2), [88, 44]);
+    const before = drawn.mock.calls.length;
+    const changes: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const { target, attributeName } of records)
+        changes.push(`${target.nodeName} ${attributeName ?? ''}`);
+    });
+    observer.observe(screen.container, { subtree: true, childList: true, attributes: true });
+    await screen.rerender(growing(8000));
+    near(bar(2), [44, 22]);
+    // Less than half a pixel does not go to the page.
+    await screen.rerender(growing(8020));
+    await expect.poll(() => changes).toEqual(['UL style']);
+    expect(drawn).toHaveBeenCalledTimes(before);
+    observer.disconnect();
+  });
+
+  test('a narrow list has the times and no lanes', async () => {
+    await render(<Room width={690}>{list}</Room>);
+    for (const part of ['.nd-lane-from', '.nd-lane-to'])
+      expect(document.querySelector(part)?.getClientRects(), part).toHaveLength(0);
+    for (const lane of lanes()) {
+      expect(box(lane).width).toBe(0);
+      expect(getComputedStyle(lane, '::before').content).toBe('none');
+    }
+    await expect.element(page.getByText('10s')).toBeVisible();
+    await expect.element(page.getByText('5s', { exact: true })).toBeVisible();
+    await expectNoFaults();
+  });
+
+  test.each([340, 690])(
+    'has one line for each step in %i px, with the results at one place',
+    async (width) => {
+      await render(<Room width={width}>{list}</Room>);
+      const rows = [...document.querySelectorAll('.nd-work')].map((row) => box(row).height);
+      const height = matchMedia('(pointer: coarse)').matches ? 44 : 30;
+      expect(rows).toEqual(rows.map(() => height));
+      // "Read" has a time, and "Edited" has none.
+      const ends = [...document.querySelectorAll('.nd-work-result')].map((part) =>
+        Math.round(box(part).right),
+      );
+      expect(ends.length).toBeGreaterThan(2);
+      expect(new Set(ends).size).toBe(1);
+    },
+  );
+
+  test('the head has the number of the steps in strong letters and the failures in their color', async () => {
+    await render(<Room width={720}>{list}</Room>);
+    const [text, failed] = ['.nd-lane-text', '.nd-lane-failed'].map((part) => {
+      const style = getComputedStyle(document.querySelector(part) ?? document.body);
+      return { fontWeight: style.fontWeight, color: style.color };
+    });
+    expect(document.querySelector('.nd-lane-text')?.textContent).toBe('6 steps, 1 failed');
+    expect(text?.fontWeight).toBe('600');
+    expect(failed).toEqual({ fontWeight: '400', color: 'rgb(170, 11, 33)' });
+  });
+
+  test.each([340, 600, 720])('the cause of a failure gives way after its title, in %i px', async (width) => {
+    const cause = 'Error: the server said 403';
+    const row = (key: string, props: object): ReactElement => (
+      <Step
+        key={key}
+        subject="Fetched"
+        title="example.com/docs/reference/of/the/interface/with/a/long/path"
+        state="failed"
+        tone="danger"
+        time="2s"
+        at={0}
+        result={cause}
+        {...props}
+      />
+    );
+    await render(
+      <Room width={width}>
+        <StepList scale={{ length: 10_000 }}>
+          {row('press', { detail: 'The output' })}
+          {row('control', { detail: 'The output', control: <a href="#a">A link</a> })}
+          {row('short', { title: 'a.md' })}
+          {row('long', { result: cause.repeat(9) })}
+        </StepList>
+      </Room>,
+    );
+    const rows = [...document.querySelectorAll('.nd-work')];
+    for (const [at, line] of rows.entries()) {
+      const [title, result, whole] = ['.nd-work-title', '.nd-work-result', '.nd-work-line'].map(
+        (part) => line.querySelector(part) ?? line,
+      );
+      const share = box(title).width / box(whole).width;
+      const isCut = (result?.scrollWidth ?? 0) > (result?.clientWidth ?? 0) + 1;
+      expect(box(result).right, String(at)).toBeLessThanOrEqual(box(whole).right + 0.5);
+      expect(box(result).left, String(at)).toBeGreaterThanOrEqual(box(title).right);
+      if (at === 2) expect(box(title).width).toBeLessThan(130);
+      // The title gave its room until two fifths. Only then is the cause cut.
+      else if (isCut) expect(share, String(at)).toBeLessThan(0.42);
+      if (at === 0 && width === 720) expect(isCut).toBe(false);
+      if (at === 3) expect(share).toBeGreaterThan(0.38);
+    }
+  });
+
+  test('a step says its state one time', async () => {
+    await render(
+      <StepList>
+        <Step subject="Running" title="the tests" state="running" detail="a" />
+        <Step title={<b>Running the lint</b>} state="running" detail="a" />
+        <Step title="Runs the build" state="running" detail="a" />
+      </StepList>,
+    );
+    for (const name of ['Running the tests', 'Running the lint', 'Runs the build Running'])
+      await expect.element(page.getByRole('button', { name, exact: true })).toBeVisible();
+  });
+
+  test.runIf(server.browser === 'chromium')('with a finger, a row has its time and its buttons', async () => {
+    await finger(true);
+    try {
+      await render(
+        <Room width={340}>
+          <StepList scale={{ length: 10_000 }}>
+            <Step
+              subject="Fetched"
+              title="example.com/docs/reference/of/the/interface"
+              state="failed"
+              tone="danger"
+              result="Error: the server said 403"
+              time="2s"
+              detail="a"
+              actions={
+                <IconButton label="More" size="tiny">
+                  <FileIcon />
+                </IconButton>
+              }
+            />
+          </StepList>
+        </Room>,
+      );
+      const time = document.querySelector('.nd-work-time');
+      const button = page.getByRole('button', { name: 'More' }).element();
+      button.focus();
+      expect(getComputedStyle(time ?? document.body).opacity).toBe('1');
+      expect(box(time).width).toBeGreaterThan(10);
+      expect(box(time).right).toBeLessThanOrEqual(box(button).left);
+      expect(getComputedStyle(button).visibility).toBe('visible');
+    } finally {
+      await finger(false);
+    }
+  });
+
+  test('an open step has the complete width, and a screen reader hears the state and the time', async () => {
+    await render(<Room width={720}>{list}</Room>);
+    const button = page.getByRole('button', { name: 'Ran Failed 5s', exact: true });
+    await button.click();
+    const detail = document.querySelector('.nd-work-detail');
+    expect(box(detail).right).toBeCloseTo(box(document.querySelector('.nd-work-list')).right, 0);
+    expect(box(detail).top).toBeGreaterThanOrEqual(box(button.element()).bottom - 1);
+    expect(detail?.querySelector('.nd-lane')).toBeNull();
+  });
+
+  test('a list without a scale has no lane, also with the numbers', async () => {
+    await render(<StepList>{steps}</StepList>);
+    expect(lanes()).toHaveLength(0);
+  });
 });

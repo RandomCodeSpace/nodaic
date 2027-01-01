@@ -1,7 +1,8 @@
 import { BackProvider } from '@nodaic/ui';
 import { cloneElement, createRef, memo, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
-import { describe, expect, test, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '../../ui/src/looks/paper-fonts.css';
@@ -279,6 +280,30 @@ function chat(...messages: ReactElement[]): ReactElement {
 }
 
 describe('Conversation', () => {
+  test('the first picture has the last messages', async () => {
+    await page.viewport(600, 500);
+    const place = document.createElement('div');
+    document.body.append(place);
+    const root = createRoot(place);
+    onTestFinished(() => {
+      root.unmount();
+      place.remove();
+    });
+    await frame();
+    flushSync(() => root.render(<Growing />));
+    await frame();
+    expect(below()).toBe(0);
+    const last = [...view().querySelectorAll('.nd-message > .nd-message-body')].slice(-3);
+    expect(last).toHaveLength(3);
+    // Safari 16 does not know the function, and it draws all messages.
+    if (typeof last[0]?.checkVisibility === 'function')
+      expect(last.map((body) => body.checkVisibility({ contentVisibilityAuto: true }))).toEqual([
+        true,
+        true,
+        true,
+      ]);
+  });
+
   test('stays at the end while a text grows', async () => {
     await page.viewport(600, 500);
     const screen = await render(<Growing />);
@@ -302,7 +327,8 @@ describe('Conversation', () => {
     const screen = await render(<Growing />);
     await frame();
     view().scrollTop -= 300;
-    await frame();
+    // The messages above get their real heights in the next pictures.
+    for (let picture = 0; picture < 4; picture += 1) await frame();
     // The browser can change the scroll position to keep the text in its place. So look at the text.
     const box = view().getBoundingClientRect();
     // A point could be in the space between two messages.
@@ -543,7 +569,7 @@ describe('Composer', () => {
     await frame();
     // It starts with two lines.
     expect(area().getBoundingClientRect().height).toBeGreaterThan(one * 2);
-    expect(document.querySelector('[style]')?.tagName ?? 'TEXTAREA').toBe('TEXTAREA');
+    expect(screen.container.querySelector('[style]')?.tagName ?? 'TEXTAREA').toBe('TEXTAREA');
   });
 });
 
@@ -792,10 +818,15 @@ describe('Message', () => {
     const screen = await render(<MessageActions onValueChange={change} />);
     const good = screen.getByRole('button', { name: 'Good answer' });
     const bad = screen.getByRole('button', { name: 'Bad answer' });
+    const mark = () => good.element().querySelector('.nd-icon')?.getAttribute('data-icon');
+    const outline = mark();
+    expect(outline).toBeTruthy();
     await good.click();
     await expect.element(good).toHaveAttribute('aria-pressed', 'true');
+    expect(mark()).not.toBe(outline);
     await bad.click();
     await expect.element(good).toHaveAttribute('aria-pressed', 'false');
+    expect(mark()).toBe(outline);
     await bad.click();
     expect(change.mock.calls.map(([value]) => value)).toEqual(['good', 'bad', null]);
   });
@@ -820,6 +851,35 @@ describe('ConversationList', () => {
     await expect.poll(() => JSON.stringify(history.state)).toContain('ndPopups');
     history.back();
     await expect.poll(menu).toBeNull();
+  });
+
+  test('the button of a conversation shows at the pointer and at the focus', async () => {
+    const screen = await render(
+      <>
+        <ConversationList
+          items={[{ id: 'a', title: 'Cold cache' }]}
+          onSelect={() => undefined}
+          onAction={() => undefined}
+          actions={[{ value: 'rename', label: 'Rename' }]}
+        />
+        <p>Text</p>
+      </>,
+    );
+    const more = screen.getByRole('button', { name: 'Actions for Cold cache' });
+    const look = (): string => {
+      const icon = more.element().querySelector('.nd-icon');
+      return icon ? getComputedStyle(icon).visibility : '';
+    };
+    await screen.getByText('Text').hover();
+    // A test on a touch screen always shows it.
+    if (matchMedia('(hover: hover)').matches) expect(look()).toBe('hidden');
+    await screen.getByText('Cold cache').hover();
+    await expect.poll(look).toBe('visible');
+    await screen.getByText('Text').hover();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect.element(more).toHaveFocus();
+    expect(look()).toBe('visible');
   });
 
   test('an address that can start a script is not a link', async () => {

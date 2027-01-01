@@ -29,9 +29,57 @@
       text-align: center;
     }
 
-    /* The box of the bar */
-    & [data-bar] {
+    /* A bar below the number, in the padding of the cell */
+    & [data-nd-share] {
       position: relative;
+
+      &::after {
+        --nd-share-color: color-mix(in srgb, var(--nd-series-1) 60%, transparent);
+        content: '';
+        position: absolute;
+        inset-inline: var(--nd-cell-start, 0.375rem) var(--nd-cell-end, 0.375rem);
+        inset-block-end: 0.125em;
+        block-size: 0.1875em;
+        background:
+          linear-gradient(
+            to right,
+            transparent var(--nd-share-from, 0%),
+            var(--nd-share-color) var(--nd-share-from, 0%) var(--nd-share-to, 0%),
+            transparent var(--nd-share-to, 0%)
+          ),
+          var(--nd-fill);
+      }
+
+      &:is([dir='rtl'] *)::after {
+        scale: -1 1;
+      }
+
+      &[data-nd-below]::after {
+        --nd-share-color: color-mix(in srgb, var(--nd-series-2) 70%, transparent);
+      }
+
+      @media (forced-colors: active) {
+        &::after {
+          --nd-share-color: CanvasText;
+          forced-color-adjust: none;
+        }
+      }
+    }
+
+    /* The state of a row: an icon and a word, in the color of the state */
+    & [data-nd-state] {
+      color: var(--nd-tone-text);
+      font-weight: var(--nd-weight-medium);
+      white-space: nowrap;
+      /* A program writes "pass" as often as "Pass". */
+      text-transform: capitalize;
+
+      & .nd-icon {
+        margin-inline-end: 0.375em;
+        color: var(--nd-tone);
+        font-size: 1em;
+        vertical-align: -0.125em;
+      }
     }
 
     & tr[aria-current='true'] > :is(th, td) {
@@ -81,9 +129,7 @@
     -webkit-tap-highlight-color: transparent;
 
     & > .nd-icon {
-      inline-size: 0.75rem;
-      block-size: 0.75rem;
-      stroke-width: calc(var(--nd-icon-line) * 1.3);
+      font-size: 0.75rem;
       /* The icon alone, and no `opacity: 0` on the button: the browser would make a group for each head of each table. */
       visibility: hidden;
     }
@@ -191,8 +237,7 @@
     -webkit-tap-highlight-color: transparent;
 
     & > .nd-icon {
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
+      font-size: 0.875rem;
       margin-block-start: calc(var(--nd-nudge) * -1);
     }
 
@@ -283,8 +328,7 @@
 
     & > .nd-icon {
       align-self: center;
-      inline-size: 0.875em;
-      block-size: 0.875em;
+      font-size: 0.875em;
       color: var(--nd-dim);
 
       [dir='rtl'] & {

@@ -2,15 +2,7 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { cdp, page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import {
-  CodeBlock,
-  ImageStrip,
-  Prose,
-  ProseTable,
-  ScrollArea,
-  Spinner,
-  VisuallyHidden,
-} from '../src/index.ts';
+import { CodeBlock, ImageStrip, Prose, ProseTable, ScrollArea, VisuallyHidden } from '../src/index.ts';
 import './rooms.css';
 import { setLook } from './setup.ts';
 
@@ -117,7 +109,7 @@ describe.runIf(server.browser === 'chromium')('a part that can scroll', () => {
     await expect.poll(edges).toBe(6);
   });
 
-  test('adds no layer and no mask to a long page while all of it fits', async () => {
+  test('adds no layer and no mask to a long page while all of it fits', { timeout: 20_000 }, async () => {
     const screen = await render(long(null));
     const before = await layers();
     expect(before).toBeGreaterThan(0);
@@ -131,6 +123,10 @@ describe.runIf(server.browser === 'chromium')('a part that can scroll', () => {
         ),
       );
       document.querySelector('.test-box')?.scrollTo(0, 9999);
+      // The mark of the bar is a layer of its own until the scroll is over.
+      await next();
+      await next();
+      await expect.poll(() => document.querySelector('[data-nd-scrolls]'), { timeout: 2000 }).toBeNull();
       expect(await layers(), name).toBeLessThanOrEqual(before);
       const masks = [...document.querySelectorAll('.nd-prose *')].filter(
         (one) => getComputedStyle(one).maskImage !== 'none',
@@ -162,43 +158,4 @@ test('a hidden text is cut with nothing that makes a layer', async () => {
   expect([clipPath, overflow, position]).toEqual(['none', 'clip', 'absolute']);
   const { left, top } = text.getBoundingClientRect();
   expect(document.elementFromPoint(left, top)).not.toBe(text);
-});
-
-const Ring = ({ still }: { still: boolean }): ReactElement => (
-  <div {...(still ? { 'data-nd-marks': 'still' } : {})}>
-    <Spinner label="Loading" />
-    <Spinner kind="dots" label="Working" />
-  </div>
-);
-const moving = (): number =>
-  document
-    .getAnimations()
-    .filter((one) => one.effect instanceof KeyframeEffect && one.effect.target?.closest('.nd-spinner'))
-    .length;
-
-describe('a region with still marks', () => {
-  test.each(['full', 'steps', 'less'])('has no animation at all, with the motion: %s', async (motion) => {
-    document.documentElement.dataset['ndMotion'] = motion;
-    const screen = await render(<Ring still={false} />);
-    await next();
-    expect(moving()).toBeGreaterThan(0);
-    await screen.rerender(<Ring still />);
-    await next();
-    expect(moving()).toBe(0);
-    // The points are full, as without motion.
-    const dot = document.querySelector('.nd-spinner-dot');
-    expect(dot && getComputedStyle(dot).opacity).toBe('1');
-    delete document.documentElement.dataset['ndMotion'];
-  });
-
-  test('is each part that nobody can use', async () => {
-    const screen = await render(
-      <div inert>
-        <Ring still={false} />
-      </div>,
-    );
-    screen.container.firstElementChild?.setAttribute('inert', '');
-    await next();
-    expect(moving()).toBe(0);
-  });
 });

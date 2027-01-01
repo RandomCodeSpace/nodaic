@@ -33,9 +33,14 @@
     --nd-bars: own;
   }
 
-  /* A page without a script of Nodaic shows its mark always. TRAP: with `:where(html) body::-webkit-…`, no browser finds it. */
-  html:not([data-nd-bars]) body::-webkit-scrollbar-thumb:vertical {
-    --nd-bar-ink: color-mix(in srgb, var(--nd-ink) 24%, transparent);
+  /*
+   * The bar of the page lies above each element, so its mark is a picture in the thumb: while the page moves, and always in a
+   * page without a script of Nodaic. TRAP: with `:where(html) body::-webkit-…`, no browser finds it.
+   */
+  html:not([data-nd-bars]) body::-webkit-scrollbar-thumb:vertical,
+  html body[data-nd-scrolls]::-webkit-scrollbar-thumb:vertical {
+    background: linear-gradient(color-mix(in srgb, var(--nd-ink) 24%, transparent) 0 0) center
+      var(--nd-scroll-at) / 2px 8px no-repeat content-box;
   }
 
   /* Firefox has only these two properties. A part of Nodaic sets them itself. */

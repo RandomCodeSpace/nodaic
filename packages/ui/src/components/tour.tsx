@@ -1,13 +1,24 @@
 'use client';
-import { Popover } from '@base-ui/react/popover';
-import { useEffect, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import type { Name } from './closed-types.ts';
 import type { LaunchProps } from './action-dialog.tsx';
 import { Button } from './button.tsx';
 import { cx } from './cx.ts';
 import { CloseButton } from './close-button.tsx';
-import { ask, finalOf, openAs, ownKeys, rootOf, type OpenReason } from './popup.ts';
-import { usePortalContainer } from './theme.tsx';
+import type { Box } from './anchor.ts';
+import { Floating } from './floating.tsx';
+import { Trigger } from './layer-place.tsx';
+import { usePopup, useClosed } from './popup.ts';
+import { controlsIn } from './tab-stops.ts';
+import { textOf, titleOf, WindowTitle } from './window-head.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -29,7 +40,7 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
     steps,
     label,
     open,
-    defaultOpen = false,
+    defaultOpen,
     onOpenChange,
     onClosed,
     finalFocus,
@@ -39,77 +50,91 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
-  const [local, setLocal] = useState(defaultOpen);
+  const id = useId();
   const [position, setIndex] = useState(0);
   const index = Math.max(0, Math.min(position, steps.length - 1));
   if (position !== index) setIndex(index);
-  const visible = steps.length > 0 && (open ?? local);
   const step = steps[index];
-  const container = usePortalContainer();
+  const state = usePopup({ open, defaultOpen, onOpenChange });
+  const visible = steps.length > 0 && state.shown;
+  useClosed(visible, onClosed);
+  const button = useRef<HTMLElement>(null);
   useEffect(() => {
     if (visible) step?.target()?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     else setIndex(0);
   }, [visible, step]);
-  function toggle(next: boolean, reason: OpenReason): boolean {
-    const agreed = ask(onOpenChange, next, reason);
-    if (agreed) setLocal(next);
-    return agreed;
-  }
   return (
-    <Popover.Root
-      {...rootOf({
-        open: visible,
-        onOpenChange: (next, { reason, cancel }) => {
-          if (!toggle(next, reason)) cancel();
-        },
-        onClosed,
-      })}
-    >
-      <Popover.Trigger
-        {...rest}
-        disabled={!step || rest.disabled}
-        ref={ref}
-        className={cx('nd-button', className)}
-      >
-        {label}
-      </Popover.Trigger>
-      <Popover.Portal container={container}>
-        <Popover.Positioner anchor={step?.target} sideOffset={12} className="nd-tour-position nd">
-          <Popover.Popup
-            render={openAs('tour')}
-            onKeyDown={ownKeys()}
-            className="nd-tour nd"
-            initialFocus
-            finalFocus={finalOf(finalFocus)}
-          >
-            <Popover.Arrow className="nd-tour-arrow nd" />
-            <div className="nd-part nd" aria-live="polite" aria-atomic="true">
-              <Popover.Title className="nd-tour-title nd">{step?.title}</Popover.Title>
-              <Popover.Description render={<div className="nd-part nd" />} className="nd-tour-text nd">
-                {step?.description}
-              </Popover.Description>
-              <span className="nd-tour-count nd" dir="ltr">
-                {index + 1} / {steps.length}
-              </span>
+    <>
+      <Trigger popup={id} shown={visible} target={button} onPress={() => state.change(!visible, 'press')}>
+        <button
+          type="button"
+          {...rest}
+          ref={ref}
+          disabled={!step || rest.disabled}
+          className={cx('nd-button', className)}
+        >
+          {label}
+        </button>
+      </Trigger>
+      {visible && step ? (
+        <Floating
+          id={id}
+          kind="tour"
+          state={state}
+          anchor={step.target}
+          control={() => button.current}
+          wish={wish}
+          around="nd-tour-position"
+          first={(popup) => controlsIn(popup)[0] ?? null}
+          finalFocus={finalFocus}
+          onPlace={pointTo}
+          aria-labelledby={titleOf(id)}
+          aria-describedby={textOf(id)}
+          className="nd-tour nd"
+        >
+          <div className="nd-tour-arrow nd" aria-hidden="true" />
+          <div className="nd-part nd" aria-live="polite" aria-atomic="true">
+            <WindowTitle of={id} className="nd-tour-title nd">
+              {step.title}
+            </WindowTitle>
+            <div id={textOf(id)} className="nd-tour-text nd">
+              {step.description}
             </div>
-            <Popover.Close render={<CloseButton className="nd-tour-close nd" />} />
-            <div className="nd-tour-actions nd">
-              <Button aria-disabled={index === 0} onClick={() => setIndex(Math.max(0, index - 1))}>
-                {words.back}
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  if (index === steps.length - 1) toggle(false, 'done');
-                  else setIndex(index + 1);
-                }}
-              >
-                {index === steps.length - 1 ? words.finish : words.next}
-              </Button>
-            </div>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+            <span className="nd-tour-count nd" dir="ltr">
+              {index + 1} / {steps.length}
+            </span>
+          </div>
+          <CloseButton className="nd-tour-close nd" onClick={() => state.leave('close-button')} />
+          <div className="nd-tour-actions nd">
+            <Button aria-disabled={index === 0} onClick={() => setIndex(Math.max(0, index - 1))}>
+              {words.back}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (index === steps.length - 1) state.change(false, 'done');
+                else setIndex(index + 1);
+              }}
+            >
+              {index === steps.length - 1 ? words.finish : words.next}
+            </Button>
+          </div>
+        </Floating>
+      ) : null}
+    </>
   );
 });
+
+/** The arrow is 14 px wide, with 16 px beside it. */
+const wish = { side: 'bottom', align: 'center', gap: 12, least: 15, edge: 5 } as const;
+
+/** Puts the arrow at the middle of the target. */
+function pointTo(popup: HTMLElement, { left, right }: Box, side: string): void {
+  const arrow = popup.querySelector<HTMLElement>('.nd-tour-arrow');
+  if (!arrow) return;
+  const { offsetWidth: size } = arrow;
+  const middle = Math.round((left + right - size) / 2 - popup.getBoundingClientRect().left);
+  const to = Math.max(5, Math.min(middle, popup.clientWidth - size - 5));
+  arrow.style.left = `${String(to)}px`;
+  arrow.dataset['side'] = side;
+}

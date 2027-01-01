@@ -2,16 +2,7 @@
 // `!important` wins against each rule outside of it, also against one with `!important`. So the build adds it to the
 // properties of the design. The sources stay without it.
 import { readFileSync } from 'node:fs';
-import {
-  list as parts,
-  parse,
-  Rule,
-  type AtRule,
-  type Container,
-  type Declaration,
-  type Plugin,
-  type Root,
-} from 'postcss';
+import { parse, Rule, type AtRule, type Container, type Declaration, type Plugin, type Root } from 'postcss';
 import { addCorners } from './corners.ts';
 
 /**
@@ -63,12 +54,15 @@ const elements = {
  *
  * A browser stops at the first part of a `:where()` that fits. The first parts find nearly each text with a look at one,
  * two or three parents. Without them, the styles of 1,000 texts take 61 ms and not 50 ms (measured in Chromium).
+ *
+ * TRAP: no `[class]` before a space or a `>`. Chromium then gives all elements in an element new styles when one class of it
+ * changes, on the complete page of the application. So nothing in a `pre` is a text, and `prose.css` names its `code`.
  */
-const plain = ':not([class], svg)';
+const plain = ':not(.nd, svg, pre)';
 const text =
   ':where(:not(.nd, pre[class])):where(' +
   `.nd-prose > *, .nd-prose > ${plain} > *, .nd-prose > ${plain} > ${plain} > *, ` +
-  ':not(svg *, pre[class] *, .nd-prose .nd:not(.nd-prose, .nd-prose-table, .nd-prose-card, .nd-answer) :not(.nd-prose[data-inner] *)))';
+  ':not(svg *, pre *, .nd-prose .nd:not(.nd-prose, .nd-prose-table, .nd-prose-card, .nd-answer) :not(.nd-prose[data-inner] *)))';
 
 /**
  * An element without a class has `all: revert` in the layer of the guard. It means the design only, as for an element
@@ -120,80 +114,6 @@ function addLines(layer: AtRule): void {
     const line = name ? `var(${name.replace(/-size$/, '')}-line)` : 'inherit';
     size.cloneAfter({ prop: 'line-height', value: line });
   });
-}
-
-/** Puts a condition at the element of a selector, and before its `::before`. */
-function onElement(selector: string, condition: string): string {
-  const pseudo = /::?(?:before|after)$|::[\w-]+(?:\([^()]*\))?$/.exec(selector)?.[0] ?? '';
-  return selector.slice(0, selector.length - pseudo.length) + condition + pseudo;
-}
-
-/**
- * The attribute `data-nd-motion` does the same as the setting of the system: `less`. With `steps`, a component can then give
- * a mark of running work its movement back. With `none`, this mark stands still too. With `full`, the setting of the
- * system has no effect.
- *
- * Each rule names the class of its mark, so a change of the attribute on a large page calculates only the marks again.
- */
-function addMotion(layer: AtRule): void {
-  layer.walkAtRules('media', (media) => {
-    if (!media.params.includes('prefers-reduced-motion') || media.params.includes('no-preference')) return;
-    if (media.params !== '(prefers-reduced-motion: reduce)' || media.parent !== layer)
-      throw media.error('Write "@media (prefers-reduced-motion: reduce)" alone, and not in a rule.');
-    const rules = media.clone().nodes ?? [];
-    for (const rule of rules)
-      if (rule.type === 'rule')
-        rule.selectors = rule.selectors.map(
-          (selector) =>
-            `:where([data-nd-motion='less'], [data-nd-motion='steps'], [data-nd-motion='none']) ${selector}`,
-        );
-    media.after(rules);
-    for (const rule of media.nodes ?? [])
-      if (rule.type === 'rule')
-        rule.selectors = rule.selectors.map((selector) =>
-          onElement(selector, ":where(:not([data-nd-motion='full'], [data-nd-motion='full'] *))"),
-        );
-  });
-  // A region can say that its marks are still. Then they have no animation at all, and not one that waits.
-  layer.walkDecls(/^animation(?:-name)?$/, (decl) => {
-    // Of the rules that change only the name, the ones for a motion are of a mark. The others are of a soft edge.
-    const { parent } = decl;
-    if (
-      decl.prop === 'animation-name' &&
-      !(parent instanceof Rule && parent.selector.includes('data-nd-motion'))
-    )
-      return;
-    decl.value = parts
-      .comma(decl.value)
-      .map((part) =>
-        decl.prop === 'animation-name' || /\binfinite\b/.test(part)
-          ? part.replace(/^nd-[\w-]+/, (name) => `var(--nd-marks-name, ${name})`)
-          : part,
-      )
-      .join(', ');
-  });
-  const marks = new Map<Rule, string>();
-  layer.walkDecls('animation', ({ value, parent }) => {
-    if (
-      !/\binfinite\b/.test(value) ||
-      !(parent instanceof Rule) ||
-      parent.selector.includes('data-nd-motion')
-    )
-      return;
-    // A mark that comes late still comes late.
-    const others = parts.comma(value).filter((part) => !/\binfinite\b/.test(part));
-    marks.set(parent, others.join(', ') || 'none');
-  });
-  for (const [rule, value] of marks) {
-    const still = rule.clone({ nodes: [] });
-    still.append({ prop: 'animation', value });
-    // A rule in a rule names its parent with `&`.
-    const inside = rule.parent instanceof Rule;
-    still.selectors = rule.selectors.map(
-      (selector) => `[data-nd-motion='none'] ${inside && !selector.includes('&') ? '& ' : ''}${selector}`,
-    );
-    rule.after(still);
-  }
 }
 
 /** The rules of a scroll bar. No CSS file has them itself. */
@@ -273,7 +193,6 @@ function close(root: Root): void {
       addSizing(layer);
       addCorners(layer);
       addLines(layer);
-      addMotion(layer);
     }
     if (layer.params === 'nodaic.parts' || layer.params === 'nodaic.guard') important(layer, design);
     if (layer.params === 'nodaic.look') important(layer, token);

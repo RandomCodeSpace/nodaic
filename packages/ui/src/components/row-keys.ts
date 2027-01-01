@@ -1,18 +1,27 @@
 // The keys and the one tab stop of a `RowList`. It works on the elements, so a row has no listener and no state for it.
 
 import type { KeyboardEvent } from 'react';
+import { onPage } from './page-events.ts';
+import { isRtl } from './direction.ts';
+import { isOff } from './off.ts';
 
 const row = '.nd-row-main:is(button, a)';
 const chosen = `${row}:is([aria-current], [aria-pressed="true"])`;
 /** The small buttons of a row, in the order of the page */
 const action = '.nd-row-toggle, .nd-row-more > button, .nd-row-actions > :is(button, a)';
 
+/** The content of an open row can have rows too. They are no part of this list. */
+function isOwn(element: Element, list: Element): boolean {
+  const card = element.closest('.nd-open-card');
+  return !card || !list.contains(card);
+}
+
 function rowsOf(list: Element): HTMLElement[] {
-  return [...list.querySelectorAll<HTMLElement>(row)];
+  return [...list.querySelectorAll<HTMLElement>(row)].filter((element) => isOwn(element, list));
 }
 
 function usable(element: HTMLElement): boolean {
-  return !element.matches(':disabled') && !element.closest('[inert]') && element.getClientRects().length > 0;
+  return !element.matches(':disabled') && !isOff(element) && element.getClientRects().length > 0;
 }
 
 /**
@@ -25,7 +34,9 @@ function possible(element: HTMLElement, list: HTMLElement): boolean {
 }
 
 function chosenOf(list: HTMLElement): HTMLElement | undefined {
-  return [...list.querySelectorAll<HTMLElement>(chosen)].find((element) => possible(element, list));
+  return [...list.querySelectorAll<HTMLElement>(chosen)].find(
+    (element) => isOwn(element, list) && possible(element, list),
+  );
 }
 
 function isChoice(attribute: string | null): boolean {
@@ -34,6 +45,13 @@ function isChoice(attribute: string | null): boolean {
 
 function isRow(target: Node): boolean {
   return target instanceof Element && target.matches(row);
+}
+
+/** The row of the list that has the element, also in its content. */
+function rowAround(element: Element, list: Element): Element | null {
+  let line = element.closest('.nd-row');
+  while (line && !isOwn(line, list)) line = line.parentElement?.closest('.nd-row') ?? null;
+  return line;
 }
 
 /** Keeps one tab stop, and the focus if the row with it goes away. */
@@ -72,8 +90,8 @@ export function followRows(list: HTMLElement): () => void {
     }
   };
   const enter = (event: FocusEvent): void => {
-    if (!(event.target instanceof Element)) return;
-    const line = event.target.closest('.nd-row');
+    if (!(event.target instanceof Element && list.contains(event.target))) return;
+    const line = rowAround(event.target, list);
     const main = line?.querySelector<HTMLElement>(row);
     if (!main) return;
     if (main !== stop) set(main);
@@ -82,6 +100,7 @@ export function followRows(list: HTMLElement): () => void {
     place = rowsOf(list).indexOf(main);
   };
   const leave = ({ target }: FocusEvent): void => {
+    if (!(target instanceof Node && list.contains(target))) return;
     // An element that the page removes also loses the focus. Then the row stays in memory for `watch`.
     queueMicrotask(() => {
       if (target instanceof HTMLElement && usable(target) && document.activeElement !== target)
@@ -117,16 +136,14 @@ export function followRows(list: HTMLElement): () => void {
   });
 
   choose();
-  list.addEventListener('focusin', enter);
-  list.addEventListener('focusout', leave);
+  const ends = [onPage('focusin', enter), onPage('focusout', leave)];
   watch.observe(list, {
     childList: true,
     subtree: true,
     attributeFilter: ['hidden', 'inert', 'disabled', 'aria-current', 'aria-pressed'],
   });
   return () => {
-    list.removeEventListener('focusin', enter);
-    list.removeEventListener('focusout', leave);
+    for (const end of ends) end();
     watch.disconnect();
   };
 }
@@ -141,16 +158,16 @@ export function moveInRows(event: KeyboardEvent<HTMLElement>): void {
   if (!(event.target instanceof Element)) return;
   const line = event.target.closest('.nd-row');
   const main = line?.querySelector<HTMLElement>(row);
-  if (!line || !main || !event.target.matches(`${row}, ${action}`)) return;
-
   const list = event.currentTarget;
+  if (!line || !main || !isOwn(line, list) || !event.target.matches(`${row}, ${action}`)) return;
+
   const rows = rowsOf(list).filter(usable);
   const at = rows.indexOf(main);
   const buttons = [...line.querySelectorAll<HTMLElement>(action)].filter(
-    (button) => !button.matches(':disabled'),
+    (button) => !button.matches(':disabled') && isOwn(button, list),
   );
   const button = buttons.findIndex((element) => element === event.target);
-  const right = getComputedStyle(list).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const right = isRtl(list) ? 'ArrowLeft' : 'ArrowRight';
   let next: HTMLElement | undefined;
   switch (event.key) {
     case 'ArrowDown':

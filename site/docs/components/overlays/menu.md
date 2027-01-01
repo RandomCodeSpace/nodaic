@@ -7,7 +7,8 @@ order: 750
 [Actions of a run](../../../examples/menu/basic.tsx)
 
 Use it for the actions of one object. For the pages of a site, use [Nav](../navigation/nav.md). To choose a
-value in a form, use a [Select](../forms/select.md).
+value in a form, use a [Select](../forms/select.md). For a choice with values of its own, use a
+[Choice menu](choice-menu.md).
 
 ## Say more about an item
 
@@ -97,12 +98,27 @@ the file.
 `side` puts the menu above or below the button, and `align` at its start or its end. Without room, the menu goes to the other
 side. If its content becomes longer, the menu scrolls and does not cover its button.
 
+A button in a field has words of the user above it. Give the field as `anchor`. Then the menu stands 6 px outside of the
+field, at its edges, and never covers it. Without enough room, the menu scrolls.
+
+[A menu outside of its field](../../../examples/menu/anchor.tsx)
+
 To change the width, give a `className` with a layout class. As a sheet on a phone, the menu always has the complete width.
 
 ## Use many menus
 
 A closed menu has nothing in the page. If the children are a function, their elements are made only when the menu opens. For the
 rows of a long list, use one [Shared menu](shared-menu.md).
+
+The code of an open menu is not in the first load of a page. It loads when the page has time, or when the pointer or the focus
+comes near a menu. A press before that opens the menu as soon as the code is there. The button has `aria-busy` after 300 ms.
+
+A key, a text, a step of the wheel or a press at a different place in this time means that the person does something else. Then the menu does not
+open, and it takes no key. A context menu also does not open if its row moved, for example with a scroll of the list. For a
+menu with `open` or `defaultOpen`, `onOpenChange` then gets `false`.
+
+If the code does not load, for example without a network, the button says it in a few words, and the next press tries again.
+A right click then shows the menu of the browser until the code is there.
 
 ## Use the keyboard
 

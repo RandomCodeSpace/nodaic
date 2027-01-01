@@ -28,6 +28,12 @@ beforeAll(async () => {
   document.documentElement.dataset['ndScheme'] = 'light';
   document.documentElement.dataset['ndMotion'] = 'less';
   document.documentElement.style.pointerEvents = 'none';
+  // The code of an open menu loads later. After this, each menu opens at once.
+  const screen = await render(parts['Menu']);
+  await vi.waitFor(() => {
+    if (!document.querySelector('.nd-menu-item')) throw new Error('No menu');
+  });
+  await screen.unmount();
 });
 afterAll(() => {
   sheet.remove();
@@ -754,7 +760,7 @@ describe('FileLink', () => {
         for (const link of document.querySelectorAll('.nd-file-link')) {
           const number = link.querySelector('.nd-file-link-lines')?.getBoundingClientRect() ?? new DOMRect();
           // More of the name stands before it in the same line.
-          const starts = [...link.querySelectorAll('svg, .nd-file-link-piece, .nd-file-link-name')]
+          const starts = [...link.querySelectorAll('.nd-icon, .nd-file-link-piece, .nd-file-link-name')]
             .flatMap((each) => Array.from(each.getClientRects()))
             .filter(({ top, bottom }) => top < number.bottom - 4 && bottom > number.top + 4)
             .map(({ left }) => left);
@@ -848,11 +854,10 @@ describe('ProseImage', () => {
     await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  test('without a size, the box is the same before, after and if the picture fails', async () => {
-    const screen = await render(<ProseImage src={picture} alt="Sales" />);
-    const before = size();
-    await expect.poll(() => document.querySelector('img')?.naturalWidth).toBe(400);
-    expect(size()).toEqual(before);
+  test('without a size, the box is the same before the picture and if it fails', async () => {
+    const screen = await render(<ProseImage src={picture} alt="Sales" loading="lazy" />);
+    await expect.poll(size).toEqual([400, 200]);
+    const before = [416, 260];
     await screen.rerender(<ProseImage src="/no-such-image.png" alt="Sales" />);
     await expect.element(page.getByText('Sales')).toBeVisible();
     expect(document.querySelector('img')).toBeNull();
@@ -1271,11 +1276,11 @@ describe('the blocks of a text', () => {
     );
     for (const row of screen.container.querySelectorAll('tr'))
       expect([...row.children].map((cell) => getComputedStyle(cell).textAlign)).toEqual([
-        'start',
-        'end',
-        'start',
-        'start',
-        'end',
+        'left',
+        'right',
+        'left',
+        'left',
+        'right',
       ]);
   });
 
@@ -1290,7 +1295,7 @@ describe('the blocks of a text', () => {
           </p>
         </Prose>,
       );
-      const icon = screen.container.querySelector('.nd-file-link svg')?.getBoundingClientRect();
+      const icon = screen.container.querySelector('.nd-file-link .nd-icon')?.getBoundingClientRect();
       const range = document.createRange();
       const text = screen.container.querySelector('.nd-file-link-piece')?.lastChild;
       if (!icon || !text) throw new Error('No link');

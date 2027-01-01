@@ -1,0 +1,23 @@
+.example-foot {
+  display: flex;
+  flex-direction: column;
+  block-size: 26rem;
+  max-inline-size: 30rem;
+}
+
+.example-foot-content {
+  flex: 1 1 0;
+  min-block-size: 0;
+  padding: 0.75rem;
+  overflow: auto;
+}
+
+.example-foot-content:focus-visible {
+  outline-offset: -2px;
+}
+
+.example-foot-wide {
+  display: flex;
+  flex-direction: column;
+  block-size: 14rem;
+}

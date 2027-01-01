@@ -36,6 +36,11 @@ the new ones come. Set `error` if it fails.
 
 [Branches from a server](../../../examples/choice-popup/load.tsx)
 
+## Show a long detail
+
+With `size="large"`, the popup is up to 576 px wide. Use it if many rows have a long `detail`, for example the commands of
+an application.
+
 ## Say why a row is off
 
 A row with `disabled` needs a `reason`. The user can go to the row, and the line below the list shows the reason.

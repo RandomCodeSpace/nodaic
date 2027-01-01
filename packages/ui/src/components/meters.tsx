@@ -1,22 +1,13 @@
 'use client';
 
-import {
-  useRef,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-  type RefCallback,
-  type RefObject,
-} from 'react';
-import { useLayoutEffect } from './use-layout-effect.ts';
+import type { ForwardedRef, ReactElement, ReactNode, RefCallback } from 'react';
 import type { Name } from './closed-types.ts';
 import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
 import { MeterMark } from './meter-mark.tsx';
 import type { NativeProps } from './native-props.ts';
-import { toneOf, tones, type Tone } from './tone.ts';
-import { useJoinedRef } from './use-joined-ref.ts';
-import { lessMotion } from './less-motion.ts';
+import { oneOf } from './one-of.ts';
+import { toneOf, toneOrNone, tones, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 
 /** A meter has a name with all its values, or it is only decoration because words beside it say the same. */
@@ -38,13 +29,22 @@ type Named<Label extends string> =
 type FrameProps<Label extends string> = Omit<NativeProps<'span'>, 'children' | 'role' | 'aria-label'> &
   Named<Label>;
 
-export interface MeterState<Value extends string = string> {
+export type MeterState<Value extends string = string> = {
   value: Value;
   /** The word for this state in the name of the meter. */
   label: string;
-  /** Without a tone, the state has the data color of its place in the list. */
-  tone?: Tone;
-}
+} & (
+  | {
+      /** Without a tone, the state has the data color of its place in the list. */
+      tone?: Tone;
+      free?: never;
+    }
+  | {
+      /** Nothing happened with these items yet, so they have the light color of an empty bar. */
+      free?: boolean;
+      tone?: never;
+    }
+);
 
 interface ItemsProps<Value extends string> {
   /** The states in their fixed order. */
@@ -53,26 +53,51 @@ interface ItemsProps<Value extends string> {
   items: readonly NoInfer<Value>[];
 }
 
-export type SegmentMeterProps<
-  Value extends string = string,
-  Label extends string = string,
-> = FrameProps<Label> & ItemsProps<Value>;
+export type SegmentMeterProps<Value extends string = string, Label extends string = string> = Omit<
+  NativeProps<'svg'>,
+  'children' | 'role' | 'aria-label' | 'width' | 'height' | 'viewBox'
+> &
+  Named<Label> &
+  ItemsProps<Value> & {
+    /** Puts the items in the order of the states: how far a list of steps is. Else they keep their own order. */
+    sorted?: boolean;
+    /** `s` is at most 54 px wide, for a row of a list. `m` is at most 102 px wide. */
+    size?: 's' | 'm';
+  };
 
 export type GroupMeterProps<
   Value extends string = string,
   Label extends string = string,
 > = FrameProps<Label> & ItemsProps<Value>;
 
-/** More items than this do not get a part each. */
-const segments = 12;
+/** The most width of a `SegmentMeter`, and of one part with the space after it. */
+const widest = { s: 56, m: 104 };
+const segment = 14;
+const space = 2;
+/** With less than this for a part and its space, the meter has one part for each state. */
+const least = 4;
+/** With more items, a `GroupMeter` has one part for each state. */
 const bars = 16;
 /** The number of data colors. */
 const series = 8;
 
+interface Paint {
+  'data-tone'?: Tone;
+  'data-series'?: number;
+  'data-free'?: '';
+}
+
 /** The color of a part: a tone, or the data color of its place. */
-function paint(tone: Tone | undefined, at: number): { 'data-tone'?: Tone; 'data-series'?: number } {
+function paint(tone: Tone | undefined, at: number): Paint {
   if (tone !== undefined && tones.includes(tone)) return { 'data-tone': tone };
   return { 'data-series': (at % series) + 1 };
+}
+
+/** The color of a state. One that does not exist is neutral. */
+function paintOf(states: readonly MeterState[], at: number): Paint {
+  const state = states[at];
+  if (state?.free) return { 'data-free': '' };
+  return paint(state ? state.tone : 'neutral', at);
 }
 
 /** An amount that is not a number, or less than nothing, draws as nothing. */
@@ -116,7 +141,7 @@ function Part({
   width,
   ...rest
 }: {
-  tone: { 'data-tone'?: Tone; 'data-series'?: number; 'data-shade'?: number };
+  tone: Paint & { 'data-shade'?: number };
   width?: number;
   'data-empty'?: true | undefined;
   'data-used'?: true;
@@ -136,25 +161,28 @@ function Part({
   );
 }
 
+interface Words {
+  label?: string;
+  decorative?: boolean;
+  valueText?: string;
+}
+
+/** The name of a meter with its values. */
+function nameOf({ label, decorative, valueText }: Words, summary: string): object {
+  if (decorative || !label) return { 'aria-hidden': true };
+  const text = valueText ?? summary;
+  return { role: 'img', 'aria-label': text ? `${label}: ${text}` : label };
+}
+
 /** The element of a meter, with its name. */
 function frame(
-  {
-    label,
-    decorative,
-    valueText,
-    className,
-    ...rest
-  }: Omit<NativeProps<'span'>, 'aria-label'> & { label?: string; decorative?: boolean; valueText?: string },
+  { label, decorative, valueText, className, ...rest }: Omit<NativeProps<'span'>, 'aria-label'> & Words,
   ref: ForwardedRef<HTMLSpanElement> | RefCallback<HTMLSpanElement>,
   kind: string,
   summary: string,
   parts: ReactNode,
 ): ReactElement {
-  const text = valueText ?? summary;
-  const named =
-    decorative || !label
-      ? { 'aria-hidden': true }
-      : { role: 'img', 'aria-label': text ? `${label}: ${text}` : label };
+  const named = nameOf({ label, decorative, valueText }, summary);
   return (
     <span {...rest} {...named} ref={ref} className={cx(kind, className)}>
       {parts}
@@ -162,23 +190,77 @@ function frame(
   );
 }
 
-/** One small segment for each item, in the order of the items. With more than 12 items, one for each state. */
-export const SegmentMeter = withRef(function SegmentMeter<Value extends string, Label extends string>(
-  { states, items, ...rest }: SegmentMeterProps<Value, Label>,
-  ref: ForwardedRef<HTMLSpanElement>,
-): ReactElement {
+/** A line from `from` to `to`, as high as the meter. */
+const line = (from: number, to: number): string => `M${String(from)} 0H${String(to)}V4H${String(from)}z`;
+
+/** The parts of a `SegmentMeter` in whole pixels: one path for each state. */
+function segmentsOf(
+  states: readonly MeterState[],
+  items: readonly string[],
+  most: number,
+): { width: number; paths: Map<number, string> } {
+  const paths = new Map<number, string>();
+  const add = (at: number, from: number, to: number): void => {
+    paths.set(at, (paths.get(at) ?? '') + line(from, to));
+  };
+  const each = Math.min(segment, most / items.length);
+  if (each >= least) {
+    const start = (at: number): number => Math.round(at * each);
+    for (const [index, item] of items.entries())
+      add(placeOf(states, item), start(index), start(index + 1) - space);
+    return { width: Math.max(0, start(items.length) - space), paths };
+  }
+  // One fault in 2,000 runs is still something that a person must see.
   const found = counted(states, items);
-  const shown =
-    items.length > segments ? found.map(({ at }) => at) : items.map((item) => placeOf(states, item));
-  return frame(
-    rest,
-    ref,
-    'nd-segment-meter',
-    words(found),
-    shown.map((at, index) => (
-      // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
-      <Part key={index} tone={paint(states[at] ? states[at].tone : 'neutral', at)} />
-    )),
+  const free = most - found.length * least;
+  let from = 0;
+  for (const { at, count } of found) {
+    const to = from + least + Math.round((free * count) / items.length);
+    add(at, from, to - space);
+    from = to;
+  }
+  return { width: Math.max(0, from - space), paths };
+}
+
+/**
+ * One small part for each item, for example for the steps of a task. If there are too many for the width, each state is one
+ * part, and more items make it wider. It is one drawing with one path for each state.
+ */
+export const SegmentMeter = withRef(function SegmentMeter<Value extends string, Label extends string>(
+  {
+    states,
+    items,
+    sorted = false,
+    size = 'm',
+    label,
+    decorative,
+    valueText,
+    className,
+    ...rest
+  }: SegmentMeterProps<Value, Label>,
+  ref: ForwardedRef<SVGSVGElement>,
+): ReactElement {
+  const order = sorted
+    ? items.toSorted((first, second) => placeOf(states, first) - placeOf(states, second))
+    : items;
+  const { width, paths } = segmentsOf(states, order, widest[size === 's' ? 's' : 'm']);
+  return (
+    <svg
+      {...rest}
+      {...nameOf({ label, decorative, valueText }, words(counted(states, items)))}
+      ref={ref}
+      className={cx('nd-segment-meter', className)}
+      focusable="false"
+      width={`${String(width / 16)}rem`}
+      height="0.25rem"
+      viewBox={`0 0 ${String(width)} 4`}
+      // A place with less room can make it narrower: only the parts change, and not the height.
+      preserveAspectRatio="none"
+    >
+      {[...paths].map(([at, path]) => (
+        <path key={at} {...paintOf(states, at)} className="nd-meter-part nd" d={path} />
+      ))}
+    </svg>
   );
 });
 
@@ -199,29 +281,44 @@ export const GroupMeter = withRef(function GroupMeter<Value extends string, Labe
         .map((item) => placeOf(states, item))
         .toSorted((first, second) => first - second)
         .map((at) => ({ at, share: 1 / items.length }));
-  const glide = useGlide(shown.map(({ share }) => share));
   return frame(
     {
       ...rest,
       ...(many ? undefined : { 'data-equal': true }),
       ...(shown.length > 0 ? undefined : { 'data-empty': true }),
     },
-    useJoinedRef(glide, ref),
+    ref,
     'nd-group-meter',
     words(found),
     shown.map(({ at, share }, index) => (
       <Part
         // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
         key={index}
-        tone={paint(states[at] ? states[at].tone : 'neutral', at)}
+        tone={paintOf(states, at)}
         {...(many ? { width: share } : undefined)}
       />
     )),
   );
 });
 
-/** The color of a part: a tone, or none for the part that nobody uses. Without both, it has its data color. */
-type PartColor = { tone?: Tone; free?: never } | { free?: boolean; tone?: never };
+/** A shade of the `tone` of the meter: 1 is the darkest and 5 the lightest. In a dark look, 1 is the lightest. */
+export type MeterShade = 1 | 2 | 3 | 4 | 5;
+
+const shades: readonly MeterShade[] = [1, 2, 3, 4, 5];
+
+/** The color of a part: a tone, a shade, or none for the part that nobody uses. Without these, it has its data color. */
+type PartColor =
+  | {
+      tone?: Tone;
+      /**
+       * Its own shade of the `tone` of the meter, or of grey, for example from 5 to 1 if the last part is the most important
+       * one. Five shades are easy to tell apart.
+       */
+      shade?: never;
+      free?: never;
+    }
+  | { shade: MeterShade; tone?: never; free?: never }
+  | { free?: boolean; tone?: never; shade?: never };
 
 export type SharePart = {
   label: string;
@@ -233,23 +330,29 @@ export type SharePart = {
 /** The color of one part in a bar and in the words for it. */
 function colorOf(part: PartColor, at: number, hue: Tone | undefined): object {
   if (part.free) return { 'data-free': '' };
+  if (part.shade !== undefined && shades.includes(part.shade)) {
+    const tone = toneOf(hue ?? 'neutral', 'neutral');
+    return { 'data-tone': tone, [tone === 'neutral' ? 'data-grey' : 'data-shade']: part.shade };
+  }
   if (part.tone === undefined && hue !== undefined && tones.includes(hue))
     return { 'data-tone': hue, 'data-shade': (at % 5) + 1 };
   return paint(part.tone, at);
 }
 
-/** A list of a known length must have 2 to 5 entries. */
+/** A list of a known length must have 2 to 5 entries, and one more if nobody uses it. */
 type Few<Parts extends readonly unknown[]> = number extends Parts['length']
   ? unknown
   : Parts['length'] extends 2 | 3 | 4 | 5
     ? unknown
-    : 'A share meter has 2 to 5 parts';
+    : [Parts['length'], Extract<Parts[number], { free: true }>] extends [6, infer Free]
+      ? [Free] extends [never]
+        ? 'A share meter has 2 to 5 parts'
+        : unknown
+      : 'A share meter has 2 to 5 parts';
 
-export type ShareMeterProps<
-  Parts extends readonly SharePart[] = readonly SharePart[],
-  Label extends string = string,
-> = FrameProps<Label> & {
-  /** 2 to 5 parts. Each is as wide as its share of their sum. */
+type FullMeter<Parts extends readonly SharePart[], Label extends string> = FrameProps<Label> & {
+  whole?: never;
+  /** 2 to 5 parts, and one that is `free`. Each is as wide as its share of their sum. */
   parts: Parts & Few<Parts>;
   /** Draws the parts in shades of one color. Without it, each part has its data color. */
   tone?: Tone;
@@ -257,24 +360,50 @@ export type ShareMeterProps<
   limit?: number;
   /** The word below the mark of the `limit`, for example "Limit". */
   limitText?: string;
+  /** The color of the mark, for example `attention` if something happens at the limit. Without it, it has the color of the text. */
+  limitTone?: Tone;
 };
+
+/**
+ * In a cell of a table: the length of the bar is its part of `whole`, so the bars of all rows can be compared. The lengths are
+ * exact, also of a very short bar.
+ */
+type CellMeter<Parts extends readonly SharePart[], Label extends string> = FrameProps<Label> & {
+  /** 1 to 5 parts. More than 3 are difficult to tell apart. */
+  parts: Parts;
+  /** What the complete width means, in the unit of the parts, for example the largest sum of all rows. */
+  whole: number;
+  tone?: Tone;
+  limit?: never;
+  limitText?: never;
+  limitTone?: never;
+};
+
+export type ShareMeterProps<
+  Parts extends readonly SharePart[] = readonly SharePart[],
+  Label extends string = string,
+> = CellMeter<Parts, Label> | FullMeter<Parts, Label>;
 
 /** How a whole divides into parts. */
 export const ShareMeter = withRef(function ShareMeter<
   const Parts extends readonly SharePart[],
   Label extends string,
 >(
-  { parts, tone, limit, limitText, ...rest }: ShareMeterProps<Parts, Label>,
+  { parts, whole, tone, limit, limitText, limitTone, ...rest }: ShareMeterProps<Parts, Label>,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
   const list: readonly SharePart[] = parts;
   const total = list.reduce((sum, part) => sum + amount(part.value), 0);
-  const shares = list.map((part) => (total > 0 ? amount(part.value) / total : 0));
+  const full = whole === undefined ? total : Math.max(total, amount(whole));
+  const shares = list.map((part) => (total > 0 ? amount(part.value) / full : 0));
   const place = limit === undefined || total === 0 ? undefined : Math.min(1, amount(limit) / total);
-  const glide = useGlide(shares);
   return frame(
-    { ...rest, ...(total > 0 ? undefined : { 'data-empty': true }) },
-    useJoinedRef(glide, ref),
+    {
+      ...rest,
+      ...(whole === undefined ? undefined : { 'data-cell': true }),
+      ...(total > 0 ? undefined : { 'data-empty': true }),
+    },
+    ref,
     'nd-share-meter',
     [
       ...list.map((part) => `${part.label} ${part.valueText ?? countText(part.value)}`),
@@ -282,17 +411,20 @@ export const ShareMeter = withRef(function ShareMeter<
     ].join(', '),
     <>
       <span className="nd-share-track nd">
-        {shares.map((share, at) => (
-          <Part
-            // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
-            key={at}
-            tone={colorOf(list[at] ?? {}, at, tone)}
-            width={share}
-            data-empty={share === 0 || undefined}
-          />
-        ))}
+        {shares.map((share, at) =>
+          // In a cell, the first and the last part have their own form.
+          share === 0 && whole !== undefined ? null : (
+            <Part
+              // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
+              key={at}
+              tone={colorOf(list[at] ?? {}, at, tone)}
+              width={share}
+              data-empty={share === 0 || undefined}
+            />
+          ),
+        )}
       </span>
-      {place === undefined ? null : <MeterMark place={place} text={limitText} />}
+      {place === undefined ? null : <MeterMark place={place} text={limitText} tone={toneOrNone(limitTone)} />}
     </>,
   );
 });
@@ -318,13 +450,9 @@ export const ForecastMeter = withRef(function ForecastMeter<Label extends string
 ): ReactElement {
   const share = (value: number): number => (max > 0 ? Math.min(1, amount(value) / max) : 0);
   const paints = { 'data-tone': toneOf(tone, 'info') };
-  const glide = useGlide(
-    [share(forecast), share(used)],
-    expected === undefined ? undefined : share(expected),
-  );
   return frame(
     rest,
-    useJoinedRef(glide, ref),
+    ref,
     'nd-forecast-meter',
     `${countText(used)} of ${countText(max)} used, forecast ${countText(forecast)}` +
       (expected === undefined ? '' : `, expected by now ${countText(expected)}`),
@@ -350,10 +478,9 @@ export const DiffMeter = withRef(function DiffMeter<Label extends string>(
 ): ReactElement {
   const total = amount(added) + amount(removed);
   const shares = [added, removed].map((value) => (total > 0 ? amount(value) / total : 0));
-  const glide = useGlide(shares);
   return frame(
     { ...rest, ...(total > 0 ? undefined : { 'data-empty': true }) },
-    useJoinedRef(glide, ref),
+    ref,
     'nd-diff-meter',
     `${countText(added)} added, ${countText(removed)} removed`,
     shares.map((share, at) => (
@@ -368,53 +495,37 @@ export const DiffMeter = withRef(function DiffMeter<Label extends string>(
   );
 });
 
-/**
- * Shows a change of the widths with a movement. The widths change at once, and each part then moves from its old place
- * to the new one with a transform, so the page does not get a new layout in each step. `pin` is the place of a mark.
- */
-function useGlide(widths: readonly number[], pin?: number): RefObject<HTMLSpanElement | null> {
-  const box = useRef<HTMLSpanElement>(null);
-  const before = useRef({ widths, pin });
-  useLayoutEffect(() => {
-    const old = before.current;
-    before.current = { widths, pin };
-    const element = box.current;
-    const same = old.pin === pin && old.widths.join() === widths.join();
-    if (!element || same || lessMotion(element)) return;
-    const full = element.clientWidth;
-    // A place counts from the start of the line.
-    const back = getComputedStyle(element).direction === 'rtl' ? -1 : 1;
-    const origin = back === 1 ? 'left' : 'right';
-    const move = (part: Element | null | undefined, x: number, scale: number): void => {
-      part?.animate(
-        [
-          {
-            transformOrigin: origin,
-            transform: `translateX(${String(x * back * full)}px) scaleX(${String(scale)})`,
-          },
-          { transformOrigin: origin, transform: 'none' },
-        ],
-        { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-      );
-    };
-    const parts = element.querySelectorAll('.nd-meter-part');
-    // The parts of a forecast lie on each other. All others are in a row.
-    const row = !element.querySelector('.nd-forecast-track');
-    let from = 0;
-    let to = 0;
-    for (const [at, width] of widths.entries()) {
-      const was = old.widths[at];
-      if (was !== undefined && width > 0) move(parts[at], from - to, was / width);
-      if (row) {
-        from += was ?? 0;
-        to += width;
+export type MeterColorProps = Omit<NativeProps<'span'>, 'children' | 'part'> & {
+  /** The `tone` of the meters, if they have one. */
+  tone?: Tone;
+} & (
+    | {
+        /** The place of the part in the `parts` of the meters, from 1. */
+        part: 1 | 2 | 3 | 4 | 5;
+        shade?: never;
       }
-    }
-    if (pin !== undefined && old.pin !== undefined)
-      move(element.querySelector('.nd-meter-pin'), old.pin - pin, 1);
-  });
-  return box;
-}
+    | {
+        /** The `shade` of the part, if it has one. */
+        shade: MeterShade;
+        part?: never;
+      }
+  );
+
+/** The color of one part, for the head of the column that has its numbers. So the table needs no other key. */
+export const MeterColor = withRef(function MeterColor(
+  { part = 1, shade, tone, className, ...rest }: MeterColorProps,
+  ref: ForwardedRef<HTMLSpanElement>,
+): ReactElement {
+  return (
+    <span
+      {...rest}
+      ref={ref}
+      aria-hidden="true"
+      className={cx('nd-meter-part nd-meter-color nd-meter-head', className)}
+      {...colorOf(shade === undefined ? {} : { shade }, oneOf(part, shades, 1) - 1, tone)}
+    />
+  );
+});
 
 export interface MeterKeyProps extends Omit<NativeProps<'ul'>, 'children'> {
   /** The parts of a `ShareMeter`, or the states of a `GroupMeter`. */

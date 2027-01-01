@@ -398,6 +398,23 @@ describe('ChoicePopup', () => {
     await expect.poll(() => box().left).toBe(8);
   });
 
+  test('can be wider, and its highlighted row stands before the soft edge', async () => {
+    await page.viewport(1000, 600);
+    const screen = await openPopup({ options: numbers(50), size: 'large' });
+    expect(box().width).toBe(576);
+    for (let at = 0; at < 20; at += 1) await userEvent.keyboard('{ArrowDown}');
+    const inside = element(list()).getBoundingClientRect();
+    const row = element(
+      page.elementLocator(document.querySelector('.nd-pick[data-highlighted]') ?? document.body),
+    ).getBoundingClientRect();
+    expect(row.height).toBe(30);
+    expect(row.bottom).toBeGreaterThan(inside.top);
+    expect(row.bottom).toBeLessThanOrEqual(inside.bottom - 23);
+    await page.viewport(390, 600);
+    await expect.poll(() => box().width).toBe(374);
+    await screen.unmount();
+  });
+
   test('starts at the right edge of the field from right to left', async () => {
     document.documentElement.dir = 'rtl';
     await openPopup();
@@ -421,7 +438,9 @@ describe('ChoicePopup', () => {
     await userEvent.keyboard('{Escape}');
     await expect.element(list()).not.toBeInTheDocument();
     expect(change).not.toHaveBeenCalled();
+    // The field has words of the person.
     await userEvent.keyboard('{Escape}');
+    await page.getByRole('button', { name: 'Discard' }).click();
     expect(change).toHaveBeenCalledExactlyOnceWith(false, expect.objectContaining({ reason: 'escape' }));
   });
 
@@ -782,4 +801,47 @@ test('a change of 50 rows for each letter is fast', async () => {
   const middle = times.toSorted((a, b) => a - b)[10] ?? 0;
   console.log(`50 new rows: ${middle.toFixed(1)} ms`);
   expect(middle).toBeLessThan(100);
+});
+
+const plain = (value: string | null): ReactElement => (
+  <ChoiceList
+    plain
+    label="Folders"
+    options={choices(names)}
+    value={value}
+    onValueChange={() => undefined}
+    onTake={() => undefined}
+  />
+);
+
+describe('a plain list, as the content of a page', () => {
+  test('has no box, also with the focus, and rows of 36 px', async () => {
+    await render(plain('beta'));
+    await userEvent.tab();
+    await expect.element(list()).toHaveFocus();
+    const root = document.querySelector('.nd-choices');
+    if (!root) throw new Error('No list');
+    const { backgroundColor, boxShadow, outlineStyle, paddingTop } = getComputedStyle(root);
+    expect([backgroundColor, boxShadow, outlineStyle, paddingTop]).toEqual([
+      'rgba(0, 0, 0, 0)',
+      'none',
+      'none',
+      '0px',
+    ]);
+    expect(height(option('alpha'))).toBe(36);
+    const ring = (name: string): string => getComputedStyle(option(name).element()).outlineStyle;
+    expect(names.map(ring)).toEqual(['none', 'solid', 'none', 'none']);
+    await expectNoFaults();
+  });
+
+  test('without a selected row, the ring is at the first one', async () => {
+    await render(plain(null));
+    await userEvent.tab();
+    expect(names.map((name) => getComputedStyle(option(name).element()).outlineStyle)).toEqual([
+      'solid',
+      'none',
+      'none',
+      'none',
+    ]);
+  });
 });

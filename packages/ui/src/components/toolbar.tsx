@@ -2,6 +2,7 @@
 import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { useCallback, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { directionOf } from './direction.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
@@ -33,7 +34,7 @@ export const Toolbar = withRef(function Toolbar<Label extends string, Action ext
 ): ReactElement {
   const [direction, setDirection] = useState<'rtl' | 'ltr'>('ltr');
   const readDirection = useCallback((node: HTMLElement | null) => {
-    if (node) setDirection(getComputedStyle(node).direction === 'rtl' ? 'rtl' : 'ltr');
+    if (node) setDirection(directionOf(node));
   }, []);
   return (
     <DirectionProvider direction={direction}>

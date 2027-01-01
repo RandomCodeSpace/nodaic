@@ -105,6 +105,7 @@ export const CodeBlock = withRef(function CodeBlock(
       data-wrap={wrap === false ? undefined : wrap === 'anywhere' ? 'anywhere' : 'words'}
       data-height={most}
       data-cut={cut}
+      data-digits={lineNumbers ? digitsOf(code) : undefined}
       data-fit={fit ? '' : undefined}
     >
       {head ? (
@@ -158,6 +159,12 @@ function contentOf(code: CodeBlockProps['code'], wraps: boolean): { lines: numbe
   let letters = 0;
   if (wraps) for (const line of code) for (const { text } of line) letters += text.length;
   return { lines: code.length + 0.9, ...(wraps && { letters }) };
+}
+
+/** How many digits the largest line number has, from 2 to 5, so that all code starts at one place. */
+function digitsOf(code: CodeBlockProps['code']): number {
+  const lines = typeof code === 'string' ? linesIn(code) : code.length;
+  return Math.min(5, Math.max(2, String(lines).length));
 }
 
 function textOf(code: CodeBlockProps['code']): string {

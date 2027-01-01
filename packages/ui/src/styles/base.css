@@ -26,8 +26,6 @@
     /* The same as a button, because the two stand in one row. */
     --nd-field: 2rem;
     --nd-row: 2rem;
-    --nd-fast: 120ms;
-    --nd-ease: cubic-bezier(0.2, 0, 0, 1);
     /* What the clock and the round corners of a phone cover, if the page has `viewport-fit=cover`. */
     --nd-safe-top: env(safe-area-inset-top, 0px);
     --nd-safe-right: env(safe-area-inset-right, 0px);
@@ -52,33 +50,6 @@
       --nd-field: 2.75rem;
       --nd-row: 2.75rem;
     }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :root {
-      --nd-fast: 0ms;
-    }
-
-    [data-nd-motion='full'] {
-      --nd-fast: 120ms;
-    }
-  }
-
-  /* With `steps`, only the marks of running work move, about eight times in each second. With `none`, nothing moves. */
-  [data-nd-motion='less'],
-  [data-nd-motion='steps'],
-  [data-nd-motion='none'] {
-    --nd-fast: 0ms;
-  }
-
-  /*
-   * An endless mark is still in a part that nobody can use, and where an application says it. It has no animation then: a
-   * paused one still has a layer of its own in Chromium. The build puts `--nd-marks-name` into each endless animation.
-   */
-  [inert],
-  [data-nd-marks='still'] {
-    --nd-marks: paused;
-    --nd-marks-name: none;
   }
 
   [data-nd-scheme='light'] {
@@ -109,11 +80,47 @@
     content: '\200B';
     content: '\200B' / '';
   }
+}
 
-  /* For `Spinner` and for a button that is busy */
-  @keyframes nd-turn {
-    to {
-      rotate: 1turn;
+@layer nodaic.parts {
+  /* With the colors of the system, no field has its red edge. So a field with a fault has an edge of its own. */
+  @media (forced-colors: active) {
+    .nd:is([aria-invalid='true'], :user-invalid):not(:focus-visible) {
+      outline: 2px dashed;
+      outline-offset: -2px;
+    }
+  }
+
+  /* The room in a scroll bar where its mark goes from the top to the end: `scroll-mark.ts`. */
+  .nd-bar-mark {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    inline-size: 2px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: clip;
+    background: none;
+    pointer-events: none;
+  }
+
+  .nd-bar-mark-ink {
+    display: block;
+    opacity: 0;
+    block-size: 8px;
+    background: color-mix(in srgb, var(--nd-bar-color, currentcolor) 24%, transparent);
+  }
+
+  /*
+   * Chromium paints a complete box again in each step if its bar has a design of its own. So the bar goes away while the
+   * content moves, and a border has its room. With a padding, what has its place at the edge of the box would move.
+   */
+  .nd[data-nd-scrolls='now'] {
+    border-inline-end: 8px solid transparent;
+
+    &::-webkit-scrollbar {
+      width: 0;
     }
   }
 }
@@ -123,11 +130,4 @@
   syntax: '<percentage>';
   inherits: false;
   initial-value: 0%;
-}
-
-/* The content moves now. */
-@property --nd-scrolls {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
 }

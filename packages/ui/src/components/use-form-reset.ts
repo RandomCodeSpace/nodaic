@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react';
+import { onPage } from './page-events.ts';
 
 type FormElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -9,8 +10,8 @@ type FormElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 export function useFormReset(control: RefObject<FormElement | null>, onReset?: () => void): void {
   const [, renderAgain] = useState({});
   useEffect(() => {
-    const form = control.current?.form;
     const reset = (event: Event): void => {
+      if (event.target !== control.current?.form) return;
       // The browser resets its own values after this event. The next render must come later.
       setTimeout(() => {
         if (event.defaultPrevented) return;
@@ -18,9 +19,6 @@ export function useFormReset(control: RefObject<FormElement | null>, onReset?: (
         onReset?.();
       });
     };
-    form?.addEventListener('reset', reset);
-    return () => {
-      form?.removeEventListener('reset', reset);
-    };
+    return onPage('reset', reset, 'end');
   }, [control, onReset]);
 }

@@ -2,6 +2,7 @@
 // list can have thousands of them.
 
 import { lastInput, watchInput } from './last-input.ts';
+import { onPage, stopForPage } from './page-events.ts';
 
 /** What opened it: the pointer over the control, the focus, or a press. */
 export type Opener = 'pointer' | 'focus' | 'press';
@@ -21,7 +22,7 @@ export interface Tip {
 export const tipAttribute = 'data-nd-tip';
 
 const tips = new Map<string, Tip>();
-const pages = new WeakSet<Document>();
+let listens = false;
 
 /** What is open, and how: the focus or the pointer holds it. */
 let open: { tip: Tip; element: Element; by: Opener } | null = null;
@@ -32,12 +33,14 @@ let pressed: Element | null = null;
 let closed = -Infinity;
 /** The pointer is on the place of the open tooltip. */
 let inside = false;
+/** The last press was on the words of a tooltip. */
+let inTip = false;
 /** The place of the last press or turn of the wheel. A page that moves below a still pointer opens nothing. */
 let still: { x: number; y: number } | null = null;
 
 export function addTip(name: string, tip: Tip): () => void {
   tips.set(name, tip);
-  if (!pages.has(document)) listen(document);
+  listen();
   return () => {
     tips.delete(name);
     if (open?.tip === tip) open = null;
@@ -52,8 +55,9 @@ function tipOf(element: Element | null): Tip | undefined {
   return tips.get(element?.getAttribute(tipAttribute) ?? '');
 }
 
-function isCut(element: Element): boolean {
-  return [element, ...element.querySelectorAll('*')].some(
+/** The parts of a control with a text that is cut. */
+export function cutParts(element: Element): Element[] {
+  return [element, ...element.querySelectorAll('*')].filter(
     // A text for a screen reader only is in a box of 1 px.
     (part) =>
       part.clientWidth > 1 &&
@@ -65,7 +69,9 @@ function isCut(element: Element): boolean {
 function show(element: Element, by: Opener): void {
   const tip = tipOf(element);
   if (!tip || open?.element === element) return;
-  if (tip.cut && !isCut(element)) {
+  // The application can hide it while the tooltip waits. Safari 16.4 cannot say it.
+  if ('checkVisibility' in element && !element.checkVisibility()) return;
+  if (tip.cut && cutParts(element).length === 0) {
     close();
     return;
   }
@@ -84,14 +90,18 @@ function close(calm = false): void {
   closed = calm ? -Infinity : performance.now();
 }
 
+/** Closes the open tooltip, because nobody sees its control any more. */
+export const closeTip = (): void => close(true);
+
 function wait(time: number, then: () => void): void {
   clearTimeout(waiting);
   waiting = setTimeout(then, time);
 }
 
 /** Is this point on the open tooltip? A plain tooltip takes no press, so the pointer has a different target there. */
-function onTip(page: Document, { clientX, clientY }: MouseEvent): boolean {
-  const box = open?.by === 'pointer' ? page.querySelector('.nd-tooltip')?.getBoundingClientRect() : undefined;
+function onTip({ clientX, clientY }: MouseEvent): boolean {
+  const box =
+    open?.by === 'pointer' ? document.querySelector('.nd-tooltip')?.getBoundingClientRect() : undefined;
   return (
     box !== undefined &&
     clientX >= box.left &&
@@ -127,28 +137,24 @@ function stop(event: MouseEvent): void {
   close(true);
 }
 
-function listen(page: Document): void {
-  pages.add(page);
-  // It must hear each event before the listeners here.
-  watchInput(page);
-  const on = <Type extends keyof DocumentEventMap>(
-    type: Type,
-    run: (event: DocumentEventMap[Type]) => void,
-  ): void => page.addEventListener(type, run, { capture: true, passive: true });
-
-  on('pointerover', (event) => {
+function listen(): void {
+  if (listens) return;
+  listens = true;
+  // It must hear each event before the parts here.
+  watchInput();
+  onPage('pointerover', (event) => {
     if (event.pointerType === 'touch') return;
     if (still && still.x === event.clientX && still.y === event.clientY) over = null;
     else {
       still = null;
-      inside = onTip(page, event);
+      inside = onTip(event);
       if (inside) clearTimeout(waiting);
       else enter(event.target);
     }
   });
-  on('pointermove', (event) => {
+  onPage('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
-    if (inside && !onTip(page, event)) {
+    if (inside && !onTip(event)) {
       inside = false;
       // As if the pointer left the control now
       over = open?.element ?? null;
@@ -159,44 +165,47 @@ function listen(page: Document): void {
     still = null;
     enter(event.target);
   });
-  on('pointerout', (event) => {
+  onPage('pointerout', (event) => {
     if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);
   });
 
-  // It is on the window, so it comes before a dialog. Nobody asked for the tip of a normal button, so the key goes on, or a
+  // It comes before a dialog. Nobody asked for the tip of a normal button, so the key goes on, or a
   // person presses two times to close the dialog. A tip with `openOnPress` explains something and is a layer of its own.
-  page.defaultView?.addEventListener(
+  onPage(
     'keydown',
     (event) => {
       if (event.key !== 'Escape' || !open) return;
       if (open.tip.press) {
         event.preventDefault();
-        event.stopPropagation();
+        stopForPage(event);
       }
       close(true);
     },
-    true,
+    'first',
   );
 
   let wasOpen: Element | undefined;
-  on('pointerdown', (event) => {
+  onPage('pointerdown', (event) => {
     // A press on a control whose tooltip the pointer or the focus opened keeps it open.
     wasOpen = open?.by === 'press' ? open.element : undefined;
     pressed = controlOf(event.target);
-    if (!(event.target instanceof Element && event.target.closest('.nd-tooltip'))) stop(event);
+    inTip = event.target instanceof Element && event.target.closest('.nd-tooltip') !== null;
+    if (!inTip) stop(event);
+    // A person selects its words, and the pointer can leave it then.
+    else if (open) open.by = 'press';
   });
-  on('wheel', stop);
-  on('scroll', (event) => {
+  onPage('wheel', stop);
+  onPage('scroll', (event) => {
     if (open && event.target instanceof Node && event.target.contains(open.element)) close();
   });
-  on('click', (event) => {
+  onPage('click', (event) => {
     const control = controlOf(event.target);
     // In a button or a link, the press belongs to that.
     if (!control || control === wasOpen || control.parentElement?.closest('button, a, summary')) return;
     if (tipOf(control)?.press) show(control, 'press');
   });
 
-  on('focusin', (event) => {
+  onPage('focusin', (event) => {
     const { target } = event;
     if (
       !(target instanceof Element) ||
@@ -209,7 +218,8 @@ function listen(page: Document): void {
     clearTimeout(waiting);
     show(target, 'focus');
   });
-  on('focusout', (event) => {
-    if (open && open.by !== 'pointer' && event.target === open.element) close();
+  onPage('focusout', (event) => {
+    // A press on its words takes the focus from the control.
+    if (open && open.by !== 'pointer' && event.target === open.element && !inTip) close();
   });
 }

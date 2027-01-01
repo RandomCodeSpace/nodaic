@@ -2,8 +2,9 @@
 // gets the key Escape, so a window around it closed too, with all that a person wrote in it.
 
 import { useEffect } from 'react';
+import { onPage, stopForAll } from './page-events.ts';
 
-const pages = new WeakSet<Document>();
+let watched = false;
 
 /** Is a list or a picker of the browser open at this element? */
 export function nativePopupIsOpen(target: EventTarget | null): boolean {
@@ -34,14 +35,18 @@ export function closeNativePopup(): boolean {
 
 /** Escape is only for the browser, which closes its list. The next one is for the window. */
 function keepKey(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && nativePopupIsOpen(event.target)) event.stopImmediatePropagation();
+  if (event.key === 'Escape' && nativePopupIsOpen(event.target)) stopForAll(event);
+}
+
+function watchKeys(): void {
+  watched = true;
+  onPage('keydown', keepKey, 'first');
 }
 
 /** For each part that closes with Escape, and for a `Select`. It must listen before them, and one time for the page. */
 export function useNativePopups(): void {
   useEffect(() => {
-    if (pages.has(document)) return;
-    pages.add(document);
-    window.addEventListener('keydown', keepKey, true);
+    if (watched) return;
+    watchKeys();
   }, []);
 }

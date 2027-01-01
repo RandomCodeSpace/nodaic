@@ -1,0 +1,38 @@
+.example-rows {
+  inline-size: min(20rem, 100%);
+  block-size: 18rem;
+}
+
+/* The example is as wide as a page of an application, and goes to the side if the window has less room. */
+.example-rows-window {
+  inline-size: 100%;
+  overflow: auto hidden;
+}
+
+/* The list is the page. When a row is open, it is a column of 240 px again. */
+.example-rows-page {
+  display: grid;
+  inline-size: 60rem;
+  block-size: 18rem;
+}
+
+.example-rows-page[data-open] {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+/* The band stands beside the narrow part. */
+.example-rows-page[data-band] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.example-rows-page[data-band] > :last-child {
+  margin-inline-start: 240px;
+}
+
+.example-rows-content {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  justify-items: start;
+  padding: 1rem;
+}

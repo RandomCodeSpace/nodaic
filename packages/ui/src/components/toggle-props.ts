@@ -13,13 +13,21 @@ type Shown<Label extends ReactNode, All = Label> = Label extends ''
     ? NoName
     : Label;
 
+/** What needs a visible text. */
+interface NoText {
+  children?: never;
+  detail?: never;
+  help?: never;
+  info?: never;
+}
+
 /**
  * A visible text, or a name for a screen reader if the text is in a different place. Each part of the union must have
  * `Name`, or TypeScript does not accept a template such as `Select ${name}`.
  */
 type Named<Label extends ReactNode, Own extends string, Other extends string> =
-  | { children?: never; detail?: never; help?: never; 'aria-label': Name<Own>; 'aria-labelledby'?: never }
-  | { children?: never; detail?: never; help?: never; 'aria-label'?: never; 'aria-labelledby': Name<Other> }
+  | (NoText & { 'aria-label': Name<Own>; 'aria-labelledby'?: never })
+  | (NoText & { 'aria-label'?: never; 'aria-labelledby': Name<Other> })
   | {
       /**
        * The visible text. Without it, `aria-label` or `aria-labelledby` is necessary.
@@ -30,6 +38,8 @@ type Named<Label extends ReactNode, Own extends string, Other extends string> =
       detail?: ReactNode;
       /** A quiet second line. A screen reader says it after the name. */
       help?: ReactNode;
+      /** What the text means, in the tip of a small "i" after it. A screen reader says it after the name. */
+      info?: ReactNode;
       /** The name for a screen reader. */
       'aria-label'?: Name<Own> | undefined;
       /** The `id` of the element with the name. */

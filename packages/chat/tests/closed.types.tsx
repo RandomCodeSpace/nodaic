@@ -46,7 +46,7 @@ declare const state: MessageState | undefined;
 export const correct: ReactElement[] = [
   <Composer onSend={nothing} />,
   <Composer onSend={nothing} value="a" onValueChange={nothing} />,
-  <Composer onSend={nothing} bar="Send" inline aboveScroll={false} />,
+  <Composer onSend={nothing} bar="Send" inline rows={4} />,
   // @ts-expect-error -- the own line has all buttons
   <Composer onSend={nothing} bar="Send" sendLabel="Answer" />,
   <Composer onSend={nothing} defaultValue="a" onFiles={nothing} accept="image/*" />,
@@ -57,8 +57,33 @@ export const correct: ReactElement[] = [
     sendOptions={[{ label: 'Later', onSend: (text) => text.length }]}
   />,
   <Composer onSend={nothing} canSend={running} reason="A file still loads." />,
-  <Composer onSend={nothing} disabled reason="Read only" hide="text" above="A question" />,
+  <Composer onSend={nothing} disabled reason="Read only" above="A quoted text" />,
+  <Composer
+    onSend={nothing}
+    ask={{ id: 'a', question: 'Which one?' }}
+    start="More"
+    running
+    onStop={nothing}
+  />,
+  <Composer
+    onSend={nothing}
+    canSend
+    ask={{
+      id: 'a',
+      question: 'May I?',
+      field: false,
+      note: 'In this session',
+      no: 'No',
+      wider: 'Always',
+      yes: 'Yes',
+    }}
+    live={{ state: 'Permission', tone: 'attention', time: '3m' }}
+  />,
   <Composer onSend={nothing} onFiles={nothing} filesOff="Only text" />,
+  <Composer onSend={nothing} filesOff="Only text" />,
+  <Composer field={false} bar="Archived" value="A draft" ask={{ id: 'a', question: 'May I?', yes: 'Yes' }} />,
+  <Composer field={false} bar="Archived" defaultValue="A draft" />,
+  <Composer onSend={nothing} ask={{ id: 'a', question: null, yes: 'Yes' }} />,
   <Composer
     onSend={nothing}
     ghostText={words}
@@ -141,6 +166,17 @@ export const correct: ReactElement[] = [
   <TurnLine changes={{ files: 2, added: 52, onOpen: nothing }} detail="Text" />,
   <Step subject="Ada" title="asks" result="March" strongResult />,
   <StepList joined clocks="long" />,
+  <StepList scale={{ length: 1000 }} head={{ text: '2 steps', from: '14:01', to: 'now', total: '1s' }}>
+    <Step title="Read" at={0} took={200} barTone="success" />
+    <Step title="Run" at={200} state="running" />
+  </StepList>,
+  <Composer onSend={nothing} live={{ state: 'Working', onOpen: nothing }} />,
+  <Composer onSend={nothing} live={{ state: 'Working', onOpen: nothing, open: true }} />,
+  <Composer onSend={nothing} live={{ state: 'Working', detail: 'Steps', defaultOpen: true }} />,
+  <Composer
+    onSend={nothing}
+    live={{ state: 'Working', detail: 'Steps', open: true, onOpenChange: nothing }}
+  />,
   <Composer onSend={nothing} size="large" />,
   <FileCard name="a.txt" variant="compact" />,
   // The application shows the details in a drawer.
@@ -165,8 +201,20 @@ export const wrong: ReactElement[] = [
   <Composer onSend={nothing} running />,
   // @ts-expect-error -- there is no button for files
   <Composer onSend={nothing} accept="image/*" />,
-  // @ts-expect-error -- there is no button for files, so nothing is off
-  <Composer onSend={nothing} filesOff="Only text" />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" placeholder="Write" />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" rows={2} />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" ghostText="Go on" />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" maxLength={9} />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" inline />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" sendOptions={[]} />,
+  // @ts-expect-error -- the line is all that it has
+  <Composer field={false} bar={null} />,
   // @ts-expect-error -- a reason needs something that is off
   <Composer onSend={nothing} reason="A file still loads." />,
   // @ts-expect-error -- a way to send must send
@@ -177,8 +225,14 @@ export const wrong: ReactElement[] = [
   <Composer onSend={nothing} textArea={{ 'aria-label': 'a' }} />,
   // @ts-expect-error -- a tool without a place in the menu goes away in a narrow window
   <Composer onSend={nothing} tools={[{ id: 'a', button: 'A' }]} />,
-  // @ts-expect-error -- this part does not exist
-  <Composer onSend={nothing} hide="files" />,
+  // @ts-expect-error -- buttons without a question
+  <Composer onSend={nothing} ask={{ id: 'a', yes: 'Yes' }} />,
+  // @ts-expect-error -- without a name, nobody knows that the question is a new one
+  <Composer onSend={nothing} ask={{ question: 'May I?', yes: 'Yes' }} />,
+  // @ts-expect-error -- the time counts, or it stands still
+  <Composer onSend={nothing} live={{ state: 'Working', since: 0, time: '3m' }} />,
+  // @ts-expect-error -- this number of lines has no design
+  <Composer onSend={nothing} rows={9} />,
   // @ts-expect-error -- this tone does not exist
   <Composer onSend={nothing} marks={() => [{ from: 0, to: 1, tone: 'red' }]} />,
   // @ts-expect-error -- this conversation is not in the list
@@ -295,6 +349,14 @@ export const wrong: ReactElement[] = [
   <Step title="Asked" result="March" strongResult="blue" />,
   // @ts-expect-error -- the look has the line
   <StepList joined="dashed" />,
+  // @ts-expect-error -- the head stands above the bars of a scale
+  <StepList head={{ text: '2 steps' }} />,
+  // @ts-expect-error -- a bar needs its start
+  <Step title="Read" took={200} />,
+  // @ts-expect-error -- a press opens the area, or something at a different place
+  <Composer onSend={nothing} live={{ state: 'Working', detail: 'Steps', onOpen: nothing }} />,
+  // @ts-expect-error -- who holds it must hear a change
+  <Composer onSend={nothing} live={{ state: 'Working', detail: 'Steps', open: true }} />,
   // @ts-expect-error -- this size does not exist
   <Composer onSend={nothing} size="small" />,
   // @ts-expect-error -- this form does not exist

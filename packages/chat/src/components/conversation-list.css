@@ -108,10 +108,6 @@
     -webkit-tap-highlight-color: transparent;
 
     /* Three points need more weight than a line. */
-    & > .nd-icon {
-      stroke-width: calc(var(--nd-icon-line) * 1.5);
-    }
-
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
@@ -119,12 +115,16 @@
 
     /* With a pointer, the button shows when the row or the menu needs it. A finger sees it always. */
     @media (hover: hover) {
-      &:not(:focus-visible, [aria-expanded='true']) {
-        opacity: 0;
+      /* It draws nothing, and it is no group: a long list has hundreds of them. */
+      .nd-chats-row:not(:hover) &:not(:focus-visible, [aria-expanded='true']) > .nd-icon {
+        visibility: hidden;
       }
 
-      .nd-chats-row:hover > & {
-        opacity: 1;
+      /* The system gives the button a border. */
+      @media (forced-colors: active) {
+        .nd-chats-row:not(:hover) &:not(:focus-visible, [aria-expanded='true']) {
+          opacity: 0;
+        }
       }
     }
   }

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { comparer, extentOf, readColumn, stateOf, type ColumnKind } from '../src/values.ts';
+import { timeOf } from '../../ui/tests/time.ts';
 
 const kinds: readonly (readonly [ColumnKind, readonly string[]])[] = [
   ['number', ['1', '1,234.5', '−3', '', '—', '1e3']],
@@ -125,7 +126,8 @@ test('a long text of a program costs no time', () => {
     ' '.repeat(50_000),
     '-'.repeat(50_000),
   ];
-  const start = performance.now();
-  for (const text of hard) readColumn([text, text], 'en');
-  expect(performance.now() - start).toBeLessThan(200);
+  const time = timeOf(() => {
+    for (const text of hard) readColumn([text, text], 'en');
+  });
+  expect(time).toBeLessThan(200);
 });

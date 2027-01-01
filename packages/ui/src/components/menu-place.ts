@@ -1,4 +1,6 @@
-import type { Point } from './menu-control.ts';
+import type { Box } from './anchor.ts';
+import { isRtl } from './direction.ts';
+import type { Point } from './menu-start.ts';
 
 /** Where a list wants to be. A submenu goes to the side of its row. */
 export type Wish = { side: 'top' | 'bottom'; align: 'start' | 'end' } | { side: 'beside'; align?: never };
@@ -7,8 +9,9 @@ type Side = 'top' | 'bottom' | 'left' | 'right';
 
 /** The space to the edge of the window. */
 const edge = 8;
-/** The space to the button. */
+/** The space to the button, and to an anchor of the application. */
 const gap = 4;
+const anchorGap = 6;
 
 /** Where each box is now. A value that stays the same is not written again, so the browser has nothing to do. */
 const places = new WeakMap<
@@ -30,16 +33,14 @@ export function place(
   point: Point | undefined,
   wish: Wish,
   kept: Side | undefined,
+  anchor?: Box | null,
 ): Side {
   const last = places.get(box);
-  const direction = control ? getComputedStyle(control).direction : 'ltr';
-  const rtl = direction === 'rtl';
-  // A new direction makes the browser look at each item again, so it is only here if the page does not give it.
-  if (getComputedStyle(box).direction !== direction) box.dir = direction;
+  const rtl = control !== null && isRtl(control);
   const { clientWidth, clientHeight } = document.documentElement;
   const from = point
     ? new DOMRect(point.x, point.y, 0, 0)
-    : (control?.getBoundingClientRect() ?? new DOMRect(edge, edge, 0, 0));
+    : (anchor ?? control?.getBoundingClientRect() ?? new DOMRect(edge, edge, 0, 0));
   if (last?.narrow !== undefined) {
     box.style.minInlineSize = '';
     box.style.inlineSize = '';
@@ -58,7 +59,7 @@ export function place(
   // A parent with a transform moves the zero of the box.
   const zero = { left: now.left - (last?.x ?? 0), top: now.top - (last?.y ?? 0) };
   const full = list.scrollHeight + list.offsetHeight - list.clientHeight;
-  const space = point ? 0 : wish.side === 'beside' ? 2 : gap;
+  const space = point ? 0 : wish.side === 'beside' ? 2 : anchor ? anchorGap : gap;
 
   const beside = { left: from.left - 2 - edge, right: clientWidth - from.right - 2 - edge };
   const [forward, backward] = rtl ? (['left', 'right'] as const) : (['right', 'left'] as const);
@@ -93,7 +94,7 @@ export function place(
     // A context menu has no button that it could cover.
     if (point && full > room) room = clientHeight - 2 * edge;
     // With very little room, a few items must still show.
-    room = Math.max(room, 96);
+    room = Math.max(room, anchor ? 40 : 96);
     y = side === 'top' ? from.top - space - Math.min(full, room) : from.bottom + space;
   }
   room = Math.floor(room);

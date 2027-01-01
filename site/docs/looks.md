@@ -29,7 +29,7 @@ Set the look and scheme on the root element.
 | --- | --- | --- |
 | `data-nd-look` | `paper`, `transit` | `paper` |
 | `data-nd-scheme` | `light`, `dark`, `system` | `system` |
-| `data-nd-motion` | `full`, `less`, `steps`, `none` | The setting of the system |
+| `data-nd-motion` | `full`, `none` | The setting of the system |
 
 ## Follow the system
 
@@ -37,24 +37,14 @@ Choose `system` to follow the device setting. The colors change when the device
 changes from light to dark. To keep a chosen scheme, save it in local storage.
 Read it in an external script in the page head before the browser draws the page.
 
-## Show less movement
+## Stop the spinner
 
-The components follow the setting of the system for less movement. To switch most movement off in your application
-also without that setting, set `data-nd-motion="less"` on the `html` element. To follow the system again, remove
-the attribute. `Theme` has the property `motion` for one section.
+Nothing moves by itself, so a page is fast also on a remote screen. Windows and menus open at once, and a color changes at
+once. Only the [Spinner](components/feedback/spinner.md) blinks, two times a second.
 
-The value `steps` is for a remote screen, which sends each change as a picture. It is the same as `less`, but the marks
-of running work still move, about eight times in each second: a `Spinner`, a busy `Button` and an endless `Progress`.
-
-With `none`, nothing moves. The marks of running work stand still, so say in words that something runs. With `full`,
-everything moves, also if the system wants less. Use it only for a choice of the user.
-
-A change of the attribute is cheap, also on a page with many elements. So you can stop the marks while your page has much
-to do.
-
-A mark of running work is still in a part that is `inert`. To keep all marks of one section still, for example in a list
-beside the work that a person looks at, set `data-nd-marks="still"` on an element around them. Each mark keeps its form and
-has no animation at all, so it costs nothing. The rest of the section moves as before.
+It stands still if the system wants less movement. With `data-nd-motion="none"` on the `html` element, it always stands
+still, so say in words that something runs. With `full`, it moves also if the system wants less. Use it only for a choice of
+the user. `Theme` has the property `motion` for one section.
 
 ## Change one section
 
@@ -74,9 +64,35 @@ export function Preview() {
 
 ## Color your own box
 
-The colors of a look are properties of CSS: use `var(--nd-panel)` for a quiet box. For a control of your own, use
+The colors of a look are properties of CSS: use `var(--nd-nested)` for a quiet box. For a control of your own, use
 `var(--nd-field-fill)`, which is right on each surface, with `box-shadow: var(--nd-field-edge)` if a person writes in it. This line is quiet in Paper, so give the field a label.
 For a control that only its line shows, for example an empty box, use the color `var(--nd-control-line)`.
+
+## Know the ground of a pane
+
+In a [Workspace](components/layout/workspace.md), the content is the lightest ground of the window, and the sidebar and the panel
+are darker. Each of them gives its own values to `--nd-surface` (the ground), `--nd-raised` (a card on it), `--nd-edge-raised`
+(the edge of a card) and `--nd-code` (the ground of code). So your own box is right in each pane if it uses these names, and not
+`--nd-canvas` or `--nd-panel`. A column that is not a part of the workspace gets the same with a [Pane](components/layout/pane.md).
+
+## Load the fonts first
+
+The browser finds the fonts only when it shows the first words. Each font that arrives later gives the page a new layout. To
+have one layout, name the fonts of the first picture in the head of the page. With Vite, use the path of the package: Vite
+gives this line and the CSS the same file.
+
+```html
+<link rel="preload" as="font" type="font/woff2" crossorigin
+  href="/node_modules/@nodaic/ui/dist/fonts/figtree-latin-wght-normal.woff2" />
+```
+
+| Look | Text | Icons | Code |
+| --- | --- | --- | --- |
+| Paper | `figtree-latin-wght-normal` | `icons-thin` | `jetbrains-mono-latin-wght-normal` |
+| Transit | `overpass-latin-wght-normal` | `icons` | `overpass-mono-latin-wght-normal` |
+
+Name only the look that the page starts with, because the browser loads these files immediately. Name the font for code only
+if the first picture has code.
 
 ## Use a font in a picture
 

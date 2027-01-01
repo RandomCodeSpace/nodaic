@@ -35,6 +35,21 @@
       outline: 2px solid var(--nd-focus);
     }
   }
+  .nd-image-failed {
+    display: grid;
+    gap: 0.75rem;
+    place-content: center;
+    justify-items: center;
+    box-sizing: border-box;
+    block-size: 100%;
+    padding: 1rem;
+    color: var(--nd-dim);
+    text-align: center;
+
+    & > p {
+      margin: 0;
+    }
+  }
   @container (inline-size < 15rem) {
     .nd-image-view {
       block-size: 32dvh;

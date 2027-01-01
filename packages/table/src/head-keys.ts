@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react';
+import { isRtl } from '@nodaic/ui/internal';
 
 /** The mark of a button that the arrow keys go to. */
 export const headButton = { 'data-head': '' } as const;
@@ -16,7 +17,7 @@ export function moveInHeads(event: KeyboardEvent<HTMLElement>): void {
     ...(currentTarget.closest('thead')?.querySelectorAll<HTMLElement>('button[data-head]') ?? []),
   ].filter((button) => button.getClientRects().length > 0);
   const at = all.indexOf(currentTarget);
-  const forward = getComputedStyle(currentTarget).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const forward = isRtl(currentTarget) ? 'ArrowLeft' : 'ArrowRight';
   const next =
     key === 'Home' ? all[0] : key === 'End' ? all.at(-1) : all[Math.max(0, at + (key === forward ? 1 : -1))];
   // At the last head, the box must not scroll.

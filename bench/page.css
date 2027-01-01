@@ -1,0 +1,26 @@
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+.scene {
+  display: grid;
+  height: 600px;
+}
+/* The plain page has the width and the letters of a conversation. */
+.plain {
+  height: 600px;
+  overflow: auto;
+  background: #fff;
+  font:
+    14px/22px 'Figtree Variable',
+    sans-serif;
+}
+.plain > div {
+  width: 672px;
+  margin: 0 auto 24px;
+}
+.plain p {
+  margin: 0 0 9px;
+}

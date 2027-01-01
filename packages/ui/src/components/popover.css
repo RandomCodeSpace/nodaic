@@ -1,6 +1,9 @@
 @layer nodaic.parts {
   /* Never wider than the window, also if the application gives the panel a width. */
   .nd-popover-place {
+    position: fixed;
+    inset: 0 auto auto 0;
+    inline-size: max-content;
     display: flex;
     max-inline-size: var(--available-width);
   }
@@ -9,7 +12,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
-    min-inline-size: min(12rem, var(--available-width));
+    min-inline-size: min(12rem, var(--available-width, 100vw));
     max-inline-size: 20rem;
     max-block-size: var(--available-height) !important;
     padding: 0.75rem;
@@ -18,7 +21,7 @@
     /* A list has its own space in its rows. */
     &:has(> .nd-popover-body .nd-search + .nd-choices) {
       --nd-popup-space: 0.25rem;
-      min-inline-size: min(16rem, var(--available-width));
+      min-inline-size: min(16rem, var(--available-width, 100vw));
       padding: 0.25rem;
 
       & .nd-body-content {
@@ -38,7 +41,7 @@
 
     /* A text needs lines of some length, or it is high and narrow. */
     &:has(> .nd-popover-description) {
-      min-inline-size: min(20rem, var(--available-width));
+      min-inline-size: min(20rem, var(--available-width, 100vw));
     }
   }
 

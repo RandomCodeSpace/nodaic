@@ -1,0 +1,32 @@
+@layer nodaic.parts {
+  .nd-state-icon {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+
+    /*
+     * The point has its middle at the lower corner of the icon. Its ring has the color of the ground below it: a row that has
+     * the pointer or is chosen gives `--nd-over`. TRAP: a hole in the icon would need a mask, and that is one more layer.
+     */
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-end: -0.375rem;
+      inset-inline-end: -0.375rem;
+      box-sizing: border-box;
+      inline-size: 0.75rem;
+      block-size: 0.75rem;
+      padding: 0.125rem;
+      border-radius: 50%;
+      background:
+        linear-gradient(var(--nd-tone-point), var(--nd-tone-point)) content-box,
+        linear-gradient(var(--nd-over, transparent), var(--nd-over, transparent)),
+        var(--nd-surface);
+      pointer-events: none;
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+      }
+    }
+  }
+}

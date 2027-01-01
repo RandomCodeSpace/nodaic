@@ -1,0 +1,1699 @@
+/*
+ * The lines of files: changes, or complete files. A page can have thousands of lines, so a line is three elements, each selector
+ * ends with a class, and only a line that scrolls to the side has a part that stays.
+ */
+
+@layer nodaic.parts {
+  .nd-listing {
+    position: relative;
+    min-inline-size: 0;
+
+    &:not([data-size]) {
+      flex: 0 1 auto;
+      box-sizing: border-box;
+      min-block-size: 0;
+      /* Without a limit, all lines would be on the screen. */
+      max-block-size: 100vh;
+      /* The room of the ground of a quiet button at the end of a head, and the space to the bar. */
+      padding-inline: 1rem;
+      /* With a closed ground, the browser moves the picture of the lines and draws only the new part. */
+      background: var(--nd-surface);
+      overflow: hidden auto;
+      /* The view holds the line that a person reads itself, because not each browser can do it. */
+      overflow-anchor: none;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+
+    &[data-variant] {
+      padding-inline: 0;
+    }
+
+    /* In a box as wide as the window there is no space beside it, so the view does not go out of the window. */
+    &[data-flush] {
+      margin-inline: max(-1rem, min(0px, (100% - 100vw) / 2));
+    }
+
+    /* The bars and the lists of a panel stand on its ground, and all that a person reads on the lightest one. */
+    &[data-variant='sheet'] {
+      --nd-listing-space: 0;
+      background: var(--nd-main);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  .nd-listing-body {
+    display: flow-root;
+  }
+
+  /* The search has a line of its own above the files while it is open, and each head stays below it. */
+  .nd-listing[data-nd-finds] {
+    --nd-listing-top: 2.5rem;
+
+    @media (pointer: coarse) {
+      --nd-listing-top: 3.25rem;
+    }
+
+    @media print {
+      --nd-listing-top: 0;
+    }
+  }
+
+  .nd-listing-find {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    block-size: var(--nd-listing-top);
+    background: var(--nd-surface);
+  }
+
+  /* It measures a letter, and the bar of a box that scrolls to the side. */
+  .nd-listing-probe {
+    position: absolute;
+    inline-size: 1ch;
+    block-size: 2rem;
+    overflow: scroll hidden;
+    scrollbar-width: thin;
+    font: var(--nd-text-s) / 1 var(--nd-font-mono);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .nd-listing-file {
+    display: flow-root;
+    min-inline-size: 0;
+
+    &[data-nd-gap] {
+      padding-block-end: var(--nd-listing-space, 1.25rem);
+    }
+
+    /* The page has only lines below the head. The head lies on them and takes no room of its own. */
+    &[data-nd-over] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+
+      & > .nd-listing-head,
+      & > .nd-listing-box {
+        grid-area: 1 / 1;
+        align-self: start;
+      }
+    }
+  }
+
+  /* A person used it, for example with the focus, and it is far from the view now. It takes no room. */
+  .nd-listing-file[data-nd-away],
+  .nd-listing-group[data-nd-away],
+  .nd-listing-slice[data-nd-away],
+  .nd-listing-place[data-nd-away] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: clip;
+  }
+
+  .nd-listing-room {
+    display: block;
+  }
+
+  /* The title of a group and what the application shows below it. It scrolls away, and only a head stays. */
+  .nd-listing-group {
+    display: flow-root;
+    color: var(--nd-text);
+    font: var(--nd-weight) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
+
+    .nd-listing[data-variant] & {
+      padding-inline: 0.75rem;
+    }
+
+    .nd-listing[data-variant='sheet'] & {
+      border-block-start: 1px solid var(--nd-line);
+      background: var(--nd-surface);
+    }
+
+    /* The content belongs to the files below it. */
+    &[data-nd-content] {
+      padding-block-end: 0.25rem;
+
+      .nd-listing[data-variant='sheet'] & + .nd-listing-file > .nd-listing-head {
+        border-block-start-color: transparent;
+      }
+    }
+  }
+
+  .nd-listing-group-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    block-size: 2rem;
+    white-space: nowrap;
+  }
+
+  .nd-listing-group-title {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--nd-ink);
+    font: inherit;
+    font-weight: 600;
+    text-overflow: ellipsis;
+  }
+
+  /* It gives way before the title. */
+  .nd-listing-group-detail {
+    flex: 0 999 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--nd-dim);
+    text-overflow: ellipsis;
+  }
+
+  /*
+   * It is the heading of the card: no line of its own, and it starts and ends on the edges of the card. It stays at the start of
+   * the view while the lines of its file are there. The browser does that alone.
+   */
+  .nd-listing-head {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3125rem 0.625rem;
+    min-block-size: 2.5rem;
+    padding-block: 0.3125rem;
+
+    .nd-listing:not([data-size]) & {
+      position: sticky;
+      inset-block-start: var(--nd-listing-top, 0);
+      z-index: 2;
+      background: var(--nd-surface);
+      cursor: pointer;
+    }
+
+    /* Here is no card, and the edge is the one of the panel. */
+    .nd-listing[data-variant='plain'] & {
+      padding-inline: 0.75rem 0.5rem;
+    }
+
+    .nd-listing[data-size='small'] & {
+      min-block-size: 2.25rem;
+      padding-block: 0.25rem;
+    }
+
+    /* A bar: arrow, name, folder, and the counts at its end. Its line is the edge of the sheet before it. */
+    .nd-listing[data-variant='sheet'] & {
+      box-sizing: border-box;
+      flex-wrap: nowrap;
+      gap: 0.5rem;
+      min-block-size: 2rem;
+      padding: 0 0.5rem 0 0.75rem;
+      border-block-start: 1px solid var(--nd-line);
+      background: var(--nd-surface);
+      /* The press area of a small button at the edge would make the view wider. A finger keeps the complete area. */
+      overflow-x: clip;
+
+      @media (pointer: coarse) {
+        min-block-size: 3rem;
+        overflow-x: visible;
+      }
+    }
+
+    .nd-listing[data-variant='sheet'][data-nd-phone] & {
+      min-block-size: 3rem;
+    }
+
+    & > .nd-icon {
+      flex: none;
+      margin-inline: -0.0625rem;
+      color: var(--nd-dim);
+      font-size: 0.875rem;
+    }
+
+    & > .nd-listing-sum {
+      position: relative;
+      gap: 0.375rem;
+      margin-inline-start: auto;
+
+      & ~ .nd-listing-aside {
+        margin-inline-start: 0.125rem;
+      }
+    }
+
+    /*
+     * With labels in a narrow sheet, the labels have a line of their own below the name, and all controls stay in the first one.
+     * One rule says it with variables, because each `:has()` costs time.
+     */
+    .nd-listing[data-nd-narrow] &:has(> .nd-listing-aside > .nd-tag) {
+      --nd-listing-part: '';
+      --nd-listing-name: 3rem;
+      --nd-listing-choice: 1.5rem;
+      --nd-listing-folder: none;
+      flex-wrap: wrap;
+      row-gap: 0;
+      padding-block-end: 0.375rem;
+    }
+
+    /* The end of the first line, and then a part that is as wide as the arrow. */
+    .nd-listing[data-nd-narrow] &::after {
+      content: var(--nd-listing-part, none);
+      order: 1;
+      flex: 0 0 100%;
+    }
+
+    .nd-listing[data-nd-narrow] &::before {
+      content: var(--nd-listing-part, none);
+      order: 2;
+      flex: 0 0 0.75rem;
+    }
+
+    /* Large letters in a narrow sheet: the name has the first line, and the counts and all controls have the next one. */
+    .nd-listing[data-nd-tight] & {
+      --nd-listing-choice: 1.5rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      row-gap: 0;
+      padding-block: 0.25rem;
+    }
+  }
+
+  /* All of the file was taken back. Its words stand at the end, before the counts and the button. */
+  .nd-listing-head[data-nd-back] {
+    .nd-listing:not([data-size]) & {
+      cursor: default;
+    }
+
+    & > .nd-listing-status {
+      margin-inline-start: auto;
+      color: var(--nd-text);
+      font-size: var(--nd-text-s);
+    }
+
+    & > .nd-listing-sum {
+      margin-inline-start: 0;
+    }
+  }
+
+  [dir='rtl'] .nd-listing-head:not([data-nd-back]) > .nd-icon {
+    transform: scaleX(-1);
+  }
+
+  .nd-listing-name {
+    position: relative;
+    display: flex;
+    /* Its own size is the one of the name alone, and the folder takes the room that is left. So the folder gives way first. */
+    flex: 1 1 var(--nd-listing-name, auto);
+    align-items: baseline;
+    gap: 0.5rem;
+    min-inline-size: 3rem;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-ink);
+    font: 600 var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font-mono);
+    white-space: nowrap;
+    /* Only its letters lie above the button that folds the file, and not the room behind them. */
+    pointer-events: none;
+
+    & > .nd-listing-own,
+    & > .nd-listing-folder,
+    & > .nd-listing-from {
+      pointer-events: auto;
+    }
+
+    .nd-listing-head[data-nd-viewed] > & {
+      color: var(--nd-dim);
+      font-weight: var(--nd-weight);
+    }
+
+    /* All of the line, without the arrow before it. */
+    .nd-listing[data-nd-tight] & {
+      flex-basis: calc(100% - 1.5rem);
+    }
+
+    /* Two lines: the name, and below it the folder. The old name is the third one. */
+    .nd-listing[data-nd-phone] & {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+
+  .nd-listing-folder {
+    flex: 999 1 auto;
+    inline-size: 0;
+    min-inline-size: 0;
+    max-inline-size: max-content;
+    overflow: hidden;
+    color: var(--nd-dim);
+    font-family: var(--nd-font);
+    font-weight: var(--nd-weight);
+    text-overflow: ellipsis;
+  }
+
+  .nd-listing[data-nd-phone] .nd-listing-name > .nd-listing-folder,
+  .nd-listing[data-nd-phone] .nd-listing-name > .nd-listing-from {
+    flex: none;
+    min-inline-size: 100%;
+    max-inline-size: 100%;
+  }
+
+  /* Labels take the line of the folder. */
+  .nd-listing[data-nd-phone] .nd-listing-name > .nd-listing-folder {
+    display: var(--nd-listing-folder, block);
+  }
+
+  .nd-listing[data-nd-phone] .nd-listing-name > .nd-listing-from {
+    order: 1;
+  }
+
+  .nd-listing[data-nd-phone] .nd-listing-name > .nd-listing-to {
+    display: none;
+  }
+
+  .nd-listing-status {
+    position: relative;
+    flex: none;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+  }
+
+  /* It fills the head below its text, so a person can still select the path. */
+  .nd-listing-fold {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-xs);
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    /* What an application puts beside the name lies above it. */
+    .nd-listing[data-variant='sheet'] & {
+      z-index: -1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  /* It gives way first. Its size here is the smallest one, and with less room, `aside` goes to the next line. */
+  .nd-listing-path {
+    position: relative;
+    container-type: inline-size;
+    display: flex;
+    flex: 1 1 9rem;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-ink);
+    font-family: var(--nd-font-mono);
+    font-size: var(--nd-text-s);
+    font-weight: 600;
+    white-space: nowrap;
+
+    /* The name of the file is the strong one. */
+    & :is(.nd-cut-name-folder, .nd-full-name-folder) {
+      font-weight: 400;
+    }
+  }
+
+  /*
+   * The width of the name alone, with its counts, says if the head needs a second line. The path then takes all the room of its
+   * line, and without room, its folder gives way.
+   */
+  .nd-listing-path[data-nd-name] {
+    container-type: normal;
+    display: block;
+    flex-basis: auto;
+    line-height: 1.75rem;
+
+    &::before {
+      content: attr(data-nd-name);
+      display: block;
+      block-size: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+
+    /* One or two letters of a folder say nothing. Then the folder goes to a line below, and nobody sees this line. */
+    & > .nd-listing-names {
+      container-type: inline-size;
+      flex-wrap: wrap-reverse;
+      align-content: flex-end;
+      gap: 0;
+      block-size: 1.75rem;
+    }
+
+    & > .nd-listing-names > .nd-cut-name-folder {
+      flex: 1 0 5ch;
+      max-inline-size: max-content;
+    }
+
+    /* A path is never from right to left, but it stands at the start of its line. */
+    [dir='rtl'] & > .nd-listing-names {
+      justify-content: flex-end;
+    }
+  }
+
+  .nd-listing-own {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: baseline;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+
+    & > .nd-listing-sum {
+      margin-inline-start: 0.5rem;
+    }
+  }
+
+  /* A copy takes the hidden name. */
+  .nd-listing-names > .nd-cut-name-folder,
+  .nd-listing-own > .nd-cut-name-start,
+  .nd-listing-own > .nd-cut-name-end {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* The numbers of a `DiffCount`. They stand on the line of the name, also with letters of a different font. */
+  .nd-listing-sum {
+    display: inline-flex;
+    flex: none;
+    gap: 0.25rem;
+    font-family: var(--nd-font);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    &[data-nd-plus]::before {
+      content: attr(data-nd-plus);
+      color: var(--nd-added);
+      direction: ltr;
+    }
+
+    &[data-nd-minus]::after {
+      content: attr(data-nd-minus);
+      color: var(--nd-removed);
+      direction: ltr;
+    }
+  }
+
+  /* A file with a new name: a person must be able to read both paths completely, also on a phone. */
+  .nd-listing-path[data-full] {
+    container-type: normal;
+    display: block;
+    /* The letters of the code stand a little higher than the ones of the counts. */
+    padding-block-start: max(var(--nd-nudge), 0.125rem);
+    flex-basis: 13rem;
+    line-height: var(--nd-text-s-line);
+    overflow-wrap: anywhere;
+    white-space: normal;
+
+    & > .nd-listing-to {
+      display: inline-block;
+      vertical-align: -0.1875em;
+    }
+
+    /* A path is never from right to left, but it stands at the start of its line. */
+    [dir='rtl'] & {
+      text-align: end;
+    }
+  }
+
+  .nd-listing-names {
+    position: relative;
+    display: flex;
+    gap: 0.375rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+  }
+
+  /* If not even the end of the name has room, its last letters stay. */
+  .nd-listing-names > .nd-cut-name {
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+
+  /* The old name gives way before the new one. */
+  .nd-listing-from {
+    flex: 0 99999 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--nd-dim);
+    font-family: var(--nd-font-mono);
+    font-size: 0.92em;
+    font-weight: 400;
+    text-overflow: ellipsis;
+  }
+
+  .nd-listing-name > .nd-listing-from {
+    flex: 1 1 auto;
+    inline-size: 0;
+    max-inline-size: max-content;
+  }
+
+  .nd-listing-to {
+    display: flex;
+    flex: none;
+    align-items: center;
+    color: var(--nd-dim);
+  }
+
+  /* One letter of a folder says nothing. */
+  @container (width < 9.5rem) {
+    .nd-listing-names > .nd-cut-name > .nd-cut-name-folder {
+      display: none;
+    }
+  }
+
+  /* With little room, only the new name shows. A screen reader still says both. */
+  @container (width < 15.5rem) {
+    .nd-listing-names > .nd-listing-from,
+    .nd-listing-names > .nd-listing-to {
+      position: absolute;
+      inline-size: 1px;
+      clip-path: inset(50%);
+    }
+  }
+
+  .nd-listing-aside {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+    /* The words beside a control are as quiet as the counts. The name of the file is the strong one. */
+    color: var(--nd-dim);
+
+    /* A button of 28 px has 44 px for a finger, also in a second line. */
+    @media (pointer: coarse) {
+      gap: 1rem;
+      min-block-size: 2.75rem;
+      margin-block: -0.3125rem;
+    }
+  }
+
+  /* What is in it stands in the bar itself, so that each part can give way alone. */
+  .nd-listing[data-variant='sheet'] .nd-listing-aside {
+    display: contents;
+
+    & > .nd-choice,
+    & > .nd-button,
+    & > .nd-tag {
+      position: relative;
+      /* A control of 32 px does not make the bar higher. */
+      margin-block: -0.125rem;
+      margin-inline-start: -0.25rem;
+
+      @media (pointer: coarse) {
+        margin-block: 0;
+        margin-inline-start: 0.5rem;
+      }
+    }
+
+    & > .nd-choice:first-child,
+    & > .nd-button:first-child,
+    & > .nd-tag:first-child {
+      margin-inline-start: 0.125rem;
+    }
+
+    & > .nd-button,
+    & > .nd-tag {
+      flex: none;
+    }
+
+    .nd-listing[data-nd-narrow] & > .nd-tag {
+      order: 2;
+      margin-inline-start: 0;
+    }
+
+    /* The labels are in the next line, so it stands behind the counts. */
+    .nd-listing[data-nd-narrow] & > .nd-tag + .nd-choice,
+    .nd-listing[data-nd-narrow] & > .nd-tag + .nd-button {
+      margin-inline-start: 0.125rem;
+
+      @media (pointer: coarse) {
+        margin-inline-start: 0.5rem;
+      }
+    }
+
+    /* Its box ends at the edge of the view, and that cuts a line around it. */
+    & > .nd-button:last-child:focus-visible {
+      outline-offset: -2px;
+    }
+
+    /*
+     * The words beside a box never break. Before the name gives way, they go to a second line that nobody sees, and the box stays.
+     * A screen reader still says them.
+     */
+    & > .nd-choice {
+      flex: 0 9999 auto;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      justify-content: flex-end;
+      min-inline-size: 1.5rem;
+      block-size: var(--nd-control);
+      overflow: visible clip;
+      white-space: nowrap;
+
+      /* It holds the box in the middle of the bar. */
+      &::before {
+        content: '';
+        block-size: 100%;
+        margin-inline-end: -0.5625rem;
+      }
+
+      .nd-listing[data-nd-phone] & {
+        flex-basis: var(--nd-listing-choice, auto);
+      }
+
+      /* With the space around it, a finger has 44 px. */
+      @media (pointer: coarse) {
+        min-inline-size: 1.75rem;
+
+        &::after {
+          content: '';
+          position: absolute;
+          inset: 0 min(0px, (100% - 2.75rem) / 2);
+        }
+      }
+    }
+  }
+
+  /*
+   * A quiet button has no ground at rest, so its mark or its words end on the edge of the card, as with `flush`. The marks of
+   * this library end 2 px before the edge of their icon.
+   */
+  .nd-listing:not([data-variant='plain']) .nd-listing-aside {
+    & > .nd-button[data-variant='quiet']:last-child:not([data-flush]) {
+      --nd-listing-side: 0.8125rem;
+      margin-inline-end: calc(var(--nd-listing-side) * -1 - 1px);
+      /* The room around it is smaller than the button by this margin. */
+      max-inline-size: calc(100% + var(--nd-listing-side) + 1px);
+
+      &[data-size='small'] {
+        --nd-listing-side: 0.625rem;
+      }
+
+      &[data-size='tiny'] {
+        --nd-listing-side: 0.4375rem;
+      }
+
+      &.nd-icon-button {
+        --nd-listing-side: calc((var(--nd-control) - 1rem) / 2 + 1px);
+
+        &[data-size='small'] {
+          --nd-listing-side: calc(0.375rem + 1px);
+        }
+
+        &[data-size='tiny'] {
+          --nd-listing-side: calc(0.3125rem + 1px);
+        }
+      }
+
+      /* There, a button has an edge. */
+      @media (forced-colors: active) {
+        margin-inline-end: 0;
+      }
+
+      /* The edge of the sheet can be the one of the window, and a finger needs the complete button. */
+      .nd-listing[data-variant='sheet'] & {
+        @media (pointer: coarse) {
+          margin-inline-end: 0.125rem;
+        }
+      }
+    }
+  }
+
+  /* All below the head. It is a well: the ground of all code, without a shadow. */
+  .nd-listing-box {
+    --nd-surface: var(--nd-code);
+    --nd-listing-digits: 2;
+    /* The largest number with the space before it, and the sign with a clear space at its two sides */
+    --nd-listing-number: calc(var(--nd-listing-digits) * 1ch + 0.75rem);
+    --nd-listing-signs: 1.75rem;
+    /* The second column stands clearly away from the first one, or two numbers look like one. */
+    --nd-listing-second: calc(var(--nd-listing-number) + 0.5rem);
+    --nd-listing-gutter: calc(var(--nd-listing-number) + var(--nd-listing-second) + var(--nd-listing-signs));
+    --nd-listing-row: 1.3125rem;
+    min-inline-size: 0;
+    padding-block-end: 0.25rem;
+    /* A border, because the ground of a changed line would cover a line inside of the card. */
+    border: 1px solid var(--nd-line);
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-surface);
+    color: var(--nd-text);
+    font: var(--nd-text-s) / var(--nd-listing-row) var(--nd-font-mono);
+    font-variant-ligatures: none;
+    tab-size: 4;
+    text-align: start;
+    white-space: pre;
+    overflow: clip;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    /* A finger presses a complete line. */
+    &[data-nd-press] {
+      @media (pointer: coarse) {
+        --nd-listing-row: 1.5rem;
+      }
+    }
+
+    &[data-nd-mode='wrap'] {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    &[data-nd-mode='side'] {
+      overflow: auto hidden;
+      overscroll-behavior-inline: contain;
+      scrollbar-width: thin;
+
+      /*
+       * TRAP: Chromium gives each box that can scroll a picture of its own, and a scroll of the page then costs two times as
+       * much. So only the box that a person uses can scroll, and while the page moves, none. The room for the bar is always there,
+       * so nothing moves.
+       */
+      @media (hover: hover) {
+        &:not(:hover, :focus-within, [data-nd-aside]),
+        .nd-listing[data-nd-scrolls] &:not(:focus-within, [data-nd-aside]) {
+          padding-block-end: calc(0.25rem + var(--nd-listing-bar, 0px));
+          overflow: clip;
+        }
+      }
+    }
+
+    /* A complete file has one number, and the sign stands in the space behind it. */
+    &[data-nd-code] {
+      --nd-listing-number: 0px;
+      --nd-listing-second: calc(var(--nd-listing-digits) * 1ch + 1.625rem);
+      --nd-listing-signs: 0px;
+      --nd-listing-row: 1.375rem;
+      padding-block: 0.375rem;
+    }
+
+    /* Its lines go on in a part that is not in the page. */
+    &[data-nd-cut='start'],
+    &[data-nd-cut='both'] {
+      padding-block-start: 0;
+      border-block-start-width: 0;
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+
+    &[data-nd-cut='end'],
+    &[data-nd-cut='both'] {
+      padding-block-end: 0;
+      border-block-end-width: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+
+    /* The panel around it is its surface. */
+    .nd-listing[data-variant='plain'] & {
+      --nd-surface: inherit;
+      border-width: 0;
+      border-radius: 0;
+      background: none;
+
+      @media (forced-colors: active) {
+        border-block-start-width: 1px;
+      }
+    }
+
+    .nd-listing[data-variant='sheet'] & {
+      --nd-surface: var(--nd-main);
+      border-width: 0;
+      border-radius: 0;
+      background: none;
+    }
+
+    /* The names of the heads start on the line of the numbers, and all code below the same letter. */
+    .nd-listing[data-variant='sheet'] &:not([data-nd-code]) {
+      --nd-listing-number: calc(var(--nd-listing-digits) * 1ch + 1.125rem);
+      --nd-listing-signs: 1.625rem;
+    }
+
+    /* A fault without lines: the note is a box itself. */
+    &[data-nd-alone='failed'] {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+
+    &[data-nd-digits='3'] {
+      --nd-listing-digits: 3;
+    }
+
+    &[data-nd-digits='4'] {
+      --nd-listing-digits: 4;
+    }
+
+    &[data-nd-digits='5'] {
+      --nd-listing-digits: 5;
+    }
+
+    &[data-nd-digits='6'] {
+      --nd-listing-digits: 6;
+    }
+
+    &[data-nd-digits='7'] {
+      --nd-listing-digits: 7;
+    }
+  }
+
+  /* 20 lines. All of them are as wide as the longest line of the file, also while that one is not in the page. */
+  .nd-listing-slice,
+  .nd-listing-place,
+  .nd-listing-notes,
+  .nd-listing-gone {
+    display: block;
+
+    .nd-listing-box[data-nd-mode='side'] > & {
+      min-inline-size: max(100%, var(--nd-listing-cells, 0) * 1ch + var(--nd-listing-gutter) + 0.75rem);
+    }
+  }
+
+  .nd-listing-line {
+    position: relative;
+    display: flex;
+    min-block-size: var(--nd-listing-row);
+    background: var(--nd-listing-back);
+
+    /* The sign */
+    &::before {
+      order: 1;
+      flex: none;
+      box-sizing: border-box;
+      inline-size: var(--nd-listing-signs);
+      margin-inline-start: calc(var(--nd-listing-signs) * -1);
+      padding-inline-start: 0.6875rem;
+      color: var(--nd-listing-sign);
+      font-weight: 600;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    &[data-nd-kind='added'] {
+      --nd-listing-sign: var(--nd-added);
+      --nd-listing-mark: var(--nd-diff-added-word);
+      --nd-listing-back: var(--nd-diff-added);
+      color: var(--nd-diff-added-text);
+
+      /* The word is for a screen reader. An older browser says the sign. */
+      &::before {
+        content: '+';
+
+        @supports (content: '+' / 'added') {
+          content: '+' / var(--nd-listing-added, 'added');
+        }
+      }
+    }
+
+    &[data-nd-kind='removed'] {
+      --nd-listing-sign: var(--nd-removed);
+      --nd-listing-mark: var(--nd-diff-removed-word);
+      --nd-listing-back: var(--nd-diff-removed);
+      color: var(--nd-diff-removed-text);
+
+      &::before {
+        content: '−';
+
+        @supports (content: '−' / 'removed') {
+          content: '−' / var(--nd-listing-removed, 'removed');
+        }
+      }
+    }
+
+    /* No line of the file. It keeps the font of the code, because that font measures the room of the numbers. */
+    &[data-nd-kind='no-newline'] {
+      display: block;
+      padding-inline: var(--nd-listing-gutter) 0.75rem;
+      white-space: normal;
+    }
+
+    /* A color of the application. A changed line keeps its own one, and only its number and its edge have this one. */
+    &[data-tone]:not([data-nd-kind]) {
+      --nd-listing-back: var(--nd-tone-wash);
+    }
+
+    &[data-nd-chosen]:not([data-nd-kind], [data-tone]) {
+      --nd-listing-back: var(--nd-row-selected);
+    }
+
+    .nd-listing-box[data-nd-code] &[data-nd-kind]:not([data-nd-kind='no-newline']) {
+      color: inherit;
+
+      &::before {
+        inline-size: calc(1ch + 0.4375rem);
+        margin-inline-start: calc(-1ch - 0.4375rem);
+        padding: 0;
+      }
+    }
+
+    /* An old line is not code that a person works with. */
+    .nd-listing-gone > &[data-nd-kind='removed'] {
+      color: var(--nd-diff-removed-text);
+    }
+
+    /* A changed or a marked line keeps its clean color. The number and the edge of the goal say where the jump went. */
+    &[data-tone][data-nd-flash]::after,
+    &[data-nd-kind][data-nd-flash]::after {
+      content: none;
+    }
+  }
+
+  .nd-listing-remark {
+    color: var(--nd-dim);
+    font-family: var(--nd-font);
+    font-style: italic;
+  }
+
+  /* The numbers. They are the button too, with the place of the sign. */
+  .nd-listing-side {
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    flex: none;
+    /* The number stands at the first row of a line that wraps. */
+    align-items: flex-start;
+    inline-size: var(--nd-listing-gutter);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    /* A changed line has the color of its sign. */
+    color: var(--nd-listing-sign, var(--nd-line-number));
+    font: inherit;
+    text-align: end;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &::before {
+      content: attr(data-nd-old);
+      flex: none;
+      inline-size: var(--nd-listing-number);
+    }
+
+    &::after {
+      content: attr(data-nd-new);
+      flex: none;
+      box-sizing: border-box;
+      inline-size: var(--nd-listing-second);
+    }
+
+    .nd-listing-box[data-nd-press] & {
+      cursor: pointer;
+    }
+
+    .nd-listing-box[data-nd-code] & {
+      color: var(--nd-line-number);
+
+      &::before {
+        content: none;
+      }
+
+      &::after {
+        padding-inline-end: 1.125rem;
+      }
+
+      /* A line that is gone has its number in the old file. */
+      &[data-nd-old]::after {
+        content: attr(data-nd-old);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+
+      @media (forced-colors: active) {
+        outline-color: Highlight;
+      }
+    }
+
+    /*
+     * The lines scroll below it, so it needs the solid color of its line. Only a box that is not at its start has this: each part
+     * that stays costs time in each picture of a scroll.
+     */
+    .nd-listing-box[data-nd-aside] & {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: linear-gradient(var(--nd-listing-back, transparent) 0 0), var(--nd-surface);
+    }
+  }
+
+  .nd-listing-box[data-nd-aside] .nd-listing-line::before {
+    position: sticky;
+    inset-inline-start: calc(var(--nd-listing-gutter) - var(--nd-listing-signs));
+    z-index: 1;
+  }
+
+  .nd-listing-box[data-nd-aside][data-nd-code] .nd-listing-line::before {
+    inset-inline-start: calc(var(--nd-listing-gutter) - 1ch - 0.4375rem);
+  }
+
+  /*
+   * The lines of a jump, until the next jump: a strong number, and a thin straight edge at the start. A chosen line has a wider
+   * bar and a color, so a line can also be both.
+   */
+  .nd-listing-line[data-nd-goal] > .nd-listing-side,
+  .nd-listing-line[data-nd-chosen] > .nd-listing-side {
+    color: var(--nd-ink);
+    box-shadow: inset 0.1875rem 0 var(--nd-accent);
+
+    @media (forced-colors: active) {
+      border-inline-start: 0.1875rem solid Highlight;
+    }
+  }
+
+  .nd-listing-line[data-tone] > .nd-listing-side {
+    color: var(--nd-tone-text);
+    box-shadow: inset 0.1875rem 0 var(--nd-tone);
+
+    @media (forced-colors: active) {
+      border-inline-start: 0.1875rem solid CanvasText;
+    }
+  }
+
+  .nd-listing-line[data-nd-goal] > .nd-listing-side {
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-listing-line[data-nd-goal]:not([data-nd-chosen]) > .nd-listing-side {
+    box-shadow: inset 0.125rem 0 var(--nd-accent);
+
+    @media (forced-colors: active) {
+      border-inline-start: 0.125rem solid CanvasText;
+    }
+  }
+
+  /* A line that wraps continues four letters farther in. One tab is as wide, so the tabs keep their places. */
+  .nd-listing-text {
+    order: 2;
+    flex: 1;
+    min-inline-size: 0;
+    padding-inline: 4ch 0.75rem;
+    text-indent: -4ch;
+
+    /* The room of the button of the lines that are gone */
+    &[data-nd-short] {
+      padding-inline-end: 4rem;
+    }
+  }
+
+  .nd-listing-more {
+    order: 3;
+    flex: none;
+    align-self: end;
+    padding-inline: 0 0.75rem;
+    color: var(--nd-dim);
+    font-style: italic;
+    user-select: none;
+  }
+
+  /* The step of its ground is small on a dim screen, and some persons do not see it. So it always has a line too. */
+  .nd-listing-word {
+    border-radius: 0.1875rem;
+    background: var(--nd-listing-mark);
+    text-decoration: underline 1.5px var(--nd-listing-sign);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
+  }
+
+  .nd-listing-mark {
+    background: var(--nd-mark);
+    color: var(--nd-on-mark);
+
+    &[data-nd-current] {
+      background: var(--nd-mark-current);
+      color: var(--nd-on-mark-current);
+    }
+  }
+
+  /* A browser makes one more style for each element that such a rule names. So it works only while there are marks. */
+  .nd-listing[data-nd-marks] .nd-listing-text::highlight(nd-code-found),
+  .nd-listing[data-nd-marks] .nd-listing-text > span::highlight(nd-code-found) {
+    background: var(--nd-mark);
+    color: var(--nd-on-mark);
+  }
+
+  .nd-listing[data-nd-marks] .nd-listing-text::highlight(nd-code-current),
+  .nd-listing[data-nd-marks] .nd-listing-text > span::highlight(nd-code-current) {
+    background: var(--nd-mark-current);
+    color: var(--nd-on-mark-current);
+  }
+
+  /* A press on a number opens a place. The plus takes the place of the sign, so it lies on no number, and nothing moves. */
+  @media (hover: hover) {
+    .nd-listing-box[data-nd-press='place'] .nd-listing-line:hover::before {
+      content: '+';
+      box-sizing: border-box;
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      margin-block: calc((var(--nd-listing-row) - 1.125rem) / 2);
+      /* Its middle is the middle of the sign. */
+      margin-inline: calc(0.375rem - var(--nd-listing-signs)) calc(var(--nd-listing-signs) - 1.5rem);
+      padding: 0;
+      border-radius: var(--nd-radius-xs);
+      background: var(--nd-accent-fill);
+      color: var(--nd-on-accent);
+      line-height: 1.125rem;
+      text-align: center;
+    }
+
+    /* With two sides, only the line below the pointer has it. */
+    .nd-listing-box[data-nd-two][data-nd-press='place'] {
+      & .nd-listing-side:not([aria-hidden]):hover + .nd-listing-text::before,
+      & .nd-listing-side + .nd-listing-text:not([aria-hidden]):hover::before {
+        content: '+';
+        inline-size: 1.125rem;
+        block-size: 1.125rem;
+        margin-inline: calc(0.375rem - var(--nd-listing-signs)) calc(var(--nd-listing-signs) - 1.5rem);
+        padding: 0;
+        border-radius: var(--nd-radius-xs);
+        background: var(--nd-accent-fill);
+        color: var(--nd-on-accent);
+        line-height: 1.125rem;
+        text-align: center;
+      }
+    }
+
+    .nd-listing-box[data-nd-press='choose'] .nd-listing-side:hover {
+      color: var(--nd-ink);
+      text-decoration: underline;
+    }
+  }
+
+  /* What stands between two lines stays in view while the lines scroll to the side. */
+  .nd-listing-inner {
+    text-align: start;
+    white-space: normal;
+  }
+
+  /*
+   * TRAP: the box around it keeps the font of the code, because the room of the numbers has the width of these letters. A
+   * registered variable would do it too, but Firefox does not calculate it again when the font comes.
+   */
+  .nd-listing-said {
+    font: var(--nd-weight) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
+  }
+
+  .nd-listing-box[data-nd-mode='side'] .nd-listing-inner,
+  .nd-listing-box[data-nd-mode='side'] .nd-listing-bar {
+    box-sizing: border-box;
+    position: sticky;
+    inset-inline-start: 0;
+    inline-size: calc(var(--nd-listing-wide, 100%) - 2px);
+  }
+
+  /* It stands below the code of its line. */
+  .nd-listing-place > .nd-listing-inner {
+    container-type: inline-size;
+    padding: 0.375rem 0.75rem 0.5rem var(--nd-listing-gutter);
+  }
+
+  .nd-listing-note,
+  .nd-listing-wait {
+    margin: 0.75rem;
+
+    .nd-listing:not([data-variant])
+      > .nd-listing-body
+      > .nd-listing-file
+      > .nd-listing-box[data-nd-alone='failed']
+      & {
+      margin: 0;
+
+      /* The card cuts what is outside of it, also the area of a button for a finger. */
+      @media (pointer: coarse) {
+        align-content: center;
+        min-block-size: 3rem;
+      }
+    }
+  }
+
+  .nd-listing-empty {
+    margin: 0;
+    padding: 0.75rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  .nd-listing-all {
+    margin: 0.625rem 0.75rem;
+  }
+
+  /* Where a hunk is. It starts on the line of the path and of the numbers. */
+  .nd-listing-bar {
+    container-type: inline-size;
+    display: flex;
+    /* With large letters, buttons without room go to a next line. */
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.125rem;
+    min-block-size: 1.75rem;
+    padding-inline: 0.75rem 0.5rem;
+    background: color-mix(in srgb, var(--nd-fill) 60%, transparent);
+    color: var(--nd-dim);
+
+    @media (pointer: coarse) {
+      &[data-nd-tools] {
+        /* An icon alone has 44 px in both directions. */
+        gap: 1rem;
+        min-block-size: 2.75rem;
+        padding-inline-end: 0.75rem;
+      }
+
+      /* The area of the button for the old lines goes up over it. */
+      &[data-nd-change] {
+        position: relative;
+        z-index: 1;
+      }
+    }
+
+    /* The part that was here is gone. Its text starts where the code starts. */
+    &[data-nd-reverted] {
+      /* Its words break, so its button has room. */
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      gap: 0.5rem;
+      min-block-size: 2rem;
+      padding-inline-start: calc(var(--nd-listing-gutter) - 1.5rem);
+      background: var(--nd-neutral-wash);
+      color: var(--nd-text);
+
+      /* As high as the bar of the change that stood here, so the lines below it stay. */
+      &[data-nd-reverted='change'] {
+        min-block-size: 1.75rem;
+
+        @media (pointer: coarse) {
+          min-block-size: 2.75rem;
+        }
+      }
+
+      & > .nd-listing-said {
+        font-size: var(--nd-text-s);
+        line-height: var(--nd-text-s-line);
+      }
+
+      & > .nd-icon {
+        flex: none;
+        color: var(--nd-dim);
+      }
+
+      /* It goes to the next head. */
+      .nd-listing[data-variant='sheet'] &:last-child {
+        margin-block-end: -0.25rem;
+      }
+
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
+    }
+
+    /* Its words start where the code starts, and a line shows that the lines before it are not the ones after it. */
+    .nd-listing[data-variant='sheet'] &:not([data-nd-reverted]) {
+      box-sizing: border-box;
+      padding-inline-start: var(--nd-listing-gutter);
+      background: none;
+
+      .nd-listing-slice + &,
+      .nd-listing-place + &,
+      .nd-listing-bar + & {
+        border-block-start: 1px solid var(--nd-line-row);
+      }
+
+      /* No line of a complete file is missing between the lines around it. */
+      &[data-nd-change] {
+        border-block-start-width: 0;
+        background: var(--nd-pane-code);
+      }
+    }
+
+    /* The row is at most 4 px higher than its buttons, and the browser cuts what is outside of a slice of lines. */
+    & > .nd-button:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  .nd-listing-range {
+    flex: 1;
+    min-inline-size: 0;
+    margin-inline-end: 0.625rem;
+    overflow: hidden;
+    padding-block-start: var(--nd-nudge);
+    font-family: var(--nd-font);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--nd-text-xs-line);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-listing-title {
+    color: var(--nd-line-number);
+    font-family: var(--nd-font-mono);
+    font-size: 0.96em;
+  }
+
+  /* The words of an action with an icon give way first, because the bar says where the reader is. */
+  @container (width < 30rem) {
+    .nd-listing-act {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  /*
+   * The button of lines that are gone stands at the end of what a person sees, also while the code scrolls to the side. The code
+   * goes out softly before it, and its line has room at the end, so that each letter can come into view.
+   */
+  .nd-listing-spot {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+    display: block;
+    inline-size: max-content;
+    block-size: 0;
+    margin-inline-start: auto;
+    user-select: none;
+
+    &[data-nd-kind='added'] {
+      --nd-listing-back: var(--nd-diff-added);
+    }
+
+    &[data-nd-kind='removed'] {
+      --nd-listing-back: var(--nd-diff-removed);
+    }
+  }
+
+  /* After the last line, the button needs a row. */
+  .nd-listing-gone[data-nd-last] {
+    min-block-size: var(--nd-listing-row);
+  }
+
+  .nd-listing-count {
+    position: relative;
+    display: block;
+    min-inline-size: 1.625rem;
+    block-size: 1rem;
+    margin: 0;
+    padding: 0 0.3125rem;
+    border: 0;
+    border-radius: var(--nd-radius-xs);
+    background: var(--nd-diff-removed-word);
+    color: var(--nd-diff-removed-text);
+    font: var(--nd-weight-strong) 0.6875rem / 1rem var(--nd-font);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: translate(-0.5rem, 0.1875rem);
+
+    &::before {
+      content: attr(data-nd-count);
+    }
+
+    /* A press reaches farther than the small button. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -0.1875rem -0.375rem;
+
+      @media (pointer: coarse) {
+        inset: -0.875rem -0.625rem;
+      }
+    }
+
+    &[aria-expanded='true'] {
+      background: var(--nd-raised);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-removed);
+        color: var(--nd-surface);
+      }
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid ButtonText;
+    }
+  }
+
+  /* On a phone and on a sheet, one column has the number: the old one of a removed line, and the new one of each other line. */
+  .nd-listing[data-nd-one] .nd-listing-box:not([data-nd-code]) {
+    --nd-listing-gutter: calc(var(--nd-listing-number) + var(--nd-listing-signs));
+
+    & .nd-listing-side::before {
+      content: none;
+    }
+
+    & .nd-listing-side::after {
+      inline-size: var(--nd-listing-number);
+    }
+
+    & .nd-listing-side[data-nd-old]:not([data-nd-new])::after {
+      content: attr(data-nd-old);
+    }
+  }
+
+  /*
+   * Old lines at the left and new ones at the right. The row draws the ground of both sides as one picture, and an empty side is
+   * room without an element. So a row has five elements, or three with one side.
+   */
+  .nd-listing-box[data-nd-two] {
+    & .nd-listing-line::before {
+      content: none;
+    }
+
+    & .nd-listing-line[data-nd-left],
+    & .nd-listing-line[data-nd-right] {
+      background: linear-gradient(
+        90deg,
+        var(--nd-listing-left, transparent) 50%,
+        var(--nd-listing-right, transparent) 50%
+      );
+    }
+
+    & .nd-listing-line[data-nd-left='removed'] {
+      --nd-listing-left: var(--nd-diff-removed);
+    }
+
+    & .nd-listing-line[data-nd-right='added'] {
+      --nd-listing-right: var(--nd-diff-added);
+    }
+
+    & .nd-listing-line[data-nd-left='none'] {
+      --nd-listing-left: var(--nd-pane-code);
+      padding-inline-start: 50%;
+    }
+
+    & .nd-listing-line[data-nd-right='none'] {
+      --nd-listing-right: var(--nd-pane-code);
+      padding-inline-end: 50%;
+    }
+
+    /* As in one column: a changed line keeps its clean green or red after a jump. */
+    & .nd-listing-line[data-nd-left][data-nd-flash]::after,
+    & .nd-listing-line[data-nd-right][data-nd-flash]::after {
+      content: none;
+    }
+
+    & .nd-listing-side,
+    & .nd-listing-text {
+      &[data-nd-kind='added'] {
+        --nd-listing-sign: var(--nd-added);
+        --nd-listing-mark: var(--nd-diff-added-word);
+        color: var(--nd-diff-added-text);
+      }
+
+      &[data-nd-kind='removed'] {
+        --nd-listing-sign: var(--nd-removed);
+        --nd-listing-mark: var(--nd-diff-removed-word);
+        color: var(--nd-diff-removed-text);
+      }
+
+      &[data-tone]:not([data-nd-kind]) {
+        background: var(--nd-tone-wash);
+      }
+
+      &[data-nd-chosen]:not([data-nd-kind], [data-tone]) {
+        background: var(--nd-row-selected);
+      }
+    }
+
+    & .nd-listing-side {
+      /* The sign lies above it. */
+      position: static;
+      color: var(--nd-listing-sign, var(--nd-line-number));
+
+      &[data-nd-chosen],
+      &[data-nd-goal] {
+        color: var(--nd-ink);
+        box-shadow: inset 0.1875rem 0 var(--nd-accent);
+
+        @media (forced-colors: active) {
+          border-inline-start: 0.1875rem solid Highlight;
+        }
+      }
+
+      &[data-nd-goal] {
+        font-weight: var(--nd-weight-strong);
+
+        &:not([data-nd-chosen]) {
+          box-shadow: inset 0.125rem 0 var(--nd-accent);
+        }
+      }
+
+      &[data-tone] {
+        color: var(--nd-tone-text);
+        box-shadow: inset 0.1875rem 0 var(--nd-tone);
+
+        @media (forced-colors: active) {
+          border-inline-start: 0.1875rem solid CanvasText;
+        }
+      }
+    }
+
+    /* The number of each side stands directly before its text. */
+    & .nd-listing-text {
+      order: 0;
+    }
+
+    /* The sign takes no room from the text, and it is not a part of it. */
+    & .nd-listing-text::before {
+      display: inline-block;
+      box-sizing: border-box;
+      inline-size: var(--nd-listing-signs);
+      margin-inline-start: calc(var(--nd-listing-signs) * -1);
+      padding-inline-start: 0.6875rem;
+      color: var(--nd-listing-sign);
+      font-weight: 600;
+      text-indent: 0;
+    }
+
+    & .nd-listing-text[data-nd-kind='added']::before {
+      content: '+';
+
+      @supports (content: '+' / 'added') {
+        content: '+' / var(--nd-listing-added, 'added');
+      }
+    }
+
+    & .nd-listing-text[data-nd-kind='removed']::before {
+      content: '−';
+
+      @supports (content: '−' / 'removed') {
+        content: '−' / var(--nd-listing-removed, 'removed');
+      }
+    }
+
+    & .nd-listing-text[data-nd-kind='no-newline'] {
+      color: var(--nd-dim);
+      font-family: var(--nd-font);
+      font-style: italic;
+    }
+
+    /* The line between the sides: one for each slice, because one for each row costs more. */
+    & > .nd-listing-slice:not([data-nd-away]),
+    & > .nd-listing-place[data-nd-side] {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 50%;
+        border-inline-end: 1px solid var(--nd-line);
+        pointer-events: none;
+      }
+    }
+
+    /* A remark stands below its own side. */
+    & > .nd-listing-place[data-nd-side='new'] {
+      padding-inline-start: 50%;
+      background: linear-gradient(90deg, var(--nd-pane-code) 50%, transparent 50%);
+    }
+
+    & > .nd-listing-place[data-nd-side='old'] {
+      padding-inline-end: 50%;
+      background: linear-gradient(90deg, transparent 50%, var(--nd-pane-code) 50%);
+    }
+  }
+
+  /* A selection stays on the side where it started. */
+  .nd-listing[data-nd-pick='old'] .nd-listing-text[data-nd-half='new'],
+  .nd-listing[data-nd-pick='new'] .nd-listing-text[data-nd-half='old'] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .nd-listing[data-nd-phone] .nd-listing-box:not([data-nd-code]) {
+    & .nd-listing-text {
+      padding-inline: 2ch 0.5rem;
+      text-indent: -2ch;
+      tab-size: 2;
+    }
+  }
+
+  .nd-listing[data-nd-phone]:not([data-variant='sheet']) .nd-listing-place > .nd-listing-inner {
+    padding-inline: 0.5rem;
+  }
+
+  /* The words of a remark start below the code. */
+  .nd-listing[data-variant='sheet'] .nd-listing-place > .nd-listing-inner {
+    padding: 0.25rem 0.75rem 0.375rem calc(var(--nd-listing-gutter) - 0.625rem);
+  }
+
+  @media (forced-colors: active) {
+    .nd-listing-word {
+      text-decoration: underline;
+    }
+
+    .nd-listing-bar {
+      border-block: 1px solid CanvasText;
+    }
+  }
+}
+
+/* The tokens have no class, because a file has very many. */
+@layer nodaic.guard {
+  .nd-listing-text > span,
+  .nd-listing-mark > span {
+    all: revert;
+  }
+}

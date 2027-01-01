@@ -1,10 +1,10 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, Link, Menu, MenuItem, MenuSubmenu, Reader, Row, Segmented } from '@nodaic/ui';
 import { parts as uiParts } from '../../ui/tests/parts.tsx';
-import { mount, movement, names as popups, open } from '../../ui/tests/popups.tsx';
+import { mount, names as popups, open } from '../../ui/tests/popups.tsx';
 import { Message } from '../src/index.ts';
 import { parts as chatParts } from './parts.tsx';
 import { setLook } from './setup.ts';
@@ -81,10 +81,7 @@ function Plan(): ReactElement {
   );
 }
 
-// A ground that goes away shows for a moment longer than its corner.
-afterEach(() => movement(''));
 beforeEach(async () => {
-  movement('0s');
   setLook('paper', 'light');
   await page.viewport(1200, 900);
 });
@@ -104,10 +101,10 @@ describe.runIf(CSS.supports('corner-shape', 'squircle'))('the form of a corner',
       (element) =>
         !isRound(formOf(element)) &&
         getComputedStyle(element).borderTopLeftRadius !== '0px' &&
-        // A quiet button cuts its content, but the content never comes to a corner. The few in a field have a form.
+        // The few quiet buttons in a field have a form. The others can cut their content, but it never comes to a corner.
+        !element.matches(".nd-frame [data-variant='quiet']") &&
         (!draws(element) ||
-          (element.matches("[data-variant='quiet']:not(.nd-frame *)") &&
-            !isSeen(getComputedStyle(element).backgroundColor))),
+          (element.matches("[data-variant='quiet']") && !isSeen(getComputedStyle(element).backgroundColor))),
     );
     expect(idle.map(({ className }) => className)).toEqual([]);
   });
@@ -150,7 +147,7 @@ describe.runIf(CSS.supports('corner-shape', 'squircle'))('the form of a corner',
     );
     for (const element of document.querySelectorAll('.nd-message, .nd-row')) {
       expect(isRound(formOf(element))).toBe(true);
-      element.setAttribute('data-nd-flash', 'still');
+      element.setAttribute('data-nd-flash', '');
       expect(isRound(formOf(element, '::after'))).toBe(false);
     }
   });

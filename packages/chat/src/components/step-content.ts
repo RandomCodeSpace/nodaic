@@ -20,13 +20,12 @@ export function given(part: StepContent): boolean {
   return part !== undefined && part !== null && part !== false && part !== '';
 }
 
-/** The number of letters that are easy to count. A component that writes its own text, for example `DiffCount`, has none. */
-export function lettersOf(part: ReactNode): number {
-  let letters = 0;
+/** The text that is easy to read. A component that writes its own text, for example `DiffCount`, has none. */
+export function textOf(part: ReactNode): string {
+  let text = '';
   Children.forEach(part, (one) => {
-    if (typeof one === 'string') letters += one.length;
-    else if (typeof one === 'number') letters += String(one).length;
-    else if (isValidElement<{ children?: ReactNode }>(one)) letters += lettersOf(one.props.children);
+    if (typeof one === 'string' || typeof one === 'number') text += String(one);
+    else if (isValidElement<{ children?: ReactNode }>(one)) text += textOf(one.props.children);
   });
-  return letters;
+  return text;
 }

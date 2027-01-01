@@ -35,7 +35,6 @@
       & > .nd-icon {
         margin-block-start: calc(var(--nd-nudge) * -1);
         color: var(--nd-dim);
-        transition: transform var(--nd-fast) var(--nd-ease);
       }
 
       & > .nd-icon:is([dir='rtl'] *) {

@@ -135,3 +135,24 @@ export function weights(selector: string): string[] {
     .astSync(selector)
     .nodes.map((one) => weightOf(one).join(','));
 }
+
+/** A class or an id in the last part. An element without it cannot match, so the browser does not try the rule on it. */
+const hasClass = (selector: Selector): boolean =>
+  lastPart(selector).some(
+    (node) =>
+      node.type === 'class' ||
+      node.type === 'id' ||
+      (isChoice(node) && node.nodes.every((one) => hasClass(one))),
+  );
+
+/** What the budget of the CSS counts. `general` selectors end only with an attribute or the name of an element. */
+export function countCss(css: string): { rules: number; selectors: number; has: number; general: number } {
+  const count = { rules: 0, selectors: 0, has: 0, general: 0 };
+  eachRule(css, (rule, selectors) => {
+    count.rules += 1;
+    count.selectors += selectors.length;
+    if (rule.selector.includes(':has(')) count.has += 1;
+    count.general += selectors.filter((selector) => !hasClass(selector)).length;
+  });
+  return count;
+}

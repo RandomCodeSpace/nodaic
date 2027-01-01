@@ -1,4 +1,17 @@
-import { cx, safeHref } from '@nodaic/ui/internal';
+import {
+  DecisionIcon,
+  DatabaseIcon,
+  TerminatorIcon,
+  CircleIcon,
+  DoubleCircleIcon,
+  DocumentIcon,
+  DataIcon,
+  SubroutineIcon,
+  PreparationIcon,
+  ManualIcon,
+  cx,
+  safeHref,
+} from '@nodaic/ui/internal';
 import type { ReactElement, ReactNode } from 'react';
 import { kindOf, lineOf, toneOf } from './closed.ts';
 import { isVertical, type EdgeShapes, type Panel, type Shape } from './geometry.ts';
@@ -15,34 +28,18 @@ import {
 } from './text.ts';
 import type { GraphDirection, GraphEdge, GraphKind, GraphNode, GraphPoint } from './types.ts';
 
-const kinds: Record<GraphKind, string> = {
-  decision: 'M8 2.5L13.5 8 8 13.5 2.5 8z',
-  store: 'M3 4.6c0-2.6 10-2.6 10 0v6.8c0 2.6-10 2.6-10 0zM3 4.6c0 2.6 10 2.6 10 0',
-  terminal: 'M5.5 4.5h5a3.5 3.5 0 0 1 0 7h-5a3.5 3.5 0 0 1 0-7z',
-  circle: 'M13 8A5 5 0 1 1 3 8a5 5 0 0 1 10 0z',
-  'double-circle':
-    'M13.5 8A5.5 5.5 0 1 1 2.5 8a5.5 5.5 0 0 1 11 0zM10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
-  document: 'M3.5 3h9v9.2c-3-2-6 1.6-9 0z',
-  data: 'M5 4.5h9l-3 7H2z',
-  subroutine: 'M2.5 4h11v8h-11zM5 4v8M11 4v8',
-  preparation: 'M5 3.8h6L13.8 8 11 12.2H5L2.2 8z',
-  manual: 'M2 4.5h12l-2.6 7H4.6z',
+const kinds: Record<GraphKind, typeof CircleIcon> = {
+  decision: DecisionIcon,
+  store: DatabaseIcon,
+  terminal: TerminatorIcon,
+  circle: CircleIcon,
+  'double-circle': DoubleCircleIcon,
+  document: DocumentIcon,
+  data: DataIcon,
+  subroutine: SubroutineIcon,
+  preparation: PreparationIcon,
+  manual: ManualIcon,
 };
-
-function KindIcon({ kind }: { kind: GraphKind }): ReactElement {
-  return (
-    <svg
-      className="nd-icon nd"
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d={kinds[kind]} />
-    </svg>
-  );
-}
 
 export interface NodeViewProps {
   node: GraphNode;
@@ -73,7 +70,8 @@ export function NodeView({
   const [tone, kind] = [toneOf(node.tone), kindOf(node.kind)];
   // `node.id === 'a' && …` gives `false` for all other nodes. They keep their label.
   const own = children !== undefined && children !== null && typeof children !== 'boolean';
-  const icon = node.icon ?? (kind && <KindIcon kind={kind} />);
+  const Kind = kind && kinds[kind];
+  const icon = node.icon ?? (Kind && <Kind />);
   const href = link ? safeHref(node.href) : undefined;
   const content = own ? (
     children

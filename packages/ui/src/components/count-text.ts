@@ -5,6 +5,8 @@ const formats = new Map<string, Intl.NumberFormat>();
 
 /** A number with the sign for thousands of the language, for example "1,944". It keeps all digits after the point. */
 export function countText(count: number, locale = 'en'): string {
+  // The first format of a page costs 10 ms, and most counts are small.
+  if (locale === 'en' && Number.isInteger(count) && count >= 0 && count < 1000) return String(count);
   const format = formats.get(locale) ?? new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });
   formats.set(locale, format);
   return format.format(count);

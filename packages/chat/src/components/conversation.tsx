@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { ConversationFrame, type ConversationLook } from './conversation-frame.tsx';
 import { OwnPlace, type OwnPlaceProps } from './conversation-own.tsx';
-import { exact, followsAfter, goesUp, near, riseFrom, toGo, type Rise } from './follow-end.ts';
+import { exact, followsAfter, goesUp, near, riseFrom, toGo, type Rise } from '@nodaic/ui/internal';
 import { goInto, type Going, type GoToOptions } from './go-to.ts';
 import { readingPlace, type ReadingPlace } from './reading-place.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -126,7 +126,7 @@ function Following({
     own.current = { tell, toBottom };
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const [scroller, content] = [view.current, list.current];
     if (!scroller || !content) return undefined;
     const reading = readingPlace(scroller, content, () => follow());
@@ -161,8 +161,13 @@ function Following({
     const observer = new ResizeObserver(follow);
     observer.observe(content);
     observer.observe(scroller);
-    follow();
+    // TRAP: the message of the observer is too late for the first picture. The browser already chose the messages that it
+    // draws, at the start of the list, and the end would be empty. This is before the layout, so the picture has one layout.
+    const early = requestAnimationFrame(() => {
+      if (following.current) own.current.toBottom(scroller);
+    });
     return () => {
+      cancelAnimationFrame(early);
       observer.disconnect();
       going.current?.stop();
       up.stop();

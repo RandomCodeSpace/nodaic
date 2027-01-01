@@ -3,7 +3,7 @@
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { icon } from './icon.tsx';
+import { BanIcon } from './icons.tsx';
 import { MarkChoice } from './mark-choice.tsx';
 import type { ChoiceGroupBase } from './radio-group.tsx';
 import { withRef } from './with-ref.ts';
@@ -18,7 +18,7 @@ export type IconChoiceOption<Value extends string = string, Label extends string
 } & (
   | {
       value: Value;
-      /** A drawing of any library. It gets 20 px, and the color of the text. */
+      /** A drawing of any library. It gets 18 px, and the color of the text. */
       icon: ReactNode;
       text?: never;
     }
@@ -41,8 +41,6 @@ interface IconChoiceBase<Value extends string, Label extends string> extends Omi
   'options'
 > {
   options: readonly IconChoiceOption<Value, Label>[];
-  /** The chosen icon has this color of data, for example the one of a `ColorChoice` beside it. */
-  series?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | undefined;
 }
 
 export type IconChoiceProps<Value extends string = string, Label extends string = string> = IconChoiceBase<
@@ -51,12 +49,11 @@ export type IconChoiceProps<Value extends string = string, Label extends string 
 > &
   Valued<NoInfer<Value>>;
 
-const NoIcon = icon('NoIcon', 'M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM4.1 4.1l7.8 7.8');
 const emoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 
-/** One icon from a few given ones, as round marks in a grid. It is the partner of `ColorChoice`. */
+/** One icon from a few given ones, as cells in a grid. It is the partner of `ColorChoice`. */
 export const IconChoice = withRef(function IconChoice<Value extends string, Label extends string>(
-  { options, series, className, ...rest }: IconChoiceProps<Value, Label>,
+  { options, className, ...rest }: IconChoiceProps<Value, Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
@@ -65,7 +62,6 @@ export const IconChoice = withRef(function IconChoice<Value extends string, Labe
       ref={ref}
       className={cx('nd-icon-choice', className)}
       listClass="nd-icon-choice-list nd"
-      data-series={series}
       options={options.map(({ value, label, icon: drawing, text, disabled }) => ({
         // The empty value is one of the values too.
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
@@ -78,7 +74,7 @@ export const IconChoice = withRef(function IconChoice<Value extends string, Labe
             aria-hidden="true"
             data-text={text === undefined ? undefined : emoji.test(text) ? 'emoji' : 'letters'}
           >
-            {drawing ?? text ?? <NoIcon />}
+            {drawing ?? text ?? <BanIcon />}
           </span>
         ),
       }))}

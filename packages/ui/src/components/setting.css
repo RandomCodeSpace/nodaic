@@ -1,0 +1,458 @@
+/*
+ * A row is 52 px and a line. "Saved" has a place of its own on the line of the name, and a reason has a line below the help.
+ * In a narrow place, each answer has such a line.
+ */
+@layer nodaic.parts {
+  .nd-settings {
+    container: nd-settings / inline-size;
+    min-inline-size: 0;
+
+    /* The names in the frame stand at the edge of the names outside of it. */
+    &[data-risk] {
+      margin-inline: -1rem;
+      border: 1px solid color-mix(in srgb, var(--nd-warning) 38%, transparent);
+      border-radius: var(--nd-radius-l);
+      overflow: clip;
+    }
+  }
+
+  /* Settings of the one above them: they start where its name starts, after its icon. */
+  .nd-settings > .nd-settings[data-below] {
+    margin-inline-start: 1.75rem;
+  }
+
+  .nd-settings[data-risk] > .nd-settings[data-below] {
+    margin-inline: calc(2.75rem - 1px) calc(1rem - 1px);
+  }
+
+  .nd-settings-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.75rem;
+
+    /* As a setting that asks. The first line keeps its height above the question. */
+    &[data-asks] {
+      flex-wrap: wrap;
+      row-gap: 0;
+      margin-inline: -0.75rem;
+      padding-inline: 0.75rem;
+      border-radius: var(--nd-radius-l);
+      background: var(--nd-pane-code);
+
+      & > .nd-settings-aside {
+        min-block-size: 2.75rem;
+      }
+
+      & > .nd-asks {
+        order: 2;
+        flex: 1 0 100%;
+      }
+
+      & + .nd-setting {
+        border-color: transparent;
+      }
+    }
+
+    .nd-settings[data-risk] > & {
+      margin-inline: 0;
+      padding-inline: calc(1rem - 1px);
+
+      & > .nd-icon {
+        color: var(--nd-warning);
+      }
+    }
+  }
+
+  .nd-settings-title {
+    flex: none;
+    max-inline-size: 100%;
+    margin: 0;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-title-s);
+    font-weight: var(--nd-weight-strong);
+    line-height: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .nd-settings-detail {
+    flex: 1;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+    overflow-wrap: anywhere;
+  }
+
+  .nd-settings-aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .nd-setting {
+    display: grid;
+    grid-template-columns: [name] minmax(0, 1fr) [answer] minmax(8.5rem, auto) [control] auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    box-sizing: border-box;
+    min-block-size: calc(3.25rem + 1px);
+    padding-block: 0.4375rem;
+    border-block-start: 1px solid var(--nd-line-row);
+
+    &[data-icon] {
+      grid-template-columns: 1rem [name] minmax(0, 1fr) [answer] minmax(8.5rem, auto) [control] auto;
+    }
+
+    /* The help takes the room beside a tall control, and stands at its start. So it stays with the name. */
+    &[data-help] {
+      grid-template-rows: auto 1fr;
+    }
+
+    /* The name has the height of the two lines, so an answer below it moves nothing. */
+    &:not([data-help]) {
+      grid-template-rows: minmax(2.375rem, auto);
+    }
+
+    & > .nd-icon,
+    & > svg {
+      grid-row: 1;
+      inline-size: 1rem;
+      block-size: 1rem;
+      color: var(--nd-dim);
+    }
+
+    /* A reason. The help stays in view, because a person needs both. */
+    & > .nd-reply {
+      grid-area: 3 / name / auto / control;
+      justify-self: start;
+      margin-block-start: 0.125rem;
+    }
+
+    /* The areas of "More" and of the button of an answer, for a finger */
+    &[data-help='more'] {
+      @media (pointer: coarse) {
+        & > .nd-setting-help {
+          grid-column-end: answer;
+        }
+
+        & > .nd-reply {
+          margin-block-start: 0.75rem;
+        }
+      }
+    }
+
+    &[data-risk] {
+      background: var(--nd-warning-wash);
+
+      & > .nd-icon,
+      & > svg {
+        color: var(--nd-warning);
+      }
+
+      & > .nd-setting-help {
+        color: var(--nd-warning-text);
+      }
+    }
+
+    /* The ground says that the row waits. The names keep their place. */
+    &[data-asks] {
+      margin-inline: -0.75rem;
+      padding-inline: 0.75rem;
+      border-color: transparent;
+      border-radius: var(--nd-radius-l);
+      background: var(--nd-pane-code);
+
+      & + .nd-setting {
+        border-color: transparent;
+      }
+
+      & > .nd-asks {
+        /* Below the control, which has a line of its own in a narrow place */
+        grid-area: 6 / name / auto / -1;
+      }
+    }
+
+    .nd-settings[data-risk] > & {
+      margin-inline: 0;
+      padding-inline: calc(1rem - 1px);
+    }
+  }
+
+  .nd-setting-line {
+    display: contents;
+
+    & > .nd-reply {
+      display: grid;
+      grid-template: minmax(1.5rem, auto) 0 / auto auto minmax(auto, 1fr);
+      row-gap: 0;
+      justify-items: start;
+
+      /* WebKit takes the shortest width of a column for the room of the hidden words, and this must not be one letter. */
+      & > .nd-reply-text {
+        min-inline-size: auto;
+        overflow-wrap: break-word;
+      }
+    }
+
+    /* On the line of the name, and not higher than it: the help below has the room up to the control. */
+    & > .nd-reply,
+    &::after {
+      grid-area: 1 / answer;
+      justify-self: end;
+      margin-block: -0.1875rem;
+    }
+
+    /* The width of the tick, "Saved" and "Undo": the words, and the space around them */
+    &[data-room]::after,
+    & > .nd-reply::after {
+      content: attr(data-room);
+      box-sizing: border-box;
+      block-size: 1.5rem;
+      padding-inline-end: 3rem;
+      font-size: var(--nd-text-s);
+      font-weight: var(--nd-weight-medium);
+      white-space: nowrap;
+      visibility: hidden;
+    }
+
+    & > .nd-reply::after {
+      grid-area: 2 / 1 / auto / -1;
+      block-size: 0;
+      line-height: 0;
+    }
+  }
+
+  .nd-setting-title {
+    grid-area: 1 / name;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-ink);
+    font-size: var(--nd-text-m);
+    font-weight: var(--nd-weight-medium);
+    line-height: var(--nd-text-m-line);
+    overflow-wrap: anywhere;
+    /* The words have their own direction, and their place has the one of the page. */
+    justify-self: start;
+    unicode-bidi: plaintext;
+  }
+
+  /* The area of "More" goes up to the line of the name, so the one of the mark is above it and ends at this line. */
+  .nd-setting-title .nd-info {
+    z-index: 1;
+
+    .nd-setting[data-help='more'] &::after {
+      inset-block: -1.25rem 0;
+    }
+  }
+
+  /* Room for the areas of the two marks */
+  .nd-settings-head[data-info] + .nd-setting {
+    @media (pointer: coarse) {
+      padding-block-start: 0.75rem;
+    }
+  }
+
+  .nd-setting-help {
+    grid-area: 2 / name / auto / control;
+    align-self: start;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+    overflow-wrap: anywhere;
+  }
+
+  /* It looks as a link in the sentence. A complete `Button` in each row would cost more than the row. */
+  .nd-setting-more {
+    position: relative;
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-xs);
+    background: none;
+    color: var(--nd-link);
+    font: inherit;
+    font-weight: var(--nd-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+    }
+
+    @media (forced-colors: active) {
+      color: LinkText;
+      text-decoration: underline;
+    }
+
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        /* Almost nothing below its line and above the row, because a control can stand there. */
+        inset: calc(100% - 2.6875rem) min(0px, (100% - 2.75rem) / 2) -0.0625rem;
+      }
+    }
+  }
+
+  .nd-setting-control {
+    grid-area: 1 / control / span 2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-inline-size: 0;
+
+    .nd-setting:not([data-help]) > & {
+      grid-row: 1;
+    }
+
+    /* As a `Switch` without a text: the area for a press goes over its edges. */
+    &[data-switch] {
+      position: relative;
+      cursor: pointer;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: -0.375rem;
+        inset-inline: 0;
+
+        @media (pointer: coarse) {
+          inset-block: -0.75rem;
+          inset-inline: -0.25rem;
+        }
+      }
+    }
+  }
+
+  .nd-setting-rest {
+    grid-area: 4 / name;
+    max-inline-size: 44rem;
+    padding-block: 0.375rem 0.25rem;
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-m-line);
+  }
+
+  @container nd-settings (inline-size < 40rem) {
+    .nd-settings-head {
+      flex-wrap: wrap;
+      gap: 0.25rem 0.75rem;
+      padding-block: 0.5rem;
+
+      & > .nd-icon,
+      & > svg {
+        margin-inline-end: -0.25rem;
+      }
+
+      &[data-asks] {
+        row-gap: 0.25rem;
+
+        & > .nd-settings-aside {
+          min-block-size: 0;
+        }
+      }
+    }
+
+    /* The name and the things at the end share the first line. Without the room for both, the things go below the name. */
+    .nd-settings-title {
+      flex: 1 0 auto;
+
+      .nd-icon + &,
+      svg + & {
+        max-inline-size: calc(100% - 1.5rem);
+      }
+    }
+
+    .nd-settings-detail {
+      order: 1;
+      flex: 1 0 100%;
+      margin-block-start: -0.25rem;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    /* No room beside the name. The answer has a line below the help, and only while it is there. */
+    .nd-setting {
+      grid-template-columns: [name] minmax(0, 1fr) [answer control] auto;
+
+      &[data-icon] {
+        grid-template-columns: 1rem [name] minmax(0, 1fr) [answer control] auto;
+      }
+    }
+
+    .nd-setting-line {
+      &[data-room]::after,
+      & > .nd-reply::after {
+        content: none;
+      }
+
+      & > .nd-reply {
+        grid-area: 3 / name / auto / control;
+        justify-self: start;
+        margin-block: 0.125rem 0;
+
+        @media (pointer: coarse) {
+          .nd-setting[data-help='more']:not([data-wide]) > .nd-setting-line > & {
+            margin-block-start: 0.75rem;
+          }
+        }
+      }
+    }
+
+    /* A wide control stands below its words, so these keep the width of the place. An answer comes below the control. */
+    .nd-setting[data-wide] {
+      grid-template-rows: none;
+
+      & > .nd-setting-title,
+      & > .nd-setting-line > .nd-setting-title,
+      & > .nd-setting-help {
+        grid-column-end: -1;
+      }
+
+      & > .nd-reply,
+      & > .nd-setting-line > .nd-reply {
+        grid-row: 6;
+        grid-column-end: -1;
+
+        @media (pointer: coarse) {
+          margin-block-start: 1.125rem;
+        }
+      }
+
+      & > .nd-setting-control {
+        grid-area: 5 / name / auto / -1;
+        justify-content: flex-start;
+        margin-block-start: 0.5rem;
+
+        @media (pointer: coarse) {
+          margin-block-start: 0.625rem;
+        }
+
+        & > .nd-select {
+          inline-size: 100%;
+          /* With large letters, its smallest width is more than a phone has. */
+          min-inline-size: 0;
+          max-inline-size: none;
+        }
+      }
+    }
+  }
+}

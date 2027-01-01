@@ -25,6 +25,9 @@ name is a link. In a sentence, the line must stay, or nobody finds the link.
 <Link quiet href="/files/contract">Contract.pdf</Link>
 ```
 
+With a `tone`, it has the color of this meaning, as a quiet [Button](../actions/button.md) has. For example, `quiet tone="info"` is a
+name in the color of a link, and the place around it says that it is one.
+
 ## Mark another site
 
 Set `external`. The link gets an icon, and a screen reader says that the page is on another site.

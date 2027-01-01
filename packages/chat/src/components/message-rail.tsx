@@ -155,6 +155,8 @@ function Rail({
   const [chosen, setChosen] = useState<Chosen | null>(null);
   /** After a press, the card would cover the message that the person went to. So it waits until the pointer comes again. */
   const isQuiet = useRef(false);
+  /** Where the pointer was last */
+  const rests = useRef<{ x: number; y: number }>(null);
   /** The message that the application loads. */
   const [waiting, setWaiting] = useState<string | null>(null);
   const count = messages.length;
@@ -198,6 +200,7 @@ function Rail({
                 list.current,
                 () => latest.current(),
                 box.sides ?? false,
+                box.inPage,
               ),
             }
           : undefined;
@@ -249,8 +252,8 @@ function Rail({
     marks.current?.all.wait(index);
     try {
       const result = (onGo ?? box.find)?.(id, { signal: own.signal });
-      if (!result) {
-        end(true);
+      if (typeof result !== 'object') {
+        end(result !== false);
         return;
       }
       setWaiting(id);
@@ -315,6 +318,11 @@ function Rail({
     if (!isFar(index)) go(index);
   };
   const move = (event: PointerEvent<HTMLDivElement>): void => {
+    // The browser also sends a move when the page changes below a mouse that rests. The choice of a key is stronger than this.
+    const before = rests.current;
+    rests.current = { x: event.clientX, y: event.clientY };
+    if (chosen?.by === 'key' && (!before || (before.x === event.clientX && before.y === event.clientY)))
+      return;
     if (isQuiet.current) return;
     const index = at(event);
     if (chosen?.by === 'pointer' && chosen.index === index) return;

@@ -19,6 +19,8 @@ const onScroll = (): void => {
 function listen(on: boolean): void {
   if (on === listening) return;
   listening = on;
+  // A test takes the page away at its end, and a drawing can still wait for a timer then.
+  if (typeof document === 'undefined') return;
   const options = { capture: true, passive: true };
   if (on) document.addEventListener('scroll', onScroll, options);
   else document.removeEventListener('scroll', onScroll, options);

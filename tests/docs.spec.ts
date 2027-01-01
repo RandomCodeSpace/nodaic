@@ -61,6 +61,7 @@ const frame = [
 ];
 const nested: Record<string, readonly string[]> = {
   '/components/layout/shell/': frame,
+  '/components/layout/viewer-place/': frame,
   '/components/layout/workspace/': frame,
 };
 
@@ -88,7 +89,7 @@ async function check(page: Page, url: string, { look, scheme }: (typeof combinat
   const { violations } = await new AxeBuilder({ page })
     .disableRules([...(nested[url] ?? [])])
     // A file has very many equal lines, and axe needs too much time for all of them.
-    .exclude('.nd-code-view-lines > :nth-child(n + 4)')
+    .exclude('.nd-listing-slice > :nth-child(n + 4)')
     .analyze();
   expect(
     violations.map((v) => [v.id, v.nodes.map((n) => n.html)]),
@@ -282,6 +283,8 @@ test('the site works without scripts', async ({ browser }) => {
   await expect(page.getByRole('button', { name: 'Search' })).toBeHidden();
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('link', { name: 'Docs as code', exact: true }).click();
+  // Without its styles, the page shows the picture for a phone and the one for a wide window.
+  await page.waitForURL('**/docs-as-code/');
   await expect(page.getByRole('img', { name: 'Build the documentation' })).toBeVisible();
   await context.close();
 });

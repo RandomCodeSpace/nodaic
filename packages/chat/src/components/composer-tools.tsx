@@ -1,8 +1,7 @@
 'use client';
 
-import { IconButton, Menu } from '@nodaic/ui';
+import { MoreIcon, IconButton, Menu } from '@nodaic/ui';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { MoreIcon } from './icons.tsx';
 import { useChatWords } from './words.tsx';
 
 export interface ComposerTool {

@@ -25,7 +25,7 @@ import {
   Workspace,
 } from '../src/index.ts';
 import './escape.css';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { setLook } from './setup.ts';
 
 const nothing = (): void => undefined;
@@ -125,6 +125,17 @@ const windows: Record<string, [(props: Around) => ReactElement, number, string]>
   ],
 };
 
+/** Escape closes the window. With text that is not saved, the windows for a form ask first, and "Discard" closes them. */
+async function leave(selector: string): Promise<void> {
+  await userEvent.keyboard('{Escape}');
+  if (/dialog|drawer|popover|reader/.test(selector)) {
+    await expect.element(page.getByRole('group', { name: 'Your text is not saved.' })).toBeVisible();
+    expect(has(selector)()).toBe(true);
+    await page.getByRole('button', { name: 'Discard' }).click();
+  }
+  await expect.poll(has(selector)).toBe(false);
+}
+
 const field = (): HTMLElement => {
   const element = document.querySelector<HTMLElement>('[data-inner], [aria-label="Inner"], .nd-date-button');
   if (!element) throw new Error('No field');
@@ -207,7 +218,6 @@ const inner: Record<string, Inner> = {
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(1000, 700);
 });
 
@@ -261,8 +271,7 @@ describe.each(Object.entries(windows))('in a %s', (_, [Window, width, selector])
       } else if (isFar && name.includes('Select')) field().focus();
       expect(isInside()).toBe(true);
       // The next one is for the window.
-      await userEvent.keyboard('{Escape}');
-      await expect.poll(has(selector)).toBe(false);
+      await leave(selector);
     },
   );
 });
@@ -290,8 +299,7 @@ describe.runIf(pickers.length > 0)('a field of the browser with a picker', () =>
     }
     expect(isOpen()).toBe(false);
     expect(has('.nd-dialog')()).toBe(true);
-    await userEvent.keyboard('{Escape}');
-    await expect.poll(has('.nd-dialog')).toBe(false);
+    await leave('.nd-dialog');
   });
 });
 
@@ -315,6 +323,7 @@ test.runIf(opensLists)(
     await wait(200);
     expect(document.querySelector<HTMLInputElement>('[aria-label="Written"]')?.value).toBe('A long text');
     history.back();
+    await page.getByRole('button', { name: 'Discard' }).click();
     await expect.poll(has('.nd-dialog')).toBe(false);
   },
 );

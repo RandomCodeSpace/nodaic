@@ -1,0 +1,592 @@
+/* A choice with values: a list, the values of the chosen option beside it, and settings for all options below both. */
+@layer nodaic.parts {
+  .nd-choice-menu {
+    display: flex;
+    flex-direction: column;
+    inline-size: 37rem;
+    max-inline-size: var(--available-width);
+    max-block-size: var(--available-height) !important;
+    font-size: var(--nd-text-m);
+    line-height: var(--nd-text-m-line);
+    /* Only in a window with very little height. Before that, the list scrolls. */
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+
+    /* One column */
+    &[data-one] {
+      inline-size: 22.5rem;
+    }
+  }
+
+  .nd-modal.nd-choice-menu {
+    gap: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    max-block-size: calc(var(--nd-room, 100dvh) - max(2rem, env(safe-area-inset-top) + 0.5rem)) !important;
+
+    & > .nd-modal-handle {
+      margin: 0;
+    }
+  }
+
+  /* `--nd-cm-…` are the lines that the menu needs at most, from the script. So it never changes its size while it is open. */
+  .nd-cm-body {
+    --nd-cm-all: calc(
+      var(--nd-cm-rows, 0) * var(--nd-row) + var(--nd-cm-heads, 0) * 1.875rem -
+        min(var(--nd-cm-heads, 0), 1) * 0.25rem + var(--nd-cm-marks, 0) * var(--nd-cm-more)
+    );
+    /* For a finger, a line with a mark is 44 px high, so that the mark takes nothing from the controls around it. */
+    --nd-cm-more: 0rem;
+    display: grid;
+    flex: 0 1 auto;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-block-size: 11rem;
+    overflow: clip;
+
+    @media (pointer: coarse) {
+      --nd-cm-more: 1.125rem;
+    }
+
+    &[data-side] {
+      grid-template-columns: minmax(0, 1fr) 14.75rem;
+
+      /* The room for the option with the most values */
+      &::after {
+        content: '';
+        grid-area: 1 / 2;
+        block-size: calc(
+          0.75rem + var(--nd-cm-values, 0) * var(--nd-row) + var(--nd-cm-sets, 0) *
+            (2.625rem + var(--nd-cm-more)) - 0.5rem + var(--nd-cm-reasons, 0) * 1.25rem
+        );
+        pointer-events: none;
+      }
+    }
+  }
+
+  .nd-cm-main {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    padding: 0.375rem;
+  }
+
+  .nd-search.nd-cm-search {
+    flex: none;
+    margin-block-end: 0.25rem;
+
+    /* The text cursor shows the focus, and the line around a row shows what the keys went to. */
+    & > .nd-input {
+      background: var(--nd-field-fill);
+      box-shadow: none;
+      outline: 0;
+    }
+  }
+
+  .nd-cm-list {
+    position: relative;
+    /* A title and 8.5 rows: the half one says that more follow. Beside many values, it takes all the height there is. */
+    flex: 1 1 auto;
+    block-size: min(18.625rem, var(--nd-cm-all));
+    min-block-size: 0;
+    max-block-size: var(--nd-cm-all);
+    outline: 0;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+
+    /* All rows of a sheet, and the values of one of them. It gets lower before the settings do. */
+    &[data-sheet] {
+      flex-grow: 0;
+      max-block-size: none;
+      block-size: calc(
+        var(--nd-cm-all) + var(--nd-cm-sets, 0) * 3.125rem + min(var(--nd-cm-sets, 0), 1) * 0.5rem +
+          var(--nd-cm-above, 0) * 0.875rem + var(--nd-cm-high, 0) * var(--nd-cm-more) * 2
+      );
+    }
+  }
+
+  /* It takes no room: it stands in the empty list, which keeps its size and lies over it. */
+  .nd-cm-none {
+    display: block;
+    flex: none;
+    block-size: 2.25rem;
+    margin-block-end: -2.25rem;
+    padding: 0.875rem 0.5rem 0;
+    color: var(--nd-dim);
+  }
+
+  .nd-cm-group {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.5rem;
+    block-size: 1.875rem;
+    /* Its end is the end of the quiet words. */
+    padding-block-end: 0.125rem;
+    padding-inline: 0.5rem 2rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-weight: var(--nd-weight-medium);
+    line-height: 1.125rem;
+    white-space: nowrap;
+
+    .nd-cm-list > :first-child > & {
+      block-size: 1.625rem;
+    }
+
+    @media (pointer: coarse) {
+      .nd-cm-list &[data-info] {
+        align-items: center;
+        block-size: 2.75rem;
+        padding-block-end: 0;
+      }
+    }
+  }
+
+  .nd-cm-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--nd-row);
+    /* The room for the mark of the choice */
+    padding-inline: 0.5rem 2rem;
+    border-radius: var(--nd-radius-m);
+    outline: 0;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    @media (hover: hover) {
+      &:hover:not([aria-disabled='true']) {
+        background: var(--nd-fill);
+      }
+    }
+
+    &[data-on] {
+      padding-inline-end: 0.5rem;
+      background: var(--nd-highlight) !important;
+    }
+
+    /* What the keys went to, in the list and beside it */
+    &[data-active],
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    &[aria-disabled='true'] {
+      color: var(--nd-off);
+      cursor: default;
+
+      @media (forced-colors: active) {
+        color: GrayText;
+      }
+    }
+
+    @media (forced-colors: active) {
+      /* There is no ground that says it. */
+      &[data-on]:not([data-active], :focus-visible) {
+        outline: 1px solid Highlight;
+        outline-offset: -1px;
+      }
+
+      &[data-active],
+      &:focus-visible {
+        outline-color: Highlight;
+      }
+    }
+  }
+
+  .nd-cm-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.125rem;
+
+    /* Also a picture of a different library, which has a size of its own */
+    & > :is(svg, img) {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+  }
+
+  .nd-cm-name,
+  .nd-cm-group-name {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+    white-space: nowrap;
+  }
+
+  .nd-cm-name {
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-ink);
+
+    .nd-cm-row[aria-disabled='true'] > & {
+      color: inherit;
+    }
+  }
+
+  .nd-cm-hit {
+    text-decoration: underline 2px var(--nd-link);
+    text-underline-offset: 3px;
+  }
+
+  .nd-cm-mark {
+    display: flex;
+    flex: none;
+    margin-inline-start: -0.125rem;
+    color: var(--nd-dim);
+
+    & > .nd-icon {
+      font-size: 0.75rem;
+    }
+
+    & > svg {
+      inline-size: 0.75rem;
+      block-size: 0.75rem;
+    }
+  }
+
+  .nd-cm-hint {
+    /* It gets shorter before the name does. */
+    flex: 0 9999 auto;
+    min-inline-size: 0;
+    margin-inline-start: auto;
+    padding-block-start: var(--nd-nudge);
+    overflow: hidden;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--nd-text-s-line);
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+    white-space: nowrap;
+
+    .nd-cm-row[aria-disabled='true'] > & {
+      color: inherit;
+    }
+  }
+
+  .nd-cm-check {
+    margin-inline-start: auto;
+    color: var(--nd-accent);
+
+    .nd-cm-hint + & {
+      margin-inline-start: 0;
+    }
+
+    @media (forced-colors: active) {
+      color: Highlight;
+    }
+  }
+
+  .nd-cm-row > .nd-cm-lock {
+    font-size: 0.8125rem;
+  }
+
+  /* A value with a long reason: the name has its line, and the reason stands below it with all its words. */
+  .nd-cm-row[data-long] {
+    display: grid;
+    grid-template: var(--nd-row) auto / auto minmax(0, 1fr) auto;
+    padding-inline-end: 0.5rem;
+    padding-block-end: 0.25rem;
+    row-gap: 0;
+
+    & > .nd-cm-hint {
+      grid-area: 2 / 2 / auto / -1;
+      margin: -0.25rem 0 0;
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    & > .nd-cm-check {
+      grid-area: 1 / 3;
+    }
+  }
+
+  .nd-cm-foot {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    column-gap: 0.375rem;
+    margin-block-start: auto;
+    padding: 0.5rem 0.5rem 0.25rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+
+    /* The area of a link for a finger ends in the menu. */
+    @media (pointer: coarse) {
+      padding-block-end: 0.4375rem;
+    }
+  }
+
+  .nd-cm-side {
+    grid-area: 1 / 2;
+    min-inline-size: 0;
+    padding: 0.375rem;
+    border-inline-start: 1px solid var(--nd-line);
+    outline: 0;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+
+  .nd-cm-set + .nd-cm-set {
+    margin-block-start: 0.5rem;
+  }
+
+  .nd-cm-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    block-size: 2rem;
+    margin-block-end: 0.125rem;
+    padding-inline: 0.5rem;
+
+    @media (pointer: coarse) {
+      &[data-info] {
+        block-size: 2.75rem;
+      }
+    }
+  }
+
+  .nd-cm-label {
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-ink);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-strong);
+
+    .nd-cm-off & {
+      color: inherit;
+    }
+  }
+
+  .nd-cm-of {
+    /* It gets shorter before the name of the value does. */
+    flex: 0 999 auto;
+    min-inline-size: 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+  }
+
+  .nd-cm-title > :is(.nd-cm-label, .nd-cm-of) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Directly after the name, and what follows stays at the end. */
+  :is(.nd-cm-title, .nd-cm-group) > .nd-info {
+    inset-block-start: 0;
+    margin-inline: -0.5rem auto;
+  }
+
+  /* A control is near above it and below it. */
+  :is(.nd-cm-title, .nd-cm-group, .nd-cm-cell) > .nd-info::after {
+    inset-block: -0.625rem;
+  }
+
+  /* Its line is 18 px, and it stands at the end. */
+  .nd-cm-group > .nd-info {
+    margin-block-end: -0.1875rem;
+
+    @media (pointer: coarse) {
+      margin-block-end: -0.5rem;
+    }
+  }
+
+  .nd-cm-note,
+  .nd-cm-warning {
+    display: block;
+    margin: 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+    text-wrap: pretty;
+  }
+
+  .nd-cm-side > .nd-cm-note {
+    padding: 0.25rem 0.5rem 0.5rem;
+  }
+
+  .nd-cm-warning {
+    display: flex;
+    gap: 0.375rem;
+    padding-block-start: 0.25rem;
+    color: var(--nd-warning-text);
+
+    & > .nd-icon {
+      margin-block-start: 0.125rem;
+      font-size: 0.875rem;
+    }
+  }
+
+  /* The values below an option. They start where its name starts. */
+  .nd-cm-cells {
+    display: grid;
+    gap: 0.375rem;
+    padding-block: 0.25rem 0.5rem;
+    padding-inline: 2.125rem 0.5rem;
+  }
+
+  .nd-cm-cell {
+    display: grid;
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+
+    /* The marks stand in one column, so all choices start at one edge. */
+    .nd-cm-cells[data-info]:not([data-above]) > & {
+      grid-template-columns: 3.75rem 1.5rem minmax(0, 1fr);
+      column-gap: 0.25rem;
+
+      & > :is(.nd-segmented, .nd-cm-note) {
+        grid-column: 3;
+      }
+
+      & > .nd-info {
+        margin-inline: 0;
+
+        /* Over the name, because the choices begin at its end */
+        &::after {
+          inset-inline: -1.25rem 0;
+        }
+      }
+    }
+
+    /* All are equally wide, but no word is cut for that. */
+    & > .nd-segmented > .nd-segment {
+      min-inline-size: max-content;
+    }
+
+    .nd-cm-cells[data-above] > & {
+      grid-template-columns: fit-content(calc(100% - 1.75rem)) minmax(0, 1fr);
+      column-gap: 0;
+
+      & > :is(.nd-segmented, .nd-cm-note) {
+        grid-column: 1 / -1;
+      }
+
+      @media (pointer: coarse) {
+        & > .nd-info {
+          margin-block: 0.5625rem;
+        }
+      }
+    }
+
+    & > .nd-cm-note {
+      grid-column: 2;
+    }
+  }
+
+  .nd-cm-cell-name {
+    overflow: hidden;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+    text-overflow: ellipsis;
+  }
+
+  .nd-cm-settings {
+    flex: none;
+    padding: 0.5rem 0.875rem 0.625rem;
+    border-block-start: 1px solid var(--nd-line);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+
+    @media (hover: hover) and (pointer: fine) {
+      --nd-control: 1.75rem;
+    }
+
+    @media (pointer: coarse) {
+      padding-block-end: 0.8125rem;
+    }
+  }
+
+  .nd-cm-setting + .nd-cm-setting {
+    margin-block-start: 0.5rem;
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid var(--nd-line-row);
+  }
+
+  .nd-cm-setting > .nd-choice {
+    &:not([data-info]) .nd-cm-label {
+      margin-inline-end: 0.25rem;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      min-block-size: 1.25rem;
+    }
+  }
+
+  .nd-cm-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+    min-block-size: 1.25rem;
+
+    /* In a sheet, the choices have the complete width. */
+    & > .nd-segmented[data-wide] {
+      flex: 1 0 100%;
+    }
+
+    @media (pointer: coarse) {
+      &[data-info] > .nd-cm-label {
+        line-height: 2.625rem;
+      }
+    }
+  }
+
+  .nd-cm-line + .nd-cm-note {
+    padding-block-start: 0.25rem;
+  }
+
+  .nd-cm-actions {
+    display: flex;
+    gap: 0.875rem;
+    margin-inline-start: auto;
+  }
+
+  .nd-cm-word {
+    display: flex;
+    align-items: center;
+    gap: 0.3125rem;
+
+    & > .nd-icon {
+      font-size: 0.875rem;
+    }
+  }
+
+  /*
+   * In a sheet, a person presses beside it or pulls it down. With the keys, the button shows while it has the focus. The
+   * focus goes to it from a hidden stop, and then Safari does not match `:focus-visible`.
+   */
+  .nd-cm-close {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.5rem;
+    z-index: 1;
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+
+    &:not(:focus) {
+      inline-size: 1px;
+      min-inline-size: 0;
+      block-size: 1px;
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      clip: rect(0 0 0 0);
+      overflow: clip;
+    }
+  }
+}

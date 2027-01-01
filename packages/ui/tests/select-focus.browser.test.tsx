@@ -15,7 +15,7 @@ import {
   Select,
   TextInput,
 } from '../src/index.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { setLook } from './setup.ts';
 
 const options = ['One', 'Two', 'Three'].map((label) => ({ value: label, label }));
@@ -88,7 +88,6 @@ const ways: Record<string, readonly [close: () => Promise<void>, next: 'list' | 
 
 beforeEach(() => {
   setLook('paper', 'light');
-  movement('0s');
 });
 
 // The other browsers show the list of the system, and the focus never leaves the field.

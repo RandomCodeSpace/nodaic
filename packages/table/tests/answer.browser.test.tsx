@@ -262,8 +262,9 @@ describe('the card', () => {
     );
     if (!same) throw new Error('No Table');
     const [ours, theirs] = [getComputedStyle(card()), getComputedStyle(same)];
-    for (const key of ['backgroundColor', 'boxShadow', 'borderRadius'] as const)
-      expect(ours[key]).toBe(theirs[key]);
+    for (const key of ['backgroundColor', 'borderRadius'] as const) expect(ours[key]).toBe(theirs[key]);
+    // The edge is above the head.
+    expect(getComputedStyle(card(), '::after').boxShadow).toBe(theirs.boxShadow);
     expect(ours.backgroundColor).toMatch(/^rgb\(/);
     expect(ours.getPropertyValue('corner-shape')).toBe(theirs.getPropertyValue('corner-shape'));
     // The head and the band behind it have one closed color, so there is no seam between two cells.
@@ -394,7 +395,7 @@ describe('the button in a head', () => {
     await render(<Files />);
     const before = boxes();
     const icon = (): string =>
-      getComputedStyle(mark('Size').element().querySelector('svg') ?? document.body).visibility;
+      getComputedStyle(mark('Size').element().querySelector('.nd-icon') ?? document.body).visibility;
     expect(icon()).toBe('hidden');
     await page.getByRole('columnheader', { name: 'Size' }).hover();
     await expect.poll(icon).toBe('visible');
@@ -805,17 +806,21 @@ test('from right to left, the button is on the other side, and the bars start th
   const range = document.createRange();
   range.selectNodeContents(head.firstChild ?? head);
   expect(button?.right).toBeLessThanOrEqual(range.getBoundingClientRect().left + 1);
-  const [track, value] = [...document.querySelectorAll('.nd-cell-bar rect')].map((part) =>
-    part.getBoundingClientRect(),
-  );
-  expect(value?.right).toBeCloseTo(track?.right ?? 0, 0);
+  // The drawing is the one of a text from left to right, in a mirror.
+  const cell = document.querySelector('[data-nd-share]');
+  if (!cell) throw new Error('No bar');
+  expect(getComputedStyle(cell, '::after').scale).toBe('-1 1');
 });
 
 test('the bars have one zero, and a negative one goes to the other side', async () => {
   await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));
   const bars = [...document.querySelectorAll('tr[data-row]')].map((row) => {
-    const value = row.querySelectorAll('td')[1]?.querySelectorAll('rect')[1]?.getBoundingClientRect();
-    return value ? [value.left, value.right] : [];
+    const cell = row.querySelectorAll('td')[1];
+    // The bar is a background, so it costs no element.
+    expect(cell?.children).toHaveLength(0);
+    return ['from', 'to'].map((end) =>
+      Number.parseFloat(cell?.style.getPropertyValue(`--nd-share-${end}`) ?? ''),
+    );
   });
   const [minus, plus, zero, less] = bars;
   expect(minus?.[1]).toBeCloseTo(plus?.[0] ?? 0, 0);
@@ -828,7 +833,7 @@ test('a state has a word and an icon, and a path breaks only after a "/"', async
   await page.viewport(390, 800);
   await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));
   await expect.element(page.getByText('Failed')).toBeVisible();
-  expect(document.querySelectorAll('.nd-cell-state svg')).toHaveLength(4);
+  expect(document.querySelectorAll('[data-nd-state] > .nd-icon')).toHaveLength(4);
   for (const piece of document.querySelectorAll('.nd-cell-piece'))
     expect(piece.getClientRects()).toHaveLength(1);
 });
@@ -1012,4 +1017,12 @@ test('the number of a line stays with the name of its file', async () => {
     expect(number.getClientRects()).toHaveLength(1);
     expect(number.getBoundingClientRect().left - cell.left).toBeGreaterThan(60);
   }
+});
+
+test('without controls, the heads have only their words', async () => {
+  await render(
+    inText(<AnswerTable caption="Runs" controls={false} columns={['Name', 'Lines']} rows={[['a', '1']]} />),
+  );
+  expect(document.querySelectorAll('.nd-answer button')).toHaveLength(0);
+  expect(document.querySelectorAll('.nd-answer th > *')).toHaveLength(0);
 });

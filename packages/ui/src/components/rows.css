@@ -1,0 +1,1256 @@
+/*
+ * A list from data. Each row has a fixed height, and no state changes it. A row is a few boxes in one flexible line that
+ * goes on to a second one, because each box around them is one more element in each row of a long list.
+ * TRAP: `opacity`, a clip and a transform are pieces that the browser goes through for each picture. A row has only the cuts of
+ * its texts.
+ */
+
+/*
+ * The ground that the pointer gives to a row. Each part in the row would inherit a normal variable, so each move of the pointer
+ * would make a new style for all of them. Only the toolbar asks for it.
+ */
+@property --nd-items-over {
+  syntax: '*';
+  inherits: false;
+}
+
+@layer nodaic.parts {
+  .nd-items {
+    overflow: hidden auto;
+    flex: 1;
+    box-sizing: border-box;
+    min-block-size: 0;
+    block-size: 100%;
+    padding: 0.375rem 0.5rem 0.5rem;
+    overscroll-behavior: contain;
+    /* A ground without a hole lets the browser keep sharp letters while the list scrolls. */
+    background: var(--nd-surface);
+    color: var(--nd-text);
+    font: var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
+    outline: 0;
+    scroll-padding: 0.375rem 0.5rem 0.5rem;
+    scrollbar-width: thin;
+
+    /* The rows give the height, and the application gives its limit. */
+    &[data-fits] {
+      flex: 0 1 auto;
+      block-size: auto;
+    }
+
+    /* In a column with a second list, some rows stay in view. Then the column scrolls. */
+    .nd-pane-body > &[data-fits='few'] {
+      flex: none;
+    }
+
+    .nd-pane-body > &[data-fits='many'] {
+      min-block-size: 10rem;
+    }
+  }
+
+  .nd-items-list {
+    display: flow-root;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nd-items-empty {
+    padding: 0.375rem 0.625rem;
+    color: var(--nd-dim);
+  }
+
+  .nd-items-ground {
+    padding-block: 0.375rem;
+
+    /* The card before it leaves the space for both. The engine needs the same height for a card in each place. */
+    &[data-tight] {
+      padding-block-start: 0;
+    }
+
+    &[data-kind='tray'] {
+      padding-block: 0 0.625rem;
+    }
+  }
+
+  .nd-items-inner {
+    margin: 0;
+    padding: 0.25rem;
+    border-radius: var(--nd-radius-l);
+    list-style: none;
+
+    /* One ground with a line around it. The rows in it stand in the same columns as the others. */
+    .nd-items-ground[data-kind='card'] > & {
+      --nd-surface: var(--nd-raised);
+      padding: 0;
+      border: 1px solid var(--nd-line);
+      background: var(--nd-surface);
+    }
+
+    :is(.nd-modal, .nd-popup, .nd-card) .nd-items-ground[data-kind='card'] > & {
+      --nd-surface: var(--nd-step-one, var(--nd-nested));
+      background: var(--nd-surface);
+    }
+
+    .nd-items-ground[data-kind='tray'] > & {
+      --nd-items-under: var(--nd-fill);
+      /* The pointer puts a second ground on this one. */
+      --nd-items-quiet: var(--nd-dim);
+      background: var(--nd-fill);
+    }
+  }
+
+  .nd-items-head {
+    padding-block-start: 0.5rem;
+    color: var(--nd-dim);
+
+    &[data-tight] {
+      padding-block-start: 0;
+    }
+  }
+
+  .nd-items-title {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 1.75rem;
+    margin: 0;
+    padding: var(--nd-nudge) 0.625rem 0;
+    border: 0;
+    border-radius: var(--nd-radius-m);
+    background: none;
+    color: inherit;
+    font: var(--nd-head-weight) var(--nd-head-size) / var(--nd-text-m-line) var(--nd-font);
+    letter-spacing: var(--nd-head-space);
+    text-align: start;
+    text-transform: var(--nd-head-case);
+    white-space: nowrap;
+
+    /* A group that folds is often a thing with a name, for example a project. Capitals would change the name. */
+    &:is(button) {
+      font-size: var(--nd-text-xs);
+      letter-spacing: normal;
+      text-transform: none;
+      cursor: pointer;
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--nd-fill);
+        }
+      }
+
+      @media (pointer: coarse) {
+        block-size: 2.75rem;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    & > .nd-icon {
+      font-size: 0.875rem;
+    }
+  }
+
+  .nd-items-count {
+    margin-inline-start: auto;
+    font-weight: normal;
+    font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The press, the arrow and the toolbar are in one grid. The toolbar lies over the end of the press. */
+  .nd-items-row {
+    --nd-items-indent: 0rem;
+    --nd-row-text: var(--nd-text-m-line);
+    /*
+     * With it, Chromium keeps the paint of each row, and a pointer that comes to a row paints only this one: 0.2 ms in place
+     * of 1.4 ms with 60 rows.
+     */
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: var(--nd-radius-m);
+
+    &[data-folds='start'] {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    /* The ground of the head ends at the line of the first row below it. */
+    &[data-folds='end'][data-open] {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+
+    &[data-child] {
+      border-block-start: 1px solid var(--nd-line-row);
+      border-radius: 0;
+
+      &:last-child {
+        border-end-start-radius: calc(var(--nd-radius-l) - 1px);
+        border-end-end-radius: calc(var(--nd-radius-l) - 1px);
+      }
+    }
+
+    &[data-level='1'] {
+      --nd-items-indent: 1.125rem;
+    }
+
+    &[data-level='2'] {
+      --nd-items-indent: 2.25rem;
+    }
+
+    &[data-level='3'] {
+      --nd-items-indent: 3.375rem;
+    }
+
+    &[data-level='4'] {
+      --nd-items-indent: 4.5rem;
+    }
+
+    &[data-level='5'] {
+      --nd-items-indent: 5.625rem;
+    }
+
+    &[data-level='6'] {
+      --nd-items-indent: 6.75rem;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        --nd-items-over: var(--nd-fill);
+        background: var(--nd-items-over);
+      }
+    }
+
+    &:active {
+      --nd-items-over: var(--nd-fill-hover);
+      background: var(--nd-items-over);
+    }
+
+    /* The row of an open context menu */
+    &[data-nd-area-open] {
+      --nd-items-over: var(--nd-highlight);
+      background: var(--nd-items-over);
+    }
+
+    &[data-current] {
+      --nd-items-over: var(--nd-row-selected);
+      background: var(--nd-items-over);
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: 0.3125rem;
+        inset-inline-start: 0.125rem;
+        inline-size: var(--nd-row-bar);
+        border-radius: 99rem;
+        background: var(--nd-accent);
+        pointer-events: none;
+
+        @media (forced-colors: active) {
+          inline-size: 0.1875rem;
+          background: Highlight;
+          forced-color-adjust: none;
+        }
+      }
+    }
+  }
+
+  /* The row and its content are one light card. Its first line is as high as before. */
+  .nd-items-row[data-opened] {
+    --nd-items-over: transparent;
+    --nd-items-under: transparent;
+    --nd-items-quiet: var(--nd-dim);
+    --nd-surface: var(--nd-raised);
+    --nd-open-start: calc(0.5rem + var(--nd-items-indent));
+    margin-block: 0.25rem 0.375rem;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-surface);
+    box-shadow: var(--nd-edge-raised);
+
+    @media (forced-colors: active) {
+      outline: 1px solid CanvasText;
+    }
+
+    &[data-opened='tile'] {
+      --nd-open-start: calc(2.75rem + var(--nd-items-indent));
+    }
+
+    /* In the column of the titles */
+    &[data-child] {
+      --nd-open-start: 2.75rem;
+      border-block-start: 0;
+    }
+  }
+
+  /* The head of a card is on the ground of a card already. */
+  .nd-items-ground[data-kind='card'] .nd-items-row[data-opened]:not([data-child]) {
+    margin-block: 0;
+    background: none;
+    box-shadow: none;
+    outline: 0;
+  }
+
+  /* The place of a row that left the list. It has the same height, so nothing below it moves. */
+  .nd-items-row[data-gone] {
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
+    column-gap: 0.75rem;
+    align-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    block-size: 2rem;
+    padding-inline: calc(0.5rem + var(--nd-items-indent)) 0.5rem;
+    background: var(--nd-fill);
+    color: var(--nd-dim);
+    white-space: nowrap;
+
+    /* The words are below the name, and the button is beside both. */
+    &[data-gone='lines'] {
+      grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+      block-size: 3.25rem;
+
+      & > .nd-icon,
+      & > svg,
+      & > .nd-button {
+        grid-row: 1 / span 2;
+      }
+
+      & > .nd-items-detail {
+        grid-area: 2 / 2;
+      }
+
+      & > .nd-button {
+        grid-column: 3;
+      }
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+
+    & > .nd-icon,
+    & > svg {
+      justify-self: center;
+      color: var(--nd-success-text);
+      font-size: 1.125rem;
+    }
+  }
+
+  .nd-items-press {
+    --nd-items-start: 0rem;
+    --nd-items-side: 0rem;
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: 1 / 1;
+    gap: 0 0.75rem;
+    align-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    block-size: 2rem;
+    margin: 0;
+    padding-block: var(--nd-nudge) 0;
+    padding-inline: calc(0.5rem + var(--nd-items-start) + var(--nd-items-indent))
+      calc(0.625rem + var(--nd-items-side));
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+
+    &:is(button, a) {
+      cursor: pointer;
+    }
+
+    /* A box that scrolls must not cut the ring. */
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    .nd-items-row[data-folds='start'] > & {
+      grid-column: 2;
+      padding-inline-start: var(--nd-items-start);
+    }
+
+    &[data-tile] {
+      --nd-items-start: 2.25rem;
+    }
+
+    /* The line around the card is in the place of one pixel. */
+    .nd-items-ground[data-kind='card'] & {
+      padding-inline: calc(0.4375rem + var(--nd-items-start) + var(--nd-items-indent))
+        calc(0.5625rem + var(--nd-items-side));
+    }
+
+    &[data-lines] {
+      block-size: 3.25rem;
+
+      /* All after it is on the second line. The parts are in the order of a screen reader. */
+      &::after {
+        content: '';
+        flex: 0 0 100%;
+        order: 1;
+      }
+    }
+
+    .nd-items-row[data-child] > & {
+      flex-wrap: nowrap;
+      /* With the line above it, the row has 32 px. */
+      block-size: calc(2rem - 1px);
+      font-size: var(--nd-text-s);
+
+      /* In the middle of the column of the tiles */
+      &::before {
+        content: '';
+        flex: none;
+        inline-size: var(--nd-items-point, 0.5rem);
+        block-size: var(--nd-items-point, 0.5rem);
+        margin-inline: calc((1.5rem - var(--nd-items-point, 0.5rem)) / 2);
+        border-radius: 50%;
+        background: var(--nd-tone-point, var(--nd-neutral-point));
+
+        @media (forced-colors: active) {
+          forced-color-adjust: none;
+        }
+      }
+    }
+
+    /* What waits for the person is a little larger, so it does not need its color. */
+    &[data-tone='attention'] {
+      --nd-items-point: 0.5625rem;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+
+    /* The arrow at the end is there all the time. */
+    .nd-items-row[data-folds='end']:not([data-open]) > & {
+      --nd-items-side: 1.375rem;
+    }
+
+    @media (pointer: coarse) {
+      .nd-items-row[data-folds='end'] > & {
+        --nd-items-side: 2.25rem;
+      }
+    }
+  }
+
+  /* It stands in the space at the start, in the middle of the row. The first line keeps its height. */
+  .nd-items-tile {
+    margin-block: -0.125rem;
+    margin-inline-start: calc(-1 * var(--nd-items-start));
+
+    .nd-items-press[data-lines] > & {
+      align-self: flex-start;
+      margin-block: 0.4375rem -0.6875rem;
+    }
+
+    /* A browser cuts each SVG at its edge, and each cut is one more piece in each picture. */
+    & > svg {
+      overflow: visible;
+    }
+  }
+
+  /*
+   * TRAP: a text that shrinks would go to the next line of the flexible box first. So these start with no width and grow.
+   * Each text has the direction of its words, or a long English title would lose its start in a page from right to left. It
+   * still begins at the side of the page.
+   */
+  .nd-items-name,
+  .nd-items-detail,
+  .nd-items-state {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+
+    &:is([dir='rtl'] *) {
+      text-align: right;
+    }
+
+    .nd-items-row[data-child] & {
+      flex: 0 1 auto;
+    }
+  }
+
+  /* This row has one line. Without room, the title and the reason both lose a part, and the title loses more. */
+  .nd-items-row[data-child] :is(.nd-items-detail, .nd-items-state) {
+    flex-shrink: 0.6;
+  }
+
+  .nd-items-row[data-child]
+    :is(.nd-items-name, .nd-items-detail, .nd-items-state)
+    + :is(.nd-items-last, .nd-items-end, .nd-items-time) {
+    margin-inline-start: auto;
+  }
+
+  .nd-items-name {
+    font-weight: 450;
+    line-height: var(--nd-row-text);
+
+    .nd-items-row:is([data-strong], [data-current], [data-opened]) > :where(.nd-items-press) > & {
+      color: var(--nd-ink);
+      font-weight: 650;
+    }
+
+    .nd-items-row[data-child] & {
+      color: var(--nd-ink);
+      font-weight: var(--nd-weight-medium);
+    }
+
+    .nd-items-row[data-gone] > & {
+      color: inherit;
+      font-weight: var(--nd-weight);
+    }
+  }
+
+  .nd-items-detail,
+  .nd-items-state {
+    color: var(--nd-items-quiet, var(--nd-row-quiet));
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+
+    .nd-items-press[data-lines] > & {
+      order: 2;
+    }
+
+    /* Its own direction can be the other one. */
+    .nd-items-row[data-child] & {
+      margin-left: -0.25rem;
+    }
+
+    [dir='rtl'] .nd-items-row[data-child] & {
+      margin-left: 0;
+      margin-right: -0.25rem;
+    }
+  }
+
+  .nd-items-state {
+    .nd-items-press:is([data-tone='work'], [data-tone='danger'], [data-tone='attention']) > & {
+      color: var(--nd-tone-text);
+    }
+
+    .nd-items-press[data-tone='attention'] > & {
+      font-weight: 550;
+    }
+
+    /* It always stands still, as a `Dot` with the tone `work`. It is cut together with the words. */
+    .nd-items-press[data-lines] > &::before {
+      content: '';
+      display: inline-block;
+      inline-size: var(--nd-items-point, 0.5rem);
+      block-size: var(--nd-items-point, 0.5rem);
+      margin-inline-end: calc(0.9375rem - var(--nd-items-point, 0.5rem));
+      border-radius: 50%;
+      background: var(--nd-tone-point);
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+      }
+    }
+  }
+
+  /*
+   * The words go the other way than the page: the point is still at the side of the page. TRAP: the build tools of an
+   * application change `:dir()` into a list of languages, so the direction is in the attribute.
+   */
+  .nd-items-press[data-lines] > .nd-items-state[dir='rtl']:not([dir='rtl'] *),
+  [dir='rtl'] .nd-items-press[data-lines] > .nd-items-state[dir='ltr'] {
+    position: relative;
+    padding-inline-end: 0.9375rem;
+
+    &::before {
+      position: absolute;
+      inset-block-start: calc(50% - var(--nd-items-point, 0.5rem) / 2);
+      inset-inline-end: 0;
+      margin: 0;
+    }
+  }
+
+  .nd-items-more {
+    color: var(--nd-items-quiet, var(--nd-row-quiet));
+    font-weight: var(--nd-weight);
+  }
+
+  .nd-items-end,
+  .nd-items-time {
+    flex: none;
+    color: var(--nd-items-quiet, var(--nd-row-quiet));
+    font-size: var(--nd-text-xs);
+    line-height: var(--nd-row-text);
+  }
+
+  .nd-items-last {
+    display: flex;
+    flex: none;
+    gap: 0.25rem;
+    align-items: center;
+    margin-inline-start: -0.25rem;
+    color: var(--nd-items-quiet, var(--nd-row-quiet));
+    font-size: var(--nd-text-xs);
+    line-height: var(--nd-text-s-line);
+
+    .nd-items-press[data-lines] > & {
+      order: 2;
+    }
+
+    & > .nd-segment-meter {
+      margin-inline-end: 0.125rem;
+      overflow: visible;
+    }
+
+    & > .nd-icon {
+      color: var(--nd-dim);
+      font-size: 0.8125rem;
+    }
+
+    /* TRAP: the bar is also an `svg`, and it has its own size. */
+    & > svg:not(.nd-segment-meter) {
+      flex: none;
+      overflow: visible;
+      inline-size: 0.8125rem;
+      block-size: 0.8125rem;
+      color: var(--nd-dim);
+    }
+
+    & > .nd-segment-meter + :where(svg, .nd-icon) {
+      margin-inline-start: 0.375rem;
+    }
+  }
+
+  /* On the ground of the chosen row, the quietest words need more contrast. */
+  .nd-items-row[data-current]
+    > :where(.nd-items-press)
+    :is(.nd-items-detail, .nd-items-more, .nd-items-last, .nd-items-end, .nd-items-time) {
+    color: var(--nd-dim);
+  }
+
+  .nd-items-fold {
+    display: grid;
+    grid-row: 1;
+    grid-column: 1;
+    place-items: center;
+    box-sizing: content-box;
+    inline-size: 1.75rem;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--nd-items-indent) 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: var(--nd-faint);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--nd-ink);
+      }
+
+      &:is(button):hover {
+        background: var(--nd-fill);
+      }
+    }
+
+    @media (pointer: coarse) {
+      inline-size: 2.75rem;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+      color: var(--nd-ink);
+    }
+
+    & > .nd-icon {
+      font-size: 0.875rem;
+    }
+
+    /* In a card, it lies over the end of the first line, after the buttons of the toolbar. */
+    .nd-items-row[data-folds='end'] > & {
+      place-self: start end;
+      box-sizing: border-box;
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      margin-block-start: 0.25rem;
+      margin-inline-end: 0.25rem;
+      padding: 0;
+      border-radius: var(--nd-radius-s);
+
+      @media (pointer: coarse) {
+        align-self: stretch;
+        inline-size: 2.75rem;
+        block-size: auto;
+        margin: 0;
+      }
+    }
+
+    .nd-items-row[data-child] > & {
+      margin-block-start: 0.1875rem;
+    }
+
+    /* An open card shows it only while a person uses the row. A screen reader always finds it. */
+    @media (hover: hover) and (pointer: fine) {
+      .nd-items-row[data-folds='end'][data-open]:not([data-nd-row-used], :hover) > &:not(:focus-visible) {
+        pointer-events: none;
+
+        & > .nd-icon {
+          visibility: hidden;
+        }
+      }
+
+      .nd-items-press:focus-visible ~ & > .nd-icon {
+        visibility: visible;
+      }
+    }
+  }
+
+  [dir='rtl'] .nd-items-row:not([data-open]) > .nd-items-fold > .nd-icon,
+  [dir='rtl'] .nd-items-title:not([aria-expanded='true']) > .nd-icon {
+    scale: -1 1;
+  }
+
+  /* What lies at the end of the first line makes room for the buttons. A screen reader still says it. */
+  .nd-items-row[data-nd-row-used] > :where(.nd-items-press) > :is(.nd-items-time, .nd-items-end),
+  .nd-items-row[data-nd-row-used] .nd-items-press:not([data-lines]) > .nd-items-last {
+    opacity: 0;
+    /* An invisible part still lies above the arrow and the buttons. */
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nd-items-row[data-folds='end'][data-open]:hover > .nd-items-press > .nd-items-time,
+    .nd-items-row[data-folds='end'][data-open] > .nd-items-press:focus-visible > .nd-items-time {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  .nd-items-row > .nd-row-tools {
+    position: static;
+    grid-area: 1 / 1;
+    gap: 0.125rem;
+    align-self: start;
+    justify-self: end;
+    margin-block-start: 0.25rem;
+    margin-inline-end: 0.25rem;
+    border-radius: var(--nd-radius-s);
+    /* With more than one button, it can lie over the end of the title. */
+    --nd-items-over: inherit;
+    background:
+      linear-gradient(var(--nd-items-over, transparent), var(--nd-items-over, transparent)),
+      linear-gradient(var(--nd-items-under, transparent), var(--nd-items-under, transparent)),
+      var(--nd-surface);
+
+    .nd-items-row[data-folds='start'] > & {
+      grid-column: 2;
+    }
+
+    .nd-items-row[data-folds='end'] > & {
+      margin-inline-end: 1.875rem;
+    }
+
+    .nd-items-row[data-child] > & {
+      margin-block-start: 0.1875rem;
+    }
+  }
+
+  /*
+   * A row that goes on over the page. The press is as wide as the row, and its first part has the width and the place of the
+   * row without the rest. The other words stand in it at fixed places, because a fixed place costs no layout of the row.
+   */
+  .nd-items[data-wide] {
+    /* `useWideWidth` writes only values that are different. */
+    --nd-items-narrow: 320px;
+    --nd-items-bar: 0px;
+    /* Below 57rem, the narrow ground fills the list. A box cannot ask for its own width in a `@container`. */
+    --nd-items-edge: max(var(--nd-items-narrow) - 1px, (57rem - 100%) * 99);
+    container: nd-items / inline-size;
+    /*
+     * The narrow ground is a column on the ground of the page, and not one gradient with two colors: that one costs 300 of
+     * 2,000 ms for 60 steps of a scroll. With `local`, the browser still has one closed picture to move.
+     */
+    background:
+      linear-gradient(var(--nd-surface) 0 0) 0 0 / var(--nd-items-edge) 100% no-repeat local,
+      linear-gradient(var(--nd-line) 0 0) var(--nd-items-edge) 0 / 1px 100% no-repeat local,
+      var(--nd-main);
+
+    &:is([dir='rtl'] *) {
+      background-position:
+        100% 0,
+        right var(--nd-items-edge) top 0;
+    }
+  }
+
+  /* The same as in `scroll-bar.css` */
+  @supports selector(::-webkit-scrollbar) {
+    @media (hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+      .nd-items[data-wide] {
+        --nd-items-bar: 8px;
+      }
+    }
+  }
+
+  .nd-items-line {
+    display: none;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+    text-align: left;
+    unicode-bidi: plaintext;
+
+    &:is([dir='rtl'] *) {
+      text-align: right;
+    }
+  }
+
+  .nd-items-word {
+    &[data-tone] {
+      color: var(--nd-tone-text);
+    }
+
+    &[data-tone='added'] {
+      color: var(--nd-added);
+      font-weight: 500;
+    }
+
+    &[data-tone='removed'] {
+      color: var(--nd-removed);
+      font-weight: 500;
+    }
+
+    &[data-strong] {
+      font-weight: 550;
+    }
+
+    &[data-strong]:not([data-tone]) {
+      color: var(--nd-ink);
+    }
+
+    &[data-code] {
+      color: var(--nd-text);
+      font-size: var(--nd-text-xs);
+      font-family: var(--nd-font-mono);
+    }
+  }
+
+  /* A browser makes one more style for each element that such a rule names. So it works only while there are marks. */
+  .nd-items[data-marks]
+    :is(
+      .nd-items-name,
+      .nd-items-detail,
+      .nd-items-state,
+      .nd-items-more,
+      .nd-items-line,
+      .nd-items-word
+    )::highlight(nd-items-found) {
+    color: var(--nd-ink);
+    text-decoration: underline 2px var(--nd-accent);
+    text-underline-offset: 3px;
+  }
+
+  .nd-items-slot {
+    display: none;
+    gap: 0.5rem;
+    align-items: center;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+    white-space: nowrap;
+
+    & > .nd-segment-meter {
+      overflow: visible;
+    }
+  }
+
+  .nd-items-meter {
+    display: flex;
+    gap: 0.375rem;
+    align-items: center;
+
+    /* The marks after it are a different thing. */
+    &:not(:last-child) {
+      margin-inline-end: 0.25rem;
+    }
+
+    & > .nd-segment-meter {
+      overflow: visible;
+    }
+  }
+
+  .nd-items-row[data-wide] > .nd-open-card {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  @container nd-items (inline-size >= 56rem) {
+    .nd-items-row[data-wide] {
+      /* The width of the narrow part, and the place and the width of the words */
+      --nd-items-own: calc(var(--nd-items-narrow) - 1rem - var(--nd-items-bar) - var(--nd-items-in, 0px) * 2);
+      --nd-items-at: calc(var(--nd-items-narrow) + 1rem - var(--nd-items-in, 0px));
+      --nd-items-far: calc(1rem - var(--nd-items-in, 0px));
+      --nd-items-space: 1.5rem;
+      --nd-items-do: 12.5rem;
+      --nd-items-ends: 5.5rem;
+      --nd-items-words: min(
+        56.25rem,
+        100% - var(--nd-items-at) - var(--nd-items-far) - 2 * var(--nd-items-space) - var(--nd-items-do) -
+          var(--nd-items-ends)
+      );
+      grid-template-columns: var(--nd-items-own) minmax(0, 1fr);
+
+      &[data-folds='start'] {
+        grid-template-columns:
+          auto calc(var(--nd-items-own) - var(--nd-items-arrow, 1.75rem) - var(--nd-items-indent))
+          minmax(0, 1fr);
+      }
+
+      /* A line between two rows, beside the narrow part. A row in a card has its line only in the narrow part. */
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: calc(var(--nd-items-at) - 0.5rem) calc(var(--nd-items-far) - 0.5rem);
+        border-block-start: 1px solid var(--nd-line-row);
+        pointer-events: none;
+      }
+
+      &:first-child::after,
+      &[data-current]::after {
+        display: none;
+      }
+
+      &[data-child] {
+        border-color: transparent;
+
+        &::after {
+          display: block;
+          inset-block-start: -1px;
+          inset-inline: 0 auto;
+          inline-size: var(--nd-items-own);
+        }
+      }
+    }
+
+    .nd-items-row[data-current] + .nd-items-row[data-wide]:not([data-child])::after,
+    .nd-items-head + .nd-items-row[data-wide]::after {
+      display: none;
+    }
+
+    @media (pointer: coarse) {
+      .nd-items-row[data-folds='start'][data-wide] {
+        --nd-items-arrow: 2.75rem;
+      }
+    }
+
+    .nd-items-row[data-wide] > .nd-items-press {
+      --nd-items-rest: calc(100% - var(--nd-items-own));
+      grid-column: 1 / -1;
+      padding-inline-end: calc(0.625rem + var(--nd-items-side) + var(--nd-items-rest));
+    }
+
+    .nd-items-ground[data-kind='card'] .nd-items-row[data-wide] > .nd-items-press {
+      padding-inline-end: calc(0.5625rem + var(--nd-items-side) + var(--nd-items-rest));
+    }
+
+    .nd-items-row[data-folds='start'][data-wide] > .nd-items-press {
+      --nd-items-rest: calc(
+        100% - var(--nd-items-own) + var(--nd-items-arrow, 1.75rem) + var(--nd-items-indent)
+      );
+      grid-column: 2 / -1;
+    }
+
+    .nd-items-line {
+      position: absolute;
+      inset-block-start: calc(0.4375rem + var(--nd-nudge) / 2);
+      inset-inline-start: var(--nd-items-at);
+      display: block;
+      inline-size: var(--nd-items-words);
+      overflow: hidden;
+      line-height: var(--nd-text-m-line);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &[data-at='second'],
+      &[data-at='last'] {
+        inset-block-start: calc(1.6875rem + var(--nd-nudge) / 2);
+        line-height: var(--nd-text-s-line);
+      }
+
+      &[data-at='only'] {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        line-height: 1.1875rem;
+      }
+
+      &[data-at='end'],
+      &[data-at='last'] {
+        inset-inline: auto var(--nd-items-far);
+        inline-size: auto;
+        max-inline-size: calc(var(--nd-items-ends) + var(--nd-items-space));
+      }
+
+      &[data-at='last'] {
+        font-size: var(--nd-text-xs);
+      }
+
+      .nd-items-row[data-child] & {
+        inset-block-start: 0;
+        display: block;
+        line-height: 1.9375rem;
+        white-space: nowrap;
+
+        @media (pointer: coarse) {
+          line-height: 2.75rem;
+        }
+      }
+    }
+
+    .nd-items-slot {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: calc(var(--nd-items-at) + var(--nd-items-words) + var(--nd-items-space));
+      display: flex;
+      inline-size: var(--nd-items-do);
+      block-size: 3.25rem;
+      /* A press between the buttons is for the row. */
+      pointer-events: none;
+
+      & > .nd-button {
+        pointer-events: auto;
+      }
+
+      .nd-items-row[data-child] > & {
+        block-size: 1.9375rem;
+
+        @media (pointer: coarse) {
+          block-size: 2.75rem;
+        }
+      }
+    }
+
+    .nd-items-meter {
+      display: none;
+    }
+
+    /* What opens below a row lies on the ground of the page. Its first element is below the words, the next one below the buttons. */
+    .nd-items-row[data-opened][data-wide] {
+      --nd-surface: var(--nd-main);
+      margin-block: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+
+      & > .nd-open-card {
+        grid-template-columns: minmax(0, 56.25rem) var(--nd-items-do) minmax(var(--nd-items-ends), 1fr);
+        column-gap: var(--nd-items-space);
+        align-items: start;
+        padding-block: 0 0.75rem;
+        padding-inline: var(--nd-items-at) var(--nd-items-far);
+      }
+    }
+
+    /* The question is beside the title, and not below it. */
+    .nd-items-row[data-opened][data-wide]:not([data-strong], [data-current])
+      > .nd-items-press
+      > .nd-items-name {
+      color: inherit;
+      font-weight: 450;
+    }
+
+    /* The words beside it have the color. */
+    .nd-items-row[data-wide] > .nd-items-press[data-lines][data-tone] > .nd-items-state {
+      color: var(--nd-items-quiet, var(--nd-row-quiet));
+      font-weight: var(--nd-weight);
+    }
+
+    /* The ground of a card or a tray is only behind the narrow part. */
+    .nd-items[data-wide] > .nd-items-list > .nd-items-ground {
+      --nd-items-in: 1px;
+      position: relative;
+
+      &[data-kind='tray'] {
+        --nd-items-in: 0.25rem;
+      }
+
+      & > .nd-items-inner {
+        position: relative;
+        border-color: transparent;
+        background: none;
+
+        &::before {
+          content: '';
+          position: absolute;
+          inset-block: -1px;
+          inset-inline-start: -1px;
+          box-sizing: border-box;
+          inline-size: calc(var(--nd-items-narrow) - 1rem - var(--nd-items-bar));
+          border: 1px solid var(--nd-line);
+          border-radius: inherit;
+          background: var(--nd-surface);
+        }
+      }
+
+      &[data-kind='tray'] > .nd-items-inner::before {
+        inset-block: 0;
+        inset-inline-start: 0;
+        border: 0;
+        background: var(--nd-fill);
+      }
+
+      /* The line above a card, as above a row */
+      &:not(:first-child)::after {
+        content: '';
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: calc(var(--nd-items-narrow) + 0.5rem) 0.5rem;
+        border-block-start: 1px solid var(--nd-line-row);
+      }
+    }
+
+    .nd-items[data-wide] .nd-items-title {
+      inline-size: calc(var(--nd-items-narrow) - 1rem - var(--nd-items-bar));
+    }
+
+    .nd-items-row[data-gone][data-wide] {
+      isolation: isolate;
+      padding-inline-end: calc(0.5rem + 100% - var(--nd-items-own));
+      background: none;
+
+      &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: var(--nd-items-own);
+        border-radius: var(--nd-radius-m);
+        background: var(--nd-fill);
+      }
+
+      & > .nd-button {
+        position: absolute;
+        grid-area: auto;
+        inset-block-start: calc(50% - 0.875rem);
+        inset-inline-start: calc(var(--nd-items-at) + var(--nd-items-words) + var(--nd-items-space));
+      }
+    }
+  }
+
+  @container nd-items (56rem <= inline-size < 80rem) {
+    .nd-items-row[data-wide] {
+      --nd-items-space: 1rem;
+      --nd-items-do: 11.5rem;
+      --nd-items-ends: 4.5rem;
+    }
+  }
+
+  /* Without room beside a row, what waits for the person stands below its title: all words, and buttons for a finger. */
+  @container nd-items (inline-size < 56rem) {
+    .nd-items-row:is([data-wide='buttons'], [data-wide='asks']) > .nd-items-press {
+      flex-wrap: wrap;
+      block-size: auto;
+      min-block-size: 0;
+      padding-block: calc(0.4375rem + var(--nd-nudge)) 0.625rem;
+
+      &[data-lines] > :is(.nd-items-detail, .nd-items-last) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        clip-path: inset(50%);
+      }
+
+      & > .nd-items-line:is([data-at='only'], [data-at='first'], [data-at='second']) {
+        display: block;
+        flex: 0 0 100%;
+        order: 3;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+    }
+
+    /* The button begins where the press ends, and its area for a finger is 3 px higher than the button. */
+    .nd-items-row[data-wide='buttons'] > .nd-items-press {
+      padding-block-end: 0.4375rem;
+    }
+
+    /* Other work says what it does now, in the place of its state and in one line. */
+    .nd-items-row[data-wide='state']
+      > .nd-items-press
+      > .nd-items-line:is([data-at='only'], [data-at='first']) {
+      display: block;
+      flex: 1 1 0;
+      order: 2;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* The marks stay at the end of the line. */
+    .nd-items-row[data-wide='state'] > .nd-items-press > .nd-items-last {
+      order: 3;
+    }
+
+    .nd-items-row:is([data-wide='buttons'], [data-wide='asks'], [data-wide='state']) > .nd-items-press {
+      /* The first of the words says it. A screen reader still has the name of the state. */
+      &[data-lines] > .nd-items-state {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        clip-path: inset(50%);
+      }
+
+      &[data-lines][data-tone] > .nd-items-line:is([data-at='only'], [data-at='first'])::before {
+        content: '';
+        display: inline-block;
+        inline-size: var(--nd-items-point, 0.5rem);
+        block-size: var(--nd-items-point, 0.5rem);
+        margin-inline-end: calc(0.9375rem - var(--nd-items-point, 0.5rem));
+        border-radius: 50%;
+        background: var(--nd-tone-point);
+
+        @media (forced-colors: active) {
+          forced-color-adjust: none;
+        }
+      }
+    }
+
+    .nd-items-row[data-child][data-wide='buttons'] > .nd-items-press > .nd-items-line {
+      padding-inline-start: 2.25rem;
+    }
+
+    .nd-items-slot[data-buttons] {
+      grid-column: 1 / -1;
+      display: flex;
+      padding-inline: calc(0.5rem + var(--nd-items-indent)) 0.625rem;
+      padding-block: 0.1875rem 0.625rem;
+
+      .nd-items-press[data-tile] ~ &,
+      .nd-items-row[data-child] > & {
+        padding-inline-start: calc(2.75rem + var(--nd-items-indent));
+      }
+
+      & > .nd-button {
+        flex: 1;
+        min-block-size: 2.5rem;
+      }
+    }
+  }
+}

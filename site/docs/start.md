@@ -108,6 +108,31 @@ the margin.
 
 A component does not accept `style`, and CSS for its design does nothing, also with `!important`.
 
+## Keep a page for its next visit
+
+React 19 can hide a part and keep it: put it in `<Activity mode="hidden">`. The components are made for this. When the part shows
+again:
+
+- A list, a conversation and a file view have the same place and the same open parts. A conversation that was at its end is at its
+  new end.
+- What was open above the page is closed: a menu, a popover, a tooltip, a window. It closes when the part is hidden, and
+  `onOpenChange` says it with the reason `hidden`. A window with words that are not saved stays open.
+- Nothing takes the focus, and nothing is measured before the part has a size. Your application can also take the box of the
+  part out of the page in this time.
+
+Without `Activity`, `hidden` on an element around the part keeps the places too. React does not know then that nobody sees the
+part, so what is open above the page stays open. Put `Covered` around the page and say when it is covered:
+
+```tsx
+<Covered value={covered}>
+  <div className={covered ? 'page behind' : 'page'}>{page}</div>
+</Covered>
+```
+
+`Covered` has no element, and nothing runs when the page shows again. So it is also for a page that stays ready behind a different
+one with `content-visibility: hidden`. It closes menus, popovers, tooltips and windows with the reason `hidden`. A panel of a
+`Workspace` in the page is a part of the page and stays.
+
 ## Know what works
 
 | Tool | Versions |

@@ -44,7 +44,7 @@ const colors = {
   accent: '--nd-accent',
   onData: '--nd-on-series',
 } as const;
-const toneNames = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
+const toneNames = ['neutral', 'info', 'work', 'success', 'warning', 'attention', 'danger'] as const;
 const seriesNames = Array.from({ length: 8 }, (_, at) => `--nd-data-${String(at + 1)}`);
 
 /** `probe` is an empty element with the class `nd-chart-probe`. The browser calculates each color for its scheme. */
@@ -69,9 +69,8 @@ export function readTheme(probe: HTMLElement): Theme {
     found['chosen'] = mix(mark ?? '', ground ?? '', 0.3);
   }
   const of = (name: keyof typeof colors): string => found[name] ?? '#888888';
-  const [neutral = '', info = '', success = '', warning = '', attention = '', danger = ''] = toneNames.map(
-    (tone) => color(`--nd-${tone}`),
-  );
+  const [neutral = '', info = '', work = '', success = '', warning = '', attention = '', danger = ''] =
+    toneNames.map((tone) => color(`--nd-${tone}`));
   const series = seriesNames.map(color);
   probe.style.removeProperty('--nd-chart-probe');
   const theme = {
@@ -92,7 +91,7 @@ export function readTheme(probe: HTMLElement): Theme {
     chosen: of('chosen'),
     accent: of('accent'),
     onData: of('onData'),
-    tones: { neutral, info, success, warning, attention, danger },
+    tones: { neutral, info, work, success, warning, attention, danger },
     series,
     ramp: [0.14, 0.32, 0.52, 0.74, 1].map((share) => mix(series[0] ?? info, of('canvas'), share)),
   };

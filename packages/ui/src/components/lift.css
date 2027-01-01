@@ -17,8 +17,6 @@
     border: solid var(--nd-reader);
     border-width: var(--nd-lift-space, 4px) var(--nd-end) var(--nd-lift-space, 4px) var(--nd-start);
     border-radius: max(var(--nd-radius-s), var(--nd-lift-radius, 0px) + var(--nd-lift-space, 4px));
-    pointer-events: none;
-    animation: nd-lift var(--nd-fast) var(--nd-ease);
 
     &::before,
     &::after {
@@ -36,11 +34,6 @@
     /* A part of the shade: the row is above the page and below the window. It comes and goes with the shade. */
     &::after {
       background: var(--nd-lift-shade);
-      transition: opacity var(--nd-fast) var(--nd-ease);
-    }
-
-    .nd-backdrop:is([data-starting-style], [data-ending-style]) + &::after {
-      opacity: 0;
     }
 
     /* Words in a line are no box of their own, so the frame is low and quiet. */
@@ -59,12 +52,6 @@
       &::after {
         display: none;
       }
-    }
-  }
-
-  @keyframes nd-lift {
-    from {
-      opacity: 0;
     }
   }
 

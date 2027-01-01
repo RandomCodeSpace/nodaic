@@ -18,6 +18,7 @@ import {
   type RefObject,
 } from 'react';
 import { useScrollMark } from './use-scroll-mark.ts';
+import { useFirst } from './use-first.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -482,7 +483,7 @@ export function Choices({
           aria-busy={loading || undefined}
           aria-activedescendant={own ? activeId : undefined}
           tabIndex={own ? 0 : -1}
-          className="nd-choices-list nd"
+          className={kind === 'popup' ? 'nd-choices-list nd-scroll-fade nd' : 'nd-choices-list nd'}
           data-many={rows.length > many ? '' : undefined}
           onClick={click}
           onPointerMove={own ? undefined : over}
@@ -632,7 +633,10 @@ function NewName({ label, onDone }: ChoiceNewName): ReactElement {
   const input = useRef<HTMLInputElement>(null);
   /** The application has the name. It can keep the field, for example to show a fault. */
   const sent = useRef(false);
-  useLayoutEffect(() => input.current?.focus(), []);
+  const isFirst = useFirst();
+  useLayoutEffect(() => {
+    if (isFirst()) input.current?.focus();
+  }, [isFirst]);
   const done = (name: string | null): void => {
     if (sent.current) return;
     sent.current = true;

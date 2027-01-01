@@ -29,7 +29,7 @@ test.each([
     <Conversation>A</Conversation>,
   ],
   ['the state of a message', <Message from="user" state={wrong} />, <Message from="user" />],
-  ['what a composer leaves out', <Composer onSend={nothing} hide={wrong} />, <Composer onSend={nothing} />],
+  ['the lines of an empty field', <Composer onSend={nothing} rows={wrong} />, <Composer onSend={nothing} />],
   [
     'the tone of a mark',
     <Composer onSend={nothing} defaultValue="a" marks={() => [{ from: 0, to: 1, tone: wrong }]} />,

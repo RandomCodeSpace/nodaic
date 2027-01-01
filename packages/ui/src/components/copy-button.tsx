@@ -5,6 +5,7 @@ import { announce } from './announce.ts';
 import type { ButtonBase, IconButtonBase, IconToned, Toned } from './button-types.ts';
 import { Button, IconButton } from './button.tsx';
 import { copyLater, copyText } from './copy-text.ts';
+import { isRtl } from './direction.ts';
 import { CheckIcon, CloseIcon, CopyIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -31,8 +32,27 @@ type WithWords = Omit<ButtonBase, 'aria-label' | 'children' | 'variant' | 'tone'
 
 type Result = 'waiting' | 'copied' | 'failed';
 
+/** The word beside the icon needs about this much room. */
+const wordRoom = 96;
+
+/** The side of the button with room for the word. A box around it can cut it, for example a card at the edge of the window. */
+function sideOf(button: HTMLElement): 'start' | 'end' {
+  const { left, right } = button.getBoundingClientRect();
+  let [low, high] = [0, document.documentElement.clientWidth];
+  for (let box = button.parentElement; box && box !== document.body; box = box.parentElement) {
+    if (getComputedStyle(box).overflowX === 'visible') continue;
+    const edge = box.getBoundingClientRect();
+    low = Math.max(low, edge.left);
+    high = Math.min(high, edge.right);
+  }
+  const [before, after] = isRtl(button) ? [high - right, left - low] : [left - low, high - right];
+  return after < wordRoom && before > after ? 'start' : 'end';
+}
+
 interface Last {
   result: Result | null;
+  /** Where the word stands beside an icon */
+  side?: 'start' | 'end';
   /** The number of the copy */
   count: number;
 }
@@ -45,15 +65,15 @@ export const CopyButton = withRef(function CopyButton(
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
-  const [{ result, count }, setLast] = useState<Last>({ result: null, count: 0 });
+  const [{ result, count, side }, setLast] = useState<Last>({ result: null, count: 0 });
   useEffect(() => {
     if (!result || result === 'waiting') return undefined;
-    const timer = setTimeout(() => setLast({ result: null, count }), 2000);
+    const timer = setTimeout(() => setLast({ result: null, count }), 1500);
     return () => clearTimeout(timer);
   }, [result, count]);
   const copy = async (button: HTMLElement): Promise<void> => {
     const setResult = (next: Result): void => {
-      setLast((last) => ({ result: next, count: last.count + 1 }));
+      setLast((last) => ({ result: next, count: last.count + 1, side: sideOf(button) }));
       announce(button, { waiting: words.copying, copied: words.copied, failed: words.copyFailed }[next]);
     };
     try {
@@ -67,7 +87,14 @@ export const CopyButton = withRef(function CopyButton(
     }
   };
   const name = label || words.copy;
-  const icon = result === 'copied' ? <CheckIcon /> : result === 'failed' ? <CloseIcon /> : <CopyIcon />;
+  const icon =
+    result === 'copied' ? (
+      <CheckIcon className="nd-copy-done nd" />
+    ) : result === 'failed' ? (
+      <CloseIcon />
+    ) : (
+      <CopyIcon />
+    );
   const common = {
     ref,
     busy: busy || result === 'waiting',
@@ -103,6 +130,15 @@ export const CopyButton = withRef(function CopyButton(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
     <IconButton {...(more as IconToned)} {...common} label={name}>
       {icon}
+      {/* Only for the eyes: a screen reader hears it from `announce`, and the name of the button stays what it is. */}
+      {result === 'copied' || result === 'failed' ? (
+        <span
+          className="nd-copy-said nd"
+          data-side={side}
+          data-said={result === 'copied' ? words.copied : words.copyFailed}
+          aria-hidden="true"
+        />
+      ) : null}
     </IconButton>
   );
 });

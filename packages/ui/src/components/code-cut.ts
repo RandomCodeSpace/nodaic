@@ -1,4 +1,5 @@
 import { useRef, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { oneOf } from './one-of.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
@@ -28,6 +29,24 @@ interface Content {
   letters?: number | undefined;
 }
 
+/** What the blocks of one drawing want to know. The answer is a change, or nothing. */
+let questions: (() => (() => void) | undefined)[] = [];
+
+/** Asks after the complete drawing and before the picture. Each question alone would make the browser do a layout. */
+function askTogether(question: () => (() => void) | undefined): void {
+  questions.push(question);
+  if (questions.length > 1) return;
+  queueMicrotask(() => {
+    const all = questions;
+    questions = [];
+    const changes = all.flatMap((ask) => ask() ?? []);
+    if (changes.length > 0)
+      flushSync(() => {
+        for (const change of changes) change();
+      });
+  });
+}
+
 /**
  * Says if a block with a largest height is so long that it scrolls. If only some lines had no room, all of them show. The
  * lines are known before the first drawing, so the server decides the same. Only a text that wraps needs its real height.
@@ -49,9 +68,13 @@ export function useCut(
     const element = box.current;
     const content = element?.firstElementChild;
     if (!canWrap || !element || !content) return;
-    const line = Number.parseFloat(getComputedStyle(content).lineHeight);
-    setLong(element.scrollHeight >= most * line);
-  }, [box, canWrap, most, lines, letters]);
+    askTogether(() => {
+      if (!element.isConnected) return undefined;
+      const line = Number.parseFloat(getComputedStyle(content).lineHeight);
+      const next = element.scrollHeight >= most * line;
+      return next === isLong ? undefined : () => setLong(next);
+    });
+  }, [box, canWrap, most, lines, letters, isLong]);
 
   const was = useRef(cut);
   useLayoutEffect(() => {

@@ -6,6 +6,12 @@
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
+
+    /* In a `ViewerPlace`, which is no flex column, it also scrolls in itself. */
+    .nd-viewer-below > & {
+      block-size: 100%;
+    }
+
     /*
      * One line at each side for all: the text, the parts between the messages, the card of the user and the box of the field.
      * It is fixed, so nothing moves when a column beside the conversation opens. The marks of a rail stand outside of it.
@@ -17,8 +23,17 @@
     --nd-conversation-side: clamp(1rem, (100% - 36rem) * 999, 1.5rem);
     /* From the box of the field to its words. A `Welcome` starts at the words. */
     --nd-conversation-inset: calc(0.875rem + 1px);
-    /* The width of the scroll bar of the list, and the same room at its other side. A script measures it: the field has none. */
+    /*
+     * The width of the scroll bar of the list, and the same room at its other side: the field has no bar. A script measures
+     * the bar of the browser. The other one is in `scroll-bar.css`, and its width is here from the first picture.
+     */
     --nd-conversation-bar: var(--nd-own-bar, 0px);
+
+    @supports selector(::-webkit-scrollbar) {
+      @media (hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+        --nd-conversation-bar: 8px;
+      }
+    }
 
     /* The draft in the dock has the letters of the messages. */
     &[data-size='large'] {
@@ -35,6 +50,8 @@
 
   .nd-conversation-view {
     grid-area: 1 / 1;
+    /* Hidden text has its place in the list. Else it makes all boxes around the conversation as high as its content. */
+    position: relative;
     min-block-size: 0;
     /*
      * With a closed background, the browser moves the picture of the text and draws only the new part.
@@ -222,6 +239,8 @@
     grid-area: 2 / 1;
     box-sizing: border-box;
     inline-size: 100%;
+    /* It is never higher than the conversation. The field in it then gets lower, see `composer.css`. */
+    min-block-size: 0;
     max-inline-size: calc(45rem + 2 * var(--nd-conversation-side));
     margin-inline: auto;
     padding: 0 var(--nd-conversation-side) 0.75rem;
@@ -231,6 +250,16 @@
 
     & > .nd-conversation-jump {
       inset-block-end: calc(100% + 0.125rem);
+    }
+
+    /* Only a column gives its height to the parts in the field. `Suggestions` has no box. */
+    &:has(> .nd-composer, > .nd-suggestions) {
+      display: flex;
+      flex-direction: column;
+
+      & .nd-composer {
+        min-block-size: 0;
+      }
     }
   }
 
@@ -316,5 +345,23 @@
     padding-block-start: var(--nd-nudge);
     font: var(--nd-weight-medium) var(--nd-text-m) / 1 var(--nd-font);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* On paper, all messages and no field. The list draws the ones that are far from the view: `prints` of the engine. */
+  @media print {
+    .nd-conversation {
+      display: block;
+    }
+
+    .nd-conversation-view {
+      contain: none;
+      overflow: visible;
+      padding: 0;
+    }
+
+    .nd-conversation-dock,
+    .nd-conversation-jump {
+      display: none;
+    }
   }
 }

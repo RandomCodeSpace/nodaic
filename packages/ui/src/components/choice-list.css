@@ -8,6 +8,15 @@
     /* The height is always the same, so that nothing around the list moves. */
     &[data-kind='own'] {
       block-size: min(20rem, 40vh);
+    }
+
+    /* The rows have the measures of `Row size="large"`. */
+    &[data-plain] {
+      --nd-choice-row: 2.25rem;
+      --nd-choice-two: 3.75rem;
+    }
+
+    &[data-kind='own']:not([data-plain]) {
       padding: 0.25rem;
       border: 1px solid transparent;
       border-radius: var(--nd-radius-l);
@@ -34,12 +43,15 @@
     &[data-side='top'] {
       inset: auto auto 0 0;
     }
+
+    &[data-size='large'] {
+      inline-size: min(36rem, 100vw - 1rem);
+    }
   }
 
   .nd-choices-popup {
     max-block-size: var(--nd-choices-room, 100vh);
     padding: 0.25rem;
-    animation: nd-choices var(--nd-fast) var(--nd-ease);
   }
 
   @keyframes nd-choices {
@@ -99,7 +111,7 @@
     border-radius: 50%;
     background: var(--nd-surface);
     pointer-events: none;
-    animation: nd-choices-busy 1ms 300ms both;
+    animation: nd-choices-busy 0s 300ms both;
   }
 
   @keyframes nd-choices-busy {
@@ -143,6 +155,11 @@
       flex: 1;
     }
 
+    /* The highlighted row stands before the soft edge. */
+    .nd-choices[data-kind='popup'] & {
+      scroll-padding-block: 1.5rem;
+    }
+
     /* The message has the place. */
     .nd-choices-room:has(> .nd-choices-empty:not(:empty)) > & {
       flex: none;
@@ -152,6 +169,15 @@
     /* The page scrolls for a list without a height of its own. */
     .nd-choices[data-kind='field'] & {
       overscroll-behavior: auto;
+    }
+  }
+
+  /* Without a box, the ring is at the selected row, or at the first one, where the arrow key goes. */
+  .nd-choices[data-plain] .nd-choices-list:focus-visible {
+    & .nd-pick[data-highlighted],
+    &:not([aria-activedescendant]) .nd-pick:first-child {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
     }
   }
 

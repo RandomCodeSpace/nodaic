@@ -17,13 +17,15 @@ export interface RailValue {
   view: RefObject<HTMLElement | null>;
   list: RefObject<HTMLElement | null>;
   goTo?: (target: Element | Range | null, options?: GoToOptions) => void;
-  /** Reads a message that is not in the page, and goes to it. */
-  find?: (id: string, options: { signal: AbortSignal }) => Promise<boolean>;
+  /** Reads a message that is not in the page, and goes to it. Without a promise, it is there already. */
+  find?: (id: string, options: { signal: AbortSignal }) => boolean | Promise<boolean>;
   atEnd: boolean;
   /** The text makes room for the marks in a narrow place. */
   sides?: true;
   /** The application controls the place of the reader. So it goes to each message, also to one that is in the page. */
   own?: true;
+  /** The messages in the page, by their id. Without it, the id is the one of the element. */
+  inPage?: () => ReadonlyMap<string, Element>;
 }
 
 export const RailContext = createContext<RailValue | null>(null);

@@ -52,20 +52,39 @@ export const fileName = (component: string): string =>
 
 const isComponent = (name: string): boolean => /^[A-Z]\w*[a-z]/.test(name);
 
+/** The components of the package below that the table of an answer uses. The table has its own rules in one file. */
+function partsOfAnswer({ below }: Place): Set<string> {
+  const folder = join(packages, 'table/src');
+  const parts = new Set<string>();
+  for (const file of [...globSync('answer/*.tsx', { cwd: folder }), 'cell-parts.tsx'])
+    for (const { moduleRequest, entries } of parseSync(file, readFileSync(join(folder, file), 'utf8')).module
+      .staticImports)
+      if (moduleRequest.value === below?.name)
+        for (const { isType, importName } of entries)
+          if (!isType && importName.name !== null && isComponent(importName.name)) parts.add(importName.name);
+  return parts;
+}
+
 function readModule(place: Place, file: string): Module {
   const text = readFileSync(join(folderOf(place), file), 'utf8');
   const { module, program } = parseSync(file, text);
   const imports = new Map<string, boolean>();
   const below = new Set<string>();
+  // A part that a page loads late needs its rules from the start.
+  for (const { moduleRequest } of module.dynamicImports) {
+    const from = text.slice(moduleRequest.start + 1, moduleRequest.end - 1);
+    if (from.startsWith('./')) imports.set(from.slice(2), true);
+  }
   for (const { moduleRequest, entries } of module.staticImports) {
     const from = moduleRequest.value;
+    if (from === '@nodaic/table/answer') for (const name of partsOfAnswer(place)) below.add(name);
     const used = entries.filter((entry) => !entry.isType);
     if (place.below && from.startsWith(place.below.name))
       for (const { importName } of used)
-        // `icon` makes a component.
-        if (importName.name === 'icon') below.add('CheckIcon');
         // A function with rules of its own
-        else if (importName.name === 'flash') below.add('flash');
+        if (importName.name === 'flash') below.add('flash');
+        // It draws the same tip as `Tooltip`.
+        else if (importName.name === 'ListTip') below.add('Tooltip');
         else if (importName.name !== null && isComponent(importName.name)) below.add(importName.name);
     if (!from.startsWith('./') || (used.length === 0 && entries.length > 0)) continue;
     imports.set(
@@ -164,9 +183,16 @@ function findBelow(place: Place): { component: (name: string) => string; owner: 
   const { below } = place;
   if (!below) return { component: (name) => name, owner: new Map() };
   const parts = cssParts(below.place);
+  /** The file of a component that only the packages of Nodaic use. No entry for applications names it. */
+  const inside = (name: string): string | undefined =>
+    globSync('*.tsx', { cwd: folderOf(below.place) }).find((file) =>
+      readFileSync(join(folderOf(below.place), file), 'utf8').includes(`export function ${name}(`),
+    );
   return {
     component: (name) => {
-      const part = parts.find((each) => each.components.includes(name) || each.name === fileName(name));
+      const part =
+        parts.find((each) => each.components.includes(name) || each.name === fileName(name)) ??
+        parts.find((each) => `${each.name}.tsx` === inside(name));
       if (!part) throw new Error(`No CSS file for ${name} of ${below.name}.`);
       return part.name;
     },
@@ -189,7 +215,10 @@ export function cssParts(place: Place = ui): CssPart[] {
   const modules = new Map(
     globSync('*.{ts,tsx}', { cwd: folder }).map((file) => [file, readModule(place, file)]),
   );
-  const index = readFileSync(join(place.source, 'index.ts'), 'utf8');
+  // Each entry of the package that has components
+  const index = globSync('{index,markdown,next}.ts', { cwd: place.source })
+    .map((file) => readFileSync(join(place.source, file), 'utf8'))
+    .join('\n');
 
   const components = new Map<string, string[]>();
   for (const file of modules.keys()) {

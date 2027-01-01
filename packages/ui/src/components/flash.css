@@ -11,23 +11,8 @@
       z-index: -1;
       border-radius: inherit;
       background: var(--nd-light);
-      opacity: 0;
-      pointer-events: none;
-      animation: nd-flash 1400ms var(--nd-ease);
-    }
-  }
-
-  /* Without movement, it is information and not decoration, so it stays for a moment. */
-  [data-nd-flash='still']::after {
-    opacity: 0.5;
-    animation: none;
-  }
-
-  /* It stays long enough to find the place, and it has a soft end. */
-  @keyframes nd-flash {
-    from,
-    45% {
       opacity: 0.5;
+      pointer-events: none;
     }
   }
 }

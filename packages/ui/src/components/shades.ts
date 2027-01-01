@@ -3,7 +3,7 @@
 // or closes, so the ground does not jump.
 
 export function shadeOf(popup: HTMLElement): HTMLElement | null {
-  return popup.parentElement?.querySelector<HTMLElement>(':scope > .nd-backdrop') ?? null;
+  return popup.parentElement?.querySelector<HTMLElement>(`:scope > .nd-backdrop`) ?? null;
 }
 
 /** A window beside its control needs no shade of its own: the page stays as it is. */

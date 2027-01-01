@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { useNativePopups } from './native-popup.ts';
 import { useFormReset } from './use-form-reset.ts';
 import { useJoinedRef } from './use-joined-ref.ts';

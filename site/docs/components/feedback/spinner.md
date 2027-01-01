@@ -9,12 +9,19 @@ order: 605
 Give it a `label`, or put a text beside it that says the same. If you know how much is done, use
 [Progress](progress.md). A [Button](../actions/button.md) has its own `busy` state.
 
-## Use a quiet mark
+## Move one mark, and not all
 
-In a list or in a line of text, use `kind="dots"`. Three small points light one after the other. Only their opacity
-changes, so they cost little on a slow or remote screen.
+Use a spinner for the one thing that a person waits for: the answer that arrives now, or a place that loads for a short time.
+In a list, a count or a step, use a [Dot](../data/dot.md) with `tone="work"`. It is the same point, and it stands still. So the
+cost of a page does not grow with the work in it.
 
-[Points in a line of text](../../../examples/spinner/dots.tsx)
+The parts of a conversation do this for you: only the line of the last turn that runs has a spinner.
+
+## What it costs
+
+A spinner is one point that blinks. It has no CSS animation: one timer changes all spinners of a page together, two times a
+second, and only while a person can see them. So a slow or remote screen gets two small pictures a second, and not 60. It stands still if the system or
+your application wants no movement: see [Looks](../../looks.md#stop-the-spinner).
 
 ## Show it only for a long wait
 

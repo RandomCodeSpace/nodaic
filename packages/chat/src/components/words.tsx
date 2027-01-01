@@ -1,24 +1,32 @@
 'use client';
 
-import { countText, createWords } from '@nodaic/ui/internal';
+import { countText, createWords, findEnglish } from '@nodaic/ui/internal';
 
 /** The texts that the components have of their own. */
 export const chatEnglish = {
+  ...findEnglish,
   actionsFor: (title: string): string => `Actions for ${title}`,
   addFiles: 'Add files',
   again: 'Answer again',
+  /** Before the answer to a question of the assistant, for a screen reader */
+  answer: 'Answer:',
   /** After the message, for a screen reader. */
   answerIs: (text: string): string => `Answer: ${text}`,
   assistantMessage: 'Message of the assistant',
   bad: 'Bad answer',
+  close: 'Close',
   conversation: 'Conversation',
   conversations: 'Conversations',
   copied: 'Copied',
   copy: 'Copy',
   done: 'Done',
+  /** The name of the button that is only a time: "12s, details of this turn" */
+  detailsOfTurn: 'details of this turn',
   dropFiles: 'Drop the files here',
   earlierSteps: (count: number): string => `${countText(count)} earlier ${count === 1 ? 'step' : 'steps'}`,
+  entryActions: 'Actions',
   failed: 'Failed',
+  find: 'Find in this conversation',
   files: (count: number): string => `${countText(count)} ${count === 1 ? 'file' : 'files'}`,
   ghostText: (text: string): string => `Suggestion: ${text} Press the right arrow key to take it.`,
   good: 'Good answer',
@@ -31,11 +39,14 @@ export const chatEnglish = {
   messageFailed: 'This message failed.',
   moreTools: 'More tools',
   newMessages: (count: number): string => `${countText(count)} new ${count === 1 ? 'message' : 'messages'}`,
+  /** The person pressed an answer before they could read the question. */
+  newQuestion: 'This question is new. Press again to answer it.',
   noConversations: 'No conversations yet.',
-  noResult: 'No result',
+  notShown: 'This part cannot be shown.',
   notLoaded: 'The messages could not be loaded.',
   older: 'Older',
-  placeOf: (place: number, count: number): string => `${String(place)} of ${String(count)}`,
+  /** The box with the content of a question, which can scroll. */
+  questionDetails: 'Details of the question',
   readMessages: (count: number): string => `${countText(count)} messages read`,
   removeFile: (name: string): string => `Remove ${name}`,
   running: 'Running',
@@ -50,6 +61,8 @@ export const chatEnglish = {
   steps: 'Steps',
   stop: 'Stop',
   stopped: 'Stopped',
+  /** The person pressed the stop button. */
+  stopping: 'It stops now.',
   takeGhostText: 'Take the suggestion',
   systemMessage: 'Message of the system',
   thinking: 'Thinking',
@@ -57,6 +70,7 @@ export const chatEnglish = {
   toNewest: 'Go to the newest message',
   tooLong: 'The message is too long.',
   tryAgain: 'Try again',
+  turnActions: 'Actions for this turn',
   uploadOf: (name: string): string => `Upload of ${name}`,
   userMessage: 'Your message',
   userMessages: 'Your messages',

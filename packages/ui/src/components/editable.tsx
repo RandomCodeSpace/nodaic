@@ -3,7 +3,7 @@
 import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { EditIcon } from './icons.tsx';
 import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';

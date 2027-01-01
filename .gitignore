@@ -8,3 +8,5 @@ __screenshots__
 *.log
 .DS_Store
 site/out/
+
+/bench/out

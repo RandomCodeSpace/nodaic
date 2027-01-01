@@ -15,135 +15,41 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { boxOf, elementOf, type PopupAnchor } from './anchor.ts';
+import { onPage } from './page-events.ts';
+import { directionOf } from './direction.ts';
 import { cx } from './cx.ts';
 import { areaAttribute, buttonAttribute, openAttribute } from './menu-attributes.ts';
-import {
-  actionMovesFocus,
-  addLayer,
-  byPointer,
-  goToStop,
-  hasFocus,
-  stopsOf,
-  type Change,
-  type Layer,
-  type Opening,
-} from './menu-control.ts';
-import { LayerContext } from './menu-layer.ts';
+import { actionMovesFocus, addLayer, goToStop, hasFocus, stopsOf } from './menu-control.ts';
+import { HostContext, LayerContext, type MenuHost } from './menu-layer.ts';
 import { place, type Wish } from './menu-place.ts';
 import { isPhone, MenuPage, MenuSheet } from './menu-sheet.tsx';
+import { byPointer, find, present, type Layer, type Opening } from './menu-start.ts';
+import type { Shown } from './menu-state.ts';
 import type { NativeProps } from './native-props.ts';
-import { oneOf } from './one-of.ts';
-import type { Title } from './closed-types.ts';
 import { popupTarget } from './place-beside.ts';
-import { ask, finalOf, useBack, type Closing, type FinalFocus, type OpenDetails } from './popup.ts';
+import { finalOf, useBack, type FinalFocus } from './popup.ts';
+import { useHidden } from './use-hidden.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
-import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 
-/** The items. A function makes them only when the menu opens. */
-export type MenuItems = ReactNode | (() => ReactNode);
-
-/** A press of the user gives the menu its place. So the application can close it or keep it closed, but not open it. */
-export type Closable =
-  | { open?: never; onOpenChange?: (open: boolean, details: OpenDetails) => void }
-  | { open: boolean | undefined; onOpenChange: (open: boolean, details: OpenDetails) => void };
-
-/** The edge of the button that the menu opens at. */
-export interface MenuPlace {
-  /** Where the menu opens. It goes to the other side if there is no room. */
-  side?: 'top' | 'bottom';
-  /** The edge of the button that the menu starts at. */
-  align?: 'start' | 'end';
-}
-
-/** What a menu is on a phone. */
-export type MenuPhone<Heading extends ReactNode = ReactNode> =
-  | { phone?: undefined; title?: undefined }
-  | {
-      /**
-       * On a small screen with a finger, the menu is a sheet at the bottom, with a title and a close button. Use it for a menu
-       * with many items or with groups.
-       */
-      phone: 'sheet';
-      /** The name of the menu. Only the sheet shows it. */
-      title: Title<Heading>;
-    };
-
-/** The place for a value that can be wrong. */
-export function wishOf({ side = 'bottom', align = 'start' }: MenuPlace): Wish {
-  return {
-    side: oneOf(side, ['top', 'bottom'], 'bottom'),
-    align: oneOf(align, ['start', 'end'], 'start'),
-  };
-}
-
-interface MenuState extends Closing, FinalFocus {
-  open?: boolean | undefined;
-  defaultOpen?: boolean | undefined;
-  onOpenChange?: ((open: boolean, details: OpenDetails) => void) | undefined;
-}
-
-export interface Shown {
-  /** Null while the menu is closed. */
-  opening: Opening | null;
-  latestRef: RefObject<Change>;
-  /** The list had the focus when it went out of the page. */
-  lostRef: RefObject<boolean>;
-}
-
-/** The menu opens at its button, because no press gave it a place. */
-const byCode: Opening = { control: null, area: false, key: '', start: 'list', back: null };
-
-/**
- * If a menu is open, and what happens when it closes. `add` tells the listeners of the page about it, and must always
- * be the same. `needsPress` is for a menu that has no place without a press.
- */
-export function useMenuState({
-  open,
-  defaultOpen = false,
-  onOpenChange,
-  onClosed,
-  finalFocus,
-  add,
-  needsPress = false,
-}: MenuState & { add: (change: Change) => () => void; needsPress?: boolean }): Shown {
-  const [own, setOwn] = useState<Opening | null>(defaultOpen ? byCode : null);
-  const lostRef = useRef(false);
-  const last = useRef<Opening | null>(null);
-  const latestRef = useRef<Change>(refuse);
-  const opening = open === undefined ? own : open ? (own ?? (needsPress ? null : byCode)) : null;
-  // After a close
-  useEffect(() => {
-    if (opening) last.current = opening;
-    else if (last.current) {
-      const { control, back } = last.current;
-      last.current = null;
-      if (lostRef.current) giveFocus(back ?? control, finalFocus);
-      onClosed?.();
-    }
-  });
-  // This is all that a closed menu does. A `useEffect` runs some time after the button is in the page, and a press before it
-  // would do nothing.
-  useLayoutEffect(() => {
-    const change: Change = (next, reason) => {
-      if (!ask(onOpenChange, next !== null, reason)) return false;
-      if (next || open === undefined) setOwn(next);
-      return true;
-    };
-    latestRef.current = change;
-    return add(change);
-  });
-  return { opening, latestRef, lostRef };
-}
-
-const refuse: Change = () => false;
-
-function giveFocus(back: Element | null, finalFocus: FinalFocus['finalFocus']): void {
+/** The focus after a close */
+export function giveFocus(
+  back: Element | null,
+  around: Element | null,
+  finalFocus: FinalFocus['finalFocus'],
+): void {
   const wished = finalOf(finalFocus);
   if (wished === false) return;
   const give = (): void => {
-    const target = (typeof wished === 'function' ? wished() : wished?.current) ?? present(back);
-    if (target instanceof HTMLElement || target instanceof SVGElement) target.focus({ preventScroll: true });
+    const target =
+      (typeof wished === 'function' ? wished() : wished?.current) ??
+      present(back) ??
+      (around?.isConnected ? around : null);
+    if (!(target instanceof HTMLElement || target instanceof SVGElement)) return;
+    target.focus({ preventScroll: true });
+    // An area can be no stop itself.
+    if (nothingHasFocus()) target.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true });
   };
   if (!actionMovesFocus()) give();
   // The action moves the focus itself. If it does not, the focus must not stay nowhere.
@@ -157,21 +63,7 @@ function nothingHasFocus(): boolean {
   return document.activeElement === null || document.activeElement === document.body;
 }
 
-/** The list around the button can draw its rows again while the menu is open. */
-function present(element: Element | null): Element | null {
-  if (!element || element.isConnected) return element;
-  for (const attribute of [buttonAttribute, areaAttribute]) {
-    const value = element.getAttribute(attribute);
-    if (value !== null) return find(attribute, value);
-  }
-  return null;
-}
-
-function find(attribute: string, value: string): Element | null {
-  return document.querySelector(`[${attribute}="${CSS.escape(value)}"]`);
-}
-
-interface MenuPopupProps extends Omit<NativeProps<'div'>, 'children' | 'title'> {
+export interface MenuPopupProps extends Omit<NativeProps<'div'>, 'children' | 'title'> {
   shown: Shown;
   opening: Opening;
   /** The value of the attribute of the button. */
@@ -179,16 +71,21 @@ interface MenuPopupProps extends Omit<NativeProps<'div'>, 'children' | 'title'> 
   /** The row of a submenu. */
   row?: RefObject<Element | null>;
   wish: Wish;
+  /** What the menu stands at, if it is not the button. */
+  anchor?: PopupAnchor | null | undefined;
   phone?: 'sheet' | undefined;
   /** The title of the sheet, or the name of the row of a submenu. */
   title?: ReactNode;
   target: ForwardedRef<HTMLDivElement>;
+  /** A submenu has it from the menu around it. */
+  host?: MenuHost;
   children: ReactNode;
 }
 
 /** The list of a menu, of a context menu and of a submenu. It is in the page only while it is open. */
-export function MenuPopup({ opening, name, row, ...rest }: MenuPopupProps): ReactElement | null {
-  const container = usePortalContainer();
+export function MenuPopup({ opening, name, row, host: own, ...rest }: MenuPopupProps): ReactElement | null {
+  const above = useContext(HostContext);
+  const host = own ?? above;
   const [found, setFound] = useState<Element | null>(null);
   const control = opening.control ?? found;
   useEffect(() => {
@@ -199,8 +96,10 @@ export function MenuPopup({ opening, name, row, ...rest }: MenuPopupProps): Reac
   // A submenu in a sheet is a page of the same sheet.
   const sheet = rest.wish.side === 'beside' ? control.closest('.nd-menu-sheet') : null;
   return createPortal(
-    <List {...rest} opening={opening} control={control} inSheet={sheet !== null} />,
-    sheet ?? popupTarget(control, container),
+    <HostContext.Provider value={host}>
+      <List {...rest} opening={opening} control={control} inSheet={sheet !== null} />
+    </HostContext.Provider>,
+    sheet ?? popupTarget(control, host?.container),
   );
 }
 
@@ -209,6 +108,7 @@ function List({
   opening,
   control,
   wish,
+  anchor,
   phone,
   title,
   inSheet,
@@ -217,7 +117,7 @@ function List({
   children,
   onKeyDown,
   ...rest
-}: Omit<MenuPopupProps, 'name' | 'row'> & { control: Element; inSheet: boolean }): ReactElement {
+}: Omit<MenuPopupProps, 'name' | 'row' | 'host'> & { control: Element; inSheet: boolean }): ReactElement {
   const id = useId();
   // It stays what it is while it is open, also if the user turns the phone. So nothing in it is lost.
   const [asSheet] = useState(() => phone === 'sheet' && isPhone());
@@ -229,6 +129,11 @@ function List({
   // On a phone, the Back button closes the newest list first.
   useBack(true, () => void latestRef.current(null, 'back'));
   const layer = useRef<Layer | null>(null);
+  useHidden(() => {
+    // What comes in the place of the page has the focus.
+    lostRef.current = false;
+    latestRef.current(null, 'hidden');
+  });
   const side = useRef<ReturnType<typeof place>>(undefined);
   const { point, area, start } = opening;
   const { side: wished, align } = wish;
@@ -243,9 +148,10 @@ function List({
         point,
         wished === 'beside' ? { side: wished } : { side: wished, align: align ?? 'start' },
         again ? side.current : undefined,
+        boxOf(anchor),
       );
     },
-    [free, control, point, wished, align],
+    [free, control, point, wished, align, anchor],
   );
 
   useLayoutEffect(() => {
@@ -279,6 +185,12 @@ function List({
     };
   }, [control, area, latestRef, lostRef, parent, wished]);
 
+  // The stops ask if each item is drawn. So they come before the list gets its place, and the browser does its layout once.
+  const stops = useRef<HTMLElement[]>([]);
+  useLayoutEffect(() => {
+    if (list.current && start !== 'nothing') stops.current = stopsOf(list.current);
+  }, [start]);
+
   // The content can have a new size, and the button a new place.
   useLayoutEffect(() => update(true));
 
@@ -288,28 +200,28 @@ function List({
   });
 
   useLayoutEffect(() => {
-    if (asSheet && box.current) box.current.dir = getComputedStyle(control).direction;
+    if (asSheet && box.current) box.current.dir = directionOf(control);
   }, [asSheet, control]);
 
   useLayoutEffect(() => {
-    if (list.current) startFocus(list.current, start);
+    if (list.current) startFocus(list.current, start, stops.current);
   }, [start]);
 
   useEffect(() => {
     const size = new ResizeObserver(() => update(true));
     if (list.current) size.observe(list.current);
+    // A field with the button in it grows with its words.
+    const beside = elementOf(anchor);
+    if (beside) size.observe(beside);
     const scroll = (event: Event): void => {
       if (!point && event.target instanceof Node && event.target.contains(control)) update(true);
     };
-    const resize = (): void => update(false);
-    window.addEventListener('scroll', scroll, { capture: true, passive: true });
-    window.addEventListener('resize', resize);
+    const ends = [onPage('scroll', scroll), onPage('resize', () => update(false))];
     return () => {
       size.disconnect();
-      window.removeEventListener('scroll', scroll, { capture: true });
-      window.removeEventListener('resize', resize);
+      for (const end of ends) end();
     };
-  }, [update, control, point]);
+  }, [update, control, point, anchor]);
 
   useScrollMark();
 
@@ -341,7 +253,7 @@ function List({
           {children}
         </MenuPage>
       ) : (
-        <div ref={box} className="nd-positioner nd-menu-place nd">
+        <div ref={box} className="nd-positioner nd-menu-place nd" dir={directionOf(control)}>
           <div {...attributes} className={cx('nd-popup nd-menu', className)}>
             {children}
           </div>
@@ -360,13 +272,15 @@ function hideSameLabel(box: HTMLElement, list: HTMLElement): void {
 }
 
 function nameOf(control: Element, area: boolean): string | undefined {
-  const text = area ? undefined : (control.querySelector('.nd-menu-text') ?? control).textContent;
-  return (control.getAttribute('aria-label') ?? text)?.trim();
+  const own = control.getAttribute('aria-label');
+  if (!area) return (own ?? (control.querySelector('.nd-menu-text') ?? control).textContent).trim();
+  // The button of the same menu says what it is for.
+  const button = find(buttonAttribute, control.getAttribute(areaAttribute) ?? '');
+  return (own ?? button?.getAttribute('aria-label'))?.trim();
 }
 
-function startFocus(list: HTMLElement, start: Opening['start']): void {
+function startFocus(list: HTMLElement, start: Opening['start'], stops: readonly HTMLElement[]): void {
   if (start === 'nothing') return;
-  const stops = stopsOf(list);
   const [first] = stops;
   // A menu of choices starts at the present choice.
   const content = first?.closest('.nd-menu-content');

@@ -15,6 +15,13 @@ Set `aside`, for example to a [Tag](../data/tag.md).
 
 [A group with a state](../../../examples/group/aside.tsx)
 
+## Divide a page of a column
+
+In a [PanePage](pane.md), `size="pane"` makes a part of the page: a line above it, the title, and the space at the sides. A `detail` stands after
+the title, and a button in `aside` beside it. Words in `aside` stand at the end, and get a second line if there is no room.
+
+[A page about a run](../../../examples/group/pane.tsx)
+
 ## Put buttons in a line
 
 `Actions` puts buttons in a row that breaks on a narrow screen. At the end of the `panel` of a

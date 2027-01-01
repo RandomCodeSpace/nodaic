@@ -1,0 +1,368 @@
+/* The top edge of the message field while something works: `composer-live.tsx`. */
+@layer nodaic.parts {
+  /* It also covers the clear border of the field, so its ground comes to the line around the field. */
+  .nd-live {
+    --nd-live-wash: var(--nd-work-wash);
+    --nd-live-line: var(--nd-work);
+    --nd-live-text: var(--nd-work-text);
+    /* From the content of the field to the line around it: the space and the clear border */
+    --nd-live-edge: calc(0.375rem + 1px);
+    container-type: inline-size;
+    min-inline-size: 0;
+    margin: calc(0px - var(--nd-composer-pad, 0.375rem) - 1px) calc(-0.375rem - 1px) 0.125rem;
+    border-block-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+    border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
+    background: color-mix(in srgb, var(--nd-live-wash) 45%, var(--nd-surface));
+    font-size: var(--nd-text-m);
+    line-height: var(--nd-text-m-line);
+
+    &[data-tone='attention'] {
+      --nd-live-wash: var(--nd-attention-wash);
+      --nd-live-line: var(--nd-attention);
+      --nd-live-text: var(--nd-attention-text);
+    }
+
+    &[data-tone='danger'] {
+      --nd-live-wash: var(--nd-danger-wash);
+      --nd-live-line: var(--nd-danger);
+      --nd-live-text: var(--nd-danger-text);
+    }
+
+    &[data-tone='neutral'] {
+      --nd-live-wash: var(--nd-neutral-wash);
+      --nd-live-line: var(--nd-ink);
+      --nd-live-text: var(--nd-ink);
+    }
+
+    /* In a low place, the steps give their room, and the line stays complete. */
+    &[data-open] {
+      display: flex;
+      flex-direction: column;
+      min-block-size: 4rem;
+    }
+
+    /* In a field of one line, it is a line of its own: as wide as the field with its sides. */
+    .nd-composer[data-inline] > & {
+      /* The field itself is the container. */
+      container-type: normal;
+      flex: 1 0 calc(100% + 0.75rem + 2px);
+    }
+
+    /* The buttons of the question stand beside the text there. */
+    @container (inline-size < 30rem) {
+      .nd-composer[data-ask='wider'] > & {
+        grid-column: 1 / span 2;
+      }
+    }
+
+    /* Here, the border shows. */
+    @media (forced-colors: active) {
+      --nd-live-edge: 0.375rem;
+      margin: calc(0px - var(--nd-composer-pad, 0.375rem)) -0.375rem 0.125rem;
+    }
+  }
+
+  /*
+   * What the line opens: on the sheet of the field, above the line, so the line keeps its place. It takes the room of the
+   * page above the field, and leaves some for the field itself.
+   */
+  .nd-live-detail {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    max-block-size: min(
+      var(--nd-composer-view, 100dvh) * var(--nd-live-part, 0.55),
+      var(--nd-composer-view, 100dvh) - var(--nd-live-rest, 13rem)
+    );
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border-block-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+    border-radius: inherit;
+    background: var(--nd-surface);
+    scrollbar-width: thin;
+    /* The height of the head of a list, which lies over the upper edge. A step that gets the focus stops below it. */
+    scroll-padding-block-start: 1.75rem;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    /* A question or files are there too. */
+    @media not (pointer: coarse) {
+      .nd-live:has(+ .nd-composer-above) > & {
+        --nd-live-part: 0.3;
+      }
+    }
+
+    .nd-composer[data-ask] > .nd-live > & {
+      max-block-size: max(4rem, var(--nd-composer-room) / 2);
+    }
+
+    /* Each step has the height of a finger, so the other part gives its room, see `composer.css`. */
+    @media (pointer: coarse) {
+      --nd-live-part: 0.6;
+      --nd-live-rest: 17rem;
+    }
+  }
+
+  .nd-live-content {
+    padding: 0.5rem var(--nd-conversation-inset, 0.9375rem);
+  }
+
+  .nd-live-row {
+    display: flex;
+    flex: none;
+    min-block-size: 2.25rem;
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  .nd-live-line,
+  .nd-live-far {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nd-live-text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+
+    &:is(button) {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -3px;
+    }
+
+    & > .nd-icon {
+      flex: none;
+      margin-inline-start: -0.25rem;
+      color: var(--nd-dim);
+      font-size: 0.875rem;
+    }
+
+    @media (hover: hover) {
+      &:is(button):hover {
+        color: var(--nd-ink);
+
+        & > .nd-icon {
+          color: var(--nd-ink);
+        }
+      }
+    }
+  }
+
+  /* Its words start where the words of the draft start. */
+  .nd-live-line {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline: var(--nd-conversation-inset, 0.9375rem) 0.875rem;
+  }
+
+  .nd-live-far {
+    flex: none;
+    gap: 0.625rem;
+    padding-inline: 0.75rem 0.875rem;
+    color: var(--nd-ink);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-strong);
+    white-space: nowrap;
+
+    & > .nd-segment-meter {
+      block-size: 0.375rem;
+    }
+  }
+
+  .nd-live-state {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-weight: var(--nd-weight-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-live-text {
+    /* The word for the state stays complete until this one has no more room. */
+    flex: 0 9999 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--nd-ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &[data-code] {
+      color: var(--nd-text);
+      font-family: var(--nd-font-mono);
+      font-size: 0.92em;
+    }
+  }
+
+  /* The complete question: each word can be read. The other parts stand at its first line. */
+  .nd-live[data-whole] .nd-live-line {
+    align-items: flex-start;
+    padding-block: calc((2.25rem - 1lh) / 2);
+
+    @media (pointer: coarse) {
+      padding-block: calc((2.75rem - 1lh) / 2);
+    }
+
+    & > :is(.nd-dot, .nd-spinner, .nd-icon) {
+      margin-block-start: calc((1lh - var(--nd-dot)) / 2);
+    }
+
+    & > .nd-live-text {
+      overflow: visible;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+
+  .nd-live-time {
+    flex: none;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  /* The room for each later form of a time that counts. All numbers have one width. */
+  .nd-live-forms {
+    display: block;
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
+
+    &::after {
+      content: attr(data-forms);
+    }
+  }
+
+  .nd-live-counts {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.125rem;
+    padding: 0.5rem var(--nd-conversation-inset, 0.9375rem);
+    border-block-start: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+    background: var(--nd-surface);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  [dir='rtl'] .nd-live-line > .nd-icon {
+    scale: -1 1;
+  }
+
+  @container (inline-size < 30rem) {
+    /* Without room, the text of now is a part of a word. The press on the line shows it. */
+    .nd-live-row:has(> .nd-live-far) .nd-live-text {
+      display: none;
+    }
+
+    .nd-live-far > .nd-segment-meter {
+      max-inline-size: 4.5rem;
+    }
+  }
+
+  .nd-live-rest {
+    display: none;
+  }
+
+  /*
+   * In a field of one line with room, it is the start of this line, as wide as its words. What it opens, the counts and the parts
+   * above the text have lines of their own. The ground goes to the edge of the field, and to the line above it.
+   */
+  @container (inline-size >= 30rem) {
+    .nd-composer[data-inline] > .nd-live {
+      display: contents;
+    }
+
+    .nd-composer[data-inline] > .nd-live > :is(.nd-live-detail, .nd-live-counts) {
+      order: -1;
+      flex: 1 0 calc(100% + 0.75rem + 2px);
+      box-sizing: border-box;
+      min-inline-size: 0;
+      margin: calc(1px - var(--nd-live-edge)) calc(0px - var(--nd-live-edge)) 0.25rem;
+    }
+
+    .nd-composer[data-inline] > .nd-live > .nd-live-counts {
+      border-block: 0 solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+      border-block-end-width: 1px;
+      border-radius: inherit;
+    }
+
+    .nd-composer[data-inline] > .nd-live > .nd-live-row {
+      flex: 0 1 auto;
+      align-self: stretch;
+      align-items: flex-end;
+      min-inline-size: 0;
+      max-inline-size: 50%;
+      margin-block: calc(1px - var(--nd-live-edge));
+      margin-inline-start: calc(0px - var(--nd-live-edge));
+      padding-inline-end: 0.5rem;
+      border-inline-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+      border-start-start-radius: var(--nd-radius-window);
+      border-end-start-radius: var(--nd-radius-window);
+      corner-shape: var(--nd-corner);
+      background: color-mix(in srgb, var(--nd-live-wash) 45%, var(--nd-surface));
+    }
+
+    /* The work ended while a person types. The text stays in its place. */
+    .nd-composer[data-inline] > .nd-live-rest {
+      display: block;
+      flex: none;
+      max-inline-size: 50%;
+    }
+
+    /* Something stands above it. A part that draws nothing does not count. */
+    .nd-composer[data-inline] > .nd-live[data-open] > .nd-live-row,
+    .nd-composer[data-inline]
+      > .nd-live:has(
+        > .nd-live-counts,
+        + .nd-composer-above > .nd-composer-over > :not(.nd-composer-files:empty)
+      )
+      > .nd-live-row {
+      border-start-start-radius: 0;
+    }
+
+    /* The last line of a longer text, where the buttons are */
+    .nd-composer[data-inline] .nd-live-line,
+    .nd-composer[data-inline] .nd-live-far {
+      flex: 0 1 auto;
+      block-size: calc(var(--nd-control) + 0.75rem);
+      padding-inline-end: 0.25rem;
+    }
+
+    .nd-composer[data-inline] .nd-live-far {
+      flex: none;
+      padding-inline-start: 0.25rem;
+
+      & > .nd-segment-meter {
+        display: none;
+      }
+    }
+
+    /* Beside a count there is no room for the text of now. The name of the line still has it. */
+    .nd-composer[data-inline] .nd-live-row:has(> .nd-live-far) .nd-live-text {
+      position: absolute;
+      inline-size: 1px;
+      clip: rect(0 0 0 0);
+    }
+  }
+
+  /* The words "3 of 8" say the same. */
+  @container (inline-size < 22rem) {
+    .nd-live-far > .nd-segment-meter {
+      display: none;
+    }
+  }
+}

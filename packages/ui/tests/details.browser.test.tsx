@@ -8,14 +8,20 @@ import {
   Button,
   CopyButton,
   Dialog,
+  IconLink,
   Note,
+  Row,
+  RowList,
+  SettingsIcon,
   SkipLink,
+  Stack,
   TextInput,
   toast,
   Toaster,
   Workspace,
 } from '../src/index.ts';
-import { movement, wait } from './popups.tsx';
+import { finger } from './finger.ts';
+import { wait } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -91,11 +97,9 @@ const isOnTop = (element: Element): boolean => {
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(1000, 700);
 });
 afterEach(() => {
-  movement('');
   vi.restoreAllMocks();
 });
 
@@ -127,6 +131,68 @@ describe('CopyButton with words', () => {
     expect(worded.element().getBoundingClientRect().width).toBe(width);
     await expectNoFaults();
     write.mockRestore();
+  });
+});
+
+const said = (): DOMRect | undefined => document.querySelector('.nd-copy-said')?.getBoundingClientRect();
+
+describe('CopyButton as an icon', () => {
+  test.each([
+    ['start', 'end'],
+    ['end', 'start'],
+  ])('at the %s of its box, the word stands at its %s, and nothing moves', async (place, side) => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    await render(
+      <Stack direction="row" justify={place === 'start' ? 'start' : 'between'}>
+        {place === 'start' ? null : <span>Before</span>}
+        <CopyButton text="abc" />
+        {place === 'start' ? <span id="beside">After</span> : null}
+      </Stack>,
+    );
+    const copy = button('Copy').element();
+    const before = copy.getBoundingClientRect();
+    const beside = document.querySelector('#beside')?.getBoundingClientRect().left;
+    const { scrollWidth } = document.documentElement;
+    await button('Copy').click();
+    await expect.poll(said).toBeDefined();
+    const word = said();
+    expect(document.querySelector<HTMLElement>('.nd-copy-said')?.dataset['said']).toBe('Copied');
+    if (side === 'end') expect(word?.left).toBeCloseTo(before.right, -1);
+    else expect(word?.right).toBeCloseTo(before.left, -1);
+    expect(copy.getBoundingClientRect().width).toBe(before.width);
+    expect(document.querySelector('#beside')?.getBoundingClientRect().left).toBe(beside);
+    expect(document.documentElement.scrollWidth).toBe(scrollWidth);
+    // A screen reader hears it one time, and the name of the button stays.
+    expect(document.querySelectorAll('[role=status]')).toHaveLength(1);
+    await expect.element(button('Copy')).toHaveAccessibleName('Copy');
+    await expectNoFaults();
+    await expect.poll(said, { timeout: 2500 }).toBeUndefined();
+    write.mockRestore();
+  });
+});
+
+const colorOf = (value: string): string => {
+  const probe = document.body.appendChild(document.createElement('i'));
+  probe.style.color = value;
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+};
+
+describe('the check mark of a CopyButton', () => {
+  test.each([
+    ['an icon', <CopyButton key="1" text="abc" />, true],
+    ['words', <CopyButton key="2" showLabel text="abc" />, true],
+    ['a primary button', <CopyButton key="3" showLabel variant="primary" text="abc" />, false],
+  ] as const)('is green in %s', async (_, part, green) => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    onTestFinished(() => write.mockRestore());
+    await render(part);
+    await page.getByRole('button').click();
+    await expect.poll(() => document.querySelector('.nd-copy-done')).not.toBeNull();
+    const mark = document.querySelector('.nd-copy-done');
+    if (!mark) throw new Error('No mark');
+    expect(getComputedStyle(mark).color === colorOf('var(--nd-success)')).toBe(green);
   });
 });
 
@@ -450,5 +516,50 @@ describe('SkipLink', () => {
     expect(document.activeElement?.tagName).toBe('MAIN');
     await userEvent.tab();
     await expect.element(button('In the content')).toHaveFocus();
+  });
+});
+
+const ground = (selector: string): string => {
+  const element = document.querySelector(selector);
+  if (!element) throw new Error(`No ${selector}`);
+  return getComputedStyle(element).backgroundColor;
+};
+
+describe('a quiet button of the present page', () => {
+  const line = (
+    <Stack direction="row" gap="s">
+      <IconLink href="#settings" label="Settings" size="small" aria-current="page">
+        <SettingsIcon />
+      </IconLink>
+      <Button variant="quiet" size="small" aria-current="page">
+        Usage
+      </Button>
+      <Button variant="quiet" size="small">
+        Help
+      </Button>
+      <RowList label="Pages">
+        <Row chosen onClick={() => undefined}>
+          Home
+        </Row>
+      </RowList>
+    </Stack>
+  );
+  test.each(['light', 'dark'])('has the ground of a chosen row, %s', async (scheme) => {
+    setLook('paper', scheme);
+    await render(line);
+    const row = ground('.nd-row[data-chosen]');
+    expect(ground('a.nd-button')).toBe(row);
+    expect(ground('button.nd-button[aria-current]')).toBe(row);
+    expect(ground('button.nd-button:not([aria-current])')).toBe('rgba(0, 0, 0, 0)');
+    await expectNoFaults();
+  });
+
+  test.runIf(navigator.userAgent.includes('Chrome'))('with a finger, only the area grows', async () => {
+    onTestFinished(() => finger(false));
+    await finger(true);
+    await render(line);
+    const settings = page.getByRole('link', { name: 'Settings' }).element();
+    expect(settings.getBoundingClientRect().height).toBe(28);
+    expect(Number.parseFloat(getComputedStyle(settings, '::after').height)).toBe(44);
   });
 });

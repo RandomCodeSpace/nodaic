@@ -1,0 +1,5 @@
+.example-log {
+  display: flex;
+  flex-direction: column;
+  block-size: 24rem;
+}

@@ -22,7 +22,7 @@ import {
   useMenu,
 } from '../src/index.ts';
 import { finger, small } from './finger.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const chromium = navigator.userAgent.includes('Chrome');
@@ -110,13 +110,11 @@ async function open(): Promise<void> {
 
 beforeEach(async () => {
   setLook('paper', 'light');
-  movement('0s');
   await page.viewport(390, 700);
   touch();
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  movement('');
   document.documentElement.removeAttribute('dir');
 });
 
@@ -430,7 +428,7 @@ describe('a submenu', () => {
     expect(box('.nd-modal-close').left).toBeLessThan(40);
     await page.getByRole('menuitem', { name: 'Older models' }).click();
     expect(box('.nd-menu-back').right).toBeGreaterThan(350);
-    expect(getComputedStyle(find('.nd-menu-back > svg')).scale).toBe('-1 1');
+    expect(getComputedStyle(find('.nd-menu-back > .nd-icon')).scale).toBe('-1 1');
     await expectNoFaults();
   });
 });

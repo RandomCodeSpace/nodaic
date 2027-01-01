@@ -25,10 +25,14 @@ export function allProperties(): Map<string, Property[]> {
   const index = readFileSync(join(folder, '../index.ts'), 'utf8');
   const result = new Map<string, Property[]>();
   for (const file of globSync('*.tsx', { cwd: folder })) {
-    if (!index.includes(`'./components/${file}'`)) continue;
+    const [, given] = new RegExp(`export (\\*|\\{[^}]*\\}) from './components/${file}'`).exec(index) ?? [];
+    if (given === undefined) continue;
     const text = readFileSync(join(folder, file), 'utf8');
     for (const [, name = ''] of text.matchAll(/^export (?:type|interface) ([A-Z]\w*)Props\b/gm))
-      if (new RegExp(`^export (?:const|function) ${name}\\b`, 'm').test(text))
+      if (
+        new RegExp(`^export (?:const|function) ${name}\\b`, 'm').test(text) &&
+        (given === '*' || new RegExp(`(?<!type )\\b${name}\\b`).test(given))
+      )
         result.set(name, own(join(folder, file), `${name}Props`));
   }
   return result;

@@ -11,12 +11,19 @@ function watch(): ResizeObserver {
   return sizes;
 }
 
-/** Gives a box a stop for the Tab key only while its content scrolls. All boxes of a page share one observer. */
-export function useScrollStop(box: RefObject<HTMLElement | null>): void {
+/**
+ * Gives a box a stop for the Tab key only while its content scrolls. All boxes of a page share one observer. A box that is not in
+ * use has none.
+ */
+export function useScrollStop(box: RefObject<HTMLElement | null>, isUsed = true): void {
   useEffect(() => {
     const element = box.current;
     const content = element?.firstElementChild;
     if (!element || !content) return undefined;
+    if (!isUsed) {
+      element.removeAttribute('tabindex');
+      return undefined;
+    }
     const observer = watch();
     boxes.add(element);
     observer.observe(element);
@@ -25,7 +32,7 @@ export function useScrollStop(box: RefObject<HTMLElement | null>): void {
       observer.unobserve(element);
       observer.unobserve(content);
     };
-  }, [box]);
+  }, [box, isUsed]);
 }
 
 function update(element: Element | null): void {

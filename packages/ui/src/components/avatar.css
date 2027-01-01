@@ -14,7 +14,6 @@
     font-size: calc(var(--nd-avatar) * 0.4);
     font-weight: var(--nd-weight-strong);
     line-height: 1;
-    overflow: hidden;
     user-select: none;
 
     &[data-size='s'] {
@@ -29,6 +28,7 @@
       grid-area: 1 / 1;
       inline-size: 100%;
       block-size: 100%;
+      border-radius: inherit;
       object-fit: cover;
     }
 

@@ -20,6 +20,7 @@ import {
   RadioGroup,
   RangeSlider,
   Rating,
+  SearchInput,
   Segmented,
   Select,
   Slider,
@@ -961,4 +962,50 @@ describe('a reset of the form', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(data(form)).toEqual(values);
   });
+});
+
+test('the edge of a field with a fault stays whole while the field has the focus', async () => {
+  await render(
+    <Field label="Amount" error="Too much">
+      <InputGroup end="EUR">
+        <TextInput />
+      </InputGroup>
+    </Field>,
+  );
+  const input = page.getByRole('textbox');
+  await input.click();
+  const own = getComputedStyle(input.element());
+  // A ground of the input would lie over the edge of the box around it.
+  expect(own.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  const box = input.element().closest('.nd-frame');
+  if (!box) throw new Error('No box');
+  expect(getComputedStyle(box).boxShadow).toContain('1.5px inset');
+  expect(getComputedStyle(box).outlineStyle).toBe('solid');
+});
+
+test('a search is as high as the button in whose place it opens', async () => {
+  await render(
+    <>
+      <Button>Search</Button>
+      <SearchInput label="Search the list" />
+    </>,
+  );
+  const height = document.querySelector('.nd-button')?.getBoundingClientRect().height;
+  expect(height).toBe(32);
+  expect(document.querySelector('.nd-search')?.getBoundingClientRect().height).toBe(height);
+});
+
+test('a search in a field shows its fault, as the other fields', async () => {
+  await render(
+    <Field label="Folder" error="No folder has this name">
+      <SearchInput label="Search the folders" />
+    </Field>,
+  );
+  const search = page.getByRole('searchbox', { name: 'Search the folders' });
+  await expect.element(search).toHaveAttribute('aria-invalid', 'true');
+  await expect.element(search).toHaveAccessibleDescription('No folder has this name');
+  expect(getComputedStyle(search.element()).boxShadow).toContain('1.5px inset');
+  await page.getByText('Folder', { exact: true }).click();
+  await expect.element(search).toHaveFocus();
+  await expectNoFaults();
 });

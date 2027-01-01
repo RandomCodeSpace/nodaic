@@ -1,0 +1,12 @@
+.open-card-box {
+  block-size: 300px;
+  inline-size: 300px;
+}
+
+.open-card-scroll {
+  overflow: auto;
+}
+
+.open-card-more {
+  block-size: 2000px;
+}

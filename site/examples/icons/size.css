@@ -1,4 +1,3 @@
 .example-large-icon {
-  inline-size: 3rem;
-  block-size: 3rem;
+  --nd-icon-size: 3rem;
 }

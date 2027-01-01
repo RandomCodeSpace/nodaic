@@ -340,6 +340,46 @@ describe('the two lines of a row', () => {
   });
 });
 
+const parts = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
+
+const isCut = (one: HTMLElement | undefined): boolean => (one?.scrollWidth ?? 0) > (one?.clientWidth ?? 0);
+
+test('a title and a long end share the line, and each one gets the room that the other one does not need', async () => {
+  const end = 'Auto, now a model with a name';
+  const long = 'A title that has more words than its half of the line';
+  await page.viewport(300, 600);
+  await render(
+    <>
+      <Row onClick={nothing} end={end}>
+        By model
+      </Row>
+      <Row onClick={nothing} end={end}>
+        {long}
+      </Row>
+      <Row onClick={nothing} end="By the hour now">
+        {long}
+      </Row>
+      <Row onClick={nothing} end={end} detail="The second line">
+        By model
+      </Row>
+    </>,
+  );
+  const [titles, ends] = [parts('.nd-row-title'), parts('.nd-row-end')];
+  expect(ends.map(isCut)).toEqual([false, true, false, false]);
+  expect(titles.map(isCut)).toEqual([false, true, true, false]);
+  // Both have too many words, so they have the same room.
+  expect(Math.abs((titles[1]?.offsetWidth ?? 0) - (ends[1]?.offsetWidth ?? 9))).toBeLessThanOrEqual(1);
+  // It loses its last letters and not its first ones.
+  const words = document.createRange();
+  if (ends[1]) words.selectNodeContents(ends[1]);
+  expect(words.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    (ends[1]?.getBoundingClientRect().left ?? 0) - 1,
+  );
+  // An end stands at the edge of the row, and a line keeps its height.
+  const edges = ends.map((one) => Math.round(one.getBoundingClientRect().right));
+  expect(new Set(edges).size).toBe(1);
+});
+
 test('a RowArea is one tab stop for some lists and single rows', async () => {
   await render(
     <>
@@ -402,6 +442,39 @@ test('the head of a group can be a row with its own press', async () => {
   await expect.element(page.getByText('Texts')).not.toBeVisible();
   await expect.element(row('Draft')).toBeVisible();
   expect(page.getByRole('button', { name: 'Tray' }).elements()).toHaveLength(0);
+  await expectNoFaults();
+});
+
+/** How much more red than green the ground has. */
+function redOf(element: HTMLElement): number {
+  const canvas = document.createElement('canvas').getContext('2d');
+  if (!canvas) throw new Error('No canvas');
+  canvas.fillStyle = getComputedStyle(element).backgroundColor;
+  canvas.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0] = canvas.getImageData(0, 0, 1, 1).data;
+  return red - green;
+}
+
+test('a row that needs a look has an area in its color, also below the pointer', async () => {
+  setLook('paper', 'light');
+  await render(
+    <RowList label="Agents">
+      <Row onClick={() => undefined} tone="danger" detail="The tool is not there." end="1m">
+        Run the tests
+      </Row>
+      <Row onClick={() => undefined} end="1m">
+        Read
+      </Row>
+    </RowList>,
+  );
+  const [failed, plain] = [...document.querySelectorAll<HTMLElement>('.nd-row')];
+  if (!failed || !plain) throw new Error('No rows');
+  expect(redOf(failed)).toBeGreaterThan(20);
+  await userEvent.hover(failed);
+  expect(redOf(failed)).toBeGreaterThan(20);
+  expect(redOf(plain)).toBeLessThan(5);
+  const reason = failed.querySelector('.nd-row-detail');
+  expect(reason && getComputedStyle(reason).color).toBe('rgb(170, 11, 33)');
   await expectNoFaults();
 });
 

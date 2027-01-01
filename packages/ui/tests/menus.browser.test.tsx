@@ -33,7 +33,7 @@ import {
   type MenuProps,
   type OpenDetails,
 } from '../src/index.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { because, expectNoFaults, setLook } from './setup.ts';
 
 type Change = (open: boolean, details: OpenDetails) => void;
@@ -48,11 +48,9 @@ beforeEach(async () => {
   setLook('paper', 'light');
   await page.viewport(1000, 700);
   // A color in the middle of a movement is no design.
-  movement('0s');
 });
 afterEach(async () => {
   document.documentElement.removeAttribute('dir');
-  movement('');
   await page.viewport(1000, 700);
   // The mouse must not be over the menu of the next test.
   await userEvent.hover(document.documentElement, { position: { x: 990, y: 690 } });
@@ -207,7 +205,7 @@ describe('an item', () => {
     if (!detail) throw new Error('no detail');
     expect(box(detail).width).toBeLessThanOrEqual(256);
     expect(box(detail).width).toBeGreaterThan(150);
-    expect(document.querySelector('.nd-menu-icon svg')).not.toBeNull();
+    expect(document.querySelector('.nd-menu-icon .nd-icon')).not.toBeNull();
     expect(item('Copy').element().textContent).toMatch(/Copies all files.*Ctrl C/);
     expect(item('Move').element().textContent).toContain('Move12');
     await expectNoFaults();
@@ -1453,7 +1451,7 @@ describe('a closed menu', () => {
     expect(own()).toEqual([]);
     await page.getByRole('button', { name: '7', exact: true }).click();
     expect(made).toHaveBeenCalledOnce();
-    expect(own()).toEqual(expect.arrayContaining(['pointermove', 'wheel', 'touchmove', 'scroll', 'resize']));
+    expect(own()).toEqual(expect.arrayContaining(['pointermove', 'wheel', 'touchmove', 'resize']));
     await userEvent.keyboard('{Escape}');
     expect(lists()).toHaveLength(0);
     expect(document.querySelector('.nd-positioner')).toBeNull();

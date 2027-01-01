@@ -2,7 +2,7 @@
 // start of the list, where older messages come in. The others do not: Safari 16 has no scroll anchoring, a newer WebKit
 // says that it has it and does nothing, and Firefox does nothing when a skipped message gets its real height.
 
-import { exact, toGo } from './follow-end.ts';
+import { exact, toGo } from '@nodaic/ui/internal';
 
 interface Point {
   element: Element;

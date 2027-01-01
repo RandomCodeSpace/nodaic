@@ -1,20 +1,35 @@
+/* The browser loads only the one that a look uses. */
+@font-face {
+  font-family: 'Nodaic Icons';
+  src: url('../styles/icons.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Nodaic Icons';
+  src: url('../styles/icons-thin.woff2') format('woff2');
+  font-weight: 300;
+  font-display: block;
+}
+
 @layer nodaic.parts {
   .nd-icon {
-    /* A page can make each drawing a block, and then it has a line of its own in a text. */
     display: inline-block;
     flex: none;
-    inline-size: 1rem;
-    block-size: 1rem;
-    fill: none;
-    stroke: currentColor;
-    /* In the box of 16. An icon of 14 px has a thinner line, as the icons of other libraries. */
-    stroke-width: var(--nd-icon-line);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  /* Beside a word, a mark that only explains is lighter than the word. */
-  .nd-icon[data-thin] {
-    stroke-width: 1.25;
+    inline-size: 1em;
+    block-size: 1em;
+    font: var(--nd-icon-weight, 400) var(--nd-icon-size, 1rem) / 1 'Nodaic Icons';
+    font-synthesis: none;
+    letter-spacing: normal;
+    user-select: none;
+    /*
+     * Without a line of text in it, the end of the box stands on the line around it, in each browser. TRAP: `overflow: hidden`
+     * does it too, but it is one more piece in each picture.
+     */
+    &::before {
+      content: attr(data-icon);
+      float: inline-start;
+    }
   }
 }

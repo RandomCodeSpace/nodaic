@@ -1,0 +1,12 @@
+.column-pane {
+  block-size: 320px;
+  inline-size: 300px;
+}
+
+.column-choices {
+  inline-size: 560px;
+}
+
+.column-choices[data-narrow] {
+  inline-size: 200px;
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { CloseIcon, FileIcon, UploadIcon } from './icons.tsx';
 import { FrameButton } from './input-group.tsx';
 import { Progress } from './progress.tsx';

@@ -13,8 +13,15 @@
     color: var(--nd-on-tone-tag);
     font-size: var(--nd-text-xs);
     font-weight: var(--nd-weight-medium);
+
     /* In a narrow place, two words are two lines. Only one word that is longer than its place is cut. */
-    overflow: clip;
+    &:not([data-short]) {
+      overflow: clip;
+    }
+
+    & > .nd-icon {
+      font-size: 0.875rem;
+    }
 
     & > svg {
       flex: none;

@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef, type ForwardedRef, type ReactElement, type RefObject } from 'react';
+import { onPageAll } from './page-events.ts';
+import { directionOf, isRtl } from './direction.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { createPortal } from 'react-dom';
 import { Choices, useElementOf, type ChoiceField, type ChoicesBase } from './choices.tsx';
@@ -33,6 +35,8 @@ export interface ChoicePopupProps<
   onClose: () => void;
   /** Where it opens. It goes to the other side if there is no room. */
   side?: Side;
+  /** `large` is for options with a long `detail`. In a narrow window, both have the same width. */
+  size?: 'medium' | 'large';
 }
 
 /** A list of choices beside a text field, which completes what the user types. The focus stays in the field. */
@@ -41,7 +45,15 @@ export const ChoicePopup = withRef(function ChoicePopup<
   Label extends string,
   Own extends string,
 >(
-  { field, anchor, open, side = 'bottom', className, ...rest }: ChoicePopupProps<Value, Label, Own>,
+  {
+    field,
+    anchor,
+    open,
+    side = 'bottom',
+    size = 'medium',
+    className,
+    ...rest
+  }: ChoicePopupProps<Value, Label, Own>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement | null {
   const element = useElementOf(field);
@@ -52,7 +64,12 @@ export const ChoicePopup = withRef(function ChoicePopup<
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- inside, a value is only a text
   const all = rest as unknown as Omit<Parameters<typeof Choices>[0], 'kind' | 'root'>;
   return createPortal(
-    <Place beside={beside} field={element} side={oneOf(side, ['top', 'bottom'], 'bottom')}>
+    <Place
+      beside={beside}
+      field={element}
+      side={oneOf(side, ['top', 'bottom'], 'bottom')}
+      size={oneOf(size, ['medium', 'large'], 'medium')}
+    >
       <Choices
         {...all}
         root={ref}
@@ -69,37 +86,43 @@ function Place({
   beside,
   field,
   side,
+  size,
   children,
 }: {
   beside: Pick<Element, 'getBoundingClientRect'>;
   field: HTMLElement;
   side: Side;
+  size: 'medium' | 'large';
   children: ReactElement;
 }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const update = (): void => {
       if (box.current)
-        place(box.current, beside.getBoundingClientRect(), side, getComputedStyle(field).direction);
+        place(box.current, beside.getBoundingClientRect(), side, isRtl(field) ? 'right' : 'left');
     };
     update();
-    const size = new ResizeObserver(update);
-    size.observe(beside instanceof Element ? beside : field);
+    const sizes = new ResizeObserver(update);
+    sizes.observe(beside instanceof Element ? beside : field);
     const view = window.visualViewport;
-    window.addEventListener('scroll', update, { capture: true, passive: true });
-    window.addEventListener('resize', update);
+    const end = onPageAll(['scroll', 'resize'], update);
     view?.addEventListener('resize', update);
     view?.addEventListener('scroll', update);
     return () => {
-      size.disconnect();
-      window.removeEventListener('scroll', update, { capture: true });
-      window.removeEventListener('resize', update);
+      sizes.disconnect();
+      end();
       view?.removeEventListener('resize', update);
       view?.removeEventListener('scroll', update);
     };
-  }, [beside, field, side]);
+  }, [beside, field, side, size]);
   return (
-    <div ref={box} className="nd-positioner nd-choices-place nd">
+    <div
+      ref={box}
+      className="nd-positioner nd-choices-place nd"
+      dir={directionOf(field)}
+      data-side={side}
+      data-size={size}
+    >
       {children}
     </div>
   );
@@ -109,10 +132,12 @@ function Place({
  * Puts the box above or below the field. The side depends on the room for a full list, and not on the rows, so a new
  * list does not move it. Above the field, the lower edge of the box is fixed.
  */
-function place(box: HTMLElement, from: DOMRect, side: Side, direction: string): void {
+function place(box: HTMLElement, from: DOMRect, side: Side, align: 'left' | 'right'): void {
   const full = Math.min(300, document.documentElement.clientHeight * 0.4) + 90;
   const to = roomBeside(from, side, full);
-  box.dir = direction;
+  // For this side, the CSS can hold the box at its lower edge.
+  if (box.dataset['side'] !== to.side) box.dataset['side'] = to.side;
+  // It measures the box, so it comes before the new room.
+  moveBeside(box, from, to.side, align);
   box.style.setProperty('--nd-choices-room', `${String(Math.max(Math.floor(to.room), 96))}px`);
-  moveBeside(box, from, to.side, direction === 'rtl' ? 'right' : 'left');
 }

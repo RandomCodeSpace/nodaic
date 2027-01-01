@@ -13,9 +13,11 @@ import {
   Checkbox,
   Dot,
   Field,
+  MeterColor,
   Progress,
   RadioGroup,
   Segmented,
+  ShareMeter,
   Select,
   Switch,
   Table,
@@ -50,14 +52,13 @@ describe.each([
 });
 
 // These have no element of their own.
-test.each(Object.entries(parts).filter(([name]) => !['BackProvider', 'Translation'].includes(name)))(
-  '%s gives its element to a ref',
-  async (_, part) => {
-    const target = createRef<Element>();
-    await render(cloneElement(part, { ref: target }));
-    expect(target.current).toBeInstanceOf(HTMLElement);
-  },
-);
+test.each(
+  Object.entries(parts).filter(([name]) => !['BackProvider', 'Covered', 'Translation'].includes(name)),
+)('%s gives its element to a ref', async (_, part) => {
+  const target = createRef<Element>();
+  await render(cloneElement(part, { ref: target }));
+  expect(target.current).toBeInstanceOf(Element);
+});
 
 const views = [
   { value: 'graph', label: 'Graph' },
@@ -430,6 +431,12 @@ function headLines(): number[] {
   );
 }
 
+const lastLine = (): HTMLTableRowElement => {
+  const last = [...document.querySelectorAll('tr')].at(-1);
+  if (!last) throw new Error('No line');
+  return last;
+};
+
 describe('Table', () => {
   test('hides a column that has no room and never scrolls to the side', async () => {
     await page.viewport(320, 600);
@@ -484,11 +491,12 @@ describe('Table', () => {
     expect(cutCells()).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(330);
     const cells = [...document.querySelectorAll('tbody tr:first-child > *')];
-    const [name, first, second, third] = cells.map((cell) => cell.getBoundingClientRect());
-    // The name of the row has the complete line, and two numbers are beside each other below it.
+    const [name, first, second, third, fourth] = cells.map((cell) => cell.getBoundingClientRect());
+    // The name of the row has the complete line, and the numbers are beside each other below it.
     expect(first?.top).toBeGreaterThanOrEqual(name?.bottom ?? Infinity);
     expect(second?.top).toBe(first?.top);
-    expect(third?.top).toBeGreaterThan(second?.top ?? Infinity);
+    expect(third?.top).toBe(first?.top);
+    expect(fourth?.top).toBeGreaterThan(third?.top ?? Infinity);
     expect(cells.map((cell) => cell.getAttribute('data-nd-name'))).toEqual([
       null,
       'In',
@@ -502,6 +510,42 @@ describe('Table', () => {
     await expect.element(screen.getByRole('rowheader', { name: 'Small' })).toBeVisible();
     expect(screen.getByRole('cell').elements()).toHaveLength(10);
     await expectNoFaults();
+  });
+
+  test('shows the sum of all rows as a strong last line, also in a narrow place', async () => {
+    setLook('transit', 'light');
+    const sums: Record<string, string> = { model: 'All models', In: '1,211', Out: '97' };
+    const withSum = (column: Column<Use>): Column<Use> => ({ ...column, sum: sums[column.key] });
+    const columns = [
+      ...uses.slice(0, 1).map(withSum),
+      { key: 'share', header: 'Share', meter: true, cell: () => 'Share' },
+      ...uses.slice(1).map(withSum),
+    ];
+    const table = (rows: readonly Use[]): ReactElement => (
+      <Table caption="Costs" columns={columns} rows={rows} rowKey={(row) => row.model} />
+    );
+    await page.viewport(1000, 700);
+    const screen = await render(table(models));
+    await expect.element(screen.getByRole('rowheader', { name: 'All models' })).toBeVisible();
+    expect(lastLine().textContent).toContain('1,21197');
+    for (const cell of lastLine().cells) expect(getComputedStyle(cell).fontWeight).toBe('700');
+    await expectNoFaults();
+
+    await page.viewport(330, 700);
+    await expect.poll(isFolded).toBe(true);
+    const [name, meter, first, second] = [...lastLine().cells];
+    const below = (first?.getBoundingClientRect().top ?? 0) - (name?.getBoundingClientRect().bottom ?? 0);
+    // The empty meter takes no line between the name and the numbers.
+    expect(below).toBeLessThan(12);
+    expect(meter?.getBoundingClientRect().height).toBe(0);
+    expect(first?.getAttribute('data-nd-name')).toBe('In');
+    expect(second?.getAttribute('role')).toBe('cell');
+    expect(getComputedStyle(name ?? lastLine()).fontWeight).toBe('700');
+    await expectNoFaults();
+
+    // Nothing has no sum.
+    await screen.rerender(table([]));
+    await expect.element(screen.getByText('All models')).not.toBeInTheDocument();
   });
 
   test('is a normal table again when it has room, and with other rows', async () => {
@@ -587,6 +631,79 @@ describe('Table', () => {
     expect(isFolded()).toBe(false);
   });
 
+  test('a meter has a line of its own in a narrow place, and its length is exact', async () => {
+    const whole = 1000;
+    const rows = [
+      { id: 'large', parts: [100, 40, 860] },
+      { id: 'small', parts: [9, 3, 8] },
+      { id: 'none', parts: [0, 0, 0] },
+    ];
+    const names = ['Input', 'Output', 'Cache'] as const;
+    await page.viewport(900, 700);
+    await render(
+      <Table
+        plain
+        caption="Tokens"
+        columns={[
+          { key: 'id', header: 'Model', cell: (row) => row.id },
+          {
+            key: 'share',
+            header: 'Share',
+            meter: true,
+            cell: (row) => (
+              <ShareMeter
+                decorative
+                tone="neutral"
+                whole={whole}
+                parts={names.map((label, at) => ({ label, value: row.parts[at] ?? 0 }))}
+              />
+            ),
+          },
+          ...names.map((label, at) => ({
+            key: label,
+            header: (
+              <>
+                <MeterColor tone="neutral" part={at === 0 ? 1 : at === 1 ? 2 : 3} />
+                {label}
+              </>
+            ),
+            numeric: true,
+            cell: (row: (typeof rows)[number]) => (row.parts[at] ?? 0) * 1234,
+          })),
+        ]}
+        rows={rows}
+        rowKey={(row) => row.id}
+      />,
+    );
+    const shares = (row: number): number[] => {
+      const meter = document.querySelectorAll('.nd-share-meter')[row];
+      const full = meter?.getBoundingClientRect().width ?? 1;
+      return [...(meter?.querySelectorAll('.nd-meter-part') ?? [])].map(
+        (part) => (part.getBoundingClientRect().width / full) * whole,
+      );
+    };
+    const exact = (row: number): void => {
+      const wanted = rows[row]?.parts.filter((value) => value > 0) ?? [];
+      const found = shares(row);
+      expect(found).toHaveLength(wanted.length);
+      for (const [at, value] of wanted.entries())
+        expect(Math.abs((found[at] ?? 0) - value)).toBeLessThan(0.5);
+    };
+    exact(0);
+    exact(1);
+    exact(2);
+    expect(document.querySelector('.nd-share-meter')?.getBoundingClientRect().height).toBe(10);
+    expect(document.querySelectorAll('thead .nd-meter-head')).toHaveLength(3);
+    await expectNoFaults();
+    await page.viewport(330, 700);
+    await expect.poll(isFolded).toBe(true);
+    const cell = document.querySelector('tbody [data-meter]');
+    const row = cell?.parentElement?.getBoundingClientRect();
+    expect(cell?.getBoundingClientRect().width).toBeCloseTo(row?.width ?? 0, 0);
+    exact(0);
+    await expectNoFaults();
+  });
+
   test('says that it has no rows', async () => {
     const screen = await render(
       <Table
@@ -626,7 +743,7 @@ describe('Theme', () => {
     const bar = screen.getByRole('banner', { name: 'Inside' }).element();
     const dot = screen.getByRole('img', { name: 'Passed' }).element();
     expect(getComputedStyle(bar).backgroundColor).toBe('rgb(234, 231, 224)');
-    expect(getComputedStyle(dot).backgroundColor).toBe('rgb(28, 111, 72)');
+    expect(getComputedStyle(dot).backgroundColor).toBe('rgb(42, 149, 63)');
   });
 
   test('a part of the page has its own look and scheme', async () => {

@@ -2,11 +2,10 @@ import './setup.ts';
 import '../src/looks/paper-fonts.css';
 import '../src/looks/transit-fonts.css';
 import type { ReactElement } from 'react';
-import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ShellBlock, type ShellEntry } from '../src/index.ts';
-import { movement } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const entries: readonly ShellEntry[] = [
@@ -65,6 +64,12 @@ test('is a list of commands, and the output starts at the line of the command', 
   expect(command?.lineHeight).toBe(output?.lineHeight);
 });
 
+test('the codes of a terminal do not show', async () => {
+  const output = '\u001B[32m10 %\r\u001B[1m100 %\u001B[0m\nready\n';
+  await render(<ShellBlock entries={[{ command: 'copy', output }]} />);
+  expect(find('.nd-shell-output').textContent).toBe('100 %\nready');
+});
+
 test('a button copies its command without the `$` and without the output', async () => {
   const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   await render(<ShellBlock entries={entries} />);
@@ -89,8 +94,6 @@ test('one button copies all commands, without the output and without the sign be
 });
 
 test('the button is always there, is quiet without the pointer, and never lies on a letter', async () => {
-  movement('0s');
-  onTestFinished(() => movement(''));
   await render(
     <div>
       <button type="button">Before</button>
@@ -130,11 +133,11 @@ describe('a run', () => {
   test('nothing moves when it ends, and a screen reader hears that it runs', async () => {
     const screen = await render(<ShellBlock running entries={entries} />);
     await expect.element(page.getByRole('img', { name: 'The command runs' })).toBeVisible();
-    expect(all('.nd-shell-dots')).toHaveLength(1);
+    expect(all('.nd-shell-run')).toHaveLength(1);
     const before = all('.nd-shell-command').map((one) => JSON.stringify(one.getBoundingClientRect()));
     const { height } = find('.nd-shell-block').getBoundingClientRect();
     await screen.rerender(<ShellBlock entries={entries} />);
-    expect(all('.nd-shell-dots')).toHaveLength(0);
+    expect(all('.nd-shell-run')).toHaveLength(0);
     expect(all('.nd-shell-command').map((one) => JSON.stringify(one.getBoundingClientRect()))).toEqual(
       before,
     );

@@ -3,6 +3,7 @@ import { MeterMark } from './meter-mark.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
+import { Spinner } from './spinner.tsx';
 import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -25,7 +26,7 @@ interface BarProps<Label extends string> extends Omit<NativeProps<'div'>, 'child
 }
 
 export interface ProgressProps<Label extends string = string> extends BarProps<Label> {
-  /** Leave it out while the end is not known. */
+  /** Leave it out while the end is not known. Then it is a `Spinner`. */
   value?: number;
 }
 
@@ -84,14 +85,18 @@ const Track = withRef(function Track(
       data-endless={now === undefined || undefined}
       data-marked={marked ? '' : undefined}
     >
-      {/* The width is an SVG attribute. A strict content policy blocks a style attribute, but not this. */}
-      <svg
-        className="nd-progress-bar nd"
-        aria-hidden="true"
-        focusable="false"
-        width={now === undefined ? '30%' : `${String(max > 0 ? (now / max) * 100 : 0)}%`}
-        height="100%"
-      />
+      {now === undefined ? (
+        <Spinner />
+      ) : (
+        // The width is an SVG attribute. A strict content policy blocks a style attribute, but not this.
+        <svg
+          className="nd-progress-bar nd"
+          aria-hidden="true"
+          focusable="false"
+          width={`${String(max > 0 ? (now / max) * 100 : 0)}%`}
+          height="100%"
+        />
+      )}
       {marked ? <MeterMark place={mark / max} text={markText} /> : null}
     </div>
   );

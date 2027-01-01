@@ -21,10 +21,18 @@ export type DurationProps = DurationBase &
         /** A length of time that does not change, in milliseconds. */
         value: number;
         since?: never;
+        until?: never;
       }
     | {
         value?: never;
-        /** The start of something that runs. The text then counts each second. */
+        since?: never;
+        /** A moment that comes. The text counts down to it: each second in the last minute, and before that each minute. */
+        until: Moment;
+      }
+    | {
+        value?: never;
+        until?: never;
+        /** The start of something that runs. The text then counts: each second in the first minute, and then each minute. */
         since: Moment;
       }
   );
@@ -34,10 +42,11 @@ export type DurationProps = DurationBase &
  * reader does not say each second.
  */
 export const Duration = withRef(function Duration(
-  { value, since, short = false, precise = false, className, ...rest }: DurationProps,
+  { value, since, until, short = false, precise = false, className, ...rest }: DurationProps,
   ref: ForwardedRef<HTMLTimeElement>,
 ): ReactElement {
-  const live = since !== undefined;
+  const moment = since ?? until;
+  const live = moment !== undefined;
   return (
     <time
       {...rest}
@@ -48,9 +57,9 @@ export const Duration = withRef(function Duration(
       className={cx('nd-time', className)}
     >
       {live ? (
-        <Running since={timeOf(since)} short={short} />
+        <Running moment={timeOf(moment)} isDown={until !== undefined} short={short} />
       ) : (
-        <Fixed value={value} short={short} precise={precise} />
+        <Fixed value={value ?? 0} short={short} precise={precise} />
       )}
     </time>
   );
@@ -62,33 +71,44 @@ function Fixed({ value, short, precise }: { value: number; short: boolean; preci
   if (precise && time > 0 && time < 1000)
     return `${String(Math.max(1, Math.floor(time)))}${words.durationUnits.millisecond}`;
   // A step of an agent is often shorter than a second.
-  if (short || time >= 10_000 || time === 0) return textOf(Math.floor(time / 1000), short, words, true);
+  if (short || time >= 10_000 || time === 0) return textOf(Math.floor(time / 1000), short, words);
   const seconds = Math.max(0.1, Math.floor(time / 100) / 10);
   return `${seconds.toLocaleString(words.locale)}${words.durationUnits.second}`;
 }
 
 const second = 1000;
 
-function Running({ since, short }: { since: number; short: boolean }): string {
+function Running({ moment, isDown, short }: { moment: number; isDown: boolean; short: boolean }): string {
   const words = useWords();
-  const text = useMemo<ClockText>(
-    () => ({
-      // All texts change together, at a full second of the clock. Thus the browser draws them one time.
-      read: (now) =>
-        textOf(Math.max(0, Math.floor(now / second) - Math.floor(since / second)) || 0, short, words),
-      next: (now) => (Math.floor(now / second) + 1) * second,
-    }),
-    [since, short, words],
-  );
+  const text = useMemo<ClockText>(() => {
+    // All texts change together, at a full second of the clock. Thus the browser draws them one time.
+    const passed = (now: number): number => {
+      const seconds = Math.floor(now / second) - Math.floor(moment / second);
+      return Math.max(0, isDown ? -seconds : seconds) || 0;
+    };
+    return {
+      read: (now) => textOf(steady(passed(now)), short, words),
+      next: (now) => {
+        const seconds = passed(now);
+        if (isDown && seconds === 0) return Infinity;
+        // A count down goes from "2m" to "1m" after one more second, and the other one after the complete minute.
+        const rest = isDown ? (seconds % 60) + 1 : 60 - (seconds % 60);
+        const pause = seconds < (isDown ? 61 : 59) ? 1 : rest;
+        return (Math.floor(now / second) + pause) * second;
+      },
+    };
+  }, [moment, isDown, short, words]);
   return useClock(text, textOf(0, short, words));
 }
+
+/** After a minute, nobody needs the seconds, and each change costs a picture. */
+const steady = (seconds: number): number => (seconds < 60 ? seconds : seconds - (seconds % 60));
 
 /** At most two units: "41s", "1m 12s", "2h 5m", "3d 4h". `short` takes the first one. */
 function textOf(
   seconds: number,
   short: boolean,
   { durationUnits: units }: Pick<Words, 'durationUnits'>,
-  fixed = false,
 ): string {
   const parts: [number, string][] = [
     [Math.floor(seconds / 86_400), units.day],
@@ -100,12 +120,9 @@ function textOf(
     0,
     parts.findIndex(([amount], index) => amount > 0 || index === parts.length - 1),
   );
-  return (
-    parts
-      .slice(first, first + (short ? 1 : 2))
-      // A text that counts keeps both units, so that it does not jump.
-      .filter(([amount], index) => index === 0 || amount > 0 || !fixed)
-      .map(([amount, unit]) => `${String(amount)}${unit}`)
-      .join(' ')
-  );
+  return parts
+    .slice(first, first + (short ? 1 : 2))
+    .filter(([amount], index) => index === 0 || amount > 0)
+    .map(([amount, unit]) => `${String(amount)}${unit}`)
+    .join(' ');
 }

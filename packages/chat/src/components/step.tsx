@@ -1,7 +1,7 @@
 'use client';
 
-import { cx, FileName, toneOrNone, withRef } from '@nodaic/ui/internal';
-import { Spinner } from '@nodaic/ui';
+import { cx, FileName, toneOrNone, useJoinedRef, withRef } from '@nodaic/ui/internal';
+import { Dot } from '@nodaic/ui';
 import {
   useContext,
   useId,
@@ -13,14 +13,14 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { contentOf, given, lettersOf, type Filled, type Fold, type StepContent } from './step-content.ts';
-import { StepContext } from './step-context.ts';
+import { contentOf, given, textOf, type Filled, type Fold, type StepContent } from './step-content.ts';
+import { placeOf, StepContext } from './step-context.ts';
+import { headParts, StepLane, useScale, type StepHead, type StepScale } from './step-lane.tsx';
+import { useLineStops } from './step-stops.ts';
 import { useChatWords, type ChatWords } from './words.tsx';
 import type { NativeProps, Tone } from '@nodaic/ui';
 
-// The same objects each time, so that a new list draws no step again.
-const withClocks = { clocks: true };
-const withoutClocks = { clocks: false };
+export type { StepHead, StepScale } from './step-lane.tsx';
 
 /** `lost` is a step that ended without a result, for example because the connection stopped. */
 export type StepState = 'waiting' | 'running' | 'done' | 'failed' | 'lost';
@@ -83,7 +83,23 @@ type Content =
       steps: StepContent;
     };
 
-export type StepProps<Heading extends ReactNode = ReactNode> = StepBase<Heading> & Result & Content & Fold;
+/** The bar of the step in a `StepList` with a `scale`. */
+type Bar =
+  | {
+      /** When it started: the time from the start of the scale, in milliseconds. */
+      at: number | undefined;
+      /** How long it took, in milliseconds. Without it, a step that runs or waits goes to the end of the scale. */
+      took?: number | undefined;
+      /** The color of the bar, if it is not the one of the state, for example `success` for a step that changed files. */
+      barTone?: Tone | undefined;
+    }
+  | { at?: undefined; took?: undefined; barTone?: undefined };
+
+export type StepProps<Heading extends ReactNode = ReactNode> = StepBase<Heading> &
+  Result &
+  Content &
+  Bar &
+  Fold;
 
 /**
  * One line for one step of an agent. With `detail` or `steps`, a press opens it. In a `StepList`, it is an entry of the
@@ -108,6 +124,9 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
     wrap = false,
     detail,
     steps,
+    at,
+    took,
+    barTone,
     open,
     defaultOpen = false,
     onOpenChange,
@@ -118,6 +137,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
 ): ReactElement {
   const words = useChatWords();
   const list = useContext(StepContext);
+  const inner = list ?? placeOf(false, false);
   const id = useId();
   const [own, setOwn] = useState(defaultOpen);
   // A state that does not exist, from JavaScript, is a step that is done.
@@ -129,8 +149,18 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   const plain = !given(result) && state !== 'done' && state !== 'running';
   const running = state === 'running';
   const resultTone = toneOrNone(tone) ?? (plain && state === 'failed' ? 'danger' : undefined);
+  const long = textOf(plain ? word : result).length > 12;
+  const scaled = list?.scaled === true;
+  /** Why it failed is more important than its name, so there the title gives way first. */
+  const fails = scaled && long && resultTone === 'danger' ? '' : undefined;
   const hasClock = list?.clocks === true || clock !== undefined;
 
+  // "Running the tests" says the state already.
+  const said = textOf(given(subject) ? subject : title)
+    .toLowerCase()
+    .startsWith(word.toLowerCase());
+
+  const about = given(subject) ? '' : undefined;
   const name = given(subject) ? (
     <>
       <span className="nd-work-subject nd">{subject}</span> {title}
@@ -145,13 +175,16 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
       {hasClock ? <span className="nd-work-clock nd">{clock}</span> : null}{' '}
       <span className={icon ? 'nd-work-mark nd' : 'nd-work-mark nd-work-stop nd'}>{icon}</span>
       {file === undefined ? (
-        <span className="nd-work-title nd">{name}</span>
+        // In a page of the other direction, a title loses its end too, and not its start.
+        <span className="nd-work-title nd" dir={wrap ? undefined : 'auto'} data-subject={about}>
+          {name}
+        </span>
       ) : (
-        <span className="nd-work-title nd" data-file="">
+        <span className="nd-work-title nd" data-file="" data-subject={about}>
           <span className="nd-work-words nd">{name}</span> <FileName path={file} />
         </span>
       )}{' '}
-      {plain ? null : <span className="nd-hidden nd">{word}</span>}
+      {plain || said ? null : <span className="nd-hidden nd">{word}</span>}
     </>
   );
   const end = (
@@ -161,12 +194,15 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           className="nd-work-result nd"
           data-tone={resultTone}
           data-strong={strongResult ? '' : undefined}
-          data-long={lettersOf(plain ? word : result) > 12 ? '' : undefined}
+          data-long={long ? '' : undefined}
         >
-          {running ? <Spinner kind="dots" tone="info" /> : null}
+          {running ? <Dot tone="work" /> : null}
           {plain ? word : result}
         </span>
       ) : null}{' '}
+      {scaled ? (
+        <StepLane at={at} took={took} state={state} tone={barTone} alone={!given(time) && !given(actions)} />
+      ) : null}
       {given(time) || given(actions) ? (
         // A time that counts is no part of the name, because a screen reader can say each change of a name.
         <span className="nd-work-time nd" aria-hidden={running || undefined}>
@@ -176,6 +212,8 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
     </>
   );
   const press = {
+    // The list makes one of its lines a stop of the Tab key.
+    tabIndex: list ? -1 : undefined,
     'aria-expanded': shown,
     // Closed, the details and the steps have no element.
     'aria-controls':
@@ -193,6 +231,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
         <div
           className="nd-work-line nd"
           data-control=""
+          data-fails={fails}
           data-folds={folds ? '' : undefined}
           data-open={shown ? '' : undefined}
         >
@@ -216,12 +255,12 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           </span>
         </div>
       ) : folds ? (
-        <button type="button" {...press} className="nd-work-line nd" data-folds="">
+        <button type="button" {...press} className="nd-work-line nd" data-folds="" data-fails={fails}>
           {start}
           {end}
         </button>
       ) : (
-        <div className="nd-work-line nd">
+        <div className="nd-work-line nd" data-fails={fails}>
           {start}
           {end}
         </div>
@@ -236,7 +275,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
         </StepContext.Provider>
       ) : null}
       {shown && given(steps) ? (
-        <StepContext.Provider value={list ?? withoutClocks}>
+        <StepContext.Provider value={inner}>
           {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role */}
           <ul id={`${id}d`} role="list" className="nd-work-inner nd">
             {contentOf(steps)}
@@ -247,7 +286,8 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   );
   const values = {
     'data-state': state,
-    'data-clock': hasClock ? (lettersOf(clock) > 5 ? 'long' : '') : undefined,
+    'data-clock': hasClock ? (textOf(clock).length > 5 ? 'long' : '') : undefined,
+    'data-scaled': scaled ? '' : undefined,
     'data-wrap': wrap ? '' : undefined,
     'data-actions': given(actions) ? '' : undefined,
     'aria-current': running ? 'step' : undefined,
@@ -267,7 +307,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
 
 type Ref = ForwardedRef<HTMLElement & HTMLLIElement & HTMLDivElement>;
 
-export interface StepListProps extends Omit<NativeProps<'ul'>, 'role'> {
+interface StepListBase extends Omit<NativeProps<'ul'>, 'role'> {
   /** What the steps are, for a screen reader. */
   label?: string;
   /**
@@ -279,24 +319,65 @@ export interface StepListProps extends Omit<NativeProps<'ul'>, 'role'> {
   joined?: boolean;
 }
 
+type Scaled =
+  | {
+      /**
+       * Each row gets a bar that shows when its step was at work: give each step `at` and `took`. While the work runs, give a
+       * new `length`, for example each second. It draws no row again if the steps are the same elements. A narrow list has
+       * no bars.
+       */
+      scale: StepScale | undefined;
+      /** A line above the rows, with the ends of the scale above the bars. */
+      head?: StepHead | undefined;
+    }
+  | { scale?: undefined; head?: undefined };
+
+export type StepListProps = StepListBase & Scaled;
+
 /** The steps of an agent, one line for each. Put `Step`, `EarlierSteps` and `StepPause` in it. */
 export const StepList = withRef(function StepList(
-  { label, clocks = false, joined = false, className, children, ...rest }: StepListProps,
+  {
+    label,
+    clocks = false,
+    joined = false,
+    scale,
+    head,
+    className,
+    onFocus,
+    onKeyDown,
+    children,
+    ...rest
+  }: StepListProps,
   ref: ForwardedRef<HTMLUListElement>,
 ): ReactElement {
   const words = useChatWords();
+  const list = useRef<HTMLUListElement>(null);
+  useScale(list, scale);
+  const stops = useLineStops(list);
+  const place = placeOf(Boolean(clocks), scale !== undefined);
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys are for the buttons in it
     <ul
       {...rest}
-      ref={ref}
+      ref={useJoinedRef(list, ref)}
       // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points
       role="list"
       aria-label={label ?? words.steps}
       className={cx('nd-work-list nd-chat', className)}
       data-clocks={clocks === 'long' ? 'long' : undefined}
       data-joined={joined ? '' : undefined}
+      data-scaled={scale ? '' : undefined}
+      onFocus={(event) => {
+        onFocus?.(event);
+        stops.onFocus(event);
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        stops.onKeyDown(event);
+      }}
     >
-      <StepContext.Provider value={clocks ? withClocks : withoutClocks}>{children}</StepContext.Provider>
+      {scale && head ? <li className="nd-lane-head nd">{headParts(head)}</li> : null}
+      <StepContext.Provider value={place}>{children}</StepContext.Provider>
     </ul>
   );
 });
@@ -319,7 +400,7 @@ export const EarlierSteps = withRef(function EarlierSteps(
   useFocusAfter(button);
   return (
     <li {...rest} ref={ref} className={cx('nd-work', className)} data-clock={list?.clocks ? '' : undefined}>
-      <button ref={button} type="button" className="nd-work-line nd" onClick={onShow}>
+      <button ref={button} type="button" tabIndex={-1} className="nd-work-line nd" onClick={onShow}>
         {list?.clocks ? <span className="nd-work-clock nd" /> : null}
         <span className="nd-work-mark nd" />
         <span className="nd-work-title nd">{words.earlierSteps(count)}</span>{' '}

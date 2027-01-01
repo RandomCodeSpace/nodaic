@@ -56,6 +56,8 @@ interface Base extends Omit<NativeProps<'table'>, 'children'> {
   caption: Exclude<ReactNode, boolean | null | undefined>;
   /** For the numbers and the order of the texts. */
   locale?: string;
+  /** The heads have buttons for the sort, the filter and the groups. A few rows need none. */
+  controls?: boolean;
 }
 
 /** Rows of texts, as they are in Markdown. The key of a row is its place, and the first one is 0. */
@@ -99,6 +101,7 @@ const TableView = withRef(function AnswerTable<Row>(
     current,
     onCurrentChange,
     locale = 'en',
+    controls = true,
     className,
     onCopy,
     ...rest
@@ -371,7 +374,7 @@ const TableView = withRef(function AnswerTable<Row>(
                     filter: filtered.has(key),
                     group: settled.group === key,
                   };
-                  const mark = (
+                  const mark = controls ? (
                     <span className="nd-answer-spot nd">
                       <HeadButton
                         label={text.columnOptions(name)}
@@ -383,7 +386,7 @@ const TableView = withRef(function AnswerTable<Row>(
                         }}
                       />
                     </span>
-                  );
+                  ) : null;
                   // Numbers stand at the end, and the button is on the other side of the words.
                   const before = align === 'end' || numbers.has(key);
                   return (

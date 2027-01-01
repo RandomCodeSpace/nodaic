@@ -1,13 +1,22 @@
 'use client';
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
-import { useRef, useState, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
+import {
+  createElement,
+  useRef,
+  useState,
+  type ForwardedRef,
+  type HTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import type { OpenablePopup, ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { ChevronDownIcon } from './icons.tsx';
-import { openAs, usePopup, type Closing } from './popup.ts';
+import { usePopup, type Closing, type OpenReason } from './popup.ts';
+import { useHidden } from './use-hidden.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { Spinner } from './spinner.tsx';
 import { useFormValue } from './use-form-value.ts';
@@ -48,6 +57,26 @@ export type ComboboxProps<Value extends string = string> = ComboboxBase<Value> &
   Closing;
 
 const listKeys = new Set(['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Home', 'End', 'PageDown', 'PageUp']);
+
+/** Why it opens or closes, in the words of Base UI. */
+const reasons: Partial<Record<string, OpenReason>> = {
+  'trigger-press': 'press',
+  'input-press': 'press',
+  'list-navigation': 'press',
+  'focus-out': 'focus',
+  'input-change': 'type',
+  'input-clear': 'type',
+  'item-press': 'item',
+  'outside-press': 'outside',
+  // The user held the button of the mouse and let it go outside.
+  'cancel-open': 'outside',
+  'escape-key': 'escape',
+};
+
+/** The element has the attribute only while it is open, and not while it closes. */
+function renderPopup(props: HTMLAttributes<HTMLElement>, { open }: { open: boolean }): ReactElement {
+  return createElement('div', { ...props, 'data-nd-popup': open ? 'combobox' : undefined });
+}
 
 /** One choice from a long list, with a search. For a short list, use `Select`. */
 export const Combobox = withRef(function Combobox<Value extends string = string>(
@@ -97,7 +126,10 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
     (next) => onValueChange?.(next?.value ?? null),
   );
 
-  const { root, shown } = usePopup({ open, defaultOpen, onOpenChange, onClosed }, read);
+  const { shown, change } = usePopup({ open, defaultOpen, onOpenChange });
+  useHidden(() => {
+    if (shown) change(false, 'hidden');
+  });
 
   // Base UI writes a hidden input with a style attribute, so a server gets plain inputs.
   if (!started) {
@@ -143,7 +175,16 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
         // A choice also changes the text. Only what the user types is a search.
         if (details.reason === 'input-change' || details.reason === 'input-clear') onSearch?.(text);
       }}
-      {...root}
+      open={shown}
+      onOpenChange={(next, { reason, trigger, event, cancel }) => {
+        read(trigger);
+        if (!change(next, reasons[reason] ?? 'other')) cancel();
+        // With the focus outside of the popup, the key comes from the page.
+        if (reason === 'escape-key') event.stopImmediatePropagation();
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClosed?.();
+      }}
       filter={onSearch ? null : (option, query) => contains(`${option.label} ${option.detail ?? ''}`, query)}
       itemToStringLabel={(option) => option.label}
       itemToStringValue={(option) => option.value}
@@ -177,7 +218,7 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
           collisionPadding={8}
         >
           <BaseCombobox.Popup
-            render={openAs('combobox')}
+            render={renderPopup}
             className="nd-popup nd-combobox-popup nd"
             aria-busy={loading || undefined}
           >

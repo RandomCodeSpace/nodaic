@@ -47,8 +47,14 @@ The button shows a menu icon. Put a picture into it to show the mark of your pro
 
 [A sidebar with a rail](../../../examples/workspace/sidebar.tsx)
 
-The second argument of `onOpenChange` has the `reason`. `window` means that the window is too narrow or wide again. Do not
-store this as a choice of the user.
+The second argument of `onOpenChange` has the `reason`. `window` means that the window has not enough room, or has it again. Do
+not store this as a choice of the user.
+
+In a window below 1400 px, a sidebar with a `rail` becomes this rail when the panel opens beside the content. It comes back when
+the panel closes. The user can open it again beside the panel, and then this choice counts. The panel of a workspace in the
+content does the same, but not in a document that you hide.
+
+[A sidebar that gives way to the panel](../../../examples/workspace/room.tsx)
 
 ## Add a panel below the content
 
@@ -61,16 +67,38 @@ place, so give this place a height. The sidebar of the outer one counts for the 
 
 [Two documents with a panel each](../../../examples/workspace/documents.tsx)
 
-`expanded` of an inner panel covers the complete outer workspace, also its sidebar. A `RailButton` and `usePanelStand()`
+`expanded` of an inner panel covers the complete outer workspace, also its sidebar. With `expanded: 'content'`, it covers only
+the inner one, and the sidebar stays in use. In a narrow window, where the panel lies above the page, both are the same.
+
+[A panel in full width beside the sidebar](../../../examples/workspace/full.tsx)
+
+A `RailButton` and `usePanelStand()`
 belong to the nearest workspace that has a sidebar or a panel.
 
 You can hide a document and keep it in the page, with `hidden` or `inert`. Its panel stays open, but it uses no key, no
 focus and no Back button until you show it again. Its places of reading also stay.
 
+## Show a picture in the place of the content
+
+Put the content into a [ViewerPlace](viewer-place.md). Then a picture or a diagram opens there, and the sidebar stays in use.
+
 ## Use a z-index in the content
 
 The panel and the sidebar are always above the content, also above a part with a high `z-index`. A `z-index` cannot come out
 of the outer workspace. Menus, tooltips and dialogs of Nodaic are above all of it.
+
+## Use a fixed element in the content
+
+An element with `position: fixed` in the content, the sidebar or a panel keeps its place in that part, and not in the
+window. The browser can then draw a change in one part without the layout of the others. For an element that belongs to
+the window, use a portal to `body`, and put a [CornerNotice](../feedback/corner-notice.md) outside the workspace. An
+outer workspace does not hold the elements of an inner one, but the inner one does.
+
+In Chromium, a part with a [Select](../forms/select.md) in it does not have this gain.
+
+## Put a column beside the content
+
+A column that is always there, without a line to drag and without a button, is a [Pane](pane.md) in the content.
 
 ## Know the sizes
 
@@ -95,12 +123,13 @@ If the content is slow to draw, set `resize="line"`. Then a drag moves only the 
 
 | Width of the window | What changes |
 | --- | --- |
+| Below 1400 | While the panel is open, a sidebar with a `rail` is this rail |
 | Below 1280 | The panel is a window above the page |
 | Below 960 | The sidebar is closed at the start, and the panel fills the window |
 | Below 760 | The sidebar lies over the content |
 | Below 481 | The sidebar is a window above the page, and there is no rail |
 
-If the sidebar is wider than 512, the panel needs a wider window to be beside the content. The content of the panel stays
+If the open sidebar is wider than 512, the panel needs a wider window to be beside the content. The content of the panel stays
 the same when the window changes, so nothing starts again.
 
 Escape, a press outside and the Back button of the browser close a panel or a sidebar that is a window above the page.
@@ -131,7 +160,10 @@ Each line is a stop for the Tab key.
 | Arrow keys | Move the line by 16. With Shift, by 64 |
 | Home, End | The smallest and the largest size |
 | Enter | The normal size, as a double press |
-| Escape | Stops a drag. If the focus is in the panel, it closes the panel |
+| Escape | Stops a drag. If the person is in the panel, it closes the panel, but not from a field with a text |
+
+A person is in the panel if the focus is in it, or if the focus is nowhere and their last press or focus was in it. After a
+press in the content, Escape leaves a panel beside it open. A panel above the content always closes.
 
 The content can get the focus from a script, for example from a button "Skip to the content". It shows no ring then.
 

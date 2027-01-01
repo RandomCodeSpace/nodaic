@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, type ReactElement } from 'react';
+import { onOwn } from './page-events.ts';
 import { ChevronDownIcon } from './icons.tsx';
-import { lessMotion } from './less-motion.ts';
 import { useWords } from './words.tsx';
 
 /** The words on the soft edge. `true` is the normal text. */
@@ -10,14 +10,19 @@ export type MoreBelow = boolean | string;
 
 /** With less than this below, the soft edge alone is there, so the words never cover the last row. */
 const least = 48;
-/** In a box that is lower than this, the words would take the place of the rows. */
-const lowest = 128;
 
 /**
  * Says at the lower edge of a box that there is more, and a press goes on by one view. It is the last child of the box. It is
  * only for the eye and the pointer: the keys and a screen reader scroll the box itself.
  */
-export function ScrollMore({ text }: { text: string | true }): ReactElement {
+export function ScrollMore({
+  text,
+  lowest = 128,
+}: {
+  text: string | true;
+  /** In a box that is lower than this, in pixels, the words would take the place of the rows. */
+  lowest?: number;
+}): ReactElement {
   const words = useWords();
   const place = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -31,20 +36,23 @@ export function ScrollMore({ text }: { text: string | true }): ReactElement {
     const sizes = new ResizeObserver(update);
     const watch = (): void => {
       for (const part of box.children) if (part !== own) sizes.observe(part);
-      update();
     };
-    const parts = new MutationObserver(watch);
+    const parts = new MutationObserver(() => {
+      watch();
+      update();
+    });
+    // Its first message is the first look.
     sizes.observe(box);
     watch();
     parts.observe(box, { childList: true });
-    box.addEventListener('scroll', update, { passive: true });
+    const end = onOwn(box, 'scroll', update);
     return () => {
       sizes.disconnect();
       parts.disconnect();
-      box.removeEventListener('scroll', update);
+      end();
       box.removeAttribute('data-more');
     };
-  }, []);
+  }, [lowest]);
   return (
     <div ref={place} className="nd-scroll-more nd" aria-hidden="true">
       <button
@@ -56,10 +64,7 @@ export function ScrollMore({ text }: { text: string | true }): ReactElement {
         onClick={() => {
           const box = place.current?.parentElement;
           // The last row of this view is the first one of the next view.
-          box?.scrollBy({
-            top: Math.max(box.clientHeight - 80, 40),
-            behavior: lessMotion(box) ? 'instant' : 'smooth',
-          });
+          box?.scrollBy({ top: Math.max(box.clientHeight - 80, 40), behavior: 'instant' });
         }}
       >
         {text === true ? words.moreBelow : text}

@@ -25,14 +25,17 @@ const pages = [
   'panel',
   'raised',
   'float',
+  'main',
+  'main-card',
+  'side-card',
   'window',
   'window-card',
   'reader',
   'nested',
 ] as const;
 /** The page, and the card of an own message, which can have each part in it. */
-const surfaces = [...pages, 'bubble', 'code'] as const;
-const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
+const surfaces = [...pages, 'bubble', 'code', 'pane-code'] as const;
+const tones = ['neutral', 'info', 'work', 'success', 'warning', 'attention', 'danger'] as const;
 
 // Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).
 const text: readonly (readonly [string, readonly string[]])[] = [
@@ -43,7 +46,6 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   // The counts of lines also stand in rows.
   ['added', [...surfaces, 'well', 'highlight', 'row-selected']],
   ['removed', [...surfaces, 'well', 'highlight', 'row-selected']],
-  ['live', surfaces],
   ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-press']],
   ['on-danger', ['danger-fill', 'danger-fill-hover']],
   ['on-selected', ['selected']],
@@ -65,7 +67,7 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['diff-removed-text', ['diff-removed', 'diff-removed-word']],
   ['text', ['diff-added', 'diff-removed']],
   ['dim', ['diff-added', 'diff-removed']],
-  ['line-number', [...pages, 'code', 'diff-added', 'diff-removed', 'row-selected']],
+  ['line-number', [...pages, 'code', 'pane-code', 'diff-added', 'diff-removed', 'row-selected']],
   ['added', ['diff-added']],
   ['removed', ['diff-removed']],
   // The text in a panel of a graph
@@ -94,6 +96,7 @@ const marks: readonly (readonly [string, readonly string[]])[] = [
   ['on-check', ['switch-on']],
   ['switch-thumb', ['switch-off']],
   ...tones.map((tone) => [tone, [...surfaces, 'graph-panel']] as const),
+  ...tones.map((tone) => [`${tone}-point`, [...surfaces, 'graph-panel']] as const),
 ];
 
 const series = [1, 2, 3, 4, 5, 6, 7, 8].map((part) => `series-${String(part)}`);
@@ -139,15 +142,10 @@ describe.each(looks)('%s', (name) => {
     });
 
     test('each color of code has a contrast of 4.5:1 or more, also in the light of a jump', () => {
-      const [flash = [], own = []] = ['flash', 'code-view'].map((file) =>
-        [
-          ...readFileSync(join(import.meta.dirname, `../src/components/${file}.css`), 'utf8').matchAll(
-            /opacity: ([\d.]+)/g,
-          ),
-        ].map(([, value]) => Number(value)),
+      const flash = readFileSync(join(import.meta.dirname, '../src/components/flash.css'), 'utf8');
+      const light = Math.max(
+        ...Array.from(flash.matchAll(/opacity: ([\d.]+)/g), ([, value]) => Number(value)),
       );
-      const light = Math.max(...flash);
-      expect(Math.max(...own)).toBe(light);
       expect(light).toBeGreaterThan(0.4);
       const [red, green, blue] = color(look, 'light', scheme);
       const lines = [...surfaces, 'diff-added', 'diff-removed', 'row-selected'];
@@ -375,7 +373,12 @@ describe.each(looks)('%s', (name) => {
     const states = tones.filter((tone) => tone !== 'neutral');
 
     test('the tones are apart on a dim screen', () => {
-      expect(near(tones, 0.028)).toEqual([]);
+      // The mark of running work is a point, and "done" is a check. So these two can be a little nearer.
+      const others = tones.filter((tone) => tone !== 'work');
+      expect(near(others, 0.028)).toEqual([]);
+      expect(others.flatMap((tone) => near(['work', tone], tone === 'success' ? 0.0155 : 0.0275))).toEqual(
+        [],
+      );
       // Words are never alone: they have the mark of their tone, and they say the state. "Warning" and "attention" are two
       // steps of one thing, so their words can be near, and their marks are apart.
       const words = near(
@@ -384,6 +387,7 @@ describe.each(looks)('%s', (name) => {
       );
       expect(words.filter((pair) => !pair.startsWith('warning-text and attention-text'))).toEqual([]);
       expect(near(['warning-text', 'attention-text'], 0.0095)).toEqual([]);
+      expect(near(['work-text', 'warning-text'], 0.028)).toEqual([]);
       expect(near(['info-text', 'neutral-text'], 0.028)).toEqual([]);
       expect(near(['info-text', 'dim'], 0.028)).toEqual([]);
       // Grey is no state, so it can be a little nearer.
@@ -393,6 +397,12 @@ describe.each(looks)('%s', (name) => {
           0.0175,
         ).filter((pair) => !pair.startsWith('warning-text and attention-text')),
       ).toEqual([]);
+    });
+
+    test('small points are farther apart than other marks, because they have no form', () => {
+      const points = ['work', 'success', 'attention', 'danger', 'neutral'].map((tone) => `${tone}-point`);
+      expect(near(points, 0.025)).toEqual([]);
+      expect(near(['work-point', 'success-point'], 0.038)).toEqual([]);
     });
 
     test('the lines of a diff are apart on a dim screen, also from a line without a change', () => {
@@ -411,7 +421,9 @@ describe.each(looks)('%s', (name) => {
 
     if (scheme === 'dark')
       test('states with near hues have their own lightness, so that nobody reads a running row as a failed row', () => {
-        const words = states.map((tone) => {
+        // "Info" is a hint, and no state of a row.
+        const words = states.flatMap((tone) => {
+          if (tone === 'info') return [];
           const shown = color(look, `${tone}-text`, scheme);
           return { tone, light: lightness(shown), hue: hueOf(shown).hue };
         });

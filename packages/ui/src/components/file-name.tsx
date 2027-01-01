@@ -13,11 +13,11 @@ function endOf(name: string): number {
 }
 
 /** Hebrew, Arabic and the other letters from right to left. The two parts of such a name would change their places. */
-const leftward = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+export const leftward = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
 let letters: Intl.Segmenter | undefined;
 
 /** The last edge between two letters at or before this place. One emoji can be many signs. */
-function edgeBefore(name: string, place: number): number {
+export function edgeBefore(name: string, place: number): number {
   // Without this function, the name stays in one piece.
   if (typeof Intl.Segmenter !== 'function') return name.length;
   letters ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });

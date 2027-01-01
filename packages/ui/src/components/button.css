@@ -27,17 +27,24 @@
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--nd-fast) var(--nd-ease);
 
     & > .nd-icon {
       margin-block-start: calc(var(--nd-nudge) * -1);
     }
 
     /* An icon of a different library */
-    & > svg:not(.nd-icon) {
+    & > svg {
       flex: none;
       inline-size: 1rem;
       block-size: 1rem;
+    }
+
+    &[data-size='tiny'] > .nd-icon {
+      font-size: 0.875rem;
+
+      @media (pointer: coarse) {
+        font-size: 1rem;
+      }
     }
 
     &[data-size='tiny'] > svg {
@@ -49,6 +56,11 @@
         inline-size: 1rem;
         block-size: 1rem;
       }
+    }
+
+    &[data-variant='link'] > .nd-icon {
+      font-size: 0.875em;
+      vertical-align: -0.0625em;
     }
 
     &[data-variant='link'] > svg {
@@ -130,6 +142,8 @@
       padding: 0;
       border: 0;
       border-radius: var(--nd-radius-xs);
+      /* It has no ground, so nobody sees its corners before the line of the focus. */
+      corner-shape: round;
       background: none;
       box-shadow: none;
       color: var(--nd-link);
@@ -153,6 +167,10 @@
         &:is(.nd-stack:not([data-direction='row']) > .nd-button + *, li + li > *)::after {
           inset-block-start: 0;
         }
+      }
+
+      &:focus-visible {
+        corner-shape: var(--nd-corner);
       }
     }
 
@@ -220,11 +238,12 @@
         &:where(
           :not(
             [aria-pressed='true'],
+            [aria-current='page'],
             [data-raised],
             :focus-visible,
             [data-nd-lifted],
             [data-popup-open],
-            [aria-haspopup][aria-expanded='true'],
+            [aria-haspopup]:is([aria-expanded='true'], [aria-busy]:not([data-disabled])),
             :hover
           )
         ) {
@@ -270,7 +289,12 @@
         [aria-pressed='true'],
         [data-disabled]
       ) {
-      &:is(:focus-visible, :active, [data-popup-open], [aria-haspopup][aria-expanded='true']) {
+      &:is(
+        :focus-visible,
+        :active,
+        [data-popup-open],
+        [aria-haspopup]:is([aria-expanded='true'], [aria-busy]:not([data-disabled]))
+      ) {
         color: var(--nd-ink);
       }
 
@@ -307,6 +331,18 @@
       @media (forced-colors: active) {
         --nd-pressed: Highlight;
         --nd-on-pressed: HighlightText;
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+    }
+
+    /* The page that is open, as the chosen row of a list. The ground is only as high as the button, also for a finger. */
+    &[data-variant='quiet'][aria-current='page'] {
+      background: var(--nd-row-selected);
+      color: var(--nd-ink);
+
+      @media (forced-colors: active) {
         background: Highlight;
         color: HighlightText;
         forced-color-adjust: none;
@@ -364,7 +400,7 @@
     }
 
     /* Its popup is open. A button that shows a part of the page has no `aria-haspopup`, and it can stay open all day. */
-    &:is([data-popup-open], [aria-haspopup][aria-expanded='true']) {
+    &:is([data-popup-open], [aria-haspopup]:is([aria-expanded='true'], [aria-busy]:not([data-disabled]))) {
       &[data-variant='secondary'] {
         background: var(--nd-field-fill-hover);
       }
@@ -435,32 +471,21 @@
       cursor: progress;
     }
 
-    &[aria-busy]::before {
-      content: '';
-      flex: none;
-      inline-size: 0.875em;
-      block-size: 0.875em;
-      margin-block-start: calc(var(--nd-nudge) * -1);
-      border: 2px solid color-mix(in srgb, var(--nd-button-ink, var(--nd-ink)) 25%, transparent);
-      border-block-start-color: var(--nd-button-ink, var(--nd-ink));
-      border-inline-end-color: var(--nd-button-ink, var(--nd-ink));
-      border-radius: 50%;
-      animation: nd-turn 800ms linear infinite var(--nd-marks, running);
-    }
-
-    /* The ring is over the text, so the button keeps its width. A screen reader still says the text. */
+    /* The spinner is over the text, so the button keeps its width. A screen reader still says the text. A button that only waits
+       for its menu has no spinner. */
     @media not (forced-colors: active) {
-      &[aria-busy] {
+      &[aria-busy][data-disabled] {
         color: transparent;
 
-        &::before {
+        & > .nd-button-busy {
           position: absolute;
           inset: 0;
           margin: auto;
+          color: var(--nd-button-ink, var(--nd-ink));
         }
 
         /* What has a color of its own. The words are transparent already. */
-        & > :is(svg, img, span, kbd) {
+        & > :where(svg, img, kbd, span:not(.nd-button-busy)) {
           opacity: 0;
         }
       }
@@ -482,6 +507,8 @@
   }
 
   .nd-icon-button {
+    /* It has no text that it could cut. */
+    overflow: visible;
     inline-size: var(--nd-control);
     /* A box as wide as its content can be narrower than the button, for example with a negative margin. */
     max-inline-size: none;
@@ -522,15 +549,5 @@
         }
       }
     }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .nd-button[aria-busy]::before {
-      animation-duration: 4s;
-    }
-  }
-
-  [data-nd-motion='steps'] .nd-button[aria-busy]::before {
-    animation-timing-function: steps(32);
   }
 }

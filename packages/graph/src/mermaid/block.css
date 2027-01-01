@@ -194,7 +194,10 @@
     inset-inline-start: 0;
     inline-size: max-content;
     transform-origin: 0 0;
+  }
 
+  /* The complete drawing in its own size, in the window and in the place of the content */
+  .nd-zoom-drawing {
     & .nd-graph-space {
       display: none;
     }

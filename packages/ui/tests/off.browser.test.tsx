@@ -1,5 +1,5 @@
 import { onTestFinished, test, expect } from 'vitest';
-import { cdp, server } from 'vitest/browser';
+import { cdp, server, page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
@@ -17,7 +17,6 @@ import {
   TextInput,
   Tooltip,
 } from '../src/index.ts';
-import { movement } from './popups.tsx';
 import { setLook } from './setup.ts';
 
 const options = [
@@ -53,9 +52,7 @@ test.runIf(server.browser === 'chromium').each(['paper', 'transit'])(
     await cdp().send('Emulation.setEmulatedMedia', {
       features: [{ name: 'forced-colors', value: 'active' }],
     });
-    movement('0s');
     onTestFinished(async () => {
-      movement('');
       await cdp().send('Emulation.setEmulatedMedia', { features: [] });
     });
     setLook(look, 'light');
@@ -99,6 +96,8 @@ test.runIf(server.browser === 'chromium').each(['paper', 'transit'])(
         </Menu>
       </>,
     );
+    // The code of an open menu comes after the page.
+    await expect.element(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
     await expect.poll(() => [...colors()].filter(([, faults]) => faults.length > 0)).toEqual([]);
     const names = [...colors().keys()].join();
     for (const name of ['Own', 'With a reason', 'Copy', 'Previous', 'Off', 'Name', 'Place', 'Delete'])

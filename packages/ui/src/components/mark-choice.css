@@ -1,12 +1,11 @@
-/* Round marks that are radio buttons. The ring with its gap says what is chosen, also without a color. */
+/* Radio buttons that are cells of 30 px. The line around it says what is chosen, also without a color. */
 @layer nodaic.parts {
   .nd-mark-option {
     position: relative;
     display: grid;
     flex: none;
-    place-items: center;
-    inline-size: var(--nd-mark-option);
-    block-size: var(--nd-mark-option);
+    inline-size: 1.875rem;
+    block-size: 1.875rem;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
@@ -32,14 +31,17 @@
   }
 
   .nd-mark {
-    position: relative;
-    display: block;
-    inline-size: var(--nd-mark-size);
-    block-size: var(--nd-mark-size);
-    border-radius: 50%;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: var(--nd-radius-s);
     outline: 2px solid transparent;
-    outline-offset: 2px;
-    transition: outline-color var(--nd-fast) var(--nd-ease);
+
+    /* A finger needs the room between the marks, and the mark keeps its size. */
+    @media (pointer: coarse) {
+      inset: 0.25rem;
+    }
 
     /* The system gives a transparent line a color. */
     @media (forced-colors: active) {
@@ -48,12 +50,13 @@
 
     @media (hover: hover) {
       .nd-mark-option:hover:not(:has(:disabled)) > .nd-choice-text > & {
-        outline-color: var(--nd-mark-hover, transparent);
+        background: var(--nd-fill);
       }
     }
 
     .nd-mark-option:has(:checked) > .nd-choice-text > &.nd {
-      outline-color: var(--nd-ink);
+      background: var(--nd-row-selected);
+      outline-color: var(--nd-accent);
 
       @media (forced-colors: active) {
         outline-style: solid;
@@ -61,12 +64,15 @@
       }
     }
 
+    /* Outside of the line of the choice, and above the cells beside it */
     .nd-mark-option:has(:focus-visible) &::before {
       content: '';
       position: absolute;
-      inset: -0.4375rem;
+      inset: -0.375rem;
+      z-index: 1;
       border: 2px solid var(--nd-focus);
-      border-radius: 50%;
+      border-radius: calc(var(--nd-radius-s) + 0.375rem);
+      pointer-events: none;
 
       @media (forced-colors: active) {
         border-color: CanvasText;

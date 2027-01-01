@@ -66,6 +66,13 @@ export const Veil = withRef(function Veil(
     if (target) target.focus({ preventScroll: true });
     else if (active !== root.current) hold(root.current);
   }, [loading]);
+  // The part is hidden, and it takes no focus when it shows again.
+  useLayoutEffect(
+    () => () => {
+      last.current = null;
+    },
+    [],
+  );
   useInert(content, loading);
 
   useEffect(() => {

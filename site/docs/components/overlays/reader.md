@@ -42,6 +42,8 @@ beside the `actions`. A phone does not show them. A [Dialog](dialog.md) and a [D
 
 To refuse the closing, to wait for its end, or to move the focus, see [Open and close](open-and-close.md).
 
+A press outside never closes it while it has text that is not saved, see [Keep the text of the user](open-and-close.md#keep-the-text-of-the-user).
+
 ## Properties
 
 The other attributes go to the window.

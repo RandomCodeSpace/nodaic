@@ -12,7 +12,9 @@ A control with a tooltip costs almost nothing until the tooltip opens, so a long
 
 ## Explain something
 
-For a mark whose only task is to explain, set `openOnPress`. Then it also opens with a finger.
+For sentences that explain a name, use an [Info tip](info-tip.md).
+
+For another mark whose only task is to explain, set `openOnPress`. Then it also opens with a finger.
 
 [A question mark](../../../examples/tooltip/press.tsx)
 

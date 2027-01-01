@@ -20,8 +20,9 @@
 
   /* The surface goes over the edges as a shadow, so the text keeps its place and nothing scrolls to the side. */
   .nd-list-item[data-chosen] {
+    --nd-over: var(--nd-row-selected);
     position: relative;
-    background: var(--nd-row-selected);
+    background: var(--nd-over);
     box-shadow:
       0.5rem 0 0 var(--nd-row-selected),
       -0.5rem 0 0 var(--nd-row-selected);
@@ -88,7 +89,8 @@
   }
 
   .nd-list-body {
-    flex: 1 1 10rem;
+    /* In a column of 17 rem, a button and a switch still stand beside the words. */
+    flex: 1 1 7.5rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
     overflow-wrap: anywhere;
@@ -113,6 +115,26 @@
     /* A button is higher than a line of text. It goes into the space of the row, so all rows have one height. */
     margin-block: -0.375rem;
     margin-inline-start: auto;
+  }
+
+  /* A line of its own below the row. The row keeps its height above it, so nothing in it moves. */
+  .nd-list-answer {
+    flex: 1 0 100%;
+    min-inline-size: 0;
+    margin-block-start: -0.75rem;
+
+    &:empty {
+      display: none;
+    }
+
+    /* Below the mark and the title. With columns, all of it stands below the title. */
+    .nd-list:not([data-columns]) > .nd-list-item > .nd-list-mark ~ & > .nd-reply {
+      column-gap: 0.75rem;
+    }
+
+    .nd-list[data-compact] > .nd-list-item > & {
+      margin-block-start: 0.125rem;
+    }
   }
 
   /* The card has its own space around them. */
@@ -158,12 +180,56 @@
     }
 
     & > .nd-list-body {
+      /* With large letters on a phone, it stays beside the mark. */
+      flex-basis: min(7.5rem, 60%);
       padding-block: calc(0.125rem + var(--nd-nudge)) 0.125rem;
       line-height: var(--nd-text-m-line);
     }
 
     & > .nd-list-body > .nd-list-title {
       font-weight: var(--nd-weight);
+    }
+  }
+
+  .nd-list[data-compact='tight'] > .nd-list-item {
+    padding-block: 0;
+
+    /*
+     * The text stands beside the title, and all texts start at one place. If the row is narrower than 38 rem, or has no room, the
+     * text goes below the title. The basis finds it without a container, which would take the width of a list away.
+     */
+    &:not([data-whole]) > .nd-list-body {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 0.5rem;
+
+      & > .nd-list-title {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+
+        &:not(:only-child) {
+          flex-grow: 0;
+          min-inline-size: min(13.75rem, 100%);
+          font-weight: var(--nd-weight-medium);
+        }
+      }
+
+      & > .nd-list-text {
+        flex: 1 1 clamp(10rem, (38rem - 100%) * 999, 100%);
+        min-inline-size: 0;
+        /* Its line is not higher than the one of the title, so the row keeps its height. */
+        line-height: var(--nd-text-s-line);
+        overflow-x: clip;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        /* A finger gets no tooltip, so all words are there. */
+        @media (hover: none) {
+          white-space: normal;
+        }
+      }
     }
   }
 
@@ -181,6 +247,333 @@
 
     & > .nd-list-body {
       padding-block: var(--nd-nudge) 0;
+    }
+
+    /* 28 px together with the line */
+    .nd-list[data-compact='tight'] > & {
+      padding-block: 0.25rem 0.1875rem;
+
+      /* Names with their texts are a small table, which has a line above it too. */
+      &:first-child:has(> .nd-list-body > .nd-list-text) {
+        border-block-start: 1px solid var(--nd-line-row);
+      }
+    }
+  }
+
+  .nd-list-item[data-off] > .nd-list-body > .nd-list-title,
+  .nd-list-item[data-gone] > .nd-list-body > .nd-list-title {
+    color: var(--nd-dim);
+    font-weight: var(--nd-weight);
+  }
+
+  /* As a chosen row: the surface goes over the edges, so the text keeps its place. */
+  .nd-list-item[data-gone] {
+    background: var(--nd-fill);
+    box-shadow:
+      0.5rem 0 0 var(--nd-fill),
+      -0.5rem 0 0 var(--nd-fill);
+    color: var(--nd-dim);
+  }
+
+  .nd-list-item[data-asks] {
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    border-color: transparent;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-pane-code);
+
+    & + .nd-list-item {
+      border-color: transparent;
+    }
+
+    & > .nd-asks {
+      flex: 1 0 100%;
+    }
+  }
+
+  /* One grid for all rows, so also the buttons stand below each other. An old browser makes one grid for each row. */
+  .nd-list[data-columns] {
+    container: nd-list / inline-size;
+    display: grid;
+    /* A long button breaks its words before the title has less than this. */
+    grid-template-columns: [mark] auto [text] minmax(8rem, 1fr) [answer] auto [cells] auto [actions] auto;
+
+    & > .nd-list-item {
+      display: grid;
+      grid-template-columns:
+        [mark] auto [text] minmax(8rem, 1fr) [answer] auto [cells] auto
+        [actions] minmax(5.5rem, auto);
+      grid-column: 1 / -1;
+      /* 52 px with the space around it. The line keeps this height while a question is below it. */
+      grid-template-rows: minmax(2.5rem, auto);
+      gap: 0;
+      min-block-size: 0;
+      padding-block: 0.375rem;
+      border-block-start: 1px solid var(--nd-line-row);
+
+      @supports (grid-template-columns: subgrid) {
+        grid-template-columns: subgrid;
+      }
+
+      & > .nd-list-mark {
+        grid-area: 1 / mark;
+        margin-inline-end: 0.75rem;
+      }
+
+      & > .nd-list-body {
+        grid-area: 1 / text / auto / cells;
+        line-height: var(--nd-text-m-line);
+
+        /* The words have their own direction, and their place has the one of the page. */
+        & > :is(.nd-list-title, .nd-list-text) {
+          inline-size: fit-content;
+          max-inline-size: 100%;
+          unicode-bidi: plaintext;
+        }
+
+        & > .nd-list-text {
+          line-height: var(--nd-text-s-line);
+        }
+      }
+
+      &[data-whole] > .nd-list-body {
+        grid-column: 1 / -1;
+      }
+
+      & > .nd-list-cells {
+        grid-area: 1 / cells;
+      }
+
+      & > .nd-list-actions {
+        grid-area: 1 / actions;
+        justify-content: flex-end;
+        min-inline-size: 5.5rem;
+        margin-inline-start: 0.75rem;
+      }
+
+      & > .nd-asks {
+        grid-area: 2 / text / auto / -1;
+      }
+
+      & > .nd-list-answer {
+        grid-area: 2 / text / auto / -1;
+        margin-block-start: 0.125rem;
+      }
+    }
+
+    /* "Saved" on the line of the title. The column has its width before the first answer, so nothing moves. */
+    @container nd-list (inline-size >= 40rem) {
+      & > .nd-list-item[data-answer] {
+        & > .nd-list-body {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          grid-column-end: answer;
+
+          @supports (grid-template-columns: subgrid) {
+            grid-template-columns: subgrid;
+            grid-column-end: cells;
+          }
+
+          & > .nd-list-title {
+            grid-column: 1;
+          }
+
+          & > .nd-list-text {
+            grid-column: 1 / -1;
+          }
+        }
+
+        & > .nd-list-answer:not([data-lasts]) {
+          grid-area: 1 / answer;
+          justify-self: end;
+          margin-block: 0;
+          padding-inline-start: 0.75rem;
+
+          /* The width of the tick, "Saved" and "Undo" */
+          &::after {
+            content: attr(data-room);
+            display: block;
+            block-size: 0;
+            padding-inline-end: 3rem;
+            font-size: var(--nd-text-s);
+            font-weight: var(--nd-weight-medium);
+            line-height: 0;
+            white-space: nowrap;
+            visibility: hidden;
+          }
+        }
+
+        &[data-answer='text'] > .nd-list-answer:not([data-lasts]) {
+          align-self: start;
+          margin-block-start: -0.0625rem;
+        }
+      }
+    }
+
+    &[data-dense] > .nd-list-item {
+      grid-template-rows: minmax(2rem, auto);
+      padding-block: 0.25rem;
+    }
+  }
+
+  .nd-list-cells {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-inline-start: 0.75rem;
+  }
+
+  .nd-list-cell {
+    flex: none;
+    box-sizing: border-box;
+    inline-size: 9.5rem;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+    overflow-wrap: anywhere;
+
+    &[data-width='s'] {
+      inline-size: 6.5rem;
+    }
+
+    &[data-width='l'] {
+      inline-size: 11rem;
+    }
+
+    &[data-width='xl'] {
+      inline-size: 13.5rem;
+    }
+
+    &[data-tone] {
+      color: var(--nd-tone-text);
+    }
+
+    &[data-numeric] {
+      font-size: var(--nd-text-m);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      unicode-bidi: plaintext;
+
+      &:is([dir='rtl'] *) {
+        text-align: left;
+      }
+    }
+
+    /* On the line of the words, at the start of the first one */
+    & > .nd-dot,
+    & > .nd-icon {
+      margin-inline-end: 0.375rem;
+    }
+
+    & > .nd-icon {
+      vertical-align: -0.1875rem;
+    }
+  }
+
+  .nd-list-detail {
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  .nd-list-share {
+    display: block;
+    inline-size: 100%;
+    block-size: 0.1875rem;
+    margin-block-start: 0.125rem;
+    background: var(--nd-meter-free);
+    fill: var(--nd-meter-neutral);
+
+    &:is([dir='rtl'] *) {
+      scale: -1 1;
+    }
+
+    @media (forced-colors: active) {
+      background: Canvas;
+      outline: 1px solid CanvasText;
+      fill: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
+  /* The number stands at the end of the title, and the other cells below the text. */
+  @container nd-list (inline-size < 40rem) {
+    .nd-list[data-columns][data-dense] > .nd-list-item {
+      grid-template-rows: none;
+    }
+
+    .nd-list[data-columns] > .nd-list-item {
+      grid-template-rows: auto 1fr;
+      padding-block: 0.5rem;
+
+      & > .nd-list-cells {
+        display: contents;
+      }
+
+      & > .nd-list-cells > .nd-list-cell {
+        grid-column: text / cells;
+        inline-size: auto;
+      }
+
+      & > .nd-list-cells > .nd-list-cell[data-numeric] {
+        grid-area: 1 / cells / auto / -1;
+        align-self: start;
+        margin-inline-start: 0.75rem;
+
+        /* It is higher than the title for a finger. The text below the title stays there. */
+        &:has(> .nd-button) {
+          @media (pointer: coarse) {
+            grid-row-end: span 2;
+          }
+        }
+
+        & > .nd-list-share {
+          display: none;
+        }
+
+        /* A number that a person presses stands above the control of its row, and below the one of the row before. */
+        & > .nd-button {
+          @media (pointer: coarse) {
+            display: inline-block;
+            margin-block: 0.4375rem 1.5rem;
+          }
+        }
+      }
+
+      & > .nd-list-actions {
+        /* The first free line: below the number, if there is one */
+        grid-area: auto / cells / auto / -1;
+        min-inline-size: 0;
+        margin-block: 0;
+        overflow-wrap: anywhere;
+      }
+
+      & > .nd-asks,
+      & > .nd-list-answer {
+        grid-area: auto / text / auto / -1;
+      }
+    }
+  }
+
+  /* Large letters on a phone: no two things have room beside each other, so all of them stand below the text. */
+  @container nd-list (inline-size < 18rem) {
+    .nd-list[data-columns] > .nd-list-item {
+      & > .nd-list-body {
+        grid-column-end: -1;
+      }
+
+      & > .nd-list-cells > .nd-list-cell,
+      & > .nd-list-cells > .nd-list-cell[data-numeric] {
+        grid-area: auto / text / auto / -1;
+        margin-inline-start: 0;
+        text-align: start;
+      }
+
+      & > .nd-list-actions {
+        grid-area: auto / text / auto / -1;
+        justify-content: flex-start;
+        margin-block: 0.375rem 0;
+        margin-inline-start: 0;
+      }
     }
   }
 

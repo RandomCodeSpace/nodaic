@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { Button, Menu, MenuItem, StopTrack, type StopTrackProps } from '../src/index.ts';
-import { movement, wait } from './popups.tsx';
+import { wait } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const reason = 'This computer is too slow for it.';
@@ -81,13 +81,11 @@ const height = (): number =>
 beforeEach(async () => {
   setLook('paper', 'light');
   await page.viewport(400, 700);
-  movement('0s');
   // The mouse of an earlier test can be over a stop.
   await userEvent.hover(document.documentElement, { position: { x: 390, y: 690 } });
 });
 afterEach(() => {
   document.documentElement.removeAttribute('dir');
-  movement('');
 });
 
 describe.each(Object.keys(places))('%s', (place) => {
@@ -153,7 +151,7 @@ describe.each(Object.keys(places))('%s', (place) => {
     expect(shown()).toEqual([stops[3].label]);
     expect(height()).toBe(before);
     await userEvent.hover(radio(place, 'High'));
-    expect(shown()).toEqual(['High']);
+    await expect.poll(shown).toEqual(['High']);
     expect(height()).toBe(before);
     await radio(place, 'High').click({ force: true });
     await expect.element(radio(place, 'Medium')).toBeChecked();

@@ -294,10 +294,6 @@
   }
 
   .nd-data-open {
-    & > .nd-icon {
-      transition: rotate var(--nd-fast) var(--nd-ease);
-    }
-
     [dir='rtl'] & > .nd-icon {
       rotate: 180deg;
     }
@@ -364,8 +360,7 @@
     font-variant-numeric: tabular-nums;
 
     & > .nd-icon {
-      inline-size: 0.875rem;
-      block-size: 0.875rem;
+      font-size: 0.875rem;
       margin-block-start: calc(var(--nd-nudge) * -1);
     }
   }
@@ -527,8 +522,11 @@
     }
   }
 
-  /* The panels and the menu */
+  /* The panels */
   .nd-data-layer {
+    position: fixed;
+    inset: 0 auto auto 0;
+    inline-size: max-content;
     z-index: calc(var(--nd-layer) + 10);
   }
 
@@ -572,58 +570,35 @@
     gap: 0.5rem;
   }
 
-  .nd-data-item {
-    display: flex;
-    align-items: center;
-    min-block-size: var(--nd-row);
-    min-inline-size: 9rem;
-    padding: var(--nd-nudge) 0.5625rem 0;
+  /* It is as wide as its words. */
+  .nd-data-menu {
+    inline-size: max-content;
+    min-inline-size: calc(9.5rem + 2px);
+  }
+
+  .nd-data-menu > .nd-menu-item {
+    --nd-menu-tint: var(--nd-highlight);
     border-radius: var(--nd-radius-m);
-    outline: 0;
-    cursor: pointer;
-    user-select: none;
+    corner-shape: var(--nd-corner);
 
-    &[data-danger] {
-      color: var(--nd-danger-text);
-    }
-
-    &[data-highlighted] {
-      background: var(--nd-highlight);
-    }
-
-    &[data-disabled] {
-      color: var(--nd-off);
-      cursor: default;
-    }
-
-    @media (forced-colors: active) {
-      &[data-highlighted] {
-        outline: 2px solid Highlight;
-        outline-offset: -2px;
-      }
+    &:not([data-disabled], [data-tone='danger']) {
+      color: var(--nd-ink);
     }
   }
 }
 
-/* Protect the parts without a class, including the focus guards of open menus. */
+/* Protect the parts without a class. */
 @layer nodaic.guard {
   .nd-data-box .nd-table > div,
   .nd-data-box :is(table, colgroup, col, thead, tbody, tr, th, td),
   .nd-data-progress > svg,
-  :is(.nd-data-table, .nd-data-layer) .nd-icon path,
   .nd-data-bone :is(svg, rect),
   .nd-data-more > dl,
   .nd-data-more > dl > div,
   .nd-data-more :is(dt, dd),
   .nd-data-error-line > div,
-  .nd-data-foot > output,
-  :is(.nd-data-layer, .nd-data-tools, .nd-data-table) > span {
+  .nd-data-foot > output {
     all: revert;
-  }
-
-  :is(.nd-data-table, .nd-data-layer) .nd-icon path {
-    fill: inherit;
-    stroke: inherit;
   }
 
   .nd-data-progress > svg,

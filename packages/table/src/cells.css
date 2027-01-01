@@ -12,11 +12,9 @@
     white-space: nowrap;
 
     & > .nd-icon {
-      inline-size: 1em;
-      block-size: 1em;
+      font-size: 1em;
       margin-block-start: calc(var(--nd-nudge) * -1);
       color: var(--nd-tone);
-      stroke-width: calc(var(--nd-icon-line) * 1.5);
       transform: translateY(0.125em);
     }
   }

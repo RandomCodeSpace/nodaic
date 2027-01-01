@@ -7,11 +7,12 @@ order: 404
 [A script](../../../examples/code-block/basic.tsx)
 
 Use it for code, commands and logs of more than one line. For a short name in a sentence, use
-[Code](code.md). For a complete file, use a [CodeView](code-view.md).
+[Code](code.md). For a complete file, use [CodeFiles](../data/code-files.md).
 
 ## Point to lines
 
-Set `lineNumbers` and `marked` to show the lines that matter.
+Set `lineNumbers` and `marked` to show the lines that matter. With `wrap`, a long line goes on below its code, and the space below its number
+stays free.
 
 [Marked lines](../../../examples/code-block/marked.tsx)
 
@@ -39,7 +40,7 @@ text.
 ## Show a command
 
 `variant="quiet"` is for a command in a card or in a sentence of a chat. Without a `title`, there is no line above the
-code. With `copy="hover"`, the button shows at the pointer or the focus. A touch screen always shows it.
+code. Lines that wrap leave room for it only in the first line. With `copy="hover"`, the button shows at the pointer or the focus. A touch screen always shows it.
 
 [A command in a card](../../../examples/code-block/command.tsx)
 

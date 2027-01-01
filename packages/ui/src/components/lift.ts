@@ -57,11 +57,7 @@ export function lift(row: HTMLElement, shade: HTMLElement): Lift {
     },
     end: () => {
       row.removeAttribute('data-nd-lifted');
-      // The opening stays while the shade goes away, and the frame fades with it. For a different row, the shade stays.
-      queueMicrotask(() => {
-        const fades = shade.matches('[data-ending-style]') ? shade.getAnimations() : [];
-        void Promise.allSettled(fades.map((fade) => fade.finished)).then(() => frame.remove());
-      });
+      frame.remove();
     },
   };
 }

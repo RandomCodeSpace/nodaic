@@ -77,7 +77,8 @@ export function seen(row: Element): Part[] {
   const found: Part[] = [];
   for (const element of all) {
     const holder = element.closest('.nd-row-end, .nd-row-actions') ?? element;
-    if (getComputedStyle(holder).opacity === '0') continue;
+    if (getComputedStyle(holder).opacity === '0' || getComputedStyle(element).visibility === 'hidden')
+      continue;
     let box: Part['box'] = element.getBoundingClientRect();
     // The words alone, without the place that an end keeps for the actions, and without the space in a button
     if (element.matches('.nd-row-end, button')) {

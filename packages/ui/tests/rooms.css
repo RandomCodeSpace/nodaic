@@ -147,3 +147,23 @@
     max-inline-size: 16rem !important;
   }
 }
+
+/* The letters that a person sets to 200 % in the browser */
+.test-letters {
+  font-size: 200%;
+}
+
+.test-flex {
+  display: flex;
+  inline-size: 1000px;
+  block-size: 600px;
+}
+
+.test-flex-column {
+  flex-direction: column;
+}
+
+.test-flex-side {
+  inline-size: 200px;
+  block-size: 50px;
+}

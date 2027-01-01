@@ -1,6 +1,6 @@
 import { cx, FileName, safeHref, withRef } from '@nodaic/ui/internal';
 import { AlertIcon, CloseIcon, FileIcon, IconButton, ImageIcon, Progress } from '@nodaic/ui';
-import { useContext, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { isValidElement, useContext, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { FilesContext } from './files-context.ts';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
@@ -110,7 +110,13 @@ export const FileCard = withRef(function FileCard(
       data-variant={variant === 'card' ? undefined : variant}
       data-tone={error ? 'danger' : undefined}
     >
-      <span className="nd-file-card-kind nd" aria-hidden={preview ? undefined : true}>
+      <span
+        className="nd-file-card-kind nd"
+        aria-hidden={preview ? undefined : true}
+        data-own={
+          preview !== undefined && !(isValidElement(preview) && preview.type === 'img') ? '' : undefined
+        }
+      >
         {preview ?? (variant === 'compact' ? icon : letters || '?')}
       </span>
       <span className="nd-file-card-text nd">

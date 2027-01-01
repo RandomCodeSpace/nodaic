@@ -5,7 +5,6 @@
     inset: 0;
     z-index: var(--nd-layer);
     background: var(--nd-scrim);
-    transition: opacity var(--nd-fast) var(--nd-ease);
 
     /* A picture is alone on its ground, and a bright page would take the eye. */
     &[data-picture] {
@@ -13,7 +12,7 @@
     }
 
     /* A window beside its control needs none: `shades.ts`. */
-    &:is([data-starting-style], [data-ending-style], [data-clear]) {
+    &[data-clear] {
       opacity: 0;
     }
   }
@@ -40,9 +39,6 @@
     scrollbar-width: thin;
     overscroll-behavior: contain;
     overflow-wrap: anywhere;
-    transition:
-      opacity var(--nd-fast) var(--nd-ease),
-      transform var(--nd-fast) var(--nd-ease);
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
@@ -103,12 +99,6 @@
     &[data-size='full'] {
       inline-size: calc(100vw - min(2rem, 5vw));
       block-size: calc(var(--nd-room, 100dvh) - 2rem);
-    }
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-      transform: scale(0.98);
     }
   }
 
@@ -172,28 +162,12 @@
       max-block-size: min(80dvh, var(--nd-beside-room, 80dvh));
       margin: 0;
     }
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-    }
   }
 
   .nd-drawer {
     inset-block: 0;
     inset-inline: auto 0;
     inline-size: min(26rem, 100vw - 3rem);
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-      transform: translateX(2rem);
-
-      &[dir='rtl'],
-      [dir='rtl'] & {
-        transform: translateX(-2rem);
-      }
-    }
 
     & > .nd-modal-actions {
       margin-block-start: auto;
@@ -311,12 +285,6 @@
 
     &[data-wide] {
       inline-size: min(56rem, 100vw - 2rem);
-    }
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-      transform: translateY(-0.5rem);
     }
   }
 
@@ -517,14 +485,7 @@
       corner-shape: var(--nd-corner);
       transform: translateY(var(--nd-pull, 0px));
 
-      &[data-starting-style],
-      &[data-ending-style] {
-        opacity: 0;
-        transform: translateY(calc(var(--nd-pull, 0px) + 2rem));
-      }
-
       &[data-pulled] {
-        transition: none;
         user-select: none;
       }
     }

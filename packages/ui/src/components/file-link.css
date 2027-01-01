@@ -249,6 +249,17 @@
   .nd-file-link-icon {
     display: contents;
 
+    /* Align the box in the units of the text. Only the glyph has a fixed size. */
+    & > .nd-icon {
+      font-size: inherit;
+
+      &::before {
+        display: block;
+        font-size: 0.875rem;
+      }
+    }
+
+    & > .nd-icon,
     & > svg,
     & > .nd-spinner {
       display: inline-block;
@@ -266,7 +277,7 @@
     }
 
     & > .nd-spinner {
-      display: inline-flex;
+      padding: 0.1875rem;
     }
   }
 

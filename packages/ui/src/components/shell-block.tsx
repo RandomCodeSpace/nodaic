@@ -7,7 +7,8 @@ import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
-import { Spinner } from './spinner.tsx';
+import { Dot } from './dot.tsx';
+import { terminalText } from './terminal-text.ts';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -15,7 +16,7 @@ import { useWords } from './words.tsx';
 export interface ShellEntry {
   /** What a person types, without the `$`. It can have some lines. */
   command: string;
-  /** What the command wrote. It can grow. */
+  /** What the command wrote. It can grow, and it can have the codes of a terminal: nobody sees them. */
   output?: string | undefined;
 }
 
@@ -124,7 +125,7 @@ const Entry = memo(function Entry({ command, output, running }: EntryProps): Rea
   const words = useWords();
   return (
     <li className="nd-shell-entry nd" data-running={running ? '' : undefined}>
-      {running ? <Spinner kind="dots" label={words.commandRuns} className="nd-shell-dots nd" /> : null}
+      {running ? <Dot tone="work" label={words.commandRuns} className="nd-shell-run nd" /> : null}
       <pre className="nd-shell-command nd">
         <code className="nd-shell-text nd">{whole([{ text: command }])}</code>
       </pre>
@@ -138,7 +139,7 @@ const Entry = memo(function Entry({ command, output, running }: EntryProps): Rea
         <pre className="nd-shell-output nd">
           <samp className="nd-shell-text nd">
             {/* A line break at the end is no line. */}
-            {parts(output.replace(/\n$/, '')).map((text, at) => (
+            {parts(terminalText(output.replace(/\n$/, ''))).map((text, at) => (
               // oxlint-disable-next-line react/no-array-index-key -- a part is identified by its place
               <Part key={at} text={text} wrap={false} />
             ))}

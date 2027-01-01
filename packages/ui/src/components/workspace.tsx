@@ -14,8 +14,10 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { onPage } from './page-events.ts';
 import {
   focusIsNowhere,
+  isShown,
   isUsable,
   popupIsOpen,
   useAlone,
@@ -28,10 +30,11 @@ import { useBackButton } from './back-button.ts';
 import { CloseButton } from './close-button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { lessMotion } from './less-motion.ts';
 import { useNativePopups } from './native-popup.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
+import { holdsText } from './holds-text.ts';
+import { canLeaveOut, isOff } from './off.ts';
 import { oneOf } from './one-of.ts';
 import { PanelContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
@@ -44,9 +47,12 @@ import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
-import { WorkspaceContext } from './workspace-context.ts';
+import { WorkspaceContext, type OuterWorkspace } from './workspace-context.ts';
 
-/** Why a part opens or closes. `window` is a change of the width of the window, so do not store it as a choice. */
+/**
+ * Why a part opens or closes. `window`: the window has not enough room for the part, or has it again. This is a change of its
+ * width, or a panel that opens or closes beside a sidebar with a rail. So do not store it as a choice.
+ */
 export interface WorkspaceChange {
   reason: 'press' | 'escape' | 'outside' | 'back' | 'window';
 }
@@ -57,7 +63,11 @@ interface SidebarBase<Label extends string> {
   content: ReactNode;
   /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
   more?: MoreBelow;
-  /** What stays at the start while the sidebar is closed, for example a `RailButton`. It is 48 px wide. */
+  /**
+   * What stays at the start while the sidebar is closed, for example a `RailButton`. It is 48 px wide. In a window below
+   * 1400 px, the sidebar becomes this rail when the panel opens, and comes back after it. The panel of a `Workspace` in the
+   * content does the same.
+   */
   rail?: ReactNode;
   /** On a phone, the Back button of the browser closes the sidebar. `false` stops this. */
   closeOnBack?: boolean;
@@ -91,10 +101,10 @@ interface PanelBase<Label extends string> {
   /** The id of the tab that shows this content. */
   tab?: string;
   /**
-   * Covers the content, and in a `Workspace` in a different one also the sidebar around it. All parts below keep their
-   * sizes and their places of reading.
+   * Covers the content, and in a `Workspace` in a different one also the sidebar around it. With `content`, each sidebar stays
+   * in use. All parts below keep their sizes and their places of reading.
    */
-  expanded?: boolean;
+  expanded?: boolean | 'content';
   /** Gets the focus after the closing if the element that opened the panel is gone. */
   focusFallback?: RefObject<HTMLElement | null>;
   /** In a narrow window, the Back button of the browser closes the panel. `false` stops this. */
@@ -146,16 +156,20 @@ type PanelPlace = 'beside' | 'sheet' | 'full';
 
 const places: readonly SidebarPlace[] = ['modal', 'over', 'narrow', 'wide'];
 
-function sidebarPlace(width: number): SidebarPlace {
-  if (width >= 960) return 'wide';
+/** From here on, the window has room for a sidebar and a panel beside the content. */
+const roomForAll = 1400;
+
+/** A panel is beside the content, but there is not enough room for the sidebar too. */
+const isTight = (width: number): boolean => innerWidth >= 1280 && width < roomForAll;
+
+/** `folds`: a panel is open beside the content, so the sidebar gives way as in a narrower window. */
+function sidebarPlace(width: number, folds: boolean): SidebarPlace {
+  if (width >= 960) return folds && isTight(width) ? 'narrow' : 'wide';
   if (width >= 760) return 'narrow';
   return width >= 481 ? 'over' : 'modal';
 }
 
-function onResize(run: () => void): () => void {
-  window.addEventListener('resize', run);
-  return () => window.removeEventListener('resize', run);
-}
+const onResize = (run: () => void): (() => void) => onPage('resize', run);
 
 function limit(min: number, size: number, max: number): number {
   return Math.max(min, Math.min(size, max));
@@ -182,27 +196,78 @@ function useSize(
   return show;
 }
 
-/** Slides a panel in or out. `done` runs at the end, and not after `cancel`. */
-function slide(
-  element: HTMLElement,
-  open: boolean,
-  still: boolean,
-  done?: () => void,
-): Animation | undefined {
-  if (still || document.hidden || lessMotion(element)) {
-    done?.();
-    return undefined;
-  }
-  const { direction, transform } = getComputedStyle(element);
-  const outside = `translateX(${direction === 'rtl' ? '-' : ''}100%)`;
-  // A panel in the middle of a movement goes on from there.
-  const here = transform === 'none' ? undefined : transform;
-  const animation = element.animate(
-    { transform: open ? [here ?? outside, 'none'] : [here ?? 'none', outside] },
-    { duration: open ? 160 : 120, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: open ? 'none' : 'forwards' },
+/**
+ * Marks the panes around an inner workspace that covers more than its place, because these panes must not hold it. A pane can
+ * have more than one inner workspace. TRAP: a new mark gives the pane a new layout, so it comes only with the first cover, and
+ * then it stays.
+ */
+function useNested(root: RefObject<HTMLElement | null>, covers: boolean): void {
+  const [needs, setNeeds] = useState(covers);
+  if (covers && !needs) setNeeds(true);
+  useLayoutEffect(() => {
+    if (!needs) return undefined;
+    const panes: HTMLElement[] = [];
+    let pane = root.current?.closest<HTMLElement>('.nd-workspace-main, .nd-workspace-scroll');
+    while (pane) {
+      panes.push(pane);
+      pane = pane.parentElement?.closest<HTMLElement>('.nd-workspace-main, .nd-workspace-scroll');
+    }
+    const count = (step: number): void => {
+      for (const { dataset } of panes) {
+        const next = Number(dataset['nested'] ?? 0) + step;
+        if (next > 0) dataset['nested'] = String(next);
+        else delete dataset['nested'];
+      }
+    };
+    count(1);
+    return () => count(-1);
+  }, [root, needs]);
+}
+
+/**
+ * True while a panel of a workspace in the content is open. TRAP: when an `Activity` hides or shows this workspace with its
+ * content, all of them end and come again. Between that, nothing must change: the sidebar would open and close for nothing.
+ * React ends the effect here before the ones of the content, and starts it after them.
+ */
+function useInnerPanels(): [boolean, (inner: object) => () => void] {
+  const [any, setAny] = useState(false);
+  const here = useRef(false);
+  const panels = useRef(new Set<object>());
+  const look = useCallback(() => {
+    if (here.current) setAny(panels.current.size > 0);
+  }, []);
+  useLayoutEffect(() => {
+    here.current = true;
+    look();
+    return () => {
+      here.current = false;
+    };
+  }, [look]);
+  const join = useCallback(
+    (inner: object) => {
+      const { current: all } = panels;
+      all.add(inner);
+      look();
+      return () => {
+        all.delete(inner);
+        look();
+      };
+    },
+    [look],
   );
-  if (done) animation.addEventListener('finish', done);
-  return animation;
+  return [any, join];
+}
+
+/** Tells the workspace around this one that a panel is open. A hidden document keeps its panel open, but it takes no room. */
+function useJoin(root: RefObject<HTMLElement | null>, join: OuterWorkspace['join'], open: boolean): void {
+  const active = open && join !== undefined;
+  const seen = useShown(root, active);
+  useLayoutEffect(() => {
+    // Before the first picture, only the attributes say it. A question for the styles would do all of the page at the start.
+    if (!active || !root.current || !(seen ?? !root.current.closest('[hidden], [inert=""]')))
+      return undefined;
+    return join(root);
+  }, [root, join, active, seen]);
 }
 
 /** Keeps a panel over the complete outer workspace. The parts between them scroll and cut, so it has a fixed place. */
@@ -226,14 +291,12 @@ function useCover(
     follow();
     const sizes = new ResizeObserver(follow);
     sizes.observe(around);
-    window.addEventListener('resize', follow);
-    window.addEventListener('scroll', scroll, { capture: true, passive: true });
+    const ends = [onPage('resize', follow), onPage('scroll', scroll)];
     const keyboard = followKeyboard(follow);
     return () => {
       keyboard();
       sizes.disconnect();
-      window.removeEventListener('resize', follow);
-      window.removeEventListener('scroll', scroll, true);
+      for (const end of ends) end();
     };
   }, [element, outer, active]);
 }
@@ -279,10 +342,6 @@ export const Workspace = withRef(function Workspace<
   const head = useRef<HTMLDivElement>(null);
   const outer = useContext(WorkspaceContext);
   const taken = outer?.taken ?? 0;
-  // A hidden document keeps its panel open, but it uses no key, no focus and no history.
-  const visible = useShown(root, Boolean(panel ?? sidebar));
-  const shown = visible === true;
-
   const key = (name: string, part: unknown): string | undefined =>
     storageKey && part ? `${storageKey}:${name}` : undefined;
   const [sideSize, setSideSize] = useStoredSize(key('sidebar', sidebar), sidebar?.defaultSize);
@@ -296,46 +355,52 @@ export const Workspace = withRef(function Workspace<
   const inside = outer !== null;
   useLayoutEffect(() => (inside || !root.current ? undefined : standInView(root.current)), [inside]);
 
+  const open = panel?.open ?? false;
+  const railWidth = sidebar?.rail ? 48 : 0;
+
   // The sidebar
+  const [innerOpen, joinInner] = useInnerPanels();
+  const folds = (open || innerOpen) && railWidth > 0;
   const [ownOpen, setOwnOpen] = useState(sidebar?.defaultOpen ?? true);
   const sideAt = useSyncExternalStore(
     onResize,
-    () => sidebarPlace(innerWidth - taken),
+    () => sidebarPlace(innerWidth - taken, folds),
     () => 'wide' as const,
   );
+  // TRAP: a value here gives all elements of the sidebar their styles again, so 0 is not written.
   useLayoutEffect(() => {
-    side.current?.style.setProperty('--nd-taken', `${String(taken)}px`);
+    if (taken > 0) side.current?.style.setProperty('--nd-taken', `${String(taken)}px`);
+    else side.current?.style.removeProperty('--nd-taken');
   }, [taken]);
   // A narrower window closes the sidebar for a time. It is closed in the first picture, before the application knows it.
   const [settled, setSettled] = useState<SidebarPlace>('wide');
+  /** What the user chose while there was room for it. It comes back with the room. */
+  const [choice, setChoice] = useState<boolean>();
   const wanted = Boolean(sidebar) && (sidebar?.open ?? ownOpen);
-  const sideOpen = wanted && places.indexOf(sideAt) >= places.indexOf(settled);
-  const sideModal = shown && sideOpen && sideAt === 'modal';
+  const sideOpen =
+    settled !== 'wide' && sideAt === 'wide'
+      ? Boolean(sidebar) && (choice ?? wanted)
+      : wanted && places.indexOf(sideAt) >= places.indexOf(settled);
   const sideOver = sideOpen && (sideAt === 'over' || sideAt === 'modal');
   const sidebarChange = sidebar?.onOpenChange;
   const changeSide = useCallback(
-    (open: boolean, reason: WorkspaceChange['reason']) => {
-      setOwnOpen(open);
-      sidebarChange?.(open, { reason });
+    (next: boolean, reason: WorkspaceChange['reason']) => {
+      setOwnOpen(next);
+      // Only an open panel took the room, and the user decides about it now.
+      if (reason === 'press' && innerWidth - taken >= 960) setChoice(next);
+      sidebarChange?.(next, { reason });
     },
-    [sidebarChange],
+    [sidebarChange, taken],
   );
 
-  // The wide window gets the choice of the user back.
-  const choice = useRef<boolean>(undefined);
   useLayoutEffect(() => {
     if (settled === sideAt) return;
     setSettled(sideAt);
-    if (settled === 'wide') choice.current = wanted;
-    const next = sideAt === 'wide' ? (choice.current ?? wanted) : sideOpen;
-    if (next !== wanted) changeSide(next, 'window');
+    if (settled === 'wide') setChoice(wanted);
+    if (sideOpen !== wanted) changeSide(sideOpen, 'window');
   }, [settled, sideAt, wanted, sideOpen, changeSide]);
 
   // The panel
-  const open = panel?.open ?? false;
-  const [gone, setGone] = useState(!open);
-  if (open && gone) setGone(false);
-  const railWidth = sidebar?.rail ? 48 : 0;
   const sidebars = useSyncExternalStore(
     onResize,
     () => {
@@ -346,7 +411,14 @@ export const Workspace = withRef(function Workspace<
     () => taken,
   );
   const outerRoot = outer?.root ?? root;
-  const around = useMemo(() => ({ root: outerRoot, taken: sidebars }), [outerRoot, sidebars]);
+  const tight = useSyncExternalStore(
+    onResize,
+    () => railWidth > 0 && isTight(innerWidth - taken),
+    () => false,
+  );
+  const join = tight || outer?.join ? joinInner : undefined;
+  const around = useMemo(() => ({ root: outerRoot, taken: sidebars, join }), [outerRoot, sidebars, join]);
+  useJoin(root, outer?.join, open || innerOpen);
   const panelAt = useSyncExternalStore(
     onResize,
     (): PanelPlace => {
@@ -355,13 +427,22 @@ export const Workspace = withRef(function Workspace<
     },
     () => 'beside' as const,
   );
-  const sheet = shown && open && panelAt !== 'beside';
   const expanded = open && Boolean(panel?.expanded);
   // The panel of an inner workspace covers all of the outer one.
-  const covering = Boolean(outer && panel?.expanded) && panelAt === 'beside';
-  const latest = useRef({ panel, open, sheet, shown, sideOver, changeSide });
+  const covering = Boolean(outer && expanded) && panel?.expanded !== 'content' && panelAt === 'beside';
+  // A hidden document keeps its panel open, but it uses no key, no focus and no history. Only a part that covers something
+  // follows this. All others ask at the time of an event, so the start of a workspace needs one picture.
+  const covers = (open && (covering || panelAt !== 'beside')) || (sideOpen && sideAt === 'modal');
+  useNested(root, covers);
+  const seen = useShown(root, covers);
+  const shown = seen === true;
+  const isSeen = (): boolean => seen ?? (root.current !== null && isShown(root.current));
+  const sheet = shown && open && panelAt !== 'beside';
+  const sideModal = shown && sideOpen && sideAt === 'modal';
+  const lies = sheet || expanded;
+  const latest = useRef({ panel, open, sheet, lies, sideOver, changeSide, isSeen });
   useLayoutEffect(() => {
-    latest.current = { panel, open, sheet, shown, sideOver, changeSide };
+    latest.current = { panel, open, sheet, lies, sideOver, changeSide, isSeen };
   });
   useBackButton(sideModal && (sidebar?.closeOnBack ?? true), () => latest.current.changeSide(false, 'back'));
   useBackButton(sheet && (panel?.closeOnBack ?? true), () =>
@@ -371,80 +452,72 @@ export const Workspace = withRef(function Workspace<
   const before = typeof document === 'undefined' ? null : document.activeElement;
   useFocusBack(open, place, {
     before,
-    shown,
+    isSeen,
     fallback: () => [panel?.focusFallback?.current],
     always: true,
   });
+  // Nobody opened the panel, or that control is gone. The focus must not go to the page.
+  useLayoutEffect(() => {
+    if (!open && place.current?.contains(document.activeElement) && latest.current.isSeen())
+      main.current?.closest('main')?.focus({ preventScroll: true });
+  }, [open]);
   useFocusBack(sideOpen, bar, {
     before,
-    shown,
+    isSeen,
     fallback: () => [...(root.current?.querySelectorAll('.nd-rail-button') ?? [])],
   });
   useInert(column, expanded);
   useInert(place, Boolean(panel) && !open);
   useAlone(place, sheet);
   useAlone(place, shown && open && covering, outerRoot);
-  useCover(aside, outer?.root, shown && covering && !gone);
-  useInert(bar, Boolean(sidebar) && !sideOpen);
+  useCover(aside, outer?.root, shown && covering && open);
+  // `inert` gives each element in the sidebar its styles again, so it is only for a browser that cannot leave out the content.
+  useInert(bar, Boolean(sidebar) && !sideOpen && !canLeaveOut());
   useInert(rail, railWidth > 0 && (sideOpen || sideAt === 'modal'));
   useAlone(side, sideModal);
   useFocusInto(open, place, {
     before,
-    shown: visible,
+    shown: covers ? seen : true,
+    isSeen,
     modal: sheet,
     covers: expanded,
     target: () => (sheet ? place : aside).current,
   });
   useFocusInto(sideOpen, bar, {
     before,
-    shown: visible,
+    shown: covers ? seen : true,
+    isSeen,
     modal: sideModal,
     target: () =>
       (sideModal ? null : bar.current?.querySelector<HTMLElement>('.nd-rail-button')) ?? bar.current,
   });
 
+  /** The last thing that the person did was in the panel: a press, or the focus. */
+  const inPanel = useRef(false);
   const wasOpen = useRef(open);
-  const moving = useRef<Animation>(undefined);
   useLayoutEffect(() => {
     if (wasOpen.current === open) return;
     wasOpen.current = open;
-    if (!aside.current) {
-      setGone(true);
-      return;
-    }
-    const last = moving.current;
-    moving.current = slide(
-      aside.current,
-      open,
-      !latest.current.shown,
-      open
-        ? undefined
-        : () => {
-            const now = latest.current.panel;
-            setGone(true);
-            if (now?.wide) now.onWideChange(false);
-            now?.onClosed?.();
-          },
-    );
-    last?.cancel();
+    if (!open) inPanel.current = false;
+    if (open || !aside.current) return;
+    const now = latest.current.panel;
+    if (now?.wide) now.onWideChange(false);
+    now?.onClosed?.();
   }, [open]);
-  // A browser does not have to end a movement that nobody sees.
-  useEffect(() => {
-    if (!shown && moving.current?.playState === 'running') moving.current.finish();
-  }, [shown]);
 
   useEffect(() => {
-    if (!shown || (!open && !sideOver)) return undefined;
+    if (!open && !sideOver) return undefined;
     const from = performance.now();
     let popup = false;
     const first = (event: KeyboardEvent): void => {
       // The Escape key also closes the popup, so only the start of the event is the time to look.
       if (event.key === 'Escape' && root.current)
         popup =
+          !isShown(root.current) ||
           popupIsOpen(root.current) ||
           innerPanelIsOpen(root.current, place.current) ||
           // A part of the workspace around it is above it.
-          root.current.closest('[inert]') !== null;
+          isOff(root.current);
     };
     const last = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || popup) return;
@@ -454,9 +527,11 @@ export const Workspace = withRef(function Workspace<
       // An application can hide the control with the focus. WebKit takes the focus away only some pictures later.
       else if (
         now.open &&
-        (focusIsNowhere() ||
-          !isUsable(document.activeElement) ||
-          place.current?.contains(document.activeElement))
+        // As in an `InlineForm`: Escape does not take the words of a person away.
+        !holdsText(event.target) &&
+        // After a press on words, or without its control, the focus is nowhere. A reader of the content keeps the panel.
+        (place.current?.contains(document.activeElement) ||
+          ((now.lies || inPanel.current) && (focusIsNowhere() || !isUsable(document.activeElement))))
       )
         now.panel?.onOpenChange(false, { reason: 'escape' });
       else return;
@@ -464,20 +539,22 @@ export const Workspace = withRef(function Workspace<
     };
     const press = (event: MouseEvent): void => {
       const now = latest.current;
+      // The pressed control can be out of the page now.
+      inPanel.current = place.current !== null && event.composedPath().includes(place.current);
       // The press that opened the sidebar also comes here.
       if (!now.sideOver || event.timeStamp < from || !(event.target instanceof Element)) return;
       if (root.current?.contains(event.target) && !bar.current?.contains(event.target))
         now.changeSide(false, 'outside');
     };
-    window.addEventListener('keydown', first, true);
-    window.addEventListener('keydown', last);
-    window.addEventListener('click', press);
+    const ends = [
+      onPage('keydown', first, 'first'),
+      onPage('keydown', last, 'end'),
+      onPage('click', press, 'end'),
+    ];
     return () => {
-      window.removeEventListener('keydown', first, true);
-      window.removeEventListener('keydown', last);
-      window.removeEventListener('click', press);
+      for (const end of ends) end();
     };
-  }, [open, shown, sideOver]);
+  }, [open, sideOver]);
 
   const inner = useMemo(
     () => ({ id: `${id}side`, open: sideOpen, toggle: () => latest.current.changeSide(!sideOpen, 'press') }),
@@ -515,6 +592,10 @@ export const Workspace = withRef(function Workspace<
         className={cx('nd-workspace', className)}
         data-started={started || undefined}
         data-inside={outer ? true : undefined}
+        onFocus={(event) => {
+          rest.onFocus?.(event);
+          inPanel.current = place.current?.contains(event.target) === true;
+        }}
       >
         {sidebar ? (
           <RailContext.Provider value={inner}>
@@ -524,6 +605,7 @@ export const Workspace = withRef(function Workspace<
               data-place={sideAt}
               data-open={sideOpen || undefined}
               data-rail={railWidth > 0 || undefined}
+              data-folds={folds || undefined}
             >
               {sidebar.rail ? (
                 <div ref={rail} className="nd-workspace-rail nd">
@@ -538,6 +620,8 @@ export const Workspace = withRef(function Workspace<
                 role={sideModal ? 'dialog' : undefined}
                 aria-modal={sideModal || undefined}
                 aria-label={sidebar.label}
+                aria-hidden={sideOpen ? undefined : true}
+                data-nd-closed={sideOpen ? undefined : ''}
               >
                 <div className="nd-workspace-scroll nd">
                   {sidebar.content}
@@ -566,9 +650,11 @@ export const Workspace = withRef(function Workspace<
             <RailContext.Provider value={sidebar ? (alone ? inner : null) : outerRail}>
               <WorkspaceContext.Provider value={around}>
                 {/* The focus can go here from a "Skip to the content" button, or from a window that closes. */}
-                <Content ref={main} className="nd-workspace-main nd" tabIndex={outer ? undefined : -1}>
-                  {children}
-                </Content>
+                <div className="nd-workspace-frame nd">
+                  <Content ref={main} className="nd-workspace-main nd" tabIndex={outer ? undefined : -1}>
+                    {children}
+                  </Content>
+                </div>
               </WorkspaceContext.Provider>
             </RailContext.Provider>
             {bottom ? (
@@ -604,11 +690,11 @@ export const Workspace = withRef(function Workspace<
             <div
               ref={place}
               className="nd-workspace-place nd"
-              hidden={gone && !open}
+              hidden={!open}
               data-place={panelAt}
               data-open={open || undefined}
               data-wide={panel.wide || undefined}
-              data-expanded={panel.expanded || undefined}
+              data-expanded={panel.expanded ? true : undefined}
               data-cover={covering || undefined}
               // An `aside` cannot be a dialog, so the element around it is.
               role={sheet ? 'dialog' : undefined}
@@ -664,7 +750,7 @@ export const Workspace = withRef(function Workspace<
                 <PanelBody
                   id={panel.id}
                   tab={panel.tab}
-                  shown={!gone || open}
+                  shown={open}
                   positions={positions}
                   head={panel.header === false ? undefined : head}
                 >
@@ -686,7 +772,7 @@ function innerPanelIsOpen(root: Element, own: Element | null): boolean {
     (place) =>
       place !== own &&
       !own?.contains(document.activeElement) &&
-      !place.closest('[inert]') &&
+      !isOff(place) &&
       place.getClientRects().length > 0,
   );
 }
@@ -710,7 +796,7 @@ function leastOf(main: HTMLElement | null): number {
 function useLeastMain(main: RefObject<HTMLElement | null>, active: boolean): void {
   useEffect(() => {
     const node = main.current;
-    const column = node?.parentElement;
+    const column = node?.closest<HTMLElement>('.nd-workspace-column');
     if (!active || !node || !column) return undefined;
     let frame = 0;
     let dock: Element | null = null;
@@ -776,6 +862,8 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
   const element = useRef<HTMLDivElement>(null);
   /** The content can come later than the panel. Then this place waits for it. */
   const wanted = useRef<number>(undefined);
+  /** Something scrolled it. */
+  const moved = useRef(false);
   const none = useRef<HTMLElement>(null);
   useEdge(head ?? none, { side: 'top', of: element, on: Boolean(head) });
 
@@ -784,6 +872,11 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
     if (!node || !shown) return undefined;
     const go = (): void => {
       if (wanted.current === undefined) return;
+      // A new panel is at its start. The browser would do its layout only to say so.
+      if (wanted.current === 0 && !moved.current) {
+        wanted.current = undefined;
+        return;
+      }
       node.scrollTop = wanted.current;
       if (node.scrollTop >= wanted.current - 1) wanted.current = undefined;
     };
@@ -803,32 +896,37 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
     const parts = new MutationObserver(follow);
     follow();
     parts.observe(node, { childList: true });
-    const user = (): void => {
-      wanted.current = undefined;
-    };
-    const kinds = ['wheel', 'pointerdown', 'keydown'] as const;
-    for (const kind of kinds) node.addEventListener(kind, user, { passive: true });
     return () => {
       sizes.disconnect();
       parts.disconnect();
-      for (const kind of kinds) node.removeEventListener(kind, user);
     };
   }, [id, shown, positions]);
 
+  /** The person moves the content, so nothing puts it at its old place any more. */
+  const user = (): void => {
+    wanted.current = undefined;
+  };
   return (
-    <div
-      ref={element}
-      id={id}
-      role={tab ? 'tabpanel' : undefined}
-      aria-labelledby={tab}
-      className="nd-workspace-scroll nd"
-      onScroll={(event) => {
-        // An event of an inner part, or of a panel that is out of view
-        if (event.target !== event.currentTarget || !shown || wanted.current !== undefined) return;
-        positions.set(id, event.currentTarget.scrollTop);
-      }}
-    >
-      {children}
+    <div className="nd-workspace-frame nd">
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only looks at what the person does */}
+      <div
+        ref={element}
+        onWheel={user}
+        onPointerDown={user}
+        onKeyDown={user}
+        id={id}
+        role={tab ? 'tabpanel' : undefined}
+        aria-labelledby={tab}
+        className="nd-workspace-scroll nd"
+        onScroll={(event) => {
+          if (event.target === event.currentTarget) moved.current = true;
+          // An event of an inner part, or of a panel that is out of view
+          if (event.target !== event.currentTarget || !shown || wanted.current !== undefined) return;
+          positions.set(id, event.currentTarget.scrollTop);
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 }

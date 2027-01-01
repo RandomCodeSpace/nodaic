@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import type { ValuedInput } from './closed-types.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { MinusIcon, PlusIcon } from './icons.tsx';
 import { Frame, FrameButton } from './input-group.tsx';
 import { atStep, clamp } from './step.ts';

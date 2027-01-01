@@ -13,10 +13,14 @@ Use it for a command, a file name, a key or a value. For more than one line, use
 
 [Settings and their values](../../../examples/code/list.tsx)
 
+With `plain`, it has no ground and small letters. Use it for a value that stands alone, for example the path below a name.
+
 ## Say what the code is
 
 Name it in the sentence, for example "the file `app.ts`". A screen reader does not say that a word is code.
 
 ## Properties
 
-`Code` has no properties of its own. It accepts the attributes of a `code` element.
+`Code` also accepts the attributes of a `code` element.
+
+[CodeProps](../../../../packages/ui/src/components/code.tsx#CodeProps)

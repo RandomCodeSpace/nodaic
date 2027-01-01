@@ -85,7 +85,7 @@ const group = 30;
 const few = 24;
 
 /** The order of the probes that the canvas reads its colors from. A node without a state is the first. */
-export const tones = ['', 'neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
+export const tones = ['', 'neutral', 'info', 'work', 'success', 'warning', 'attention', 'danger'] as const;
 
 export class GraphEngine {
   input: Input;

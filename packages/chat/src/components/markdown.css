@@ -1,0 +1,632 @@
+/* The table of data, which a text loads late. The styles must be there before it. */
+@import '../../../table/src/answer/answer.css';
+
+/* Only what a `Prose` does not have. The text rules are in the layer of its text, so they are weak there too. */
+@layer nodaic.text {
+  /* The mark of a task takes the place of the point. */
+  li[data-nd-task] {
+    padding-inline-start: 0.5rem;
+    list-style: none;
+  }
+
+  /*
+   * A note of GitHub, for example `> [!NOTE]`: a light area in its color. It is a part of the text, so its word is in the
+   * first line. In `Note`, `note.css` does the same.
+   */
+  blockquote[data-nd-alert] {
+    /* Its points stand as near as its lines. */
+    --nd-prose-item: 0rem;
+    padding-block: 0.5rem;
+    padding-inline: 2.3125rem 0.875rem;
+    /* With forced colors, it is the only sign of the area. */
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-tone-wash);
+    box-shadow: inset 0 0 0 var(--nd-note-line) var(--nd-tone);
+    color: var(--nd-ink);
+
+    & li::marker {
+      color: var(--nd-tone);
+    }
+  }
+
+  /* It hangs before the first line, so all lines of the text start at one place. */
+  blockquote[data-nd-alert] > p:first-child > .nd-icon:first-child {
+    margin-inline: -1.625rem 0.625rem;
+    color: var(--nd-tone);
+    vertical-align: -0.1875rem;
+  }
+
+  blockquote[data-nd-alert] > p:first-child > .nd-icon + strong {
+    margin-inline-end: 0.125rem;
+    color: var(--nd-tone-text);
+  }
+
+  blockquote[data-nd-alert] > p:first-child,
+  blockquote[data-nd-alert] > p:first-child + :is(p, ul, ol) {
+    margin-block: 0;
+  }
+
+  section[data-nd-notes] {
+    border-block-start: var(--nd-rule) solid var(--nd-line);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  :is(th, td)[data-align='center'] {
+    text-align: center;
+  }
+
+  /*
+   * Rows of steps and of results. A mark hangs before the text of its row, so all lines of the text start at one place. While
+   * the text grows, all places are the same, and the lines and the colors come at its end.
+   */
+  :is(ol, ul)[data-nd-form] {
+    padding-inline-start: 0;
+  }
+
+  [data-nd-form='steps'] {
+    --nd-row-lead: 1.75rem;
+  }
+
+  [data-nd-form='marks'] {
+    --nd-row-lead: 1.5rem;
+  }
+
+  [data-nd-form='letters'] {
+    --nd-row-lead: 1.5rem;
+  }
+
+  [data-nd-form='point'] {
+    --nd-row-lead: 1.75rem;
+  }
+
+  [data-nd-form='words'] {
+    --nd-row-lead: 7.75rem;
+
+    @media (width < 30rem) {
+      --nd-row-lead: 5.25rem;
+    }
+  }
+
+  /* A mark in the text hangs on the side of the page, so the page gives the direction of the complete line. */
+  :is([data-nd-form='marks'], [data-nd-form='letters'], [data-nd-form='words'], [data-nd-form='files']) {
+    & > li,
+    & > li > p {
+      unicode-bidi: normal;
+    }
+  }
+
+  [data-nd-form='point'],
+  p[data-nd-form='pair'],
+  blockquote[data-nd-alert] > p:first-child {
+    unicode-bidi: normal;
+  }
+
+  [data-nd-form='letters'] > li {
+    padding-inline-start: var(--nd-row-lead);
+    list-style: none;
+  }
+
+  /* The same look as `steps` */
+  [data-nd-form='point'] {
+    padding-inline-start: var(--nd-row-lead);
+
+    &[data-nd-next] {
+      padding-block-start: 0.375rem;
+      border-block-start: 1px solid var(--nd-line-row);
+    }
+  }
+
+  /* What is below the title of a point starts where its title does. Words directly below it are as near as its next line. */
+  [data-nd-below] {
+    margin-inline-start: 1.75rem;
+  }
+
+  p[data-nd-form='point'] {
+    margin-block-end: 0;
+  }
+
+  p[data-nd-below='first'] {
+    margin-block-start: 0;
+  }
+
+  /* The rooms of the numbers are as wide as the longest one of the list. */
+  [data-nd-form='files'] {
+    --nd-row-added: 1.5rem;
+    --nd-row-removed: 1.5rem;
+
+    & > li {
+      position: relative;
+      color: var(--nd-dim);
+    }
+
+    & > li > code:first-child,
+    & > li > p:first-child > code:first-child {
+      color: var(--nd-text);
+    }
+
+    &[data-nd-added='3'] {
+      --nd-row-added: 2rem;
+    }
+
+    &[data-nd-added='4'] {
+      --nd-row-added: 2.875rem;
+    }
+
+    &[data-nd-added='5'] {
+      --nd-row-added: 4rem;
+    }
+
+    &[data-nd-removed='3'] {
+      --nd-row-removed: 2rem;
+    }
+
+    &[data-nd-removed='4'] {
+      --nd-row-removed: 2.875rem;
+    }
+
+    &[data-nd-removed='5'] {
+      --nd-row-removed: 4rem;
+    }
+
+    /* Both numbers with their spaces, the bar, and the space before all of it */
+    &[data-nd-added] > li {
+      padding-inline-end: calc(var(--nd-row-added) + var(--nd-row-removed) + 4.125rem);
+    }
+  }
+
+  :is([data-nd-form='steps'], [data-nd-form='marks'], [data-nd-form='words'], [data-nd-form='files']) > li {
+    margin-block: 0;
+    padding-block: 0.375rem;
+    padding-inline-start: var(--nd-row-lead, 0);
+    list-style: none;
+
+    & + li {
+      border-block-start: 1px solid var(--nd-line-row);
+    }
+
+    & > p:first-child {
+      margin-block-start: 0;
+    }
+
+    & > p:last-child {
+      margin-block-end: 0;
+    }
+  }
+
+  [data-nd-growing] > li + li {
+    border-color: transparent;
+  }
+
+  [data-nd-form='steps'] > li::before {
+    content: counter(list-item, decimal-leading-zero);
+    float: inline-start;
+    margin-inline-start: calc(-1 * var(--nd-row-lead));
+    color: var(--nd-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-nd-index] {
+    margin-block: var(--nd-prose-space);
+    padding: 0.875rem 1rem;
+    border-radius: var(--nd-radius-xl);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-raised);
+
+    &:first-child,
+    & > :is(h1, h2, h3, h4, h5, h6) {
+      margin-block-start: 0;
+    }
+
+    @media (forced-colors: active) {
+      outline: 1px solid CanvasText;
+    }
+  }
+
+  /*
+   * Pairs in paragraphs. The names have a room of their own, because each paragraph is drawn without a look at the others. The
+   * space between two of them is small, and the one to other texts stays.
+   */
+  p[data-nd-form='pair'] {
+    --nd-row-lead: 7.75rem;
+    margin-block: 0.25rem;
+    padding-inline-start: var(--nd-row-lead);
+
+    &[data-nd-names='short'] {
+      --nd-row-lead: 4.5rem;
+    }
+
+    &[data-nd-names='long'] {
+      --nd-row-lead: 12rem;
+    }
+
+    & > strong:first-child,
+    & > br + strong {
+      display: inline-block;
+      box-sizing: border-box;
+      inline-size: calc(var(--nd-row-lead) - 0.25rem);
+      margin-inline-start: calc(-1 * var(--nd-row-lead));
+      padding-inline-end: 0.5rem;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+      font-weight: var(--nd-weight-medium);
+      vertical-align: top;
+      line-height: 1.5625rem;
+    }
+
+    @media (width < 30rem) {
+      margin-block: 0.5rem;
+      padding-inline-start: 0;
+
+      & > strong:first-child,
+      & > br + strong {
+        display: block;
+        inline-size: auto;
+        margin-inline-start: 0;
+        line-height: 1.25rem;
+      }
+
+      & > br + strong {
+        margin-block-start: 0.25rem;
+      }
+    }
+  }
+
+  p[data-nd-form='summary'] {
+    padding-block-end: var(--nd-prose-space);
+    border-block-end: 1px solid var(--nd-line-row);
+
+    & > strong:first-child {
+      display: block;
+      margin-block-end: 0.5rem;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+      font-weight: var(--nd-weight-medium);
+      line-height: 1.25rem;
+    }
+  }
+
+  /* Pairs. As a table, all values start at one place, and a pair stays one line in a copy. */
+  ul[data-nd-form='facts'] {
+    display: table;
+    border-spacing: 0 0.25rem;
+    /* The space between the rows is also above the first one and below the last one. */
+    margin-block: -0.25rem;
+
+    & > li {
+      display: table-row;
+    }
+
+    & > li > strong:first-child,
+    & > li > p:first-child > strong:first-child {
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+      font-weight: var(--nd-weight-medium);
+    }
+
+    & > li > strong:first-child {
+      display: table-cell;
+      padding-inline-end: 0.75rem;
+      white-space: nowrap;
+    }
+
+    /* Beside its name, a sentence is only a small column on a phone. */
+    @media (width < 30rem) {
+      &,
+      & > li,
+      & > li > strong:first-child {
+        display: block;
+      }
+
+      margin-block: var(--nd-prose-space);
+    }
+  }
+}
+
+@layer nodaic.parts {
+  /* The mark of a todo before the first line. With the space after it, the first line starts where the next ones start. */
+  .nd-prose .nd-markdown-task {
+    display: inline-block;
+    margin-block: 0;
+    margin-inline: calc(-0.5rem - var(--nd-prose-ul)) calc(var(--nd-prose-ul) - 0.75rem);
+    vertical-align: -0.125rem;
+
+    &[data-state='open'] {
+      margin-inline: calc(-0.375rem - var(--nd-prose-ul)) calc(var(--nd-prose-ul) - 0.625rem);
+      vertical-align: -0.0625rem;
+    }
+  }
+
+  .nd-markdown-gone {
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .nd-markdown-icon > svg,
+  .nd-markdown-icon > .nd-icon {
+    inline-size: 1em;
+    block-size: 1em;
+    margin-inline-end: 0.25em;
+    vertical-align: -0.125em;
+  }
+
+  /* In the place of a word, no space of its own comes after it. */
+  .nd-markdown-mark {
+    margin-inline-end: -0.25em;
+  }
+
+  /*
+   * The place of the blocks that are not on the page. The browser must not hold its position when blocks come beside it, or a
+   * jump would end at a different place.
+   */
+  .nd-markdown-far {
+    overflow-anchor: none;
+  }
+
+  /* A mark does not stand alone at the end of a line. */
+  .nd-markdown-line {
+    white-space: nowrap;
+  }
+
+  .nd-markdown-strong {
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-markdown-detail {
+    color: var(--nd-dim);
+  }
+
+  /* A part of a sentence looks like the text around it. */
+  .nd-markdown-number,
+  .nd-markdown-separator,
+  .nd-markdown-failed,
+  .nd-markdown-sign {
+    font: inherit;
+  }
+
+  /* "+12" is never "12+". */
+  .nd-markdown-number {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .nd-markdown-sign,
+  .nd-markdown-state {
+    display: inline-block;
+    /* The space of the text comes after it. */
+    inline-size: calc(var(--nd-row-lead) - 0.25rem);
+    margin-inline-start: calc(-1 * var(--nd-row-lead));
+  }
+
+  .nd-markdown-sign[data-icon] {
+    /* The sign stays for a copy. Nobody sees it, because each system draws it in a different way. */
+    font-size: 0;
+    line-height: 0;
+
+    &::before {
+      content: attr(data-icon);
+      color: var(--nd-tone-text);
+      position: relative;
+      inset-block-start: 0.125rem;
+      font: var(--nd-icon-weight, 400) 0.9375rem / 0 'Nodaic Icons';
+    }
+  }
+
+  .nd-markdown-state {
+    font-size: var(--nd-text-xs);
+    font-weight: var(--nd-weight-strong);
+
+    &[data-tone] {
+      color: var(--nd-tone-text);
+    }
+  }
+
+  /* The letter or the number of a point. Its text starts after it, so a long mark moves only its own line. */
+  .nd-markdown-letter {
+    display: inline-block;
+    box-sizing: border-box;
+    min-inline-size: calc(var(--nd-row-lead) - 0.25em);
+    margin-inline-start: calc(-1 * var(--nd-row-lead));
+    color: var(--nd-dim);
+    font: inherit;
+    font-weight: var(--nd-weight);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+
+    /* "1." stays for a copy, and a person sees "01" as in the other steps. */
+    &[data-text] {
+      min-inline-size: calc(var(--nd-row-lead) - 0.25rem);
+      font-size: 0;
+      line-height: 0;
+      text-align: start;
+
+      &::before {
+        content: attr(data-text);
+        font-size: 0.9375rem;
+      }
+    }
+  }
+
+  .nd-markdown-head {
+    color: var(--nd-tone-text);
+    font: inherit;
+    font-weight: var(--nd-weight-strong);
+
+    &::before {
+      content: attr(data-icon);
+      margin-inline-end: 0.375rem;
+      font: var(--nd-icon-weight, 400) 0.875rem / 0 'Nodaic Icons';
+      vertical-align: -0.125rem;
+    }
+  }
+
+  .nd-markdown-difference::before,
+  .nd-markdown-separator::before {
+    content: attr(data-text);
+  }
+
+  .nd-markdown-difference {
+    margin-inline-start: 0.375rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: isolate;
+  }
+
+  /* The changed lines have a place of their own at the end of the row, so a long path goes to its next line before them. */
+  .nd-markdown-lines {
+    position: absolute;
+    inset-block-start: 0.4375rem;
+    inset-inline-end: 0;
+    display: flex;
+    align-items: center;
+    block-size: 1.5rem;
+    /* The brackets are only for a copy. */
+    font-size: 0;
+
+    & > .nd-markdown-number {
+      margin-inline-start: 0.25rem;
+      font-size: var(--nd-text-s);
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--nd-weight-strong);
+      line-height: 1.25rem;
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    & > .nd-diff-plus {
+      inline-size: var(--nd-row-added);
+    }
+
+    & > .nd-diff-minus {
+      inline-size: var(--nd-row-removed);
+    }
+
+    & > [data-nd-zero] {
+      font-size: 0;
+    }
+  }
+
+  .nd-markdown-index {
+    display: block;
+    counter-reset: part;
+  }
+
+  .nd-markdown-part {
+    display: block;
+    padding: 0.375rem 0.625rem;
+    padding-inline-start: 2.125rem;
+    border-radius: var(--nd-radius-m);
+    color: var(--nd-ink);
+    counter-increment: part;
+    font-size: var(--nd-text-m);
+    line-height: 1.25rem;
+    text-decoration: none;
+
+    &::before {
+      content: counter(part, decimal-leading-zero);
+      float: inline-start;
+      margin-inline-start: -1.5rem;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-s);
+      font-variant-numeric: tabular-nums;
+    }
+
+    &::after {
+      content: attr(data-text);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-fill);
+      }
+    }
+  }
+
+  /* Its line stays as high as the others. */
+  .nd-markdown-lead {
+    color: var(--nd-prose-ink);
+    font-size: 1.0667em;
+    font-weight: var(--nd-weight-strong);
+    line-height: 1;
+  }
+
+  .nd-markdown-counts {
+    margin-block: 0 var(--nd-prose-space);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+  }
+
+  .nd-markdown-count {
+    color: var(--nd-tone-text);
+    font-weight: var(--nd-weight-strong);
+
+    &[data-tone='neutral'] {
+      color: inherit;
+      font-weight: inherit;
+    }
+
+    &::before {
+      content: attr(data-text);
+    }
+
+    &:not(:last-child)::after {
+      content: ' · ';
+      color: var(--nd-dim);
+      font-weight: var(--nd-weight-text, 400);
+    }
+  }
+
+  .nd-markdown-failed {
+    color: var(--nd-danger-text);
+    font-weight: var(--nd-weight-strong);
+  }
+
+  /* One line in the place of a picture */
+  .nd-markdown-picture {
+    font-size: var(--nd-text-s);
+
+    & > .nd-tag {
+      margin-inline-end: 0.25rem;
+      vertical-align: middle;
+    }
+  }
+
+  .nd-markdown-math {
+    /* A person can select it as the text around it. */
+    font-size: inherit;
+
+    /* The margins of two formulas do not become one. */
+    &:is(div) {
+      display: flow-root;
+    }
+  }
+
+  /* Firefox does not scroll a `math`, so this box does. It has room above and below for the reason in `prose.css`. */
+  .nd-markdown-wide {
+    display: block;
+    margin-block: -0.5em;
+    padding-block: 0.5em;
+    overflow: auto hidden;
+    font-size: inherit;
+    scrollbar-width: thin;
+
+    & > math {
+      inline-size: max-content;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+    }
+  }
+}
+
+/* As in `prose.css`: the styles of an application do not come into the text. */
+@layer nodaic.guard {
+  .nd-prose section[data-nd-notes] {
+    all: revert;
+  }
+}

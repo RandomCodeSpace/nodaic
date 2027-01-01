@@ -4,8 +4,6 @@ description: Know why a part opens or closes, refuse it, and control the focus.
 order: 757
 ---
 
-[A note that needs an answer](../../../examples/open-and-close/refuse.tsx)
-
 This page is about all parts that open above the page: [Menu](menu.md), [Context menu](context-menu.md),
 [Shared menu](shared-menu.md),
 [Dialog](dialog.md), [Confirm dialog](confirm-dialog.md), [Drawer](drawer.md), [Reader](reader.md),
@@ -32,6 +30,7 @@ This page is about all parts that open above the page: [Menu](menu.md), [Context
 | `pull` | The user pulled a panel down on a phone |
 | `extra-action` | The user chose the `extraAction` of a confirm dialog |
 | `done` | The action of a confirm dialog ended well, or a tour came to its end |
+| `hidden` | An `Activity` of React or `Covered` hides the page of the part, see [Keep a page](../../start.md#keep-a-page-for-its-next-visit) |
 | `other` | Something else |
 
 ## Refuse the change
@@ -52,6 +51,27 @@ complete part while it is open.
 ```
 
 Here, the details stay in view until the drawer is out of view.
+
+## Keep the text of the user
+
+A dialog, a drawer, a reader and a popover keep the text that a user typed and did not save. A press outside does nothing
+then. `Escape`, Back, a pull and the close button do not close the part. In place of this, a line at its bottom asks "Your
+text is not saved." with "Keep writing" and "Discard". `Escape` also means "Keep writing". Then the user is back at the same
+place in the text.
+
+[A note that does not get lost](../../../examples/open-and-close/unsaved.tsx)
+
+You do nothing for this. The part looks at its fields for text: a `textarea`, an `input` for text, email, address,
+telephone, number or password, and an element with `contenteditable`. A search field and a [Combobox](../forms/combobox.md)
+do not count. A field also does not count if it has its first value again, if your form resets it, or if it is not in the
+part any more.
+
+`DialogClose` and your `open={false}` always close the part. So close it from your code after you save the text.
+
+Set `unsaved` if your code knows more:
+
+- `unsaved={true}` always asks, for example after the user changed a checkbox, or in a later step of a form.
+- `unsaved={false}` never asks, for example if you save each letter.
 
 ## Move the focus
 
@@ -88,21 +108,24 @@ A part of your application can stand in the same row, for example a page that op
 
 [A page in the place of its list](../../../examples/open-and-close/place.tsx)
 
+The large view of a picture or a diagram covers the page, so it always takes Back, also without a `BackProvider`.
+
 A [Select](../forms/select.md) does not need this. Its list belongs to the browser, and the Back button of a phone
 closes it.
 
 A `Dialog`, a `Drawer` or a `Reader` can have an address of its own, for example `#settings`. Then your router closes it.
 Set `closeOnBack={false}`, so that it takes no part here. A menu in it still does.
 
-It works together with the router of your application, which gets no event from it. With a mouse it does nothing, because
+It works together with the router of your application, which gets no event from it. A row of a menu can also open a new page of your
+router: the browser is then at this page, and one Back goes to the page before the menu. With a mouse it does nothing, because
 an open part would take away the pages for Forward. Set `always` to have it there too. You can change it at any time,
 for example with a media query, also while a part is open. A part that opened with the pointer
 alone takes no part.
 
 ## Find what is open
 
-Each open part has the attribute `data-nd-popup` with its kind: `choices`, `combobox`, `confirm`, `dialog`, `drawer`,
-`hover-card`, `lightbox`, `menu`, `popover`, `reader`, `search` or `tour`. The attribute goes away when the closing starts.
+Each open part has the attribute `data-nd-popup` with its kind: `choice-menu`, `choices`, `combobox`, `confirm`, `dialog`,
+`drawer`, `hover-card`, `lightbox`, `menu`, `popover`, `reader`, `search` or `tour`. The attribute goes away when the closing starts.
 A tooltip does not have it.
 
 ```ts

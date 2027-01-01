@@ -26,11 +26,12 @@ test('all rows of the tools start at one edge', async () => {
   const tools = document.querySelector('.nd-chart-controls');
   if (!tools) throw new Error('No tools');
   const { left } = tools.getBoundingClientRect();
-  const edges = [
-    '.nd-chart-buttons path',
-    '.nd-chart-axis',
-    '.nd-chart-range > .nd-slider',
-    '.nd-chart-end',
-  ].map((part) => (tools.querySelector(part)?.getBoundingClientRect().left ?? Number.NaN) - left);
+  const minus = tools.querySelector('.nd-chart-buttons .nd-icon')?.getBoundingClientRect();
+  if (!minus) throw new Error('No minus sign');
+  const edges = ['.nd-chart-axis', '.nd-chart-range > .nd-slider', '.nd-chart-end'].map(
+    (part) => (tools.querySelector(part)?.getBoundingClientRect().left ?? Number.NaN) - left,
+  );
+  // The round end of the minus sign starts at 3.5 minus half the line width.
+  edges.push(minus.left + (minus.width * 2.75) / 16 - left);
   for (const edge of edges) expect(Math.abs(edge)).toBeLessThanOrEqual(1);
 });

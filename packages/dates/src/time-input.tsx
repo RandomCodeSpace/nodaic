@@ -1,6 +1,6 @@
 'use client';
 
-import { TextInput } from '@nodaic/ui';
+import { ClockIcon, TextInput } from '@nodaic/ui';
 import { cx, useFieldControl, withRef } from '@nodaic/ui/internal';
 import type { ForwardedRef, ReactElement } from 'react';
 import type { ValueProps } from './value.ts';
@@ -55,16 +55,7 @@ export const TimeInput = withRef(function TimeInput(
           onValueChange?.(isTime(next) ? next : null);
         }}
       />
-      <svg
-        viewBox="0 0 16 16"
-        width="16"
-        height="16"
-        aria-hidden="true"
-        focusable="false"
-        className="nd-icon nd-time-icon nd"
-      >
-        <path d="M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM8 4.75V8l2.25 1.5" />
-      </svg>
+      <ClockIcon />
     </span>
   );
 });

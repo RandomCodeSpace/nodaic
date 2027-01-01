@@ -49,7 +49,14 @@ A flowchart with 60 steps or less has a switch with three views:
 - `source`: the text.
 
 `defaultView` is the first view, and it is `picture` without your choice. The code that moves the steps loads only for
-`live`. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
+`live`. Until then, and if it does not load, the block shows the picture. Then the switch says it, and the next choice of the
+live view tries again. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
+
+In a [ViewerPlace](components/layout/viewer-place.md), the large view stands in the place of the content and not in a window.
+The Back button of the browser closes it in both.
+The code of the large view loads with its first press. After 300 ms, the button shows that it waits. If the person does something
+else before it is there, also with the wheel, it does not open.
+If the code does not load, the button says it, and the next press tries again.
 
 A flowchart in a text is at most 320 pixels high. If it needs a little more space, it becomes smaller, but its
 letters keep 10 pixels or more. If it needs more space, it starts at its first step, its edge is soft where it goes on, and the large view shows the rest. All other kinds

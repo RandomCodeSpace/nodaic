@@ -5,8 +5,13 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0.125rem;
     min-inline-size: 0;
+    /*
+     * It is never higher than its place: the dock of a conversation, or an element with a height of its own. The parts that
+     * scroll then share the room, so the buttons stay in view.
+     */
+    max-block-size: 100%;
     margin: 0;
-    padding: 0.375rem;
+    padding: var(--nd-composer-pad, 0.375rem) 0.375rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-window);
     /* The surface of a card, because its buttons are grey: on a dark ground they would not stand out. */
@@ -36,10 +41,11 @@
       box-shadow: var(--nd-composer-edge);
     }
 
+    /* Outside, because the head of the field covers its inner edge. */
     &[data-invalid],
     &[data-invalid]:has(.nd-composer-text:focus) {
       box-shadow:
-        inset 0 0 0 1.5px var(--nd-danger),
+        0 0 0 1.5px var(--nd-danger),
         var(--nd-composer-edge);
     }
 
@@ -73,10 +79,47 @@
     }
   }
 
+  /* A question has the room of the draft. */
+  .nd-composer[data-ask],
+  .nd-composer[data-rows='1'] {
+    --nd-draft-lines: 1;
+  }
+
+  .nd-composer:is([data-ask], [data-inline='live']) {
+    /* No name, because an application can give it one of its own. */
+    container-type: inline-size;
+  }
+
+  .nd-composer[data-rows='2'] {
+    --nd-draft-lines: 2;
+  }
+
+  .nd-composer[data-rows='3'] {
+    --nd-draft-lines: 3;
+  }
+
+  .nd-composer[data-rows='4'] {
+    --nd-draft-lines: 4;
+  }
+
+  /*
+   * The pane around it gives the limit, if it is a container with a size, or else the window. With the keyboard of a phone, less
+   * of it can be in view. So much of it is for the other parts of the field and for what is around it. In a narrow field, there
+   * are two lines of buttons.
+   */
+  .nd-composer[data-ask] > :is(.nd-live, .nd-composer-above) {
+    --nd-composer-place: min(var(--nd-composer-view, 100cqh), 100cqh);
+    --nd-composer-room: calc(var(--nd-composer-place) - var(--nd-composer-rest, 12rem));
+
+    @container (inline-size < 30rem) {
+      --nd-composer-room: calc(var(--nd-composer-place) - 17rem);
+    }
+  }
+
   /* The application can give parts that draw nothing now. */
   .nd-composer-above:has(
     > .nd-composer-over:empty,
-    > .nd-composer-over > .nd-composer-files:empty:only-child
+    > .nd-composer-over > :is(.nd-composer-files, .nd-flow):empty:only-child
   ) {
     display: none;
   }
@@ -89,31 +132,48 @@
     border-radius: var(--nd-radius-l);
     scrollbar-width: thin;
 
-    .nd-composer[data-hide] > & {
-      max-block-size: calc(var(--nd-composer-view, 100dvh) * 0.6);
+    .nd-composer[data-ask] > & {
+      max-block-size: max(
+        4rem,
+        96px,
+        min(var(--nd-composer-place) * var(--nd-ask-share, 0.45), var(--nd-composer-room))
+      );
+    }
+
+    @container (inline-size < 30rem) {
+      .nd-composer[data-ask='wider'] > & {
+        grid-column: 1 / span 2;
+      }
+    }
+
+    /*
+     * A line between the question and the text, from the first letter to the end of the buttons. Nothing scrolls over it. Without
+     * a text, only a question that scrolls has it: then it has the stop of the Tab key.
+     */
+    .nd-composer[data-ask]:not([data-hide]) > &,
+    .nd-composer[data-hide] > &[tabindex] {
+      border-block-end: 1px solid transparent;
+      border-radius: 0;
+      background: var(--nd-line-image) 50% 100% / calc(100% - 1rem) 1px no-repeat border-box;
+    }
+
+    /* The person reads the steps now, see `composer-live.css`. */
+    .nd-live[data-open] + & {
+      max-block-size: calc(var(--nd-composer-view, 100dvh) * 0.3);
+
+      @media (pointer: coarse) {
+        max-block-size: 6rem;
+      }
+    }
+
+    /* The question is as important as the steps. */
+    .nd-composer[data-ask] > .nd-live[data-open] + & {
+      max-block-size: max(4rem, var(--nd-composer-room) / 2);
     }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
-    }
-  }
-
-  /* A part in it scrolls. It gets the room that is left. */
-  .nd-composer-above[data-free] {
-    display: flex;
-    flex-direction: column;
-    max-block-size: calc(var(--nd-composer-view, 100dvh) * 0.6);
-    overflow: clip;
-
-    & > .nd-composer-over {
-      display: flex;
-      flex-direction: column;
-      min-block-size: 0;
-
-      & > .nd-composer-files {
-        flex: none;
-      }
     }
   }
 
@@ -216,8 +276,9 @@
     resize: none;
 
     @supports (field-sizing: content) {
+      /* Not a percentage: Safari keeps the old height when the field gets fewer lines. */
       block-size: auto;
-      min-block-size: 100%;
+      align-self: stretch;
       field-sizing: content;
     }
 
@@ -296,8 +357,14 @@
     scale: -1 1;
   }
 
-  /* One row while the text has room for some words. With less room, the buttons go below it. */
+  .nd-composer[data-line] {
+    --nd-composer-pad: calc(0.375rem - 1px);
+  }
+
+  /* One line of 44 px with a mouse. Only the parts above the text have lines of their own. */
   .nd-composer[data-inline] {
+    --nd-composer-pad: calc(0.375rem - 1px);
+    max-block-size: none;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -308,32 +375,97 @@
       min-inline-size: 0;
     }
 
+    /* Below it stands what works now, in the line of the text: see `composer-live.css`. */
+    &[data-inline='live'] > .nd-composer-above {
+      @container (inline-size >= 30rem) {
+        order: -1;
+        margin-block-end: 0.25rem;
+      }
+    }
+
     & > .nd-composer-field {
-      flex: 9999 1 12rem;
+      flex: 1 1 0;
       min-inline-size: 0;
     }
 
-    & > .nd-composer-bar,
-    & > .nd-composer-own {
-      flex: 1 1 auto;
-    }
-
     & .nd-composer-sheet {
-      min-block-size: calc(1lh + 0.75rem);
+      min-block-size: var(--nd-control);
     }
 
     /* The first line is in the middle of the buttons. */
-    @media (pointer: coarse) {
-      & .nd-composer-sheet {
-        min-block-size: var(--nd-control);
-      }
+    & .nd-composer-text,
+    & .nd-composer-ghost,
+    & .nd-composer-mirror {
+      padding-block: calc((var(--nd-control) - 1lh + var(--nd-nudge)) / 2)
+        calc((var(--nd-control) - 1lh - var(--nd-nudge)) / 2);
+    }
+  }
 
-      & .nd-composer-text,
-      & .nd-composer-ghost,
-      & .nd-composer-mirror {
-        padding-block: calc((var(--nd-control) - 1lh + var(--nd-nudge)) / 2)
-          calc((var(--nd-control) - 1lh - var(--nd-nudge)) / 2);
+  /*
+   * A question in a low window or pane. The pane must be a container with a size. Its lines break by their content: with
+   * `inline`, the text stands beside the buttons, and if the two have no room in one line, above them. No part gets lower than its
+   * words. If all together is too high, the field scrolls and not the page.
+   *
+   * `--nd-composer-low` is a switch: its empty value is there only now, and a declaration that uses it has no effect without it.
+   */
+  .nd-composer[data-ask] {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    overflow: var(--nd-composer-low) hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+
+    @media (height < 30rem) {
+      --nd-composer-low: ;
+      --nd-composer-rest: 14rem;
+      display: flex;
+    }
+
+    @container (block-size < 30rem) {
+      --nd-composer-low: ;
+      --nd-composer-rest: 14rem;
+      display: flex;
+    }
+
+    /* A box that scrolls cuts what lies on its border, and the head does. */
+    @media not (forced-colors: active) {
+      border: 0;
+      padding: calc(var(--nd-composer-pad, 0.375rem) + 1px) calc(0.375rem + 1px);
+    }
+
+    & > .nd-live {
+      flex: 1 0 calc(100% + 0.75rem + 2px);
+    }
+
+    & > :is(.nd-composer-above, .nd-composer-foot) {
+      flex: 1 0 100%;
+      box-sizing: border-box;
+      min-inline-size: 0;
+    }
+
+    & > .nd-composer-field {
+      flex: 9999 1 10rem;
+      min-inline-size: 0;
+    }
+  }
+
+  .nd-composer[data-beside] {
+    column-gap: 0.5rem;
+
+    & > .nd-composer-foot {
+      flex-basis: auto;
+      max-inline-size: 100%;
+    }
+
+    /* The words before the buttons, and those of the empty field, make no second line of the field. */
+    & .nd-composer-note {
+      @container (inline-size >= 30rem) {
+        max-inline-size: var(--nd-composer-low) 16rem;
       }
+    }
+
+    & .nd-composer-text::placeholder {
+      white-space: var(--nd-composer-low) nowrap;
     }
   }
 
@@ -342,9 +474,165 @@
     min-inline-size: 0;
     max-inline-size: 100%;
 
+    /* It is the only line, so it has the height of a line in each place. */
+    .nd-composer[data-line] > & {
+      display: grid;
+      align-items: center;
+      min-block-size: var(--nd-control);
+    }
+
     & > .nd-composer-count {
       display: block;
       text-align: end;
+    }
+  }
+
+  /* The last line of a question: the tools and Stop at the start, and the answers at the end */
+  .nd-composer-foot {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+
+    @container (inline-size < 30rem) {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0 0.5rem;
+
+      /* Its parts stand in the lines of the field. */
+      .nd-composer[data-ask='wider'] > & {
+        display: contents;
+        /* What it says stands before the answers, and not above the head. */
+        --nd-composer-said: 0;
+      }
+    }
+  }
+
+  .nd-composer-side {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+
+    @container (inline-size < 30rem) {
+      margin-inline-end: auto;
+
+      /* At the end of the text */
+      .nd-composer[data-ask='wider'] > .nd-composer-foot > & {
+        grid-column: 2;
+        align-self: end;
+      }
+    }
+  }
+
+  .nd-composer-answers {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-inline-size: 0;
+
+    /* From the end to the start, and up: without room for all, the note is the part that gets a line of its own, above the others. */
+    @container (inline-size >= 30rem) {
+      flex-flow: row-reverse wrap-reverse;
+      justify-content: flex-start;
+
+      & > .nd-composer-note {
+        order: 3;
+        margin-inline-end: auto;
+      }
+
+      & > .nd-composer-no {
+        order: 2;
+      }
+
+      & > .nd-composer-wider {
+        order: 1;
+      }
+    }
+
+    @container (inline-size < 30rem) {
+      display: contents;
+
+      /* The wider yes with its words in the first two rows, and no and yes below it, each with half of the width */
+      .nd-composer[data-ask='wider'] > .nd-composer-foot > & {
+        display: grid;
+        flex: 1 0 100%;
+        grid-column: 1 / span 2;
+        grid-template: 1.875rem auto auto / repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 0 0.5rem;
+        margin-block-start: 0.25rem;
+      }
+    }
+  }
+
+  /* It is never cut, because it can say what a button permits. With less room beside the buttons, it has a line of its own. */
+  .nd-composer-note {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+    padding: var(--nd-nudge) 0.5rem 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: 1rem;
+    overflow-wrap: anywhere;
+    /* The rule for a command can have two spaces. */
+    white-space: pre-wrap;
+    /* Its words have their own direction, and it stays beside the tools. */
+    unicode-bidi: plaintext;
+
+    &:is([dir='rtl'] *) {
+      text-align: right;
+    }
+
+    @container (inline-size < 30rem) {
+      flex: 1 0 100%;
+      order: -1;
+      padding-block-end: 0.375rem;
+
+      /* It lies in the button. */
+      .nd-composer[data-ask='wider'] > .nd-composer-foot > .nd-composer-answers > & {
+        z-index: 1;
+        grid-area: 2 / 1 / auto / -1;
+        padding: 0 0.75rem 0.5rem;
+        text-align: center;
+        pointer-events: none;
+      }
+    }
+  }
+
+  .nd-composer-no,
+  .nd-composer-wider,
+  .nd-composer-yes {
+    display: grid;
+    flex: none;
+
+    @container (inline-size < 30rem) {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  /* No and yes are never neighbors. */
+  .nd-composer-no:not(:last-child) {
+    margin-inline-end: 1rem;
+  }
+
+  @container (inline-size < 30rem) {
+    .nd-composer-wider {
+      grid-area: 1 / 1 / span 2 / -1;
+    }
+
+    .nd-composer-note ~ .nd-composer-wider > .nd-button {
+      align-items: start;
+      padding-block-start: calc(0.375rem + var(--nd-nudge));
+    }
+
+    .nd-composer[data-ask='wider'] > .nd-composer-foot > .nd-composer-answers > .nd-composer-no,
+    .nd-composer[data-ask='wider'] > .nd-composer-foot > .nd-composer-answers > .nd-composer-yes {
+      grid-row: 3;
+      margin-block-start: 0.5rem;
+      margin-inline-end: 0;
     }
   }
 
@@ -408,6 +696,11 @@
     overflow-clip-margin: 4px;
   }
 
+  /* A person who wants to send must not stop the work. The space is there at each width, and also while nothing can be sent. */
+  .nd-button.nd-composer-stop:not(:last-child) {
+    margin-inline-end: 1.25rem;
+  }
+
   .nd-composer-tool {
     display: flex;
     flex: none;
@@ -434,10 +727,21 @@
   }
 
   .nd-composer-why[data-own] {
+    flex: 0 1 auto;
     text-align: start;
 
+    /* Without a text, it takes no room and no gap. */
     &:empty {
+      position: absolute;
       padding: 0;
+    }
+
+    .nd-composer-foot > & {
+      @container (inline-size < 30rem) {
+        grid-column: 1 / span 2;
+        flex: 1 0 100%;
+        order: var(--nd-composer-said, -1);
+      }
     }
   }
 
@@ -453,12 +757,6 @@
   .nd-button.nd-composer-go[data-disabled]:not([aria-busy]) {
     background: color-mix(in srgb, var(--nd-accent-fill) 45%, transparent);
     color: color-mix(in srgb, var(--nd-on-accent) 80%, transparent);
-  }
-
-  /* A full square of 10 px */
-  .nd-composer-stop > .nd-icon {
-    fill: currentColor;
-    stroke: none;
   }
 
   .nd-button.nd-composer-options {

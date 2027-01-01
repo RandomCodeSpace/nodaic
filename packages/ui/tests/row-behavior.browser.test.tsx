@@ -189,7 +189,7 @@ function File({
   act = nothing,
 }: {
   done: (value: string | null) => void;
-  run?: () => Promise<string | null>;
+  run?: NonNullable<RowRename['suggest']>['run'];
   value?: string;
   off?: { disabled: boolean; reason: string | undefined };
   act?: () => void;
@@ -237,6 +237,27 @@ describe('the field for a name', () => {
     await userEvent.fill(field, text);
     await userEvent.keyboard(key);
     expect(done).toHaveBeenCalledExactlyOnceWith(result);
+  });
+
+  test('a name that comes from the application while the field is open stays', async () => {
+    const done = vi.fn<(value: string | null) => void>();
+    const screen = await render(<File done={done} />);
+    await screen.rerender(<File done={done} value="goals.md" />);
+    await expect.element(field).toHaveValue('plan.md');
+    await userEvent.keyboard('{Enter}');
+    expect(done).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  test.each([
+    ['nothing', () => undefined],
+    ['a promise of nothing', () => Promise.resolve()],
+  ])('a suggestion that gives %s closes the field without a change', async (_, run) => {
+    const done = vi.fn<(value: string | null) => void>();
+    await render(<File done={done} run={run} />);
+    await userEvent.fill(field, 'new.md');
+    await page.getByRole('button', { name: 'Find a name' }).click();
+    await expect.element(field).not.toBeInTheDocument();
+    expect(done).toHaveBeenCalledExactlyOnceWith(null);
   });
 
   test('without a name before, an empty text is no change', async () => {

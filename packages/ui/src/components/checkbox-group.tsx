@@ -4,6 +4,7 @@ import { useId, useState, type ForwardedRef, type ReactElement, type ReactNode }
 import { Checkbox } from './checkbox.tsx';
 import type { Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { columnsOf, moveInColumns } from './grid-keys.ts';
 import type { NativeProps } from './native-props.ts';
 import type { RadioOption } from './radio-group.tsx';
 import { useFieldGroup } from './use-field-group.ts';
@@ -21,12 +22,16 @@ interface CheckboxGroupBase<Value extends string> extends Omit<
   disabled?: boolean;
   /** `rows` are low lines with the complete width. A chosen one has a surface. */
   variant?: 'plain' | 'rows';
+  /**
+   * Short options stand beside each other, in as many columns as there is room for. Then the arrow keys go through them too.
+   */
+  columns?: boolean;
 }
 
 export type CheckboxGroupProps<Value extends string = string> = CheckboxGroupBase<Value> &
   Valued<readonly NoInfer<Value>[], NoInfer<Value>[]>;
 
-/** Some choices from a few that are all visible, one below the other. */
+/** Some choices from a few that are all visible, one below the other or in columns. */
 export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string>(
   {
     options,
@@ -34,6 +39,8 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
     name,
     disabled = false,
     variant = 'plain',
+    columns = false,
+    onKeyDown,
     value,
     defaultValue,
     onValueChange,
@@ -62,6 +69,7 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
     onValueChange?.(next);
   };
   const group = (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys come from its checkboxes
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` has a form of its own
       role="group"
@@ -70,6 +78,12 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
       ref={ref}
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
+      data-columns={columns ? columnsOf(options) : undefined}
+      data-help={columns && options.some(({ help }) => help) ? '' : undefined}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (columns) moveInColumns(event);
+      }}
     >
       {options.map((option) => (
         <Checkbox
@@ -79,6 +93,7 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
           checked={chosen.includes(option.value)}
           disabled={disabled || option.disabled}
           help={option.help}
+          info={option.info}
           detail={option.detail}
           onCheckedChange={(on) => change(option.value, on)}
         >

@@ -20,7 +20,7 @@ example "Blue", and not the value.
 
 ## See the choice
 
-The chosen color has a ring around it. So a person who does not see the colors well can find it too. If the color has a meaning for
+The chosen color has a line around its cell. So a person who does not see the colors well can find it too. If the color has a meaning for
 your application, show its name in the page.
 
 ## Use it in a form

@@ -1,0 +1,20 @@
+@layer nodaic.parts {
+  .nd-side-pane {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    border: 0 solid var(--nd-line);
+    border-inline-start-width: 1px;
+    /* The same as the panel of a `Workspace` */
+    --nd-surface: var(--nd-panel);
+    --nd-raised: var(--nd-side-card);
+    --nd-edge-raised: var(--nd-pane-edge);
+    --nd-code: var(--nd-pane-code);
+    background: var(--nd-panel);
+    overflow: hidden auto;
+    scrollbar-width: thin;
+
+    &[data-side='start'] {
+      border-inline-width: 0 1px;
+    }
+  }
+}

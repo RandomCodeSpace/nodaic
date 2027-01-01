@@ -6,18 +6,33 @@ import {
   Banner,
   Button,
   Checkbox,
+  ChoiceMenu,
   CommandPalette,
+  CodeFiles,
   CopyIcon,
+  CountFilter,
   Dialog,
-  Diff,
+  Field,
+  Group,
+  Heading,
   IconButton,
+  InfoTip,
   MoreIcon,
   Note,
+  PanePage,
+  ProseImage,
   Row,
   RowList,
+  Rows,
   SearchInput,
+  Segmented,
+  Setting,
+  SettingGroup,
   ShellBlock,
   Stack,
+  Switch,
+  TextInput,
+  type ChoiceMenuValues,
 } from '../src/index.ts';
 import { drawn, finger, small } from './finger.ts';
 import { inside, parts } from './parts.tsx';
@@ -28,11 +43,14 @@ const commands = [
   { id: 'send', label: 'Send', run: () => undefined },
 ];
 
+const badge = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#0a6a6f"/></svg>')}`;
+
 const link = (name: string): ReactElement => (
   <Button key={name} variant="link" onClick={() => undefined}>
     {name}
   </Button>
 );
+const inSentence = (part: ReactNode): ReactElement => <p data-testid="text">The build {part} is there.</p>;
 /** The height of the area of a control, and the points of it that a different control takes. */
 const areaOf = (name: string): { height: number; taken: number } => {
   const own = page.getByRole('button', { name }).element();
@@ -120,6 +138,42 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
     });
   });
 
+  test('a count that is the first part of a page has 44 px, also between its head and a list', async () => {
+    await render(
+      <PanePage title="Agents" onBack={() => undefined}>
+        <CountFilter
+          label="Show only"
+          options={[
+            { value: 'work', label: 'running', count: 4 },
+            { value: 'failed', label: 'failed', count: 3 },
+          ]}
+        />
+        <Rows label="Agents" fits rows={[{ id: 'a', title: 'Agent' }]} />
+      </PanePage>,
+    );
+    expect(areaOf('4 running').height).toBeGreaterThanOrEqual(44);
+    expect(small()).toEqual([]);
+  });
+
+  test('a small picture has 44 px if it is the only control of its place, and else it is a word', async () => {
+    const picture = <ProseImage src={badge} alt="The build is good" width={40} height={20} />;
+    const screen = await render(inSentence(picture));
+    const height = (): number => screen.getByTestId('text').element().getBoundingClientRect().height;
+    expect(areaOf('The build is good').height).toBeGreaterThanOrEqual(44);
+    expect(small()).toEqual([]);
+    const before = height();
+    await screen.rerender(
+      inSentence(
+        <>
+          {picture} {link('Open the page')}
+        </>,
+      ),
+    );
+    expect(areaOf('The build is good').height).toBeLessThan(30);
+    expect(areaOf('Open the page').taken).toBe(0);
+    expect(height()).toBe(before);
+  });
+
   test.each(['tiny', 'small', 'medium', 'large'] as const)(
     'a row of the size %s is high enough',
     async (size) => {
@@ -151,23 +205,145 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
           </IconButton>
         </>
       );
-      await render(<Diff path={path} hunks={[]} aside={aside} />);
+      await render(<CodeFiles label="Files" files={[{ path, hunks: [] }]} aside={() => aside} />);
       expect(small()).toEqual([]);
-      const height = document.querySelector('.nd-diff-head')?.getBoundingClientRect().height ?? 0;
+      const height = document.querySelector('.nd-listing-head')?.getBoundingClientRect().height ?? 0;
       expect(height > 50).toBe(path !== 'a.css');
     },
   );
 
+  const explained = (
+    <Stack>
+      <Heading info="Of all runs.">Logs</Heading>
+      <SettingGroup title="Files" info="They are on one disk.">
+        <Setting title="Copies" info="Each night." help="Now 3" />
+        <Setting title="Logs" info="Each night." />
+      </SettingGroup>
+      <Field label="Name" info="Other people see it.">
+        <TextInput />
+      </Field>
+      <Checkbox info="Also the hidden ones.">All</Checkbox>
+      <Switch info="Also the hidden ones.">All</Switch>
+    </Stack>
+  );
   const examples: [string, ReactElement][] = [
     ...Object.entries(parts),
+    ['names with an explanation', explained],
     ...Object.entries(inside).map(([name, [part, around]]): [string, ReactElement] => [name, around(part)]),
   ];
   test.each(examples)('%s has areas of 44 px', async (_, part) => {
     await render(part);
     await drawn();
     // A button in a line of a change or of a file is as high as the line. A higher one would lie on the next line.
-    expect(small('.nd-diff-add, .nd-code-view-press, .nd-code-view-gone')).toEqual([]);
+    expect(small('.nd-listing-side, .nd-listing-count')).toEqual([]);
   });
+
+  const explains = 'The office has it from nine to five.';
+  const valueOf = (label: string, words: readonly string[]): ChoiceMenuValues => ({
+    label,
+    info: explains,
+    options: words.map((word) => ({ value: word, label: word })),
+    value: words[0],
+    onValueChange: () => undefined,
+  });
+  test.each([320, 390, 430, 900])(
+    'a choice menu with explained names has areas of 44 px at %i px',
+    async (width) => {
+      await page.viewport(width, 800);
+      for (const words of [
+        ['Standard', 'High', 'Max'],
+        ['On', 'Off'],
+      ]) {
+        const screen = await render(
+          <ChoiceMenu
+            label="Printer"
+            searchLabel="Search printers"
+            trigger={<Button>Office</Button>}
+            defaultOpen
+            defaultValue="a"
+            groups={['First floor', 'Second floor'].map((label, at) => ({
+              label,
+              info: explains,
+              options: ['a', 'b'].map((value) => ({ value: at === 0 ? value : `${value}2`, label: value })),
+            }))}
+            values={() => [valueOf('Effort', words), valueOf('Paper', ['A4', 'A3'])]}
+            settings={[
+              valueOf('Rights', words),
+              { label: 'Two sides', info: explains, checked: false, onCheckedChange: () => undefined },
+              valueOf('Ink', ['Black', 'All']),
+            ]}
+          />,
+        );
+        await drawn(4);
+        expect(small(), words.join(' ')).toEqual([]);
+        await screen.unmount();
+      }
+      await page.viewport(390, 800);
+    },
+  );
+
+  // The last line of a name is full at some of these widths, and the mark stands directly before the control.
+  test.each([300, 350, 400, 620])(
+    'explained names over and beside a control have areas of 44 px from %i px',
+    async (from) => {
+      const days = (
+        <Segmented
+          aria-label="Days"
+          defaultValue="Each day"
+          options={['Each day', 'Each week', 'Never'].map((value) => ({ value, label: value }))}
+        />
+      );
+      await page.viewport(900, 800);
+      const { container } = await render(
+        <Stack>
+          <Stack gap="s">
+            <Stack direction="row" gap="xs" align="center">
+              <Heading size="m">Paper</Heading>
+              <InfoTip label="Paper">{explains}</InfoTip>
+            </Stack>
+            {days}
+          </Stack>
+          <SettingGroup title="Copies" info={explains}>
+            <Setting title="Make copies of all the files" info={explains}>
+              {days}
+            </Setting>
+            <Setting title="Keep the copies that are older than a year" info={explains} />
+            <Setting title="Check the copies" info={explains} help="The last check was at nine.">
+              {days}
+            </Setting>
+            <Setting title="Say when a copy fails" info={explains} />
+          </SettingGroup>
+          <Switch info={explains}>Say when one of the copies fails</Switch>
+          <Field label="Time" info={explains}>
+            {days}
+          </Field>
+          <Field label="Place" info={explains}>
+            <TextInput />
+          </Field>
+          <div>
+            <Field row label="Color" info={explains}>
+              {days}
+            </Field>
+            <Field row label="Size" info={explains}>
+              {days}
+            </Field>
+            <Field row label="Name" info={explains}>
+              <TextInput />
+            </Field>
+          </div>
+          <Group title="Printers" info={explains}>
+            {days}
+          </Group>
+        </Stack>,
+      );
+      await drawn();
+      for (let width = from; width < from + 50; width += 3) {
+        container.style.inlineSize = `${String(width)}px`;
+        expect(small(), `${String(width)} px`).toEqual([]);
+      }
+      await page.viewport(390, 800);
+    },
+  );
 
   test('the first line of a command stands beside the middle of its button', async () => {
     await render(

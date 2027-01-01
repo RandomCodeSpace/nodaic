@@ -88,35 +88,55 @@ describe('Duration', () => {
       </>,
     );
     const times = screen.container.querySelectorAll('time');
-    expect(clockState()).toEqual({ texts: count, running: true });
-    const before = times[71]?.textContent;
+    expect(clockState()).toEqual({ waiting: count, running: true });
+    const shown = (): (string | null | undefined)[] => [41, 72].map((at) => times[at]?.textContent);
+    expect(shown()).toEqual(['42s', '1m']);
     setTimer.mockClear();
     await pass(1000);
-    expect([before, times[71]?.textContent]).toEqual(['1m 12s', '1m 13s']);
+    expect(shown()).toEqual(['43s', '1m']);
     await pass(9000);
-    expect(times[71]?.textContent).toBe('1m 22s');
+    expect(shown()).toEqual(['52s', '1m']);
     // One timer for each second, and not one for each text
     expect(setTimer.mock.calls.filter(([, time]) => (time ?? 0) > 100).length).toBeLessThanOrEqual(11);
     await screen.unmount();
-    expect(clockState()).toEqual({ texts: 0, running: false });
+    expect(clockState()).toEqual({ waiting: 0, running: false });
+    setTimer.mockRestore();
+  });
+
+  test('counts minutes after the first one, with one timer for each minute', async () => {
+    const setTimer = vi.spyOn(globalThis, 'setTimeout');
+    const screen = await render(<Duration since={start} />);
+    const shown = (): string | null => screen.container.textContent;
+    await pass(59_000);
+    expect(shown()).toBe('59s');
+    await pass(1000);
+    expect(shown()).toBe('1m');
+    setTimer.mockClear();
+    await pass(59_000);
+    expect(shown()).toBe('1m');
+    await pass(1000);
+    expect(shown()).toBe('2m');
+    await pass(63 * minute);
+    expect(shown()).toBe('1h 5m');
+    expect(setTimer.mock.calls.filter(([, time]) => (time ?? 0) > 100).length).toBeLessThanOrEqual(65);
     setTimer.mockRestore();
   });
 
   test('stops in a hidden page, and is correct when the page shows again', async () => {
     const screen = await render(<Duration since={start} />);
     hide(true);
-    expect(clockState()).toEqual({ texts: 1, running: false });
+    expect(clockState()).toEqual({ waiting: 1, running: false });
     await pass(65_000);
     expect(screen.container.textContent).toBe('0s');
     hide(false);
     await pass(0);
-    expect(screen.container.textContent).toBe('1m 5s');
+    expect(screen.container.textContent).toBe('1m');
     expect(clockState().running).toBe(true);
   });
 
   test('a time that is complete has no clock, and a time that counts is not said', async () => {
     const screen = await render(<Duration value={1000} />);
-    expect(clockState()).toEqual({ texts: 0, running: false });
+    expect(clockState()).toEqual({ waiting: 0, running: false });
     await screen.rerender(<Duration since={start} />);
     // The role "timer" is a live region that is off.
     await expect.element(page.getByRole('timer')).toHaveTextContent('0s');
@@ -139,16 +159,16 @@ describe('RelativeTime', () => {
 
   test('a text that is no date shows nothing and starts no clock', async () => {
     expect(await text(<RelativeTime date="soon" />)).toBe('');
-    expect(clockState().texts).toBe(0);
+    expect(clockState().waiting).toBe(0);
   });
 
   test('changes with the clock, and an old date has none', async () => {
     const screen = await render(<RelativeTime date={start} />);
-    expect(clockState()).toEqual({ texts: 1, running: true });
+    expect(clockState()).toEqual({ waiting: 1, running: true });
     await pass(3 * minute);
     expect(screen.container.textContent).toBe('3m ago');
     await screen.rerender(<RelativeTime date={start - 30 * 24 * hour} />);
-    expect(clockState()).toEqual({ texts: 0, running: false });
+    expect(clockState()).toEqual({ waiting: 0, running: false });
   });
 
   test('a press shows the full date, but not in a button', async () => {

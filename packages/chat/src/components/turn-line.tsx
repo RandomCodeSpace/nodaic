@@ -143,7 +143,7 @@ export const TurnLine = withRef(function TurnLine(
 
   const line = (
     <>
-      {running ? <Spinner kind="dots" className="nd-turn-live nd" /> : null}
+      {running ? <Spinner className="nd-turn-live nd" /> : null}
       <span className="nd-turn-text nd">
         {facts}
         {/* A hidden box would add a space before the point. */}

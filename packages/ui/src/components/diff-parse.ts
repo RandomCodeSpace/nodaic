@@ -28,7 +28,7 @@ interface DiffFacts {
   removed: number;
 }
 
-/** One file. These are also properties of `Diff`: `<Diff {...file} />`. */
+/** One file. It is also a file of `CodeFiles`. */
 export type DiffFile = DiffFacts &
   (
     | { state: 'ready'; hunks: readonly DiffHunk[] }

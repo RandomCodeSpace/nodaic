@@ -1,0 +1,76 @@
+/* A question in the place of a row, or of some words with their button: `question.tsx`. */
+@layer nodaic.parts {
+  .nd-asks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 0.25rem;
+    padding-block: 0.5rem 0.4375rem;
+    color: var(--nd-text);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-m-line);
+  }
+
+  .nd-asks-title {
+    display: flex;
+    gap: 0.5rem;
+    color: var(--nd-danger-text);
+    font-size: var(--nd-text-m);
+    font-weight: var(--nd-weight-strong);
+    line-height: 1.375rem;
+    overflow-wrap: anywhere;
+
+    & > .nd-icon {
+      flex: none;
+      margin-block-start: 0.1875rem;
+      color: var(--nd-danger);
+    }
+  }
+
+  .nd-asks-text {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .nd-asks-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+
+    .nd-asks > & {
+      margin-block-start: 0.5rem;
+    }
+  }
+
+  .nd-question {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Both start in one place, and the buttons of both stand at its lower edge. */
+  .nd-question-rest,
+  .nd-question-asks {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  .nd-question-rest[data-hides] {
+    visibility: hidden;
+  }
+
+  .nd-question-asks {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.625rem;
+
+    & > .nd-asks-words {
+      margin: 0;
+      color: var(--nd-ink);
+      font-size: var(--nd-text-s);
+      line-height: var(--nd-text-s-line);
+      overflow-wrap: anywhere;
+    }
+  }
+}

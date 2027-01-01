@@ -14,9 +14,9 @@ const icons = Object.entries<unknown>(nodaic)
 
 export default function AllIcons(): ReactElement {
   return (
-    <Grid min="xs" gap="l">
+    <Grid>
       {icons.map(([name, Icon]) => (
-        <Stack key={name} gap="s" align="center">
+        <Stack key={name} direction="row" gap="s">
           <Icon />
           <Text size="s">{name}</Text>
         </Stack>

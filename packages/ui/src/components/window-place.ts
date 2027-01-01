@@ -18,7 +18,7 @@ export function onPhone(): boolean {
 }
 
 /** Runs `update` now and after each change of the window. */
-function onChange(update: (event?: Event) => void): () => void {
+export function onChange(update: (event?: Event) => void): () => void {
   update();
   const view = window.visualViewport;
   window.addEventListener('scroll', update, { capture: true, passive: true });
@@ -48,7 +48,7 @@ export function standBeside(
   tell?: (beside: boolean) => void,
 ): () => void {
   const control = elementOf(anchor);
-  const holder = control?.closest('.nd-modal');
+  const holder = control?.closest(`.nd-modal`);
   return follow(popup, [control, holder], (event) => {
     if (event?.target instanceof Node && popup.contains(event.target)) return;
     const box = onPhone() ? null : seenBox(anchor);
@@ -99,15 +99,9 @@ export function follow(
   const stop = onChange(update);
   const size = new ResizeObserver(() => update());
   for (const part of [popup, ...parts]) if (part) size.observe(part);
-  // A window that opens at the same time is a little smaller until its end.
-  const settled = ({ target }: Event): void => {
-    if (parts.some((part) => part === target)) update();
-  };
-  document.addEventListener('transitionend', settled);
   return () => {
     stop();
     size.disconnect();
-    document.removeEventListener('transitionend', settled);
   };
 }
 

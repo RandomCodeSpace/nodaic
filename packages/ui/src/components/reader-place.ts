@@ -1,7 +1,8 @@
 // Where a reader stands: beside the list with its row, so that a person can read the list and one entry of it.
 
-import { boxOf, elementOf, seenBox, type Box, type PopupAnchor } from './anchor.ts';
+import { elementOf, seenBox, type Box, type PopupAnchor } from './anchor.ts';
 import { lift } from './lift.ts';
+import { watchPlace } from './popover-place.ts';
 import { shadeOf } from './shades.ts';
 import { follow, inside, isRtl, mark, onPhone, page, putAt, setPixels } from './window-place.ts';
 
@@ -33,7 +34,6 @@ export function readBeside(
   const column = row && columnOf(row, holder);
   const dim = shadeOf(popup);
   const up = lifted && dim && at instanceof HTMLElement ? lift(at, dim) : undefined;
-  let last: string | null = null;
   let chosen: Place | null = null;
   let least = 0;
   const update = (event?: Event): void => {
@@ -79,20 +79,12 @@ export function readBeside(
     setPixels(popup, '--nd-beside-room', Math.max(rooms[place], least));
     putAt(popup, target, box, all, { gap, space: 16, down: place === 'below' });
   };
-  // A list can get a different order while a person reads, and no event says that.
-  let frame = 0;
-  const watch = (): void => {
-    const box = boxOf(at);
-    const now = box ? `${box.left} ${box.top} ${box.right} ${box.bottom}` : '';
-    if (last !== null && now !== last) update();
-    last = now;
-    frame = requestAnimationFrame(watch);
-  };
   const stop = follow(popup, [target, column], update);
-  watch();
+  // A list can get a different order while a person reads, and no event says that.
+  const end = target ? watchPlace(target, update) : undefined;
   return () => {
-    cancelAnimationFrame(frame);
     stop();
+    end?.();
     up?.end();
   };
 }

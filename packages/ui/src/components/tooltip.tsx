@@ -1,28 +1,14 @@
 'use client';
 
-import {
-  cloneElement,
-  createContext,
-  useContext,
-  useId,
-  useRef,
-  useState,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
-import { useLayoutEffect } from './use-layout-effect.ts';
-import { createPortal } from 'react-dom';
+import { cloneElement, useContext, useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Title } from './closed-types.ts';
 import { Control } from './control.tsx';
 import type { NativeProps } from './native-props.ts';
-import { oneOf } from './one-of.ts';
-import { usePortalContainer } from './theme.tsx';
 import { TooltipTriggerContext } from './tooltip-context.ts';
-import { addTip, tipAttribute, type Opener } from './tooltip-control.ts';
+import { tipAttribute } from './tooltip-control.ts';
+import { DelayContext, Popup, type Side } from './tooltip-popup.tsx';
+import { useTip } from './use-tip.ts';
 import { withRef } from './with-ref.ts';
-
-const DelayContext = createContext(600);
 
 export interface TooltipProviderProps {
   /** The time in milliseconds before a tooltip opens. The next one opens at once. */
@@ -34,8 +20,6 @@ export interface TooltipProviderProps {
 export function TooltipProvider({ delay = 600, children }: TooltipProviderProps): ReactElement {
   return <DelayContext.Provider value={delay}>{children}</DelayContext.Provider>;
 }
-
-type Side = 'top' | 'bottom' | 'left' | 'right';
 
 export interface TooltipProps<Hint extends ReactNode = ReactNode> extends Omit<
   NativeProps<'button'>,
@@ -71,22 +55,8 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
 ): ReactElement {
   const id = useId();
   const delay = useContext(DelayContext);
-  const [open, setOpen] = useState<{ element: Element; by: Opener } | null>(null);
   const off = disabled || text === undefined || text === null || text === '' || text === false;
-  // Before the first picture, so that the first press or hover counts
-  useLayoutEffect(() => {
-    if (off) return undefined;
-    const remove = addTip(id, {
-      delay,
-      press: openOnPress,
-      cut: onlyIfCut,
-      show: (element, by) => setOpen(element && { element, by }),
-    });
-    return () => {
-      remove();
-      setOpen(null);
-    };
-  }, [id, delay, openOnPress, onlyIfCut, off]);
+  const open = useTip(id, { delay, press: openOnPress, cut: onlyIfCut }, off);
   // A screen reader says the name already.
   const describes =
     open !== null && !onlyIfCut && !(typeof text === 'string' && text.trim() === nameOf(open.element));
@@ -112,67 +82,4 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
 
 function nameOf(element: Element): string {
   return (element.getAttribute('aria-label') ?? element.textContent).trim();
-}
-
-const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
-const gap = 6;
-const edge = 8;
-
-interface PopupProps {
-  id: string;
-  side: Side;
-  text: ReactNode;
-  control: Element;
-  by: Opener;
-}
-
-function Popup({ id, side, text, control, by }: PopupProps): ReactElement {
-  const box = useRef<HTMLDivElement>(null);
-  const container = usePortalContainer() ?? document.body;
-  useLayoutEffect(() => {
-    const element = box.current;
-    if (!element) return;
-    element.dir = getComputedStyle(control).direction;
-    place(element, control, oneOf(side, ['top', 'bottom', 'left', 'right'], 'top'));
-  });
-  return createPortal(
-    <div ref={box} className="nd-positioner nd-tooltip-place nd" data-by={by}>
-      <div id={id} role="tooltip" className="nd-popup nd-tooltip nd">
-        {text}
-      </div>
-    </div>,
-    container,
-  );
-}
-
-/** Puts the box beside the control, on the other side if there is no room, and always in the window. */
-function place(box: HTMLElement, control: Element, side: Side): void {
-  box.style.translate = 'none';
-  // The button of a row does not have the end of the row, and a tip over a switch there would be in the way.
-  const from = (control.closest('[data-nd-bounds]') ?? control).getBoundingClientRect();
-  // A parent with a transform moves the zero of the box.
-  const { x: zeroX, y: zeroY, width, height } = box.getBoundingClientRect();
-  const { clientWidth, clientHeight } = document.documentElement;
-  const room = {
-    top: from.top - height,
-    bottom: clientHeight - from.bottom - height,
-    left: from.left - width,
-    right: clientWidth - from.right - width,
-  };
-  const to = room[side] < gap + edge && room[opposite[side]] > room[side] ? opposite[side] : side;
-  const upright = to === 'top' || to === 'bottom';
-  const x = upright
-    ? from.left + (from.width - width) / 2
-    : to === 'left'
-      ? from.left - width - gap
-      : from.right + gap;
-  const y = upright
-    ? to === 'top'
-      ? from.top - height - gap
-      : from.bottom + gap
-    : from.top + (from.height - height) / 2;
-  const inside = (value: number, size: number, all: number): number =>
-    Math.max(edge, Math.min(value, all - size - edge));
-  box.dataset['side'] = to;
-  box.style.translate = `${String(Math.round(inside(x, width, clientWidth) - zeroX))}px ${String(Math.round(inside(y, height, clientHeight) - zeroY))}px`;
 }

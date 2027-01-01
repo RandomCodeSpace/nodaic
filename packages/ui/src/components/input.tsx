@@ -3,7 +3,7 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import type { Name, Typed } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { SearchIcon } from './icons.tsx';
 import type { SearchFilterProps } from './search-filter.tsx';
 import { withRef } from './with-ref.ts';
@@ -82,7 +82,14 @@ export const SearchInput = withRef(function SearchInput<Label extends string>(
     <span className={cx(filter ? `nd-search nd-search-filtered` : 'nd-search', className)}>
       <SearchIcon />
       {filter}
-      <input {...rest} ref={ref} type="search" aria-label={label} className="nd-input nd" />
+      <input
+        {...rest}
+        ref={ref}
+        {...useFieldControl({ ...rest, 'aria-label': label })}
+        type="search"
+        aria-label={label}
+        className="nd-input nd"
+      />
     </span>
   );
 });

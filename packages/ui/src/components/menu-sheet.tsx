@@ -1,12 +1,8 @@
 import { useContext, useLayoutEffect, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { IconButton } from './button.tsx';
-import { CloseButton } from './close-button.tsx';
-import { ArrowLeftIcon } from './icons.tsx';
 import { closeAll } from './menu-control.ts';
-import { LayerContext } from './menu-layer.ts';
+import { HostContext, LayerContext } from './menu-layer.ts';
 import { ScrollBody, type BoxProps } from './scroll-body.tsx';
 import { followPull } from './window-place.ts';
-import { useWords } from './words.tsx';
 
 /** A small screen that a person uses with a finger. */
 export function isPhone(): boolean {
@@ -25,13 +21,14 @@ interface SheetProps {
 /** A menu at the bottom of a phone, in the form of all windows there. See `dialog.css`. */
 export function MenuSheet({ box, title, titleId, list, children }: SheetProps): ReactElement {
   const layer = useContext(LayerContext);
+  const host = useContext(HostContext);
   useLayoutEffect(
     () => (box.current ? followPull(box.current, () => closeAll(layer?.current ?? null, 'pull')) : undefined),
     [box, layer],
   );
   return (
     <>
-      <div className="nd-backdrop nd-menu-shade nd" />
+      <div className="nd-backdrop nd" />
       {/* The title and the button stand beside the menu. A screen reader stays in the sheet, and knows what they belong to. */}
       <div
         ref={box}
@@ -46,10 +43,7 @@ export function MenuSheet({ box, title, titleId, list, children }: SheetProps): 
           {title}
         </h2>
         <Body list={list}>{children}</Body>
-        <CloseButton
-          className="nd-modal-close nd"
-          onClick={() => closeAll(layer?.current ?? null, 'close-button')}
-        />
+        {host ? <host.Close onClick={() => closeAll(layer?.current ?? null, 'close-button')} /> : null}
       </div>
     </>
   );
@@ -64,13 +58,11 @@ export function MenuPage({
   onBack,
   children,
 }: SheetProps & { onBack: () => void }): ReactElement {
-  const words = useWords();
+  const host = useContext(HostContext);
   return (
     <div ref={box} className="nd-menu-page nd">
       <div className="nd-menu-head nd">
-        <IconButton label={words.back} tone="neutral" className="nd-menu-back nd" onClick={onBack}>
-          <ArrowLeftIcon />
-        </IconButton>
+        {host ? <host.Back onClick={onBack} /> : null}
         <h2 id={titleId} className="nd-modal-title nd">
           {title}
         </h2>

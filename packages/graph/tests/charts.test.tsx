@@ -55,6 +55,7 @@ function themeOf(look: string, scheme: 'light' | 'dark'): Theme {
     tones: {
       neutral: read('neutral'),
       info: read('info'),
+      work: read('work'),
       success: read('success'),
       warning: read('warning'),
       attention: read('attention'),

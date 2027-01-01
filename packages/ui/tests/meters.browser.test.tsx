@@ -2,7 +2,17 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import { DiffMeter, ForecastMeter, GroupMeter, Meter, SegmentMeter, ShareMeter } from '../src/index.ts';
+import {
+  DiffMeter,
+  ForecastMeter,
+  GroupMeter,
+  Meter,
+  MeterColor,
+  MeterKey,
+  SegmentMeter,
+  ShareMeter,
+  type MeterState,
+} from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const states = [
@@ -97,19 +107,70 @@ test('a text of the application replaces the words, and a decoration has no name
   expect(document.querySelectorAll('.nd-diff-meter[aria-hidden="true"]')).toHaveLength(1);
 });
 
+/** The start and the end of each part, for each state. */
+const spans = (name: RegExp): Record<string, number[][]> =>
+  Object.fromEntries(
+    parts(name).map((part) => [
+      part.getAttribute('data-tone') ?? (part.hasAttribute('data-free') ? 'free' : 'data'),
+      [...(part.getAttribute('d') ?? '').matchAll(/M(\d+) 0H(\d+)/g)].map(([, from, to]) => [
+        Number(from),
+        Number(to),
+      ]),
+    ]),
+  );
+const widthOf = (name: RegExp): number =>
+  page.getByRole('img', { name }).element().getBoundingClientRect().width;
+
 describe('segments', () => {
-  test('up to 12 items, each has a segment of 12 by 4 in its place', async () => {
-    await render(<SegmentMeter label="Steps" states={states} items={items(6, 3, 3)} />);
-    const all = boxes(/Steps/);
-    expect(all).toHaveLength(12);
-    expect(all.every((box) => box.width === 12 && box.height === 4)).toBe(true);
-    expect(gaps(/Steps/)).toEqual(Array.from({ length: 11 }, () => 2));
-    expect(tonesOf(/Steps/).slice(0, 3)).toEqual(['danger', 'success', null]);
+  test('each item has a part of 12 by 4 in its place, and each state is one path', async () => {
+    await render(
+      <SegmentMeter label="Steps" states={states} items={['passed', 'failed', 'passed', 'running']} />,
+    );
+    expect(spans(/Steps/)).toEqual({
+      success: [
+        [0, 12],
+        [28, 40],
+      ],
+      danger: [[14, 26]],
+      data: [[42, 54]],
+    });
+    expect([widthOf(/Steps/), boxes(/Steps/)[0]?.height]).toEqual([54, 4]);
   });
 
-  test('with more items, each state has one segment', async () => {
-    await render(<SegmentMeter label="Steps" states={states} items={items(20, 0, 2)} />);
-    expect(tonesOf(/Steps/)).toEqual(['success', 'danger']);
+  test('with `sorted`, it says how far a list of steps is', async () => {
+    const some: MeterState<'done' | 'runs' | 'open'>[] = [
+      { value: 'done', label: 'done', tone: 'success' },
+      { value: 'runs', label: 'running', tone: 'work' },
+      { value: 'open', label: 'open', free: true },
+    ];
+    await render(
+      <SegmentMeter
+        label="Steps"
+        size="s"
+        sorted
+        states={some}
+        items={['done', 'runs', 'open', 'open', 'done', 'runs', 'done', 'open']}
+      />,
+    );
+    const { success, work, free } = spans(/Steps: 3 done, 2 running, 3 open/);
+    expect(success).toEqual([
+      [0, 5],
+      [7, 12],
+      [14, 19],
+    ]);
+    expect(work?.map(([from]) => from)).toEqual([21, 28]);
+    expect(free?.map(([from]) => from)).toEqual([35, 42, 49]);
+    expect(widthOf(/Steps/)).toBe(54);
+  });
+
+  test('with too many items, each state is one part, and a single item stays visible', async () => {
+    await render(<SegmentMeter label="Steps" states={states} items={items(2000, 0, 1)} />);
+    expect(spans(/Steps/)).toEqual({ success: [[0, 98]], danger: [[100, 102]] });
+  });
+
+  test('without an item, it has no width', async () => {
+    await render(<SegmentMeter label="Steps" states={states} items={[]} />);
+    expect(widthOf(/Steps/)).toBe(0);
   });
 
   test('a state that does not exist is neutral', async () => {
@@ -169,6 +230,57 @@ test('shares are as wide as their part of the sum, in data colors or shades of o
   for (const name of [/Colors/, /Shades/])
     expect(new Set(parts(name).map((part) => getComputedStyle(part).backgroundColor)).size).toBe(3);
 });
+
+/** How light a color is, from 0 to 1 */
+const lightOf = (color: string): number => {
+  const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!pen) return 0;
+  pen.fillStyle = color;
+  pen.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0, blue = 0] = pen.getImageData(0, 0, 1, 1).data;
+  return (red + green + blue) / 765;
+};
+const shaded = [
+  { label: 'a', value: 6, shade: 5 },
+  { label: 'b', value: 3, shade: 4 },
+  { label: 'c', value: 14, shade: 3 },
+  { label: 'd', value: 9, shade: 2 },
+  { label: 'e', value: 50, shade: 1 },
+  { label: 'free', value: 118, free: true },
+] as const;
+
+test.each([
+  ['paper', 'light', 1],
+  ['paper', 'dark', -1],
+  ['transit', 'light', 1],
+  ['transit', 'dark', -1],
+] as const)(
+  'each part can have its own shade, and all are easy to tell apart: %s, %s',
+  async (look, scheme, way) => {
+    setLook(look, scheme);
+    await render(
+      <div ref={room}>
+        <ShareMeter label="Shades" tone="neutral" parts={shaded} limit={134} limitTone="attention" />
+        <MeterKey tone="neutral" parts={shaded} />
+        <MeterColor shade={1} />
+      </div>,
+    );
+    const colors = parts(/Shades/).map((part) => getComputedStyle(part).backgroundColor);
+    const lights = colors.slice(0, 5).map(lightOf);
+    for (const [at, light] of lights.entries())
+      if (at > 0) expect(((lights[at - 1] ?? 0) - light) * way, String(at)).toBeGreaterThan(0.06);
+    // The words for the colors, and a mark alone, have the same ones.
+    const marks = [...document.querySelectorAll('.nd-meter-color')].map(
+      (one) => getComputedStyle(one).backgroundColor,
+    );
+    expect(marks).toEqual([...colors, colors[4]]);
+    const pin = document.querySelector('.nd-meter-pin');
+    const probe = document.querySelector<HTMLElement>('.nd-meter-head');
+    if (!pin || !probe) throw new Error('No mark');
+    probe.style.setProperty('background', 'var(--nd-attention-point)', 'important');
+    expect(getComputedStyle(pin).backgroundColor).toBe(getComputedStyle(probe).backgroundColor);
+  },
+);
 
 describe('forecast', () => {
   test('used lies on the forecast, a higher mark shows the expected, and more than all is cut', async () => {
@@ -280,36 +392,11 @@ function budget(used: number): React.ReactElement {
   );
 }
 
-/** The properties that move now. */
-function moving(): string[] {
-  const own = new Set(['offset', 'computedOffset', 'easing', 'composite']);
-  return document.getAnimations().flatMap(({ effect }) => {
-    if (!(effect instanceof KeyframeEffect)) return [];
-    return Object.keys(effect.getKeyframes()[0] ?? {}).filter((name) => !own.has(name));
-  });
-}
-
-describe('a change of a value', () => {
-  test('moves only with a transform', async () => {
-    const screen = await render(budget(20));
-    expect(moving()).toEqual([]);
-    await screen.rerender(budget(60));
-    expect([...new Set(moving())].toSorted()).toEqual(['transform', 'transformOrigin']);
-    for (const animation of document.getAnimations()) animation.finish();
-    expect(boxes(/Budget/).map((box) => box.width)).toEqual([320, 240]);
-  });
-
-  test('does not move with less movement', async () => {
-    const less = window.matchMedia.bind(window);
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      query.includes('reduced-motion')
-        ? Object.defineProperty(less(query), 'matches', { value: true })
-        : less(query),
-    );
-    const screen = await render(budget(20));
-    await screen.rerender(budget(60));
-    expect(moving()).toEqual([]);
-  });
+test('a change of a value shows at once', async () => {
+  const screen = await render(budget(20));
+  await screen.rerender(budget(60));
+  expect(document.getAnimations()).toEqual([]);
+  expect(boxes(/Budget/).map((box) => box.width)).toEqual([320, 240]);
 });
 
 test.each([

@@ -99,8 +99,7 @@
     }
 
     & > .nd-icon:last-child {
-      inline-size: 0.75rem;
-      block-size: 0.75rem;
+      font-size: 0.75rem;
       color: var(--nd-dim);
     }
 
