@@ -35,10 +35,12 @@ const topOf = (text: string): number => {
   const found = [...view().querySelectorAll('.nd-typed')].find((one) => one.textContent.startsWith(text));
   return (found?.getBoundingClientRect().top ?? Number.NaN) - view().getBoundingClientRect().top;
 };
-/** The first paragraph that starts in the view. */
-const firstWords = (): string => {
+/** The first paragraph that starts in the view, and with these words. */
+const firstWords = (start = ''): string => {
   const found = [...view().querySelectorAll('.nd-typed')].find(
-    (one) => one.getBoundingClientRect().top >= view().getBoundingClientRect().top,
+    (one) =>
+      one.textContent.startsWith(start) &&
+      one.getBoundingClientRect().top >= view().getBoundingClientRect().top,
   );
   return found?.textContent.split(' ').slice(0, 2).join(' ') ?? '';
 };
@@ -81,6 +83,9 @@ describe('the place of the reader', () => {
     await rest();
     expect(control.current?.place()).toBe('end');
     await turnWheel(-5000);
+    await rest();
+    // The turn can end at a question: WebKit moves in steps, and the list measures its entries on the way.
+    view().scrollBy(0, topOf(firstWords('Part')) + 30);
     await rest();
     const text = firstWords();
     const top = topOf(text);
