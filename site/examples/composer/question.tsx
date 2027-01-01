@@ -33,6 +33,7 @@ export default function Question(): ReactElement {
       canSend
       ask={{
         id: 'version',
+        folds: true,
         question: (
           <RadioGroup aria-label="Version" options={versions} value={version} onValueChange={setVersion} />
         ),

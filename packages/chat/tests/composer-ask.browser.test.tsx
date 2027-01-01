@@ -731,24 +731,25 @@ test.each([
   const text =
     'Which name do you want for the new branch of the release that goes out on Friday, and for the two branches after it?';
   const live = { ...waits, text };
-  const screen = await render(<Asks live={live} />);
+  // Without a question, the line cuts its text.
+  const screen = await render(<Asks live={live} ask={null} />);
   const shown = find('.nd-live-text');
   const start = shown.getBoundingClientRect();
   const row = find('.nd-live-row').offsetHeight;
   await screen.rerender(<Asks live={live} ask={{ question: null }} />);
   const now = shown.getBoundingClientRect();
-  expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth);
-  const range = document.createRange();
-  range.selectNodeContents(shown);
-  expect(range.getBoundingClientRect().height).toBeLessThanOrEqual(now.height + 1);
-  // The first line keeps its place, and the other parts stand at it.
-  expect(now.top).toBeCloseTo(start.top, 0);
-  const middle = (part: string): number => {
-    const { top, height } = find(part).getBoundingClientRect();
-    return top + height / 2;
-  };
-  for (const part of ['.nd-live-state', '.nd-live-time', '.nd-live .nd-dot'])
-    expect(Math.abs(middle(part) - now.top - start.height / 2), part).toBeLessThan(2.5);
+  const line = find('.nd-live-line');
+  expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+  expect(now.bottom).toBeLessThanOrEqual(line.getBoundingClientRect().bottom);
+  // The first line keeps its place, and the mark and the state stand at it. The time comes after the last word.
+  const middle = ({ top, height }: DOMRect): number => top + height / 2;
+  const [first] = shown.getClientRects();
+  for (const part of [
+    first,
+    ...['.nd-live-state', '.nd-live .nd-dot'].map((one) => find(one).getBoundingClientRect()),
+  ])
+    expect(part && Math.abs(middle(part) - middle(start))).toBeLessThan(2.5);
+  expect(find('.nd-live-time').getBoundingClientRect().bottom).toBeGreaterThan(now.bottom - 5);
   if (width === 390) expect(now.height).toBeGreaterThan(start.height * 2);
   else expect(find('.nd-live-row').offsetHeight).toBe(row);
   await expectNoFaults();

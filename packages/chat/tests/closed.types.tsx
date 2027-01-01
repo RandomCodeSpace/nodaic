@@ -70,6 +70,7 @@ export const correct: ReactElement[] = [
     canSend
     ask={{
       id: 'a',
+      folds: true,
       question: 'May I?',
       field: false,
       note: 'In this session',

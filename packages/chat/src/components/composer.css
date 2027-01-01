@@ -135,6 +135,23 @@
     }
   }
 
+  /* The person reads the conversation: only the head stays, and it is the complete frame. What they chose and wrote stays too. */
+  .nd-composer[data-ask][data-folded] {
+    padding-block-end: 0;
+
+    & > :is(.nd-composer-above, .nd-composer-field, .nd-composer-foot) {
+      display: none;
+    }
+
+    & > .nd-live {
+      margin-block-end: 0;
+      border-block-end: 0;
+      border-radius: inherit;
+      /* Its ground is in composer-live.css. */
+      corner-shape: var(--nd-corner);
+    }
+  }
+
   /* The application can give parts that draw nothing now. */
   .nd-composer-above:has(
     > .nd-composer-over:empty,

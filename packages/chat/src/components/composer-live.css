@@ -221,24 +221,48 @@
     }
   }
 
-  /* The complete question: each word can be read. The other parts stand at its first line. */
+  /*
+   * The head of a question: each word can be read. All parts are one text, so a short one has one line, and a long one goes on
+   * over the full width, below the word for what waits.
+   */
   .nd-live[data-whole] .nd-live-line {
-    align-items: flex-start;
+    display: block;
     padding-block: calc((2.25rem - 1lh) / 2);
+    overflow-wrap: anywhere;
 
     @media (pointer: coarse) {
       padding-block: calc((2.75rem - 1lh) / 2);
     }
 
-    & > :is(.nd-dot, .nd-spinner, .nd-icon) {
-      margin-block-start: calc((1lh - var(--nd-dot)) / 2);
+    /* Only `neutral` has no mark. */
+    .nd-live:not([data-tone='neutral']) & {
+      padding-inline-start: calc(var(--nd-conversation-inset, 0.9375rem) + var(--nd-dot) + 0.5rem);
     }
 
-    & > .nd-live-text {
+    & > :is(.nd-dot, .nd-spinner) {
+      margin-inline: calc(-0.5rem - var(--nd-dot)) 0.5rem;
+    }
+
+    /* With the space after the word, as wide as between two parts of the line. */
+    & > :is(.nd-live-state, .nd-live-text) {
+      margin-inline-end: 0.25rem;
       overflow: visible;
-      overflow-wrap: anywhere;
       white-space: normal;
     }
+
+    & > .nd-live-time {
+      display: inline-block;
+    }
+
+    & > .nd-icon {
+      margin-inline-start: 0.25rem;
+      vertical-align: -0.125em;
+    }
+  }
+
+  .nd-live[data-whole] .nd-live-far {
+    align-self: flex-start;
+    min-block-size: inherit;
   }
 
   .nd-live-time {
@@ -278,7 +302,7 @@
 
   @container (inline-size < 30rem) {
     /* Without room, the text of now is a part of a word. The press on the line shows it. */
-    .nd-live-row:has(> .nd-live-far) .nd-live-text {
+    .nd-live:not([data-whole]) > .nd-live-row:has(> .nd-live-far) .nd-live-text {
       display: none;
     }
 

@@ -31,6 +31,11 @@ export interface ComposerAsk {
    * `null`, `live` says the complete question.
    */
   question: ReactNode;
+  /**
+   * A press on `live` folds the question, for example to read the conversation: only this line stays. A second press shows it
+   * again, with all that the person chose and wrote. A new question is open. The press then opens no `detail` of `live`.
+   */
+  folds?: boolean | undefined;
   /** With `false`, there is no field for a text, for example below a form or a password. The draft stays. */
   field?: boolean | undefined;
   /**
@@ -67,7 +72,12 @@ interface AskGuard {
 }
 
 /** Keeps a press for one question away from the next one. */
-export function useAskGuard(id: string | undefined, draftKnown: boolean, text: string): AskGuard {
+export function useAskGuard(
+  id: string | undefined,
+  draftKnown: boolean,
+  text: string,
+  folded: boolean,
+): AskGuard {
   const since = useRef(0);
   const about = useRef(id);
   /** The question that the person answered too early, and the text of that time. The sign is only for these two. */
@@ -76,7 +86,8 @@ export function useAskGuard(id: string | undefined, draftKnown: boolean, text: s
   if (pressed && !early) setPressed(undefined);
   useLayoutEffect(() => {
     since.current = performance.now();
-  }, [id]);
+    // The answers come back below the pointer: the second click of a double click is for none of them.
+  }, [id, folded]);
   return {
     refuses: (began, draft = '') => {
       if (id === undefined) return false;

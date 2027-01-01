@@ -320,6 +320,8 @@ export const LiveHead = memo(function LiveHead({
   area,
   onEnd,
   whole,
+  folded,
+  onFold,
 }: {
   live: ComposerLive;
   /** The ids of the state and of the text. A question takes its name from them. */
@@ -328,8 +330,12 @@ export const LiveHead = memo(function LiveHead({
   area: RefObject<HTMLTextAreaElement | null>;
   /** The line goes away. Only for a field of one line: it reads a size. */
   onEnd: ((row: HTMLElement) => void) | undefined;
-  /** It says the complete question, so its text breaks into lines and nothing is cut. */
+  /** It is the head of a question, so its text breaks into lines and nothing is cut. */
   whole: boolean;
+  /** The question below is folded now. */
+  folded: boolean;
+  /** The press folds the question, and opens it again. */
+  onFold: (() => void) | undefined;
 }): ReactElement {
   const { state, text, code, since, onOpen, openLabel, progress, counts, detail, detailLabel } = live;
   const tone = tones.find((one) => one === live.tone);
@@ -354,18 +360,20 @@ export const LiveHead = memo(function LiveHead({
   }, [onEnd]);
   /** The time when the button got the focus. A screen reader says each new name of the button that has the focus. */
   const [heard, setHeard] = useState<string>();
-  const folds = given(detail);
+  const folds = given(detail) && !onFold;
   const shown = folds && (live.open ?? own);
-  const open = folds ? shown : live.open;
-  const press = folds
-    ? (): void => {
-        setOwn(!shown);
-        live.onOpenChange?.(!shown);
-      }
-    : onOpen;
+  const open = onFold ? !folded : folds ? shown : live.open;
+  const press = onFold
+    ? onFold
+    : folds
+      ? (): void => {
+          setOwn(!shown);
+          live.onOpenChange?.(!shown);
+        }
+      : onOpen;
   const opens = detailLabel ?? words.steps;
   // The name of what opens is also true while it is open. What a press does is not.
-  const does = folds ? opens : open ? undefined : openLabel;
+  const does = onFold ? words.questionDetails : folds ? opens : open ? undefined : openLabel;
   const line = (
     <>
       {tone === undefined ? <Spinner /> : tone === 'neutral' ? null : <Dot tone={tone} />}
@@ -380,7 +388,7 @@ export const LiveHead = memo(function LiveHead({
           className="nd-live-text nd"
           dir={code ? 'ltr' : 'auto'}
           data-code={code ? '' : undefined}
-          title={text}
+          title={whole ? undefined : text}
         >
           {text}
         </span>
