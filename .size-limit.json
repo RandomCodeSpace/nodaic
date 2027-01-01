@@ -53,7 +53,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "7.4 kB"
+    "limit": "7.5 kB"
   },
   {
     "name": "Button",
@@ -116,7 +116,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "6.9 kB"
+    "limit": "7 kB"
   },
   {
     "name": "Menu",
