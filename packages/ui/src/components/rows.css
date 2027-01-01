@@ -1191,6 +1191,106 @@
       pointer-events: none;
     }
 
+    /*
+     * The mark of a row has two shapes: one in the list, and one beside it over the page. One band would go over the end of the
+     * list and over the line of a card. With forced colors there are no grounds, and the chosen row keeps its bar.
+     */
+    @media (forced-colors: none) {
+      .nd-items-row[data-wide]:not([data-opened], [data-gone]) {
+        &::before,
+        &::after {
+          --nd-items-over: inherit;
+          border-radius: var(--nd-radius-m);
+          corner-shape: var(--nd-corner);
+          background: var(--nd-items-over);
+        }
+
+        &::before {
+          position: absolute;
+          inset-block: 0;
+          inset-inline: 0 auto;
+          box-sizing: border-box;
+          inline-size: var(--nd-items-own);
+        }
+
+        /* The bar of the chosen row is in the shape of the list. */
+        &[data-current]::before {
+          background:
+            linear-gradient(var(--nd-accent) 0 0) 0.125rem 50% / var(--nd-row-bar) calc(100% - 0.625rem)
+              no-repeat,
+            var(--nd-items-over);
+        }
+
+        [dir='rtl'] &[data-current]::before {
+          background-position:
+            right 0.125rem top 50%,
+            0 0;
+        }
+
+        &:is(:active, [data-nd-area-open], [data-current]) {
+          isolation: isolate;
+          background: none;
+
+          &::before {
+            content: '';
+            z-index: -1;
+          }
+
+          &::after {
+            z-index: -1;
+            inset-block-end: 0;
+            border: 0;
+          }
+        }
+
+        @media (hover: hover) {
+          &:hover {
+            isolation: isolate;
+            background: none;
+
+            &::before {
+              content: '';
+              z-index: -1;
+            }
+
+            &::after {
+              z-index: -1;
+              inset-block-end: 0;
+              border: 0;
+            }
+          }
+        }
+
+        /* In a card, the shape fills the card, and the line above the row stays. */
+        &[data-child]::before {
+          inset-block-start: -1px;
+          border-block-start: 1px solid var(--nd-line-row);
+          border-radius: 0;
+        }
+
+        &[data-child]:last-child::before {
+          border-end-start-radius: calc(var(--nd-radius-l) - 1px);
+          border-end-end-radius: calc(var(--nd-radius-l) - 1px);
+        }
+      }
+
+      :where(.nd-items-ground[data-kind='group'] > .nd-items-inner)
+        > .nd-items-row[data-wide]:not([data-opened], [data-gone]) {
+        &::before {
+          border-radius: 0;
+        }
+
+        &:not(:first-child)::before {
+          border-block-start: 1px solid var(--nd-line);
+        }
+
+        &:last-child::before {
+          border-end-start-radius: var(--nd-radius-l);
+          border-end-end-radius: var(--nd-radius-l);
+        }
+      }
+    }
+
     @media (pointer: coarse) {
       .nd-items-row[data-folds='start'][data-wide] {
         --nd-items-arrow: 2.75rem;

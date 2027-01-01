@@ -349,3 +349,85 @@ describe('the button of an application in a title', () => {
     await expect.element(page.getByRole('button', { name: 'Group Release' })).toHaveFocus();
   });
 });
+
+/** The two shapes of the mark of a row: their place in the row, and if they have a ground. */
+const shapes = (id: string): { from: number; to: number; filled: boolean; round: boolean }[] => {
+  const row = li(id);
+  return ['::before', '::after'].map((name) => {
+    const { left, width, height, content, backgroundColor, borderStartStartRadius } = getComputedStyle(
+      row,
+      name,
+    );
+    const from = Number.parseFloat(left);
+    return {
+      from,
+      to: from + Number.parseFloat(width),
+      filled: content !== 'none' && Number.parseFloat(height) > 20 && backgroundColor !== 'rgba(0, 0, 0, 0)',
+      round: Number.parseFloat(borderStartStartRadius) > 0,
+    };
+  });
+};
+const groundOf = (id: string): string => getComputedStyle(li(id)).backgroundColor;
+
+const expectTwo = (id: string): void => {
+  const [first, second] = shapes(id);
+  expect([first?.filled, second?.filled, second?.round], id).toEqual([true, true, true]);
+  expect(groundOf(id)).toBe('rgba(0, 0, 0, 0)');
+  expect(first?.to).toBeLessThanOrEqual(304);
+  // The second one begins over the page, which starts 320 px after the edge of the list.
+  expect(second?.from).toBeGreaterThan(311);
+};
+
+describe('the mark of a row that goes on over the page', () => {
+  const plain: RowSection = {
+    id: 'all',
+    title: '',
+    rows: [
+      { id: 'x', title: 'X', detail: 'gateway', wide: { lines: ['Words'] } },
+      { id: 'y', title: 'Y', detail: 'gateway', wide: { lines: ['Words'] } },
+      { id: 'z', title: 'Z', rows: [{ id: 'w', title: 'W' }] },
+    ],
+  };
+  const edit = { value: 'edit', label: 'Edit' };
+
+  test('has two shapes: under the pointer, with its menu open, and for the current row', async () => {
+    await render(list([plain, group()], 'wide', { current: 'y', cards: true, actions: () => [edit] }));
+    expect(shapes('x').map(({ filled }) => filled)).toEqual([false, false]);
+    expectTwo('y');
+    expect(shapes('y')[0]?.round).toBe(true);
+    // The first row, one after the current one, one in a card, and two in a section that is a card
+    for (const id of ['x', 'z', 'w', 'a', 'b']) {
+      await userEvent.hover(press(id), { position: { x: 100, y: 15 } });
+      expectTwo(id);
+    }
+    await userEvent.click(press('x'), { button: 'right', position: { x: 100, y: 15 } });
+    await expect.element(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+    await expect.poll(() => li('x').hasAttribute('data-nd-area-open')).toBe(true);
+    expectTwo('x');
+    await userEvent.keyboard('{Escape}');
+  });
+
+  test('has one shape without the part over the page', async () => {
+    await render(list([plain, group()], 'phone', { current: 'y' }));
+    expect(groundOf('y')).not.toBe('rgba(0, 0, 0, 0)');
+    expect(shapes('y')[1]?.filled).toBe(false);
+  });
+
+  test.runIf(server.browser === 'chromium')('with forced colors, the current row keeps its bar', async () => {
+    setLook('transit', 'light');
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      await render(list([plain, group()], 'wide', { current: 'b' }));
+      const bar = getComputedStyle(li('b'), '::before');
+      expect(bar.width).toBe('3px');
+      expect(bar.forcedColorAdjust).toBe('none');
+      expect(bar.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+      // The lines of the card are lines and not shadows.
+      expect(getComputedStyle(li('a'), '::before').borderTopWidth).toBe('1px');
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  });
+});
