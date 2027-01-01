@@ -909,6 +909,30 @@ describe('the form of a chart', () => {
   });
 });
 
+test('a series with a tone has the color of this tone in the drawing and in the legend', async () => {
+  const screen = await render(
+    <Chart
+      {...simple.bar}
+      series={[
+        { name: 'Runs', values: [30, 42, 35] },
+        { name: 'Failed', values: [3, 4, 2], tone: 'danger' },
+      ]}
+    />,
+  );
+  await ready(screen.container);
+  const probe = document.createElement('i');
+  probe.style.color = 'var(--nd-danger)';
+  document.body.append(probe);
+  const danger = getComputedStyle(probe).color;
+  probe.remove();
+  const swatch = screen.container.querySelector('.nd-chart-swatch[data-mark="line"]');
+  expect(swatch && getComputedStyle(swatch).borderTopColor).toBe(danger);
+  const drawn = [...drawingOf(screen.container).querySelectorAll('path')].map(
+    (path) => getComputedStyle(path).stroke,
+  );
+  expect(drawn).toContain(danger);
+});
+
 describe('a line in front of bars', () => {
   const bars = [30, 42, 35];
   const option = {

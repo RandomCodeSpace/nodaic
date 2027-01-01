@@ -26,6 +26,7 @@ export const correct: (ReactElement | null)[] = [
     selected={null}
     onSelectedChange={(row) => row + 1}
   />,
+  <Chart kind="bar" {...data} series={[one, { ...one, name: 'Failed', tone: 'danger' }]} />,
   // Data from a server
   <Chart kind="bar" {...data} title={server.title} series={server.series} hideTitle view={server.view} />,
   <FreeChart option={server.option} onFault={({ kind }) => kind === 'library'} />,
@@ -47,6 +48,8 @@ export const wrong: ReactElement[] = [
   <Chart kind="line" {...data} series={[one, one, one, one, one]} />,
   // @ts-expect-error -- a series needs a name
   <Chart kind="line" {...data} series={[{ values: [1] }]} />,
+  // @ts-expect-error -- this tone does not exist
+  <Chart kind="line" {...data} series={[{ ...one, tone: 'red' }]} />,
   // @ts-expect-error -- a value is a number
   <Chart kind="line" {...data} series={[{ name: 'a', values: ['1'] }]} />,
   // @ts-expect-error -- a chosen row needs a function that changes it

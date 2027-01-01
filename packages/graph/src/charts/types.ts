@@ -1,4 +1,4 @@
-import type { NativeProps } from '@nodaic/ui';
+import type { NativeProps, Tone } from '@nodaic/ui';
 import type { Name } from '@nodaic/ui/internal';
 import type { ChartView } from './view.ts';
 import type { ChartWords } from './words.ts';
@@ -10,6 +10,8 @@ export interface ChartSeries {
   name: string;
   /** One number for each category. `null` is a gap. */
   values: readonly (number | null)[];
+  /** The color of a meaning, for example `danger` for what failed. Without it, the series gets a color of the data. */
+  tone?: Tone | undefined;
 }
 
 /** One to four series. A list from a server has any length for TypeScript, and the chart then draws the first four. */
