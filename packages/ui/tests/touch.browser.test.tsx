@@ -11,6 +11,8 @@ import {
   CopyIcon,
   CountFilter,
   Dialog,
+  Field,
+  Heading,
   IconButton,
   MoreIcon,
   Note,
@@ -20,8 +22,12 @@ import {
   RowList,
   Rows,
   SearchInput,
+  Setting,
+  SettingGroup,
   ShellBlock,
   Stack,
+  Switch,
+  TextInput,
 } from '../src/index.ts';
 import { drawn, finger, small } from './finger.ts';
 import { inside, parts } from './parts.tsx';
@@ -201,8 +207,23 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
     },
   );
 
+  const explained = (
+    <>
+      <Heading info="Of all runs.">Logs</Heading>
+      <SettingGroup title="Files" info="They are on one disk.">
+        <Setting title="Copies" info="Each night." help="Now 3" />
+        <Setting title="Logs" info="Each night." />
+      </SettingGroup>
+      <Field label="Name" info="Other people see it.">
+        <TextInput />
+      </Field>
+      <Checkbox info="Also the hidden ones.">All</Checkbox>
+      <Switch info="Also the hidden ones.">All</Switch>
+    </>
+  );
   const examples: [string, ReactElement][] = [
     ...Object.entries(parts),
+    ['names with an explanation', explained],
     ...Object.entries(inside).map(([name, [part, around]]): [string, ReactElement] => [name, around(part)]),
   ];
   test.each(examples)('%s has areas of 44 px', async (_, part) => {

@@ -3,7 +3,7 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import type { Name, Typed } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { SearchIcon } from './icons.tsx';
 import type { SearchFilterProps } from './search-filter.tsx';
 import { withRef } from './with-ref.ts';

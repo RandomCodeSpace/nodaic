@@ -60,7 +60,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.Carousel>
   ),
   Checkbox: (
-    <ui.Checkbox mixed detail={3} info="Also the hidden files.">
+    <ui.Checkbox mixed detail={3}>
       All
     </ui.Checkbox>
   ),
@@ -415,14 +415,14 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.EmptyState>
   ),
   Field: (
-    <ui.Field label="Name" info="Other people see it." hint="As in your passport" error="Write a name">
+    <ui.Field label="Name" hint="As in your passport" error="Write a name">
       <ui.TextInput />
     </ui.Field>
   ),
   Fieldset: (
     <ui.Fieldset
       legend="Address"
-      info="The bill goes there."
+
       hint="Where we send it"
       error="Write a street or a box"
     >
@@ -458,7 +458,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   FileLink: <ui.FileLink path="src/components/invoice-table.test.tsx" />,
   Heading: (
-    <ui.Heading level={1} size="2xl" info="Each one is a tag in the project.">
+    <ui.Heading level={1} size="2xl">
       Releases
     </ui.Heading>
   ),
@@ -785,7 +785,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   SettingGroup: (
     <ui.SettingGroup
       title="Files"
-      info="They are on one disk."
+
       detail="Two rules"
       aside={<ui.Button size="small">Check</ui.Button>}
       risk

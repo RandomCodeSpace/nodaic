@@ -13,7 +13,7 @@ import { onPage } from './page-events.ts';
 import { isRtl } from './direction.ts';
 import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { clamp, toStep } from './step.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormValue } from './use-form-value.ts';

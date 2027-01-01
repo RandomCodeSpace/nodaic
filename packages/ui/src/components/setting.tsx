@@ -14,7 +14,7 @@ import {
 import { AnswerLine, useSaidAnswer, type Answer } from './answer.tsx';
 import type { Checked, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { FieldContext, useFieldNames } from './field.tsx';
+import { FieldContext, useFieldNames } from './field-context.ts';
 import { given } from './given.ts';
 import { Explained, InfoAfter } from './info-tip.tsx';
 import type { NativeProps } from './native-props.ts';

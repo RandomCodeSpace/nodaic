@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 
 type Attributes = Parameters<typeof useFieldControl>[0];
 

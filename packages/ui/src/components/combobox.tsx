@@ -13,7 +13,7 @@ import {
 import type { OpenablePopup, ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { ChevronDownIcon } from './icons.tsx';
 import { usePopup, type Closing, type OpenReason } from './popup.ts';
 import { useHidden } from './use-hidden.ts';

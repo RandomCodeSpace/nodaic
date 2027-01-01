@@ -39,7 +39,7 @@ export { ChangedBar } from './components/changed-bar.tsx';
 export { FindBar, type FindControl, type Found } from './components/find-bar.tsx';
 export { findEnglish } from './components/find-words.ts';
 export { FileName } from './components/file-name.tsx';
-export { useFieldControl } from './components/field.tsx';
+export { useFieldControl } from './components/field-context.ts';
 export { shownText, watchText } from './components/growing-text.ts';
 export {
   DecisionIcon,

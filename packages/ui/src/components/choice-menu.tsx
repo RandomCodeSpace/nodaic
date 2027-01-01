@@ -15,7 +15,7 @@ import {
 } from 'react';
 import type { PopupAnchor } from './anchor.ts';
 import { ChoiceMenuList } from './choice-menu-list.tsx';
-import { FieldContext } from './field.tsx';
+import { FieldContext } from './field-context.ts';
 import { ChoiceMenuSettings, type ChoiceMenuSetting } from './choice-menu-settings.tsx';
 import { ChoiceMenuSide, reasonLines, tell, type ChoiceMenuValues } from './choice-menu-values.tsx';
 import { CloseButton } from './close-button.tsx';

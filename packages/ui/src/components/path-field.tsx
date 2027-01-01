@@ -13,7 +13,7 @@ import {
 import { Button } from './button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { useFieldControl } from './field.tsx';
+import { useFieldControl } from './field-context.ts';
 import { given as isGiven } from './given.ts';
 import { Menu, MenuItem } from './menu.tsx';
 import type { NativeProps } from './native-props.ts';
