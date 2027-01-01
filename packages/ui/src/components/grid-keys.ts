@@ -3,12 +3,21 @@ import { isRtl } from './direction.ts';
 
 /**
  * How wide the columns of choices are: `''` for short names, up to 19 letters. The longest name says it, because the CSS cannot
- * ask how wide it is and also make as many columns as there is room for.
+ * ask how wide it is and also make as many columns as there is room for. `letters` is this number from the application. Its
+ * steps are finer: `13` and `15` are the width in `rem`.
  */
-export function columnsOf(options: readonly { label: ReactNode }[]): '' | 'wide' | 'widest' {
-  const longest = Math.max(...options.map(({ label }) => (typeof label === 'string' ? label.length : 0)));
+export function columnsOf(
+  options: readonly { label: ReactNode }[],
+  letters?: number,
+): '' | '13' | '15' | 'wide' | 'widest' {
+  const longest = letters ?? longestOf(options);
+  if (letters !== undefined && longest >= 20 && longest < 29) return longest < 25 ? '13' : '15';
   return longest < 20 ? '' : longest < 33 ? 'wide' : 'widest';
 }
+
+/** The letters of the longest name that is a text. An element has none. */
+export const longestOf = (options: readonly { label: ReactNode }[]): number =>
+  Math.max(...options.map(({ label }) => (typeof label === 'string' ? label.length : 0)));
 
 /**
  * The arrow keys in a group of choices that stands in columns: left and right to the next one, up and down in the same

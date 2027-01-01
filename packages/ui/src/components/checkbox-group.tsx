@@ -26,6 +26,8 @@ interface CheckboxGroupBase<Value extends string> extends Omit<
    * Short options stand beside each other, in as many columns as there is room for. Then the arrow keys go through them too.
    */
   columns?: boolean;
+  /** With `columns`: how many letters the longest label has. Give it if the labels are elements. */
+  letters?: number | undefined;
 }
 
 export type CheckboxGroupProps<Value extends string = string> = CheckboxGroupBase<Value> &
@@ -40,6 +42,7 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
     disabled = false,
     variant = 'plain',
     columns = false,
+    letters,
     onKeyDown,
     value,
     defaultValue,
@@ -78,7 +81,7 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
       ref={ref}
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
-      data-columns={columns ? columnsOf(options) : undefined}
+      data-columns={columns ? columnsOf(options, letters) : undefined}
       data-help={columns && options.some(({ help }) => help) ? '' : undefined}
       onKeyDown={(event) => {
         onKeyDown?.(event);
