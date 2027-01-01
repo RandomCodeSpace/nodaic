@@ -483,7 +483,7 @@ export function Choices({
           aria-busy={loading || undefined}
           aria-activedescendant={own ? activeId : undefined}
           tabIndex={own ? 0 : -1}
-          className="nd-choices-list nd"
+          className={kind === 'popup' ? 'nd-choices-list nd-scroll-fade nd' : 'nd-choices-list nd'}
           data-many={rows.length > many ? '' : undefined}
           onClick={click}
           onPointerMove={own ? undefined : over}

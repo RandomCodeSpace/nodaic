@@ -316,7 +316,13 @@ function Place({
         return;
       }
       const from = new DOMRect(left, start, width, Math.max(end - start, 0));
-      const { side } = roomBeside(from, 'top', box.current.offsetHeight);
+      const height = box.current.offsetHeight + 2 * space;
+      const last = Math.min(view.bottom, document.documentElement.clientHeight);
+      // Above the box, an application often has a bar of its own.
+      const side =
+        start - Math.max(view.top, 0) < height && last - end >= height
+          ? 'bottom'
+          : roomBeside(from, 'top', box.current.offsetHeight).side;
       moveBeside(box.current, from, side, 'center', view);
     };
     update();

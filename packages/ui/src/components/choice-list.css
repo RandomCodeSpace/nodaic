@@ -43,6 +43,10 @@
     &[data-side='top'] {
       inset: auto auto 0 0;
     }
+
+    &[data-size='large'] {
+      inline-size: min(36rem, 100vw - 1rem);
+    }
   }
 
   .nd-choices-popup {
@@ -149,6 +153,11 @@
 
     .nd-choices[data-kind='own'] & {
       flex: 1;
+    }
+
+    /* The highlighted row stands before the soft edge. */
+    .nd-choices[data-kind='popup'] & {
+      scroll-padding-block: 1.5rem;
     }
 
     /* The message has the place. */

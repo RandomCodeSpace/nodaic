@@ -398,6 +398,23 @@ describe('ChoicePopup', () => {
     await expect.poll(() => box().left).toBe(8);
   });
 
+  test('can be wider, and its highlighted row stands before the soft edge', async () => {
+    await page.viewport(1000, 600);
+    const screen = await openPopup({ options: numbers(50), size: 'large' });
+    expect(box().width).toBe(576);
+    for (let at = 0; at < 20; at += 1) await userEvent.keyboard('{ArrowDown}');
+    const inside = element(list()).getBoundingClientRect();
+    const row = element(
+      page.elementLocator(document.querySelector('.nd-pick[data-highlighted]') ?? document.body),
+    ).getBoundingClientRect();
+    expect(row.height).toBe(30);
+    expect(row.bottom).toBeGreaterThan(inside.top);
+    expect(row.bottom).toBeLessThanOrEqual(inside.bottom - 23);
+    await page.viewport(390, 600);
+    await expect.poll(() => box().width).toBe(374);
+    await screen.unmount();
+  });
+
   test('starts at the right edge of the field from right to left', async () => {
     document.documentElement.dir = 'rtl';
     await openPopup();

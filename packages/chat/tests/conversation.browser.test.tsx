@@ -933,6 +933,21 @@ describe('SelectionBar', () => {
     }
   });
 
+  test('goes below a text at the upper edge of the box, and not over the part above it', async () => {
+    await page.viewport(700, 600);
+    await render(
+      <>
+        <Button>The head of the page</Button>
+        <Quotes quote={nothing} />
+      </>,
+    );
+    select('#a p');
+    await expect.element(toolbar).toBeVisible();
+    const text = document.getSelection()?.getRangeAt(0).getBoundingClientRect();
+    expect((text?.top ?? 0) - view().getBoundingClientRect().top).toBeLessThan(40);
+    expect(barBox().top).toBeGreaterThan(text?.bottom ?? 999);
+  });
+
   test('stays in the box of the text, and not over a part beside it', async () => {
     await page.viewport(900, 600);
     const screen = await render(

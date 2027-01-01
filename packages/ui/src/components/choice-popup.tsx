@@ -35,6 +35,8 @@ export interface ChoicePopupProps<
   onClose: () => void;
   /** Where it opens. It goes to the other side if there is no room. */
   side?: Side;
+  /** `large` is for options with a long `detail`. In a narrow window, both have the same width. */
+  size?: 'medium' | 'large';
 }
 
 /** A list of choices beside a text field, which completes what the user types. The focus stays in the field. */
@@ -43,7 +45,15 @@ export const ChoicePopup = withRef(function ChoicePopup<
   Label extends string,
   Own extends string,
 >(
-  { field, anchor, open, side = 'bottom', className, ...rest }: ChoicePopupProps<Value, Label, Own>,
+  {
+    field,
+    anchor,
+    open,
+    side = 'bottom',
+    size = 'medium',
+    className,
+    ...rest
+  }: ChoicePopupProps<Value, Label, Own>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement | null {
   const element = useElementOf(field);
@@ -54,7 +64,12 @@ export const ChoicePopup = withRef(function ChoicePopup<
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- inside, a value is only a text
   const all = rest as unknown as Omit<Parameters<typeof Choices>[0], 'kind' | 'root'>;
   return createPortal(
-    <Place beside={beside} field={element} side={oneOf(side, ['top', 'bottom'], 'bottom')}>
+    <Place
+      beside={beside}
+      field={element}
+      side={oneOf(side, ['top', 'bottom'], 'bottom')}
+      size={oneOf(size, ['medium', 'large'], 'medium')}
+    >
       <Choices
         {...all}
         root={ref}
@@ -71,11 +86,13 @@ function Place({
   beside,
   field,
   side,
+  size,
   children,
 }: {
   beside: Pick<Element, 'getBoundingClientRect'>;
   field: HTMLElement;
   side: Side;
+  size: 'medium' | 'large';
   children: ReactElement;
 }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
@@ -85,21 +102,27 @@ function Place({
         place(box.current, beside.getBoundingClientRect(), side, isRtl(field) ? 'right' : 'left');
     };
     update();
-    const size = new ResizeObserver(update);
-    size.observe(beside instanceof Element ? beside : field);
+    const sizes = new ResizeObserver(update);
+    sizes.observe(beside instanceof Element ? beside : field);
     const view = window.visualViewport;
     const end = onPageAll(['scroll', 'resize'], update);
     view?.addEventListener('resize', update);
     view?.addEventListener('scroll', update);
     return () => {
-      size.disconnect();
+      sizes.disconnect();
       end();
       view?.removeEventListener('resize', update);
       view?.removeEventListener('scroll', update);
     };
-  }, [beside, field, side]);
+  }, [beside, field, side, size]);
   return (
-    <div ref={box} className="nd-positioner nd-choices-place nd" dir={directionOf(field)} data-side={side}>
+    <div
+      ref={box}
+      className="nd-positioner nd-choices-place nd"
+      dir={directionOf(field)}
+      data-side={side}
+      data-size={size}
+    >
       {children}
     </div>
   );
